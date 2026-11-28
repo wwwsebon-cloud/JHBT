@@ -708,6 +708,9 @@ body.u2-theme .cdp .tags span { background:#2c3553; color:#dfe3f0; } body.u2-the
 @keyframes radPulse { 0%,100% { opacity:.75; } 50% { opacity:1; } }
 .fx-rad-zone { position:absolute; z-index:1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; background:radial-gradient(circle, rgba(126,211,33,.45), rgba(90,170,20,.22) 60%, rgba(90,170,20,0) 72%); border:2px solid rgba(90,170,20,.6); animation:radPulse .6s ease-in-out infinite; }
 .fx-honey { position:absolute; z-index:1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; background:rgba(255,196,0,.26); border:2px solid rgba(225,150,0,.65); } /* R3.9 build 4 꿀벌 지후 꿀 지대 */
+.unit .mg-ammo { position:absolute; left:50%; bottom:calc(100% + 14px); transform:translateX(-50%); display:flex; line-height:0; pointer-events:none; z-index:7; } /* R3.9 build 5 마탄 지후: 머리 위 마탄 */
+.fx-mgline { position:absolute; width:34px; height:12px; border-radius:6px; pointer-events:none; z-index:6; background:linear-gradient(90deg, rgba(34,229,214,0), #22e5d6 45%, #1b3a52 60%); border:2px solid #111; } /* 최후의 마탄 */
+.fx-projectile.grw { width:12px; height:12px; border-radius:50%; background:#ffd84a !important; box-shadow:0 0 6px #ffd84a; } /* 성장 지후 양분 */
 .bls-btn { position:absolute; right:12px; top:44%; z-index:60; padding:6px 10px; background:#fff; color:#16161a; border:2px solid #16161a; border-radius:3px; font:400 15px 'Do Hyeon',var(--font); cursor:pointer; } .bls-btn b { margin-left:3px; color:#f04a14; font:600 15px 'Chakra Petch',var(--font); } /* R3.9 build 5 축복 */
 .bls-pan { position:absolute; right:12px; top:calc(44% + 42px); z-index:61; width:250px; max-height:50%; overflow-y:auto; padding:10px 12px; background:#fff; color:#16161a; border:2px solid #16161a; border-radius:3px; font:400 14px 'Do Hyeon',var(--font); }
 .bls-h { display:flex; align-items:center; gap:6px; margin-bottom:6px; font-size:18px; } .bls-h em { font-style:normal; color:#f04a14; font-family:'Chakra Petch',var(--font); } .bls-x { margin-left:auto; background:none; border:0; color:inherit; font-size:16px; cursor:pointer; }
@@ -9227,11 +9230,11 @@ const CHARS = {
       const gain = clamp(u.maxHp * (enh6(u) ? 0.625 : 0.5) /* 랭크 6 [만렙 보너스]: +25% */, 0, u.maxHp - u.hp); u.hp += gain; if (!S.fast && gain > 0) dmgNum(u, Math.round(gain), { heal: true }); drawUnit(u); A.portrait(u, u.def.portraitLv[u.form - 1]); A.headLv(u, u.form); // R2.19: 최대 체력의 50% (build 13 가득 · 예전 30%) · build 13 때 주석에 묻혀 그림 · 레벨 표시가 안 바뀌던 것 수정
       const t = fxAt('fx-lvtext', u.x, u.y - unitRadius(u), 900); t.textContent = `LEVEL ${u.form}!`; sfx('merge');
     } },
-  magic: { name: '마탄 지후', rarity: 'legend', role: '딜러', hp: 1100, atk: 60, /* R3.7 리워크: 90 → 60 · 2.1 → 1.6초 · 마탄 7발 · [스코프] */ atkSpeed: 1.6, range: 8.5, speed: 1.6, portrait: PORTRAITS.magic, sfx: 'shot', color: '#8e44ad',
+  magic: { name: '마탄 지후', rarity: 'legend', role: '딜러', hp: 1100, atk: 80, /* R3.9 build 5 리워크: 60 → 80 · 1.6 → 2.1초 · 마탄 22% · 폭발 · [최후의 마탄] 관통 */ atkSpeed: 2.1, range: 8.5, speed: 1.6, portrait: PORTRAITS.magic, sfx: 'shot', color: '#8e44ad',
     story: '장난감 총에 스펀지 총알 대신 구슬을 넣었다가 마탄의 사수가 된 지후입니다. 그 구슬은 옆 동네 유리창 세 장과 우체통 하나를 뚫고, 마지막으로 빠따 지후의 머리 위를 스쳐 지나갔어요. 빠따 지후는 그게 자기 홈런 때문인 줄 알고 아직도 유리창 수리비를 갚고 있습니다. 그는 진실을 알지만 말하지 않기로 했어요. 탄환의 본질은 마음가짐이라고 늘 강조하는데, 정작 빗나가면 탄환 탓을 합니다. 마음가짐은 언제나 완벽하다고 해요.',
-    passive: '<b>[마탄]</b> 7발로 공격합니다. 다 쓰면 가까운 적 셋에게 <b>[스코프]</b>를 겁니다. [스코프]가 붙은 적을 맞히면 그 적의 SP 를 깎고 마탄 1발을 재장전합니다.',
-    onStart(u) { mgStart(u); }, onAttack(u) { mgBoost(u); }, customAttack(u, t) { return mgAtk(u, t); }, onHit(u, t) { mgPop(u, t); }, pickTarget(u) { return mgPick(u); },
-    skill: { type: 'hit', need: 8, /* R3.7: 6 → 8 */ hold: u => !((u.mg | 0) > 0), desc: '<b>SP 8</b> · 체력이 가장 높은 적에게 공격력의 <b>1000%</b> <b>[최후의 마탄]</b>을 쏩니다. 맞은 적은 [절상] · [취약]에 걸리고, 처치하면 30% 위력의 마탄을 한 발 더 쏩니다.', run(u) { mgShot(u, mgTop(u), MG.K); } } },
+    passive: '일반 공격할 때 <b>22%</b> 확률로 <b>[마탄]</b>을 얻습니다. 마탄은 <b>6개</b>까지 모입니다. 마탄이 있으면 <b>1.5초</b> 뒤 대상 자리에서 반경 <b>1.6칸</b>에 공격력 <b>40%</b> 폭발이 일어나고, 마탄 1개마다 <b>5%</b> 늘어납니다.',
+    onStart(u) { mgStart(u); }, onAttack(u, t) { mgOnAtk(u, t); },
+    skill: { type: 'sec', need: 12, can: u => (u.mg | 0) > 0, desc: '<b>12초</b> · 마탄을 모두 써서 그 수만큼 무작위 적에게 <b>[스코프]</b>를 걸고, 그 방향으로 적을 모두 관통하는 공격력 <b>220%</b> <b>[최후의 마탄]</b>을 쏩니다. 맞은 적은 <b>5초</b> 동안 [절상] <b>15%</b> · [취약]에 걸립니다.', run(u) { mgFinal(u); } } },
   gift: { name: '선물 지후', rarity: 'legend', role: '보조형', hp: 300, /* R2.36 build 5: 1390 → 300 */ atk: 0, atkSpeed: 1, range: 1, speed: 0, immobile: true, noAttack: true, portrait: PORTRAITS.gift, color: '#e84393',
     story: '국왕 화염 지후 1호의 생일마다 왕궁 앞에 놓이는 수상한 선물 상자입니다. 보낸 사람은 아무도 모르고, 상자에는 뜯지 말라는 경고와 꼭 뜯으라는 부탁이 동시에 적혀 있어요. 상자를 열면 매번 다른 지후가 튀어나오는데, 한 번은 안에서 또 선물 상자가 나와 국왕이 상자를 뜯다가 생일이 끝났습니다. 왕궁 우체국은 이 상자를 요주의 택배로 분류했어요. 반품하려 해도 반송 주소 칸에 너의 마음속이라고 적혀 있어서 반품이 안 됩니다.',
     passive: '움직이지도 공격하지도 않습니다. SP 가 다 차면 무작위 지후로 변신합니다.',
@@ -9328,7 +9331,7 @@ const CHARS = {
     skill: { type: 'hit', need: 9, desc: '<b>SP 9</b> · <b>[눈보라]</b>. 모든 적에게 현재 체력의 <b>6%</b> 피해를 주고 <b>2초</b> 동안 얼립니다. 얼음이 녹은 적은 [동상]에 걸립니다.',
       run(u, A) { dmgNum(u, '눈보라!', { crit: true }); sfx('ice'); if (!S.fast) fxAt('fx-blizzard', FW() / 2, FH() / 2, 1100, { width: FW() + 'px', height: FH() + 'px' });
         foes(u).forEach(e => { dealDamage(u, e, pctD(e, e.hp * 0.06), { skill: true, noCrit: true }); if (!e.alive) return; A.status(e, 'freeze', 2 + (enh6(u) ? 0.1 * u.lv : 0)); /* R2.37 build 3 랭크 6 [만년설] */ /* R2.18: 2 → 1.7초 · R2.21: 1.7 → 2.5초 · R2.21.1: 2.5 → 2초 */ if (e.st.freeze > 0) e._frostAfter = true; }); } } }, // R2.7.1: 현재 체력 10% 피해 → 빙결
-  bat: { name: '빠따 지후', cleave: true, rarity: 'legend', role: '탱커', hp: 3180, /* R2.26: 2880 → 3180 */ atk: 240, /* R2.32: 190 → 240 */ atkSpeed: 3.5, range: 'melee', speed: 1.6, portrait: PORTRAITS.bat, sfx: 'bash', color: '#c0392b',
+  bat: { name: '빠따 지후', cleave: true, rarity: 'legend', role: '탱커', hp: 3180, /* R2.26: 2880 → 3180 */ atk: 240, /* R2.32: 190 → 240 */ atkSpeed: 3.8, /* R3.9 build 5: 3.5 → 3.8초 */ range: 'melee', speed: 1.6, portrait: PORTRAITS.bat, sfx: 'bash', color: '#c0392b',
     story: '동네 야구 대회 9회 말 2아웃 만루에서 번트 사인을 무시하고 풀스윙을 한 지후입니다. 공은 담장을 넘어갔고, 같은 순간 옆 동네 유리창이 와장창 깨졌어요. 그날 이후 그의 별명은 빠따가 되었습니다. 그는 유리창을 깬 게 자기 홈런이라고 믿고 지금도 수리비를 갚고 있는데, 사실 범인은 같은 시각 구슬을 쏜 마탄 지후예요. 좌우명은 깡이 있어야 한다는 것입니다. 요즘은 앞을 가로막는 모든 걸 담장 밖으로 넘기고 있어서, 동네 유리 가게가 그의 최대 후원사예요.',
     passive: '일반 공격이 앞쪽 <b>120°</b> 부채꼴의 적을 모두 때리고 멀리 밀어냅니다.',
     skill: { type: 'hit', need: 5, desc: '<b>SP 5</b> · <b>[홈런]</b>. 공격력의 <b>450%</b> 피해를 주고 적을 멀리 날려 보냅니다.',
@@ -9375,7 +9378,7 @@ const CHARS = {
       run(u, A) { u.wh = { on: 4.5 + (enh6(u) ? 1.5 : 0), tick: 0, ang: 0 }; /* R2.37 build 3 랭크 6 [태풍의 눈] */ /* R2.25.4: 4 → 3.3초 */ A.portrait(u, u.def.portraitSkill); if (u.el) u.el.classList.add('whirl-on'); dmgNum(u, '🌀 회오리!', { crit: true }); } },
     steer(u, dt) { // 전작 whirlSteer: 가까운 적 둘레를 돌며 휘젓는다
       const w = u.wh; if (!w) return false; const t = nearestFoe(u); if (!t) return true;
-      w.ang += dt * 5; const r = (unitRadius(u) + unitRadius(t)) * 0.9, tx = t.x + Math.cos(w.ang) * r, ty = t.y + Math.sin(w.ang) * r, a = Math.atan2(ty - u.y, tx - u.x), sp = 1.6 * CFG.CELL * 2.2; /* R3.7: 4 → 2.2배 */
+      w.ang += dt * 5; const r = (unitRadius(u) + unitRadius(t)) * 0.9, tx = t.x + Math.cos(w.ang) * r, ty = t.y + Math.sin(w.ang) * r, a = Math.atan2(ty - u.y, tx - u.x), sp = 1.6 * CFG.CELL * 1.5; /* R3.7: 4 → 2.2배 · R3.9 build 5: 2.2 → 1.5배 */
       u.desVx = Math.cos(a) * sp; u.desVy = Math.sin(a) * sp; return true;
     },
     tick(u, dt, A) {
@@ -9511,7 +9514,7 @@ const CHARS = {
       run(u, A) { u.revQ = { t: 1.5, L: u.revL || [] }; u.revL = []; if (!S.fast) { dmgNum(u, '부활 준비', { crit: true }); A.ring(u.x, u.y, 1.2); } } } },
   reaper: { name: '사신 지후', rarity: 'legend', role: '딜러', hp: 1444, atk: 444, atkSpeed: 14, range: 1.5, speed: 0, portrait: PORTRAITS.reaper, sfx: 'swing', color: '#2b2b2b', /* R3.7 리워크 (도우미는 reapFx 바로 앞 '// ── R3.7 사신 지후 리워크 도우미 ──') */
     story: '할머니 댁 다락방에서 커다란 낫과 검은 망토를 발견한 지후입니다. 장난으로 걸쳐 봤더니 망토가 몸에서 떨어지지 않았고, 세탁소에 맡기러 갔더니 세탁소 주인이 기절했어요. 다락방에는 낫이 두 자루 있었는데, 한 자루는 마트 할인 코너로 흘러가 낫 지후 손에 들어갔다고 믿고 있습니다. 평소에는 얌전해서 매주 부활 지후의 꽃집에서 국화를 사 가지만, 친구들이 하나둘 쓰러지면 망토 속 무언가가 깨어나요. 다만 망토가 너무 커서 늘 소매를 세 번 접고 싸웁니다.',
-    passive: '<b>[봉인]</b> 상태로 시작해 움직이지 못합니다. 지후가 쓰러질 때마다 <b>[망령]</b>을 모으고, <b>6개</b>가 모이면 <b>[사신강림]</b>합니다. 강림하면 낫에 베인 적은 <b>[즉사]</b>합니다 (지후가 아니면 피해 <b>0</b>).',
+    passive: '<b>[봉인]</b> 상태로 시작해 움직이지 못합니다. 지후가 쓰러질 때마다 <b>[망령]</b>을 모으고, <b>8개</b>가 모이면 <b>[사신강림]</b>합니다. 강림하면 낫에 베인 적은 <b>[즉사]</b>합니다 (지후가 아니면 피해 <b>0</b>).',
     onStart(u, A) { rprStart(u, A); }, onUnitDeath(u, d) { rprSoul(u, d); }, customAttack(u, t) { return rprSwing(u, t); }, steer(u) { return rprSteer(u); }, tick(u, dt) { rprTick(u, dt); }, gauge(u) { return rprGauge(u); } },
   guardian: { name: '수호자 지후', rarity: 'legend', role: '서포터', hp: 2250, atk: 100, atkSpeed: 3, range: 4, speed: 1.6, portrait: PORTRAITS.guardian, sfx: 'bash', color: '#e0b400',
     story: '동네 놀이터의 자칭 보안관이던 지후입니다. 미끄럼틀에서 떨어지는 아이, 그네에서 날아간 아이를 언제나 몸을 날려 받아 냈어요. 딱 한 번, 뺑뺑이를 너무 빨리 돌다 바람이 되어 날아간 회오리 지후만 놓쳤는데, 그날 일기장에 바람은 받는 게 아니라고 적었습니다. 수백 번을 받아 내던 어느 날 등 뒤로 황금 방패가 떠올랐고, 국왕은 그를 근위대장으로 임명했어요. 쉴드 지후는 그의 첫 제자입니다. 광폭화 지후와는 그네 순서로 싸운 뒤로 말을 안 섞어서, 바로 옆에 서도 못 본 척해요.',
@@ -9600,14 +9603,11 @@ const CHARS = {
       const hits = foes(u).filter(e => { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d > R + unitRadius(e)) return false; let da = Math.atan2(e.y - u.y, e.x - u.x) - p.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; return Math.abs(da) <= half || d <= unitRadius(u) + unitRadius(e) * 0.5; });
       if (!hits.length) return; p.cd = 0.4; if (p.el) { p.el.classList.remove('swing'); void p.el.offsetWidth; p.el.classList.add('swing'); } sfx('bash');
       hits.forEach(e => { if (dealDamage(u, e, effAtk(u), { skill: true, noCrit: true }) > 0) hitFx(u, e, true); if (!e.alive) return; if (!S.fast) dmgNum(e, '팡!', { crit: true }); A.knock(u, e, 5); }); } },
-  growth: { name: '성장 지후', rarity: 'legend', role: '보조형', hp: 1000, atk: 10, atkSpeed: 2, range: 5, speed: 1.6, portrait: PORTRAITS.growth, sfx: 'shot', color: '#3d2bd6',
+  growth: { name: '성장 지후', rarity: 'legend', role: '보조형', hp: 1500, atk: 50, /* R3.9 build 5 리워크: 1000 → 1500 · 10 → 50 */ atkSpeed: 2, range: 5, speed: 1.6, portrait: PORTRAITS.growth, sfx: 'shot', color: '#3d2bd6',
     story: '왕궁 온실에서 새싹을 돌보던 지후입니다. 오늘도 쑥쑥 자라라고 속삭이며 물을 주다가, 실수로 자기 머리에도 물을 줘 버렸어요. 그 뒤로 그는 싸움이 길어지면 쑥쑥 자라서 함께 싸우는 동료 중 누군가로 변해 버립니다. 무엇이 될지는 본인도 몰라요. 한 번은 자라서 더 큰 성장 지후가 되었는데, 그건 그냥 키가 큰 거 아니냐는 지적에 한동안 우울해했습니다. 레벨업 지후는 그 비결을 캐내려고 그의 화분 옆에 서서 몰래 물을 맞고 있어요.',
-    passive: '전투가 시작되고 <b>18초</b> 뒤 내 덱의 무작위 지후로 변이합니다. 변이한 지후는 레벨이 1 높고, 다음 라운드에도 그 지후로 나옵니다.',
-    growT(u) { return Math.max(1, 18 - 2 * (u.lv - 1)); } /* R3.5 build 3: 15 → 18초 */, // R2.10.2: 레벨마다 −2초 (Lv5 7초)
-    gauge(u) { return clamp((u.grT || 0) / u.def.growT(u), 0, 1); },
-    tick(u, dt, A) { u.grT = (u.grT || 0) + dt; if (u.grT < u.def.growT(u) || blocked(u)) return; // 15초 뒤 (build 3 · 예전 7 · R2.10.2 레벨마다 −2초) (기절 · 밴이면 풀린 뒤) · R2.10.4: 라운드당 횟수 제한 없음 (성장 → 성장이면 새 유닛이 다시 자란다)
-      const ban = (S.evf && S.evf[u.side] && S.evf[u.side].ban) || [], L = ((S.deck && S.deck[u.side]) || []).filter(id => CHARS[id] && !ban.includes(id)), id = L.length ? L[Math.floor(rng() * L.length)] : 'growth';
-      A.transform(u, id, Math.min(CFG.MAX_LV, u.lv + 1)); } }, // 배치 기록도 바뀐다 (성장 지후가 되면 다음 라운드에 또 자란다)
+    passive: '전투가 시작되고 <b>15초</b> 뒤 <b>[성장]</b>합니다. 소멸하며 무작위 아군에게 자기 레벨만큼 양분을 나눠 레벨을 <b>1</b>씩 영구히 올립니다. 소멸한 성장 지후는 다음 라운드에도 나오지 않습니다.', /* R3.9 build 5 리워크 */
+    gauge(u) { return clamp((u.grT || 0) / GRW.T, 0, 1); },
+    tick(u, dt) { grwTick(u, dt); } },
   melody: { name: '선율 지후', rarity: 'rare', role: '서포터', hp: 1400, atk: 99, atkSpeed: 1.5, range: 4.5, speed: 1.6, portrait: PORTRAITS.melody, sfx: 'shot', color: '#38d8f0',
     story: '왕궁 종탑의 종지기 지후입니다. 그가 종을 치면 다친 지후들은 상처가 아물고, 나쁜 마음을 먹은 지후들은 귀를 막고 쓰러져요. 반란이 터진 날에도 그는 꼬박꼬박 종을 쳤는데, 반란군도 그 종소리를 듣고 점심시간만은 칼같이 지켰다고 합니다. 시계 지후와는 누구의 시간이 더 정확한지 매일 싸우는데, 둘 다 매일 지각해요. 최근 DJ 지후가 그의 종소리에 베이스를 깔아 리믹스를 냈다가 왕국 음원 차트 1위를 찍어서, 종지기 협회가 술렁이고 있습니다.',
     passive: '<b>7초</b>마다 반경 <b>4칸</b>에 종을 울립니다. 아군은 각자 최대 체력의 <b>5%</b>를 회복하고 <b>2.5초</b> 동안 디버프에 걸리지 않습니다. 적은 공격력의 <b>100%</b> 피해를 입습니다.',
@@ -9636,11 +9636,9 @@ const CHARS = {
       S.zones.push({ side: u.side, foe: true, u, x: u.x, y: u.y, r, left: r6 ? 10 : 8, el, dps: u.atk * 4 /* R2.26: 초당 40 × 레벨 배율 → 공격력의 400% */, acc: 0, buff: { key: 'rad', v: { atk: -0.2 } } }); } },
   antigrav: { name: '반중력 지후', rarity: 'legend', role: '보조형', hp: 1260, atk: 20, atkSpeed: 2, range: 5.5, speed: 1.6, portrait: PORTRAITS.antigrav, sfx: 'shot', color: '#e48af0',
     story: '왕궁 천문대 지붕에 거꾸로 매달려 사는 지후입니다. 별 지후가 망원경을 보던 밤, 하늘로 떨어졌다가 지붕에 걸렸다고 해요. 그는 땅이 위에 있는 것처럼 걸어 다니고, 그의 손이 닿은 물건은 둥실 떠오르다가 둘로 나뉘어 버립니다. 왕국에 같은 지후가 1호, 2호, 3호처럼 많은 것도 사실 그 때문이라는 소문이 있어요. 화염 지후 314호도 그의 손을 탄 게 아니냐는 이야기가 나오자, 국왕은 그에게 왕궁 출입 금지령을 내렸습니다. 그래서 그는 왕궁 천장으로 출입해요.',
-    passive: '일반 공격이 대상을 잠깐 [잠금]합니다. 라운드가 시작되면 아군 하나에게 <b>[반중력]</b>을 걸어, 잠시 뒤 둘로 나눕니다.',
-    onHit(u, t, A) { if (t.alive) A.status(t, 'lock', 0.5); },
-    tick(u, dt, A) { if (u.agDone) return; u.agDone = true; if (u.agSplit) return; // 라운드 시작 때 한 번 (분열체는 안 건다)
-      const L = friends(u).filter(a => a !== u && a.id !== 'antigrav' && !a.summoner && !a.small && !(a.st.antigrav > 0)); if (!L.length) return; // build 16: 반중력 지후에게는 걸지 않는다
-      const a = L[Math.floor(rng() * L.length)]; A.status(a, 'antigrav', 4); a.agBy = u; if (!S.fast) dmgNum(a, '🪐 반중력', { crit: true }); A.later(4, () => antigravSplit(a)); } },
+    passive: '일반 공격이 대상을 <b>0.7초</b> [잠금]합니다. 라운드가 시작되면 아군 하나에게 <b>[반중력]</b>을 걸어 <b>4초</b> 뒤 <b>8초</b> 동안 공중에 띄웁니다. 떠 있는 동안 그 아군의 사거리는 <b>3.5칸</b>입니다.', /* R3.9 build 5 리워크 */
+    onHit(u, t, A) { if (t.alive) A.status(t, 'lock', AG.LOCK); },
+    tick(u) { if (u.agDone) return; u.agDone = true; agStart(u); } },
   teemo: { name: '티모 지후', rarity: 'epic', role: '컨트롤러', hp: 1370, atk: 40, /* R2.36 build 5: 70 → 40 · 실명 다트 25 → 20% */ atkSpeed: 1, range: 7.4, /* R2.25.4: 6.4 → 7.4 */ speed: 1.6, shotCls: 'dart', portrait: PORTRAITS.teemo, sfx: 'shot', color: '#7cb342',
     story: '왕국 서쪽 숲의 정찰병 지후입니다. 대나무 대롱으로 다트를 불어 반란군 절반을 숲에서 길 잃게 만든 전설의 정찰병이에요. 다트 끝의 독은 독 지후에게서 받아 오는데, 값을 물으면 대장 지시라는 말만 남기고 사라집니다. 대장이 누구인지는 본인도 몰라요. 숲속에는 소탕군 모집 공고가 붙지 않아서, 그는 아직 반란이 일어난 줄도 모릅니다. 그냥 요즘 숲에 길 잃은 손님이 많다고만 생각해요.',
     passive: '일반 공격이 가끔 대상을 [눈가림]합니다.',
@@ -9859,7 +9857,7 @@ const CHARS = {
     customAttack(u) { djWave(u); return true; },
     skill: { type: 'hit', need: 12, desc: '<b>SP 12</b> · 무작위 색깔 파동을 <b>3번</b> 쏩니다. 색깔마다 피해 · 넉백 · 기절 · 아군 버프 등 효과가 다릅니다.',
       run(u) { for (let k = 0; k < 3; k++) { if (!k) djBlast(u); else A.later(0.5 * k, () => { if (u.alive) djBlast(u); }); } } } },
-  arcane: { name: '아케인 지후', rarity: 'legend', role: '어쌔신', hp: 900, /* R2.26: 1050 → 1100 · 흡혈 30 → 40% · R3.2 build 2: 1100 → 900 */ atk: 220, atkSpeed: 1.1, range: 'melee', speed: 1.9, /* R3.4 build 8: 2.1 → 1.9 */ /* R2.22.2 build 6: 1200 → 1050 · R2.21: 체력 1100 → 1200 · 이동속도 1.6 → 2.1 */ lifesteal: 0.4, portrait: PORTRAITS.arcane, sfx: 'swing', color: '#2f5fe0',
+  arcane: { name: '아케인 지후', rarity: 'legend', role: '어쌔신', hp: 900, /* R2.26: 1050 → 1100 · 흡혈 30 → 40% · R3.2 build 2: 1100 → 900 */ atk: 200, /* R3.9 build 5: 220 → 200 */ atkSpeed: 1.1, range: 'melee', speed: 1.9, /* R3.4 build 8: 2.1 → 1.9 */ /* R2.22.2 build 6: 1200 → 1050 · R2.21: 체력 1100 → 1200 · 이동속도 1.6 → 2.1 */ lifesteal: 0.4, portrait: PORTRAITS.arcane, sfx: 'swing', color: '#2f5fe0',
     story: '마탄 지후와 같은 마법 학교를 다녔지만, 총 대신 검에 마법을 두르는 길을 고른 지후입니다. 그의 검에는 푸른 마력이 감겨 있어서, 벨 때마다 흘러나온 기운이 고스란히 그에게 돌아와요. 싸울수록 상처가 아무니까 그는 병원비를 낸 적이 없습니다. 적이 방심한 순간 마력의 고리를 타고 등 뒤로 넘어가는 게 장기예요. 쉴드처럼 생명이 없는 걸 베면 아무 기운도 얻지 못해서, 쉴드 지후와 티타늄 지후만 보면 표정이 굳습니다. 암살 지후는 순간이동을 배우고 싶어 몇 년째 제자로 받아 달라고 조르는 중이에요.',
     passive: '체력에 입힌 피해량의 <b>40%</b>만큼 체력을 회복합니다 (쉴드에 입힌 피해는 세지 않습니다).',
     skill: { type: 'hit', need: 4, desc: '<b>SP 4</b> · 대상의 <b>뒤로 순간이동</b>합니다.',
@@ -9870,14 +9868,14 @@ const CHARS = {
     passive: '체력이 <b>50%</b> 아래로 떨어지면 잠시 받는 피해가 줄고, 주위 적을 밀어내며 <b>부하 지후</b>를 불러냅니다.',
     takenMult(u) { return u.mafT > S.time ? 0.6 : 1; },
     onDamaged(u) { if (!u.mafUsed && u.alive && u.hp <= u.maxHp * 0.5) mafiaCall(u); } },
-  c4: { name: 'C4 지후', rarity: 'legend', role: '폭발형', hp: 1050, atk: 460, /* R3.5: 550 → 460 · R3.2 build 5: 700 → 550 */ atkSpeed: 2.4, /* R3.1 build 2 */ /* R2.22 build 3: 6.2 → 4 */ range: 8.5, /* R2.22.2 build 6: 5.5 → 7 */ speed: 1.6, shotSpeed: 10, /* 일반 공격 (C4 던지기) 이 보이게 초당 10칸 */ portrait: PORTRAITS.c4, sfx: 'shot', color: '#b3261e',
+  c4: { name: 'C4 지후', rarity: 'legend', role: '폭발형', hp: 1050, atk: 460, /* R3.5: 550 → 460 · R3.2 build 5: 700 → 550 */ atkSpeed: 3.4, /* R3.9 build 5: 2.4 → 3.4초 · R3.1 build 2 */ /* R2.22 build 3: 6.2 → 4 */ range: 8.5, /* R2.22.2 build 6: 5.5 → 7 */ speed: 1.6, shotSpeed: 10, /* 일반 공격 (C4 던지기) 이 보이게 초당 10칸 */ portrait: PORTRAITS.c4, sfx: 'shot', color: '#b3261e',
     story: '폭탄 지후의 사촌으로, 집안에서 유일하게 직접 굴러가지 않는 폭탄입니다. 그는 폭탄 지후가 몸으로 적에게 부딪히는 걸 보고 너무 무식하다며 원격 기폭을 독학했어요. 문제는 리모컨에 버튼이 하나뿐이라 붙여 둔 폭탄이 한꺼번에 다 터진다는 겁니다. 그래서 그는 붙일 때마다 나중에 터질 거라고 정중하게 미리 알려 줘요. 왕궁 금고지기 티타늄 지후는 그가 금고 문에 스티커를 붙여 주는 줄 알고 몇 년째 고마워하고 있습니다. 그 스티커는 아직 한 번도 안 터졌는데, 그날 리모컨 건전지가 없었기 때문이에요.',
     passive: '일반 공격으로 적에게 <b>[C4]</b>를 붙이고, 가끔 붙여 둔 C4 를 모두 터뜨려 주위 적에게 피해를 줍니다.',
     pickTarget(u) { return c4Pick(u); },
     customAttack(u, t) { c4Attack(u, t); return true; } },
   burglar: { name: '도둑 지후', rarity: 'legend', role: '어쌔신', hp: 1200, atk: 60, /* R3.6 build 3 리워크: 70 → 60 · 쓰러진 적의 스킬 · 사거리 3.8 */ atkSpeed: 0.75, range: 'melee', speed: 2.8, /* R2.22.2 build 4: ATK 100 → 50 · 이동 3.3 → 2.8 · build 2: 이동 3 → 3.3 · R2.22.2 리워크: 900 · 180 · 1초 · 1.6 · 공격 한 번 → 계속 싸운다 */ portrait: PORTRAITS.burglar, sfx: 'swing', color: '#333a44',
     story: '괴도 지후의 라이벌을 자처하지만, 정작 괴도 지후는 그가 누군지 모르는 도둑 지후입니다. 괴도 지후가 예고장을 보내고 레벨을 훔칠 때, 그는 예고 없이 와서 남의 필살기를 훔쳐 가요. 훔친 기술은 바로 써먹을 수 있는데, 물 지후의 해일을 훔친 날에는 자기도 쫄딱 젖었습니다. 훔친 기술도 손에 익을 때까지 직접 두들겨야 나온다며 쉬지 않고 주먹을 휘둘러요. 충전 지후가 몰래 힘을 나눠 줘도 남의 건 공짜로 안 받는다며 돌려주는데, 도둑이 할 말은 아니라고 다들 생각합니다. 그래도 그는 오늘도 아무도 자기를 못 봤을 거라고 믿어요.',
-    passive: '적이 처음 쓰러질 때까지 움직이지 않고 <b>[은신]</b>합니다. 적이 쓰러지면 그 적의 스킬을 <b>[절도]</b>해 자기가 씁니다. 도둑이 여럿이면 한 명씩 차례로 훔칩니다.',
+    passive: '누군가 처음 쓰러질 때까지 움직이지 않고 <b>[은신]</b>합니다. 아군이든 적이든 쓰러지면 그 지후의 스킬을 <b>[절도]</b>해 자기가 씁니다. 도둑이 여럿이면 한 명씩 차례로 훔칩니다.',
     noSpGive: true, /* R2.29: 공격 말고는 SP 를 받지 않는다 (spGive · 충전 · 유물 등) */
     ivOf(u) { return enh6(u) ? Math.max(0.1, u.atkSpeed - 0.05) : u.atkSpeed; }, /* R3.5 랭크 6 [잽싼 손] */
     onStart(u, A) { u.bg = { done: false }; A.status(u, 'stealth', 600); }, /* R3.6 build 3 리워크: 쓰러진 적을 기다린다 */
@@ -9885,7 +9883,7 @@ const CHARS = {
     steer(u) { if (!u.bg || u.bg.done) return false; u.desVx = u.desVy = 0; return true; }, /* 기다리는 동안: 멈추고 공격하지 않는다 */
     onUnitDeath(u, dead) { burglarTake(u, dead); },
     customAttack(u, t) { if (dimReady(u, t)) { u.dimT = t; castSkill(u); return true; } return false; } }, /* 훔친 [아공간] 은 차원처럼 다음 공격 때 */ // R2.22.2: 첫 공격만 [절도] · 그 뒤로는 일반 공격 (SP 는 afterHit) · R2.29: 훔친 [아공간]은 차원처럼 다음 공격 때
-  blackhole: { name: '블랙홀 지후', rarity: 'legend', role: '컨트롤러', hp: 1900, atk: 135, tok: 3, /* R3.6 build 3: 150 → 135 · 4.4 → 5.1초 · R3.2 build 5: 100 → 150 · 토큰 3 */ /* R2.35: 120 → 100 */ atkSpeed: 5.1, /* R2.26: 1576 → 1900 · 100 → 120 · 5 → 4.4초 · 끌어당김 20 → 10% */ range: 5, speed: 1.6, portrait: PORTRAITS.blackhole, sfx: 'ice', color: '#2b1d4f',
+  blackhole: { name: '블랙홀 지후', rarity: 'legend', role: '컨트롤러', hp: 1576, atk: 110, tok: 3, /* R3.9 build 5: 1900 → 1576 · 135 → 110 · 5.1 → 5.6초 */ /* R3.6 build 3: 150 → 135 · 4.4 → 5.1초 · R3.2 build 5: 100 → 150 · 토큰 3 */ /* R2.35: 120 → 100 */ atkSpeed: 5.6, /* R2.26: 1576 → 1900 · 100 → 120 · 5 → 4.4초 · 끌어당김 20 → 10% */ range: 5, speed: 1.6, portrait: PORTRAITS.blackhole, sfx: 'ice', color: '#2b1d4f',
     story: '천문대에서 별 지후와 함께 일하다가, 커피를 너무 진하게 타 마신 날 블랙홀이 되어 버린 지후입니다. 그 뒤로 주변의 모든 것이 그에게 빨려 들어와요. 덕분에 그의 방은 늘 깨끗한데, 물건이 전부 그의 안에 있기 때문입니다. 별 지후는 그를 우주의 신비라고 부르며 연구하지만, 사실은 빌려준 망원경을 돌려받고 싶을 뿐이에요. 회오리 지후와 누가 더 잘 빨아들이는지 내기를 했다가 회오리 지후까지 빨아들여서 내기가 무효가 됐습니다. 지금도 그의 안 어딘가에서 회오리 지후가 돌고 있대요.',
     passive: '일반 공격 대신 <b>[중력장]</b>을 펼칩니다. 반경 <b>10칸</b> 안의 모든 적에게 공격력의 <b>100%</b> 피해를 주고, 자신과의 거리의 <b>10%</b>만큼 끌어당깁니다.',
     customAttack(u) { bhField(u); return true; } },
@@ -10161,7 +10159,7 @@ const CHARS = {
     passive: '레벨이 오르는 대신 같은 칸에 꿀벌 지후가 <b>1기</b>씩 더 나옵니다.',
     skill: { type: 'hit', need: 9, desc: '<b>SP 9</b> · <b>[꿀 지대]</b>. 자기 아래에 <b>6초</b> 동안 반경 <b>1.5칸</b> 꿀 지대를 만들어 안의 적 이동속도를 <b>60%</b> 줄입니다.', run(u) { beeHoney(u); } },
     onStart(u) { beeSplit(u); }, tick(u) { if (S.cw && !u.beeK && u.beeW !== S.cw.wave) { u.beeW = S.cw.wave; beeFill(u); } } },
-  tank: { name: '탱크 지후', rarity: 'epic', role: '탱커', hp: 2100, atk: 360, atkSpeed: 7, range: 6, speed: 0.4, tok: 2, splash: 1.8, /* R3.9 build 5: 공격력 480 → 360 · 6 → 7초 · 2.2 → 1.8칸 */ shotCls: 'shell', shotSpeed: 12, portrait: PORTRAITS.tank, sfx: 'shot', color: '#4a5560', /* R3.9 build 4 */
+  tank: { name: '탱크 지후', rarity: 'epic', role: '탱커', hp: 2100, atk: 360, atkSpeed: 7, range: 6, speed: 0.4, tok: 4, /* R3.9 build 5: 2 → 4 */ splash: 1.8, /* R3.9 build 5: 공격력 480 → 360 · 6 → 7초 · 2.2 → 1.8칸 */ shotCls: 'shell', shotSpeed: 12, portrait: PORTRAITS.tank, sfx: 'shot', color: '#4a5560', /* R3.9 build 4 */
     story: '근위대 창고 구석에 3년째 시동만 걸어 둔 탱크 지후입니다. 한쪽 눈에 안대를 했지만 다친 건 아니고, 조준할 때마다 한쪽 눈을 감기 귀찮아서 붙인 거예요. 화염 지후 314호의 반란 소식을 듣자마자 출발했는데, 워낙 느려서 아직 서쪽 마을에 도착하지 못했습니다. 포탄 한 방이면 마을 하나가 들썩이지만, 다시 장전하는 동안 꼭 낮잠을 잡니다. 발밑에 따라다니는 작은 탱크가 아들이라는 소문이 있는데, 본인은 그냥 신발이라고 우겨요.',
     passive: '일반 공격이 대상과 주변 반경 <b>1.8칸</b>의 적에게 피해를 줍니다.',
     takenMult(t) { return enh6(t) ? 0.85 : 1; } },
@@ -10203,13 +10201,14 @@ const ULT = {
   soulsteal: { name: '영혼 착취', cd: 30, desc: '사거리 안 가까운 적 5기에게 공격력의 100% 피해를 주고, 맞힌 적마다 영혼을 1개 바로 얻습니다.', run: ultSoul, c: '#9a6bff' },
   matrix: { name: '시스템 스왑', cd: 25, desc: '모든 홀로그램과 주인의 자리를 바꾸고 주인의 체력을 최대 체력의 35% 회복시킵니다. 홀로그램이 사라질 때가 가까울수록 5% 까지 줄어듭니다.', run: ultSwap, c: '#5dff7a' },
   cyborg: { name: '오버클럭 필드', cd: 36, desc: '자기 주위 반경 5칸에 이번 라운드 동안 버프 공간을 만듭니다. 안의 아군 (자신 포함) 은 공격속도가 15% 오릅니다.', run: ultField, c: '#39d2ff' },
-  magic: { name: '마탄의 사수', cd: 39, ok: u => (u.mg | 0) >= MG.UN, desc: '마탄 5발을 써서 반경 5.5칸 안의 모든 적에게 [스코프]를 겁니다. 마탄이 5발보다 적으면 쓸 수 없습니다.', run: ultMagic, c: '#3d9bff' }, /* R3.7 */
+  magic: { name: '마탄의 사수', cd: 39, desc: '마탄을 6개까지 바로 채우고 [최후의 마탄]을 바로 쏩니다.', run: ultMagic, c: '#22c8d6' }, /* R3.9 build 5 리워크 */
   berserk: { name: '극대노', cd: 32, desc: '다음에 쓰러질 때 [광폭화]가 3.5초 늘고, 그동안 공격이 맞을 때마다 공격속도가 10%씩 오릅니다. 쓰러질 때까지 유지됩니다.', run: ultRage, c: '#7a4de8' },
+  growth: { name: '무럭무럭', cd: 35, now: true, desc: '살아 있는 모든 아군의 레벨을 7초 동안 1 올립니다. 7초가 지나면 원래대로 돌아갑니다.', run: ultGrow, c: '#f2c230' }, /* R3.9 build 5 (now: 처음부터 쓸 수 있다 · 15초 뒤 소멸하므로) */
   satj: { name: '궤도 방어망', cd: 30, desc: '자신을 뺀 모든 아군에게 인공위성 쉴드 250을 주고, 자신을 포함한 모든 아군의 받는 피해를 5초 동안 20% 줄입니다.', run: ultOrbit, c: '#9a9488' }, /* R3.9 build 5 */
 };
 const ultOk = u => { const U = ULT[u.id]; return !U || !U.ok || !!U.ok(u); }; /* R3.7 마탄: 마탄 5발이 있어야 쓸 수 있다 */
 function ultPlace(u) { const p = u && u.tile != null && !u.summoner && S.place && S.place[u.side] && S.place[u.side][u.tile]; return p && p.id === u.id ? p : null; }
-function ultInit(u, p) { u.ult = null; const U = ULT[u.id]; if (!U || !S.enh || (u.enh || 1) < 5 || (S.cw && !S.cw.v2)) return; /* R3.6: 새 디펜스는 필살기 있음 */ const t = p && p.ut != null && isFinite(+p.ut) ? clamp(+p.ut, 0, U.cd) : U.cd; u.ult = { cd: U.cd, t }; if (p) p.ut = t; }
+function ultInit(u, p) { u.ult = null; const U = ULT[u.id]; if (!U || !S.enh || (u.enh || 1) < 5 || (S.cw && !S.cw.v2)) return; /* R3.6: 새 디펜스는 필살기 있음 */ const t = U.now ? 0 : p && p.ut != null && isFinite(+p.ut) ? clamp(+p.ut, 0, U.cd) : U.cd; /* R3.9 build 5 now: 처음부터 */ u.ult = { cd: U.cd, t }; if (p) p.ut = t; }
 const ultManual = () => ubWant() && !document.body.classList.contains('b-noubar');
 function ultAuto(u) { const U = ULT[u.id]; if (!U || U.bot === false) return false; if (u.side !== ME()) return true; if (S.replay) return false; return S.fast || !ultManual(); }
 function ultStep(dt) {
@@ -10273,29 +10272,7 @@ function ultNuke(u) { const op = u.side === 'a' ? 'e' : 'a', c = midXY(op), dmg 
     if (dfN) foes(u).forEach(e => { if (e.alive) dealDamage(u, e, Math.max(1, pctD(e, e.maxHp * DF.NUKE_P)), { skill: true, noCrit: true, lite: true }); }); else A.boom(u, c.x, c.y, 99, dmg); }); }
 function ultRage(u) { if (u.rageT != null) { rageMore(u); return; } u.rgPlus = true; const p = ultPlace(u); if (p) p.rgp = 1; if (!S.fast) { dmgNum(u, '😡 극대노', { crit: true, stamp: true }); fxRing(u.x, u.y, 1.6 * CFG.CELL, 'rgba(200,30,40,.95)', 500, 10); } }
 function rageMore(u) { u.rgPlus = false; const p = ultPlace(u); if (p) p.rgp = 0; u.rageT += 3.5; u.st.inv = (u.st.inv || 0) + 3.5; u.st.rage = (u.st.rage || 0) + 3.5; u.rgN = 0; if (!S.fast) { dmgNum(u, '😡 극대노 +3.5초', { crit: true, stamp: true }); fxRing(u.x, u.y, 2 * CFG.CELL, 'rgba(220,20,40,.95)', 600, 12); shake(true); } }
-// ── R3.7 마탄 지후 리워크 ──
-// u.mg 남은 마탄 (7) · 일반 공격 = 마탄 1발 (mgAtk) · 0발이 되면 mgScope: 가까운 적 3기 [스코프] (e.st.scope 10초) · 0발일 때는 평범한 일반 공격 · 스코프가 붙은 적을 먼저 노린다 (mgPick)
-// mgPop: [스코프] 적이 아무 마탄 지후에게 맞으면 — 스킬 있는 적: 표식 제거 · 최대 SP 50% 제거 / 스킬 없는 적: 표식이 7초 남고 (e.scU) 그동안 받는 피해 +16% (buff mgSc tk) · 때린 마탄 지후: SP +1 · 마탄 +1 · 다음 첫 일반 공격 피해 +200% (u.mgB → mgBoost · ×3)
-// 스킬 [최후의 마탄] (SP 8 · 1발 사용): 체력이 가장 높은 적 1000% · 절상 · 취약 · 처치하면 30% 한 발 더 (연쇄) · 랭크 S: 맞은 적에게 [스코프] · 필살기 ultMagic: 마탄 5발 사용 · 반경 5.5칸 모든 적 [스코프]
-const MG = { N: 7, K: 10, CHAIN: 0.3, EN: 3, ST: 10, SP: 0.5, VT: 7, VK: 0.16, B: 3, UN: 5, UR: 5.5 };
-function mgStart(u) { u.mg = MG.N; u.mgB = 0; mgHead(u); }
-function mgHead(u) { if (!u.el) return; const tx = '🔵' + (u.mg | 0); if (u.mgTx === tx) return; u.mgTx = tx; let b = u.el.querySelector('.xlv.mg'); if (!b) { b = document.createElement('span'); b.className = 'xlv mg'; u.el.appendChild(b); } b.textContent = tx; drawUnit(u); }
-function mgTop(u) { let b = null; for (const e of foes(u)) if (e.alive && canTarget(u, e) && (!b || e.hp > b.hp)) b = e; return b; }
-const mgLive = e => e.st.scope > 0 && !e.scU; /* 아직 터지지 않은 스코프 */
-function mgPick(u) { const reach = attackDist(u); let b = null, bd = Infinity; for (const e of targets(u)) { if (!mgLive(e)) continue; const d = dist(u, e); if (d <= reach + unitRadius(e) && d < bd) { bd = d; b = e; } } return b; }
-function mgBoost(u) { if (!(u.mgB > 0)) return; u.mgB = 0; u.nextHitPct = (u.nextHitPct || 100) * MG.B; }
-function mgAtk(u, t) { if (!((u.mg | 0) > 0)) return false; u.mg--; mgHead(u); if (!((u.mg | 0) > 0)) mgScope(u);
-  const pct = u.nextHitPct || 100; u.nextHitPct = 0; u.nextHitSingle = false; muzzleFx(u, t);
-  launchProjectile(u, t, () => { const d = dealDamage(u, t, effAtk(u) * pct / 100, pct > 100 ? { skill: true } : {}); if (d > 0) { hitFx(u, t, pct > 100); mgPop(u, t); } afterHit(u, d); }, 'mgb'); return true; }
-function mgScopeOn(u, e) { if (!e || !e.alive || (e.st.scope > 0 && e.scU)) return; addStatus(e, 'scope', MG.ST); if (e.st.scope > 0) { e.scU = 0; drawUnit(e); } }
-function mgScope(u) { if (!u.alive) return; foes(u).filter(e => e.alive && canTarget(u, e)).sort((x, y) => dist(u, x) - dist(u, y)).slice(0, MG.EN).forEach(e => mgScopeOn(u, e)); if (!S.fast) dmgNum(u, '🎯 스코프', { crit: true }); }
-function mgPop(u, e) { if (!e || !e.alive || !u.alive || !mgLive(e)) return; const sk = e.def.skill;
-  if (sk) { e.st.scope = 0; if (!e.skillDone && e.sk > 0) e.sk = Math.max(0, e.sk - (sk.type === 'cooldown' ? sk.cd : skNeed(e) || 0) * MG.SP); if (!S.fast && fxRoom()) dmgNum(e, '🎯 SP −50%', { crit: true }); }
-  else { e.st.scope = MG.VT; e.scU = 1; A.buff(e, 'mgSc', { tk: MG.VK }, MG.VT); }
-  drawUnit(e); const us = u.def.skill; if (us && !u.st.silence && !(u.st.nou > 0)) u.sk += 1; u.mg = (u.mg | 0) + 1; u.mgB = 1; mgHead(u); if (!S.fast && fxRoom()) dmgNum(u, '🔄 +1', { heal: true }); }
-function mgShot(u, t, k) { if (!t || !u.alive || !((u.mg | 0) > 0)) return; u.mg--; mgHead(u); if (!S.fast) dmgNum(u, '🔵 최후의 마탄!', { crit: true });
-  launchProjectile(u, t, () => { if (t.alive) { dealDamage(u, t, effAtk(u) * k, { skill: true }); if (t.alive) { A.cut(t, 0.3, 4); A.status(t, 'vuln', 4, { amt: 0.3 }); mgPop(u, t); if (enh6(u)) mgScopeOn(u, t); /* 랭크 S [정밀 조준] */ } else if (u.alive && (u.mg | 0) > 0) { mgShot(u, mgTop(u), k * MG.CHAIN); return; } } if (u.alive && !((u.mg | 0) > 0)) mgScope(u); }, 'mgb'); }
-function ultMagic(u) { u.mg = Math.max(0, (u.mg | 0) - MG.UN); mgHead(u); const R = MG.UR * CFG.CELL; if (!S.fast) fxRing(u.x, u.y, R, 'rgba(60,150,255,.9)', 600, 10); foes(u).forEach(e => { if (e.alive && dist(u, e) <= R + unitRadius(e)) mgScopeOn(u, e); }); if (!((u.mg | 0) > 0)) mgScope(u); }
+// (R3.9 build 5: 마탄 지후는 리워크 — 도우미는 reapFx 앞 '// ── R3.9 build 5 리워크 도우미')
 // ── R2.17 신규 지후 도우미 ──
 function nukeCount(el, at) { if (!el || !el.isConnected) return; const s = Math.max(0, Math.ceil(at - S.time - 1e-6)); el.textContent = s; if (s > 0) A.later(Math.min(1, at - S.time - (s - 1)) || 1, () => nukeCount(el, at)); } // R2.18 핵미사일: 떨어질 자리에 남은 초 (전투 시간 기준)
 // R3.7 build 2: 새 디펜스는 S.place 대신 로스터 줄 (c.ros) 에 와인 같은 기록을 남긴다
@@ -10713,8 +10690,8 @@ function spyMorph(u) { // [변장]: 방금 날린 지후 (같은 레벨) · 체�
 function burglarPick(u) { const L = targets(u), any = L.some(e => e.def.skill); let b = null, bd = Infinity; for (const e of L) { if (any && !e.def.skill) continue; const d = dist(u, e); if (d < bd) { bd = d; b = e; } } return b; }
 function burglarGo(u) { u.bg.done = true; u.st.stealth = 0; u.range = 3.8 * CFG.CELL; u.melee = false; if (!S.fast) A.ring(u.x, u.y, 0.6); } // R3.6 build 3: 은신을 풀고 사거리 3.8칸
 function burglarWait(u) { const g = u.bg; if (!g || g.done) return; if (!S.units.some(a => a.alive && a.side === u.side && !(a.bg && !a.bg.done) && !a.def.castle)) { burglarGo(u); if (!S.fast) dmgNum(u, '💰 은신 해제', { crit: true }); } } // 우리 편에 은신한 도둑만 남으면 풀린다
-function burglarTake(u, dead) { // 적이 쓰러지면: 기다리던 도둑 하나가 그 스킬을 가져와 계속 쓴다 (쓰러진 적 하나에 도둑 하나 · S.units 순서)
-  const g = u.bg; if (!u.alive || !g || g.done || !dead || dead.side === u.side || dead.bgTaken || dead.def.castle) return; dead.bgTaken = true; burglarGo(u);
+function burglarTake(u, dead) { // 지후가 쓰러지면 (아군 · 적 · R3.9 build 5): 기다리던 도둑 하나가 그 스킬을 가져와 계속 쓴다 (쓰러진 적 하나에 도둑 하나 · S.units 순서)
+  const g = u.bg; if (!u.alive || !g || g.done || !dead || dead === u || dead.bgTaken || dead.def.castle) return; /* R3.9 build 5: 먼저 쓰러진 아군의 스킬도 */ dead.bgTaken = true; burglarGo(u);
   const sk = dead.def.skill; if (!sk) { if (!S.fast) dmgNum(u, '💰 훔칠 게 없다…', { crit: true }); return; }
   const kit = burglarKit(dead.def, u.def), need = sk.type === 'cooldown' ? Math.max(1, Math.round(sk.cd)) : (dead.need || sk.need), hs = need ? Object.assign(Object.create(sk), { type: 'hit', need, once: false }) : sk;
   u.def = Object.assign(Object.create(u.def), kit, { skill: hs }); u.sk = 0; u.bgOwn = dead.bgOwn || { id: dead.id, src: dead.picSrc }; bgPic(u);
@@ -10808,7 +10785,7 @@ function cowGold(u, g) { if (!S.fast) { const el = fxAt('fx-cowgold', u.x, u.y -
 // 불사조 지후: 쓰러지는 순간 체력 1로 버티며 [불사조 쉴드] (350 × 레벨 배율 · 3.7초 · 다른 쉴드보다 먼저 막는다) → 3초 동안 안 깨지면 각성 불사조로 부활 (이번 라운드만 · 배치 기록은 그대로) · 깨지면 쓰러진다 (dealDamage)
 function phxHead(u) { const p = u.phx, txt = p ? '🔥' + Math.max(0, Math.ceil(p.v)) + ' · ' + Math.max(0, Math.ceil(p.left)) : ''; if (!u.el || u.phxTxt === txt) return; u.phxTxt = txt; let b = u.phxEl; if (!txt) { if (b) b.remove(); u.phxEl = null; return; } if (!b || !b.isConnected) { b = u.phxEl = document.createElement('span'); b.className = 'xlv phx'; u.el.appendChild(b); } b.textContent = txt; }
 function phxLethal(u) {
-  if (u.phxUsed) return false; u.phxUsed = true; const pt = enh6(u) ? 3.7 : 4; /* R3.1 build 2: 4.5 → 4초 */ /* R2.37 build 3 랭크 6 [재의 불씨] */ u.phx = { v: 400, left: pt, life: pt }; /* R2.37 build 2: 쉴드 · 버팀 4.5초 · R2.36 build 7: 3.7 → 5초 */ /* R2.32: 레벨과 상관없이 350 · R2.35: 400 */
+  if (u.phxUsed) return false; u.phxUsed = true; const pt = enh6(u) ? 3.7 : 4; /* R3.1 build 2: 4.5 → 4초 */ /* R2.37 build 3 랭크 6 [재의 불씨] */ u.phx = { v: 600, left: pt, life: pt }; /* R3.9 build 5: 쉴드 400 → 600 */ /* R2.37 build 2: 쉴드 · 버팀 4.5초 · R2.36 build 7: 3.7 → 5초 */ /* R2.32: 레벨과 상관없이 350 · R2.35: 400 */
   if (u.el) u.el.classList.add('phx-egg'); phxHead(u); if (!S.fast) { dmgNum(u, '🔥 불사조 쉴드', { crit: true, stamp: true }); fxRing(u.x, u.y, 1.4 * CFG.CELL, 'rgba(255,140,30,.9)', 450, 6, true); }
   return true;
 }
@@ -11709,7 +11686,7 @@ function njDrawFx(c, e, p, now, W) { const k = e.k;
     c.save(); c.translate(X, Y); c.scale(e.fl ? -sx : sx, sy); c.globalAlpha = 0.6; c.drawImage(e.spr, -e.D / 2, -e.D / 2, e.D, e.D); c.globalAlpha = 0.9; c.fillStyle = '#eaffee'; c.fillRect(-e.D / 2, -3 / Math.max(0.05, sy), e.D, 6 / Math.max(0.05, sy)); c.restore(); }
 }
 // ── R3.7 사신 지후 리워크 도우미 ──
-const RPR = { R: 1.5, HALF: 112.5 * Math.PI / 180, WIND: 1.0, SWING: 0.16, HIT: 0.07, HOLD: 0.3, FADE: 0.75, SOUL: 6, FLY: 2, HP: 1444, AW_HP: 2444, IV: 14, AW_IV: 4.4, AW_SPD: 2.44, FIRST: 3 }; // 부채꼴 225° · 반지름 1.5칸 · 차징 1초 → 반시계 베기 · 망령 6개 · 2초 뒤 도착
+const RPR = { R: 1.5, HALF: 112.5 * Math.PI / 180, WIND: 1.0, SWING: 0.16, HIT: 0.07, HOLD: 0.3, FADE: 0.75, SOUL: 8, /* R3.9 build 5: 6 → 8 */ FLY: 2, HP: 1444, AW_HP: 2444, IV: 14, AW_IV: 4.4, AW_SPD: 1.6, /* R3.9 build 5: 2.44 → 1.6 */ FIRST: 3 }; // 부채꼴 225° · 반지름 1.5칸 · 차징 1초 → 반시계 베기 · 망령 6개 · 2초 뒤 도착
 function rprStart(u, A) { A.status(u, 'seal', 800); u.rpr = { w: 0, aw: false, sw: null, vis: null, awT: -9 }; u.cd = Math.min(u.cd, RPR.FIRST); S.rprU = true; } // [봉인]: 라운드마다 새 유닛이라 다시 봉인 (디펜스는 웨이브마다 df2Reborn)
 function rprOf(u) { return u.rpr || (u.rpr = { w: 0, aw: u.def === CHARS.reaper.awake, sw: null, vis: null, awT: -9 }); } // 변신 · 복사로 들어온 경우
 function rprSoul(u, d) { // 지후가 쓰러지면 [망령] → 2초 뒤 사신에게 (사신마다 하나씩)
@@ -11810,7 +11787,7 @@ function rprDraw(c, W, now) { // 사신 지후: 낫 (평소 · 차징 · 반시�
 const roleTxt = c => ((c && c.role) || '') + (c && c.air ? ' / 공중' : ''); /* 도감 · 덱 · 상세의 역할군 (공중 유닛은 「딜러 / 공중」) */
 function airWin() { // 한쪽에 공중 유닛만 남고 다른 쪽에 공중을 못 치는 지후만 남았으면 공중 쪽 승리 (아니면 null)
   const R = DF2.FLY_R * CFG.CELL, k = { a: { n: 0, air: 0, hit: 0 }, e: { n: 0, air: 0, hit: 0 } };
-  for (const u of S.units) { if (!u.alive || u.def.castle || !k[u.side]) continue; const o = k[u.side]; o.n++; if (u.def.air) o.air++; else if (u.range >= R) o.hit++; }
+  for (const u of S.units) { if (!u.alive || u.def.castle || !k[u.side]) continue; const o = k[u.side]; o.n++; if (u.def.air || u.agAir) o.air++; else if (u.range >= R) o.hit++; }
   for (const [w, l] of [['a', 'e'], ['e', 'a']]) if (k[w].n && k[w].air === k[w].n && k[l].n && !k[l].air && !k[l].hit) return w; /* R3.9 build 4: 공중 쪽은 모두 공중 · 상대는 모두 못 치는 지후 */
   return null;
 }
@@ -11973,10 +11950,75 @@ function blsDraw() {
   const list = Object.values(g).sort((a, c) => c.b - a.b || c.n - a.n).map(o => `<div class="bls-l${o.b ? ' best' : ''}"><span>${o.x}</span><b>×${o.n}</b></div>`).join('');
   $('blsPan').innerHTML = `<div class="bls-h"><span>축복</span><em>${p.list.length}</em><button class="bls-x" aria-label="닫기">✕</button></div>${tabs}<div class="bls-cap">TOTAL</div>${rows}<div class="bls-cap">LIST</div>${list}`;
 }
+// ── R3.9 build 5 리워크 도우미 (반중력 · 성장 · 마탄) ──
+function lvShift(u, d) { // 전투 중 레벨 바꾸기 (체력 비율 그대로 · 공격력 · 최대 체력도 레벨 배율대로)
+  const cap = S.cw && S.cw.v2 ? 6 : CFG.MAX_LV, lv = clamp((u.lv | 0) + d, 1, cap); if (!u.alive || lv === u.lv) return false; const k = lvMult(lv) / lvMult(u.lv);
+  u.lv = lv; u.mult = lvMult(lv); u.atk = Math.max(1, Math.round(u.atk * k)); u.baseMaxHp = Math.max(1, Math.round(u.baseMaxHp * k)); u.maxHp = Math.max(1, Math.round(u.maxHp * k)); u.hp = Math.max(1, Math.min(u.maxHp, u.hp * k));
+  if (u.el) { u.el.classList.remove('lvl2', 'lvl3', 'lvl4', 'lvl5', 'lvl6'); if (lv > 1) u.el.classList.add('lvl' + Math.min(lv, 6)); const L = u.el.querySelector('.unit-level'); if (L) L.textContent = lv; }
+  drawUnit(u); return true;
+}
+const AG = { WAIT: 4, T: 8, T6: 10, R: 3.5, LOCK: 0.7 }; // 반중력 지후: 4초 뒤 8초 (랭크 S 10초) 동안 공중 · 사거리 3.5칸 고정 · 일반 공격 [잠금] 0.7초
+function agStart(u) { // [반중력]: 라운드 시작 때 자신을 뺀 무작위 아군 하나 (다른 반중력 · 소환체 포함)
+  const L = friends(u).filter(a => a !== u && !(a.st.antigrav > 0) && !a.agAir); if (!L.length) return;
+  const a = L[Math.floor(rng() * L.length)], dur = enh6(u) ? AG.T6 : AG.T; A.status(a, 'antigrav', AG.WAIT); if (!S.fast) dmgNum(a, '🪐 반중력', { crit: true });
+  A.later(AG.WAIT, () => agLift(a, dur));
+}
+function agLift(a, dur) { // 공중 유닛이 된다 (사거리 3.5칸) → dur 초 뒤 내려온다
+  if (!a.alive || a.agAir) return; a.agAir = true; a.agR = a.range; a.agWas = !!a.dfFly; a.dfFly = true; S.airN = true; a.range = AG.R * CFG.CELL; a.tgt = null; S._ix = null; if (!S.fast) dmgNum(a, '🎈 공중', { crit: true }); drawUnit(a);
+  A.later(dur, () => { if (!a.agAir) return; a.agAir = false; a.dfFly = a.agWas; a.range = a.agR; a.tgt = null; S._ix = null; if (a.alive) { if (!S.fast) dmgNum(a, '🪂 착지', { crit: true }); drawUnit(a); } });
+}
+const GRW = { T: 15, K6: 0.5, UT: 7 }; // 성장 지후: 15초 뒤 [성장] · 랭크 S 양분 +1 확률 50% · 필살기 7초
+function grwTick(u, dt) { if (u.grDone) return; u.grT = (u.grT || 0) + dt; if (u.grT < GRW.T || blocked(u)) return; grwBloom(u); }
+function grwBloom(u) { // [성장]: 소멸하며 무작위 아군에게 레벨만큼 양분 (같은 아군 여러 번 가능) → 영구 레벨 +1
+  u.grDone = true; const L = friends(u).filter(a => a !== u && a.alive), n = Math.max(1, u.lv | 0) + (enh6(u) && rng() < GRW.K6 ? 1 : 0);
+  if (!S.fast) dmgNum(u, '🌱 성장!', { crit: true, stamp: true });
+  for (let i = 0; i < n && L.length; i++) { const a = L[Math.floor(rng() * L.length)]; if (!S.fast) launchProjectile(u, a, () => {}, 'grw'); grwFeed(a); }
+  grwGone(u);
+}
+function grwFeed(a) { // 양분 하나: 지금 레벨 +1 · 배치 기록 (디펜스는 로스터) 도 +1
+  const cap = S.cw && S.cw.v2 ? 6 : CFG.MAX_LV;
+  if (S.cw && S.cw.v2) { const r = coRos(a.uid); if (r) r.lv = Math.min(cap, (r.lv | 0) + 1); }
+  else if (a.tile != null && !a.summoner && S.place[a.side]) { const p = S.place[a.side][a.tile]; if (p && p.id === a.id) p.lv = Math.min(cap, (p.lv | 0) + 1); }
+  if (lvShift(a, 1) && !S.fast) dmgNum(a, '🌱 Lv' + a.lv, { heal: true });
+}
+function grwGone(u) { // 소멸: 쓰러짐으로 치지 않고 치운다 · 배치 기록 (디펜스는 로스터) 에서도 빼서 다음 라운드에 나오지 않는다
+  if (S.cw && S.cw.v2) { const r = coRos(u.uid), o = typeof coOther === 'function' ? coOther() : null; for (const c of [S.cw, o]) if (r && c && c.ros) { const i = c.ros.indexOf(r); if (i >= 0) c.ros.splice(i, 1); } }
+  else if (u.tile != null && !u.summoner && S.place[u.side] && S.place[u.side][u.tile] && S.place[u.side][u.tile].id === u.id) S.place[u.side][u.tile] = null;
+  u.alive = false; u.hp = 0; u.deadAt = -99; u.vx = u.vy = u.desVx = u.desVy = 0; S.deaths = (S.deaths || 0) + 1; S._ix = null; clearTelegraph(u);
+  (u.fx || []).forEach(e => e.remove()); u.fx = []; if (u.ufxEl) { u.ufxEl.remove(); u.ufxEl = null; } if (u.el) { u.el.remove(); u.el = null; }
+}
+function ultGrow(u) { // 필살기 [무럭무럭]: 살아 있는 모든 아군 레벨 +1 · 7초 뒤 되돌린다
+  const L = friends(u); if (!L.includes(u)) L.push(u);
+  for (const a of L) if (lvShift(a, 1)) { a.grwU = (a.grwU | 0) + 1; if (!S.fast) dmgNum(a, '🌱 Lv' + a.lv, { heal: true }); A.later(GRW.UT, () => { if (a.grwU > 0) { a.grwU--; lvShift(a, -1); } }); }
+}
+const MG = { P: 0.22, P6: 0.3, MAX: 6, D: 1.5, R: 1.6, K0: 0.4, KS: 0.05, LAST: 2.2, CUT: 0.15, VT: 5, VA: 0.3, SPD: 26 }; // 마탄 지후 (R3.9 build 5 리워크): 마탄 22% (랭크 S 30%) · 최대 6 · 1.5초 뒤 폭발 반경 1.6칸 40% (+5% / 1개) · 최후의 마탄 220% 관통 · 절상 15% · 취약 30% 5초
+const MG_SVG = {};
+function mgSvg(n) { // 머리 위 마탄: 청록 불꽃이 붙은 탄환 n 개
+  return MG_SVG[n] || (MG_SVG[n] = `<svg viewBox="0 0 ${n * 12} 24" width="${n * 12}" height="24">` + Array.from({ length: n }, (_, i) => { const x = i * 12 + 1.5;
+    return `<path d="M${x} 15 Q${x + 1} 4 ${x + 4.5} 1 Q${x + 9} 5 ${x + 9} 15" fill="none" stroke="#22e5d6" stroke-width="1.8" stroke-linecap="round"/><path d="M${x + 1} 23 V13 Q${x + 1} 7.5 ${x + 4.5} 5.5 Q${x + 8} 7.5 ${x + 8} 13 V22.4 Z" fill="#1b3a52" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/>`; }).join('') + '</svg>');
+}
+function mgStart(u) { u.mg = 0; mgHead(u); }
+function mgHead(u) { if (!u.el) return; const n = u.mg | 0; if (u.mgTx === n) return; u.mgTx = n; let b = u.el.querySelector('.mg-ammo'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'mg-ammo'; u.el.appendChild(b); } b.innerHTML = mgSvg(n); }
+function mgOnAtk(u, t) { // 일반 공격: 22% 로 마탄 +1 (최대 6) · 마탄이 있으면 1.5초 뒤 대상 자리에서 폭발
+  if ((u.mg | 0) < MG.MAX && rng() < (enh6(u) ? MG.P6 : MG.P)) { u.mg = (u.mg | 0) + 1; mgHead(u); if (!S.fast && fxRoom()) dmgNum(u, '🔷 마탄 +1', { heal: true }); }
+  const n = u.mg | 0; if (!n || !t) return; const k = MG.K0 + MG.KS * (n - 1); let x = t.x, y = t.y;
+  A.later(MG.D, () => { if (t.alive) { x = t.x; y = t.y; } const R = MG.R * CFG.CELL, dmg = effAtk(u) * k; if (!S.fast) fxRing(x, y, R, 'rgba(34,229,214,.85)', 380, 4);
+    foes(u).forEach(e => { if (Math.hypot(e.x - x, e.y - y) <= R + unitRadius(e) && dealDamage(u, e, dmg, { lite: true }) > 0 && !S.fast) hitFx(u, e, false); }); });
+}
+function mgFinal(u) { // [최후의 마탄]: 마탄을 모두 써서 그 수만큼 무작위 적에게 [스코프] → 그 방향으로 220% 관통탄 · 맞은 적 [절상] 15% · [취약] 5초 · 쏜 뒤 [스코프] 제거
+  const n = u.mg | 0; if (!n || !u.alive) return; u.mg = 0; mgHead(u);
+  const E = foes(u).filter(e => e.alive && canTarget(u, e)); if (!E.length) return; let pool = E.slice(); const T = [];
+  for (let i = 0; i < n; i++) { if (!pool.length) pool = E.slice(); T.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]); }
+  T.forEach(e => A.status(e, 'scope', 1)); if (!S.fast) dmgNum(u, '🔷 최후의 마탄 ×' + n, { crit: true, stamp: true });
+  const dmg = effAtk(u) * MG.LAST;
+  T.forEach(e => A.line(u, u.x, u.y, Math.atan2(e.y - u.y, e.x - u.x), { speed: MG.SPD, hw: 16, cls: 'fx-mgline', onHit(t) { if (dealDamage(u, t, dmg, { skill: true }) > 0) { if (!S.fast) hitFx(u, t, true); if (t.alive) { A.cut(t, MG.CUT, MG.VT); A.status(t, 'vuln', MG.VT, { amt: MG.VA }); } } } }));
+  A.later(0.6, () => T.forEach(e => { if (e.st && e.st.scope > 0) { e.st.scope = 0; drawUnit(e); } }));
+}
+function ultMagic(u) { u.mg = MG.MAX; mgHead(u); mgFinal(u); } // 필살기 [마탄의 사수]: 마탄 6개를 채워 바로 [최후의 마탄]
 function reapFx(u, t) { // 사신 [즉사]: 대상 위로 붉은 낫이 크게 휘둘러 베고, 베인 자리에 사선 섬광 (build 5)
   const ang = Math.atan2(t.y - u.y, t.x - u.x) * 180 / Math.PI, el = fxAt('fx-reap', t.x, t.y, 900); el.style.setProperty('--a', ang.toFixed(1) + 'deg'); el.innerHTML = '<i class="arc"></i><i class="blade"></i><i class="cut"></i><i class="cut c2"></i>';
 }
-CHARS.reaper.awake = { ...CHARS.reaper, hp: 2444, atkSpeed: 4.4, speed: 2.44, onStart: null, onUnitDeath: null, /* 사신 지후 강림 ([망령] 6개 · 도감에는 없다) · 낫 · 게이지는 그대로 */
+CHARS.reaper.awake = { ...CHARS.reaper, hp: 2444, atkSpeed: 4.4, speed: 1.6, /* R3.9 build 5: 2.44 → 1.6 */ onStart: null, onUnitDeath: null, /* 사신 지후 강림 ([망령] 6개 · 도감에는 없다) · 낫 · 게이지는 그대로 */
   passive: '<b>[사신강림]</b> 낫에 베인 적은 모두 <b>[즉사]</b>합니다.' };
 
 Object.defineProperty(CHARS, 'prince', { enumerable: false, value: { name: '왕자 지후', rarity: 'epic', role: '딜러', hp: 2380, atk: 200, atkSpeed: 1.2, range: 'melee', cleave: true, speed: 1.6, portrait: PORTRAITS.prince, sfx: 'swing', color: '#f2c230', // R2.20: 개구리 지후가 변한 모습 (뽑기 · 덱 · 도감에는 없다)
@@ -12038,7 +12080,7 @@ const CHAR_INFO = {
   scythe: [['공격 범위', '일반 공격은 120° 부채꼴(1.65칸) 안의 적을 근접으로 벱니다.'], ['[힘줄 끊기] 쿨타임', '라운드가 시작되고 5초 뒤에 처음 쓰며, 그 뒤로는 9초마다 씁니다.'], ['[힘줄 끊기] 범위', '순간이동한 자리에서 반경 1.65칸 안의 적을 모두 공격합니다.'], ['[힘줄 끊기] 피해', '공격력의 70% 피해를 줍니다.'], ['[절상] · [침묵]', '맞은 적은 4초 동안 [절상]과 [침묵]에 걸립니다.'], ['[부상]', '맞은 적은 1초 동안 [부상]에 걸립니다.'], ['시전', '0.5초 동안 멈췄다가 순간이동하고, 1.25초 뒤에 제자리로 돌아옵니다. 그동안에는 다른 행동을 하지 못합니다.']],
   moon: [['범위', '반경 5.2칸 안의 아군(자신 포함)에게 버프를 줍니다.'], ['기본 버프', '공격력을 5%, 공격속도를 8% 높입니다.'], ['공격마다', '달 지후가 공격할 때마다 두 버프가 각각 1%p씩 커지며, 최대 100%까지 오릅니다.']],
   levelup: [['처치하면', '적을 처치할 때마다 이번 라운드 동안 레벨이 1 오르며, 최대 Lv5입니다. 실제 레벨이 오르므로 체력 · 공격력 · 공격속도가 함께 오릅니다.'], ['초기화', '라운드가 끝나면 배치한 레벨로 돌아옵니다.']],
-  magic: [['[마탄]', '마탄 7발을 가지고 일반 공격마다 1발씩 씁니다. 다 쓰면 가까운 적 3기에게 [스코프]를 겁니다. 남은 마탄이 없으면 보통 일반 공격을 합니다.'], ['[스코프]', '10초 동안 유지되며, 마탄 지후의 공격에 맞으면 적의 최대 SP 50%를 없애고 사라집니다. 스킬이 없는 적은 SP 대신 7초 동안 받는 피해가 16% 늘어납니다.'], ['스코프 명중', '[스코프]를 맞힌 마탄 지후는 SP 1을 얻고 마탄 1발을 재장전합니다. 다음 일반 공격의 피해는 200% 늘어납니다.'], ['스킬', 'SP 8을 모으면 마탄 1발을 [최후의 마탄]으로 써서 체력이 가장 높은 적에게 공격력의 1000% 피해를 줍니다. 맞은 적은 4초 동안 [절상]으로 최대 체력의 30%가 줄고, 4초 동안 [취약]으로 받는 피해가 30% 늘어납니다.'], ['연쇄', '[최후의 마탄]으로 적을 처치하고 마탄이 남아 있으면, 체력이 가장 높은 적에게 마탄 1발을 더 쏩니다. 이 마탄의 피해는 직전 피해의 30%이며, 또 처치하면 다시 이어집니다.']],
+  magic: [['[마탄]', '일반 공격을 할 때마다 22% 확률로 마탄을 하나 얻습니다. 마탄은 6개까지 모을 수 있고, 머리 위에 개수만큼 탄환이 보입니다.'], ['폭발', '마탄이 하나라도 있으면 일반 공격을 할 때마다 1.5초 뒤 대상의 자리에서 탄환이 터집니다. 반경 1.6칸의 적에게 공격력의 40% 피해를 주고, 마탄이 하나 늘 때마다 폭발 피해가 5%씩 늘어납니다.'], ['[최후의 마탄]', '12초마다 마탄을 모두 써서, 쓴 마탄 수만큼 무작위 적에게 [스코프]를 겁니다. 그 적들이 있는 방향으로 공격력의 220% 피해를 주는 최후의 마탄을 한꺼번에 쏘고, 최후의 마탄은 맞는 적을 모두 관통합니다. 마탄이 없으면 쏘지 않고 기다립니다.'], ['맞은 적', '최후의 마탄에 맞은 적은 5초 동안 [절상]으로 최대 체력의 15%가 줄고, [취약]으로 받는 피해가 30% 늘어납니다. 마탄을 쏜 뒤 [스코프]는 사라집니다.']],
   gift: [['SP', '라운드가 시작되면 1초마다 SP 1을 얻습니다.'], ['필요 SP', 'SP 32를 모으면 변신합니다.'], ['변신', '모든 지후 중 무작위 1기로 한 번만 변신합니다. 레벨은 자신보다 1 높으며, 최대 Lv5입니다.'], ['변신 뒤', '다음 라운드에도 변신한 지후로 남습니다.'], ['변신 전에 쓰러지면', '모아 둔 SP는 다음 라운드로 이어집니다.']],
   slime: [['분열', '쓰러지면 슬라임 2기로 나뉩니다. 나뉜 슬라임은 체력이 30%이고 공격력이 절반입니다.'], ['최대', '분열은 2단계까지 일어납니다.']],
   atom: [['사거리', '사거리 2칸은 전자의 궤도 반지름과 같습니다. 그래서 적이 전자 궤도 위에 놓이는 거리에서 싸웁니다.'], ['전자 수', '자신의 레벨만큼 전자를 가집니다.'], ['공전 주기', '전자는 1.5초에 한 바퀴를 돕니다.'], ['궤도 반지름', '전자는 자신에게서 2칸 떨어진 궤도를 돕니다.'], ['전자 피해', '전자에 닿은 적은 현재 체력의 12.5% 피해를 입습니다. 같은 적은 한 바퀴에 한 번만 맞습니다. 디펜스의 한철에게는 크기와 상관없이 피해가 0.25배로 들어갑니다.']],
@@ -12057,7 +12099,7 @@ const CHAR_INFO = {
   bat: [['일반 공격', '근접 지후지만 대상 하나가 아니라, 앞쪽 120° 부채꼴에 닿은 적을 모두 때립니다.'], ['넉백', '일반 공격에 맞은 적을 5칸 밀어냅니다.'], ['[홈런] 피해', '공격력의 450% 피해를 줍니다.'], ['[홈런] 넉백', '맞은 적을 15칸 밀어냅니다.']],
   train: [['신호기', '상대 쪽에 2개, 내 쪽에 2개씩 모두 4개가 무작위 위치에 생깁니다.'], ['돌진 속도', '신호기 사이를 1초에 16칸의 속도로 돌진합니다.'], ['충돌 피해', '부딪힌 적에게 공격력의 100% 피해를 줍니다.'], ['돌진 중', '받는 피해가 35% 줄고, 다른 유닛을 통과합니다.'], ['다음 돌진', '4.5초 뒤에 다시 돌진합니다. 부딪힌 적 1기마다 0.5초씩 빨라지며, 최소 0.1초입니다.'], ['일반 공격', '멈춰 있는 동안에만 합니다. 사거리 3.9칸에서 1.4초마다 공격력의 20% 피해를 줍니다.']],
   sun: [['광역 범위', '공격이 맞은 자리의 반경 1.8칸에 피해를 줍니다.'], ['공격력 증가', '같은 적을 2번 공격할 때마다 공격력이 20씩 오르며, 한도는 없습니다. 대상을 바꾸거나 공격을 멈추면 처음으로 돌아갑니다.'], ['부활 조건', '아군 중 혼자 남은 상태에서 쓰러지면 부활합니다. 라운드마다 한 번만 발동합니다.'], ['낙하', '2초 뒤 무작위 적의 위치로 떨어지며, 반경 3칸에 기본 공격력의 600% 피해를 줍니다.'], ['부활 뒤', '부활하면 기본 공격력이 40 오릅니다.']],
-  whirl: [['지속', '4.5초 동안 회오리로 변합니다.'], ['이동속도', '회오리 상태에서는 이동속도가 2.2배가 됩니다.'], ['피해', '닿은 적에게 0.2초마다 공격력의 40% 피해를 줍니다.'], ['변신 중', '회오리 상태에서는 일반 공격을 하지 않습니다.'], ['변신 중 받는 피해', '회오리 상태에서는 받는 피해가 25% 줄어듭니다.']],
+  whirl: [['지속', '4.5초 동안 회오리로 변합니다.'], ['이동속도', '회오리 상태에서는 이동속도가 1.5배가 됩니다.'], ['피해', '닿은 적에게 0.2초마다 공격력의 40% 피해를 줍니다.'], ['변신 중', '회오리 상태에서는 일반 공격을 하지 않습니다.'], ['변신 중 받는 피해', '회오리 상태에서는 받는 피해가 25% 줄어듭니다.']],
   titanium: [['쉴드', '맞을 때마다 최대 체력의 2%만큼 쉴드를 얻으며, 여러 번 맞으면 겹쳐 쌓입니다.'], ['지속', '얻은 쉴드는 각각 0.5초 뒤에 사라집니다.']],
   gumiho: [['발동', '체력이 40% 미만이 되면 발동합니다. 라운드마다 한 번만 발동합니다.'], ['보호막', '3초 동안 받는 피해가 40% 줄어듭니다.'], ['[매혹] 범위', '반경 4칸 안의 적에게 [매혹]을 겁니다.'], ['[매혹]', '매혹된 적은 2.5초 동안 자기 아군을 공격합니다.']],
   necro: [['시작 소환', '라운드가 시작되면 바로 [소환]을 한 번 씁니다.'], ['소환 수', '한 번에 Lv1은 1기, Lv2~3은 2기, Lv4~5는 3기를 불러냅니다.'], ['소환체 체력', '소환체의 체력은 네크로맨서 최대 체력의 10%입니다.'], ['소환체 공격', '소환체는 근접 지후이며, 0.9초마다 50 피해를 줍니다.'], ['제한', '소환체가 4기 이상 살아 있으면 스킬은 쓰지만 새로 소환하지 않습니다.'], ['소환체', '소환체는 라운드가 끝나면 사라집니다.']],
@@ -12070,13 +12112,13 @@ const CHAR_INFO = {
   chicken: [['달걀', '일반 공격으로 달걀을 던집니다.'], ['부화', '달걀이 맞으면 6% 확률로 병아리 지후가 부화합니다. 병아리는 체력이 닭 지후의 40%이고 공격력은 같으며, 라운드가 끝나면 사라집니다.'], ['병아리 지후', '병아리도 닭 지후처럼 달걀을 던지지만, 병아리의 달걀은 부화하지 않습니다.']],
   pan: [['후라이팬', '110° 크기의 후라이팬이 3.75초에 한 바퀴씩 돕니다. 반지름은 몸 크기에 0.7칸을 더한 길이입니다.'], ['맞으면', '맞은 적은 공격력의 100% 피해를 입고 5칸 밀려납니다. 같은 적은 0.4초가 지나야 다시 맞습니다.'], ['일반 공격', '일반 공격은 없으며, 적에게 다가가기만 합니다.']],
   radiation: [['방사능', '일반 공격 대신, 반경 3칸의 모든 적에게 1초마다 공격력의 100% 피해를 줍니다.'], ['방사능 지대', '쓰러진 자리에 반지름 2.2칸의 지대가 8초 동안 남습니다. 지대 안의 적은 1초마다 공격력의 400% 피해를 입고, 공격력이 20% 줄어듭니다.']],
-  antigrav: [['일반 공격', '맞은 적을 0.5초 동안 [잠금]해 움직이지 못하게 합니다.'], ['[반중력]', '라운드가 시작되면 무작위 아군 하나에게 겁니다. 자신, 다른 반중력 지후, 소환체는 고르지 않습니다.'], ['분열', '4초 뒤 그 아군이 체력과 최대 체력이 절반인 둘로 나뉩니다. 그 라운드에만 적용되며, 둘째는 배치에 남지 않습니다.']],
+  antigrav: [['일반 공격', '맞은 적을 0.7초 동안 [잠금]해 움직이지 못하게 합니다.'], ['[반중력]', '라운드가 시작되면 자신을 뺀 무작위 아군 하나에게 겁니다. 다른 반중력 지후와 소환체도 고를 수 있습니다.'], ['공중', '4초 뒤 그 아군은 8초 동안 공중 유닛이 됩니다. 떠 있는 동안 사거리가 3.5칸으로 고정되고, 시간이 끝나면 땅으로 내려와 원래 사거리로 돌아갑니다.']],
   teemo: [['[실명 다트]', '일반 공격이 20% 확률로 3초 동안 [눈가림]을 겁니다. [눈가림]에 걸린 적의 일반 공격은 50% 확률로 빗나갑니다.'], ['[강화 실명 다트]', 'SP 8을 모으면 대상에게 3초 동안 [눈가림]을 반드시 걸며, 이때는 75% 확률로 빗나갑니다. 또 5초 동안 [중독]시켜 1초마다 공격력의 50% 피해를 줍니다.']],
   rain: [['[가랑비]', 'SP 8을 모으면 모든 적에게 공격력의 220% 피해를 주고, 3초 동안 이동속도를 40% 낮춥니다.'], ['회복', '동시에 모든 아군이 3초 동안 1초마다 공격력의 100%만큼 회복합니다.'], ['패시브', '[가랑비]를 쓴 뒤 1.5초 동안은 공격하지 못합니다.']],
   nou: [['[NO U]', 'SP 6을 모으면 2.5초 동안 받는 피해를 100% 공격자에게 반사하며, 자신은 피해를 받지 않습니다.'], ['디버프', '그동안 자신에게 걸리는 디버프는 마지막으로 자신을 공격한 상대에게 대신 걸립니다.'], ['그동안', '[NO U] 중에도 공격은 하지만 SP는 차지 않습니다.'], ['NO U 끼리', '[NO U] 중인 NO U 지후끼리 서로 공격하면 둘 다 튕겨 나가 즉사합니다.']],
   venom: [['공격', '한 번에 최대 3기를 공격해 각각 [중독]시킵니다. 대상 말고는 사거리 안의 적 중에서 [중독]되지 않은 적을 먼저, 가까운 순서로 고릅니다.'], ['[중독]', '16초 동안 1초마다 공격력의 20% 피해를 줍니다. 중첩되지 않습니다.'], ['노리는 적', '[중독]되지 않은 적을 먼저 노립니다.'], ['[약화] (독)', '독 지후에게 맞은 적이 [중독]된 상태(누가 건 중독이든)에서 체력이 40% 이하이면 [약화]됩니다. 받는 피해가 15% 늘고, 회복량이 60%, 이동속도가 20%, 공격력이 15% 줄어듭니다.']],
   biker: [['시동', '2초 동안 시동을 겁니다. 기절하거나 빙결되면 시동이 멈춥니다.'], ['돌진', '적 진영 쪽 −35° ~ 35° 방향으로 1초에 50칸씩 돌진해 모든 유닛을 관통합니다. 돌진 중에는 [무적]이고 상태이상에 걸리지 않으며, 맵 끝에 닿으면 즉사합니다.'], ['부딪힌 적', '최대 체력의 50% 피해를 입고 3칸 밀려나며, 3초 동안 기절합니다.'], ['공격', '일반 공격은 하지 않습니다.']],
-  growth: [['[변이]', '전투가 시작되고 18초 뒤에 변이합니다. 레벨이 오를 때마다 2초씩 빨라져 Lv5에서는 10초입니다. 그때 기절이나 밴 상태라면 풀린 뒤에 변이합니다. 한 라운드에 몇 번이든 일어날 수 있습니다.'], ['변이체', '내 덱의 지후 중 무작위로 변합니다. 성장 지후도 나올 수 있지만, [밴]된 지후는 빠집니다. 레벨이 1 높고(최대 5) 체력이 가득 찬 상태입니다.'], ['다음 라운드', '배치 기록도 변이한 지후로 바뀝니다. 변이 결과가 성장 지후이면 같은 라운드 안에서도 다시 자랍니다.']],
+  growth: [['[성장]', '전투가 시작되고 15초 뒤에 [성장]합니다. 그때 기절이나 밴 상태라면 풀린 뒤에 성장합니다.'], ['양분', '성장하면 소멸하며 자기 레벨만큼의 양분을 무작위 아군에게 나눠 줍니다. 같은 아군이 여러 번 받을 수 있고, 양분을 받은 아군은 레벨이 1 오릅니다. 오른 레벨은 다음 라운드에도 이어집니다.'], ['소멸', '소멸한 성장 지후는 쓰러진 것으로 치지 않고, 다음 라운드에도 나오지 않습니다.']],
   melody: [['종', '7초마다 반경 4칸에 종을 울립니다.'], ['아군', '범위 안의 아군은 최대 체력의 5%를 회복하고, 2.5초 동안 디버프에 걸리지 않습니다.'], ['적', '범위 안의 적은 공격력의 100% 피해를 입습니다.']],
   tailwind: [['이동', '움직이지 않습니다.'], ['순풍', '맵 전체에서 아군의 이동속도를 12% 높이고, 적의 이동속도를 24% 낮춥니다. 두 수치는 레벨마다 1%씩 커지며, 순풍 지후가 여럿이면 중첩됩니다.'], ['공격', '모든 적에게 1초마다 공격력의 100% 피해를 줍니다. 순풍 지후가 여럿이면 각자의 피해가 중첩됩니다.']],
   lock: [['[잠금]', '일반 공격이 27% 확률로 대상을 2초 동안 [잠금]합니다. 잠긴 적은 움직이지 못하지만 공격은 할 수 있습니다.']],
@@ -12086,8 +12128,8 @@ const CHAR_INFO = {
   lightning: [['[낙뢰]', 'SP 5를 모으면 공격력의 600% 피해를 주고 0.5초 동안 [기절]시킵니다.'], ['처치하면', '낙뢰로 적을 처치하면 0.5초 뒤 무작위 적에게 다시 떨어지며, 처치가 계속되면 계속 이어집니다.']],
   barrier: [['시작 쉴드', '라운드가 시작되면 십자 범위의 아군에게 공격력의 250%만큼 쉴드를 줍니다. 쉴드가 남아 있는 동안에는 디버프가 통하지 않습니다.'], ['쉴드 중첩', '한 아군에게 보호막 지후 둘 이상이 닿아 있으면 쉴드가 합쳐집니다.'], ['[배리어]', 'SP 3을 모으면 3.5초 동안 반지름 2.2칸의 배리어를 세워, 바깥에서 날아오는 투사체를 막습니다.'], ['못 막는 것', '근접 공격과 투사체가 아닌 광역 공격은 막지 못합니다.']],
   revive: [['SP', '아군이 쓰러질 때마다 SP 1을 얻습니다. 소환체와 분열체도 포함합니다.'], ['[부활]', 'SP 6을 모으면 1.5초 뒤 자신의 레벨 수만큼 아군을 되살립니다. 되살아난 아군은 쓰러질 때의 레벨로 돌아옵니다.'], ['대상', '지난 [부활] 이후에 쓰러진 아군 중에서 무작위로 고르며, 부활 지후는 제외합니다. 소환체와 분열체는 쓰러질 때의 체력과 공격력으로 돌아옵니다.']],
-  reaper: [['[봉인]', '봉인된 동안에는 움직이지 못하고 밀려나지도 않습니다. 일반 공격은 14초 간격이며 공격력만큼 피해를 줍니다.'], ['[망령]', '아군이든 적이든 쓰러지면(소환체 포함) 2초 뒤 망령이 들어옵니다. 사신 지후가 여럿이면 모두에게 들어옵니다.'], ['낫 베기', '그 자리에 멈춰 1초 동안 힘을 모은 뒤, 반지름 1.5칸에 중심각 225°인 부채꼴 안의 적을 모두 벱니다. 기절하거나 빙결되면 취소됩니다.'], ['[사신강림]', '망령 6개를 모으면 강림합니다. 체력이 2,444(1레벨 기준)로 늘어 가득 차고, 이동속도는 2.44, 공격 간격은 4.4초가 됩니다. 라운드가 끝나면 다시 봉인됩니다.'], ['[즉사] (강림)', '강림한 뒤에는 낫에 베인 적이 모두 [즉사]합니다. 성은 공격력만큼의 피해만 받고, 디펜스의 한철처럼 지후가 아닌 대상은 피해를 받지 않습니다.']],
-  guardian: [['[수호]', '십자 범위의 아군은 쓰러질 때 체력 1로 버티고 1초 동안 [무적]이 됩니다. 라운드에 한 번만 발동합니다.'], ['조건', '수호자 지후가 살아 있어야 발동합니다.'], ['예외', '광폭화 지후는 [수호]를 받지 않습니다.']],
+  reaper: [['[봉인]', '봉인된 동안에는 움직이지 못하고 밀려나지도 않습니다. 일반 공격은 14초 간격이며 공격력만큼 피해를 줍니다.'], ['[망령]', '아군이든 적이든 쓰러지면(소환체 포함) 2초 뒤 망령이 들어옵니다. 사신 지후가 여럿이면 모두에게 들어옵니다.'], ['낫 베기', '그 자리에 멈춰 1초 동안 힘을 모은 뒤, 반지름 1.5칸에 중심각 225°인 부채꼴 안의 적을 모두 벱니다. 기절하거나 빙결되면 취소됩니다.'], ['[사신강림]', '망령 8개를 모으면 강림합니다. 체력이 2,444(1레벨 기준)로 늘어 가득 차고, 이동속도는 1.6, 공격 간격은 4.4초가 됩니다. 라운드가 끝나면 다시 봉인됩니다.'], ['[즉사] (강림)', '강림한 뒤에는 낫에 베인 적이 모두 [즉사]합니다. 성은 공격력만큼의 피해만 받고, 디펜스의 한철처럼 지후가 아닌 대상은 피해를 받지 않습니다.']],
+  guardian: [['[수호]', '십자 범위의 아군은 쓰러질 때 체력 1로 버티고 1.6초 동안 [무적]이 됩니다. 라운드에 한 번만 발동합니다.'], ['조건', '수호자 지후가 살아 있어야 발동합니다.'], ['예외', '광폭화 지후는 [수호]를 받지 않습니다.']],
   clock: [['랭크', '랭크가 오를 때마다 공격속도 증감량이 0.3%씩 커집니다.'], ['같은 레벨 적', '자신과 레벨이 같은 적은 공격속도가 3.5% 느려집니다. 시계 지후의 레벨이 오를 때마다 1%씩 더 커집니다.'], ['같은 레벨 아군', '자신과 레벨이 같은 아군(자신 포함)은 공격속도가 3.5% 빨라집니다. 시계 지후의 레벨이 오를 때마다 1%씩 더 커집니다.'], ['범위', '맵 전체에 적용되며, 시계 지후가 여럿이면 중첩됩니다.']],
   charge: [['레벨 · 랭크', '0.5초마다 채워 주는 SP의 양은 레벨이 오를 때마다 0.2%, 랭크가 오를 때마다 0.3%씩 늘어납니다.'], ['충전 범위', '반경 3.6칸 안의 아군에게 0.5초마다 최대 SP의 2.5%(1초에 5%)를 채워 줍니다. 기절하면 멈춥니다.'], ['[급속 충전]', 'SP 13을 모으면 자신을 뺀 가장 가까운 아군의 SP를 바로 가득 채웁니다.'], ['제외', '자신, 다른 충전 지후, 부활 지후, 봉인된 사신 지후, 핵미사일 지후는 충전하지 않습니다. 강림한 사신 지후는 충전을 받습니다.']],
   devour: [['[포식]', '반경 5.1칸 안의 적을 직접 처치하면 [포식] 1중첩을 얻습니다.'], ['중첩마다', '1중첩마다 공격력이 1레벨 기본 공격력의 12.5%만큼 오릅니다. 레벨이 올라도 이 증가량은 같으며, 경기 내내 유지됩니다.']],
@@ -12119,13 +12161,13 @@ const CHAR_INFO = {
   // ── R2.22 신규 ──
   mafia: [['위기', '체력이 50% 이하가 되는 순간, 3초 동안 받는 피해가 40% 줄어듭니다. 라운드마다 한 번만 발동합니다.'], ['부하 지후', '위기가 발동하면 바로 앞(적 진영 쪽)에 부하 지후가 나타납니다. 체력은 마피아 지후의 125%, 공격력은 40%입니다. 1.25초마다 근접 공격을 하고 이동속도는 1.2이며, 라운드가 끝나면 사라집니다.'], ['넉백', '부하가 나타난 자리의 반경 3칸 안에 있던 적은 3칸 밖까지 밀려납니다.']],
   c4: [['대상', '무작위 적을 노리며, 내 C4가 붙지 않은 적을 먼저 고릅니다. C4를 붙이면 다른 적으로 옮겨 가고, 모두 붙었으면 아무나 노립니다.'], ['일반 공격', '피해는 없습니다. 맞으면 75% 확률로 [C4]가 붙으며, 터뜨릴 때까지 남습니다.'], ['기폭', '붙여 둔 C4가 있으면 공격할 때 35% 확률로 터뜨립니다. C4마다 그 자리 반경 2.5칸의 모든 적에게 공격력의 100% 피해를 주며, 범위가 겹치면 여러 번 맞습니다(치명타 없음). C4가 붙어 있던 적은 무작위 방향으로 3칸 밀려납니다.']],
-  burglar: [['[은신]', '적이 처음 쓰러질 때까지 은신한 채 움직이지도 공격하지도 않습니다. 우리 편에 은신한 도둑만 남으면 풀립니다.'], ['[절도]', '적이 쓰러지면 그 적의 스킬을 훔쳐 계속 씁니다. 스킬이 없는 적이면 은신만 풀립니다. 도둑이 여럿이면 놓은 순서대로, 쓰러진 적 하나를 한 명씩 맡습니다. SP는 일반 공격으로만 차며, 쿨타임 스킬은 쿨타임 초만큼의 SP가 필요합니다.'], ['일반 공격', '사거리 3.8칸에서 0.75초마다 공격력의 100% 피해를 줍니다.']],
-  blackhole: [['[중력장]', '사거리 5칸 안에 적이 있으면 일반 공격 대신 5.1초마다 펼칩니다. 반경 10칸의 모든 적에게 공격력의 100% 피해를 주고, 자신과의 거리의 10%만큼 끌어당깁니다. 움직이지 않는 지후와 무적 · 잠수 상태의 적은 끌려오지 않습니다.']],
+  burglar: [['[은신]', '아군이든 적이든 누군가 처음 쓰러질 때까지 은신한 채 움직이지도 공격하지도 않습니다. 우리 편에 은신한 도둑만 남으면 풀립니다.'], ['[절도]', '지후가 쓰러지면 그 지후의 스킬을 훔쳐 계속 씁니다. 아군이 먼저 쓰러지면 아군의 스킬도 훔칠 수 있습니다. 스킬이 없는 지후면 은신만 풀립니다. 도둑이 여럿이면 놓은 순서대로, 쓰러진 지후 하나를 한 명씩 맡습니다. SP는 일반 공격으로만 차며, 쿨타임 스킬은 쿨타임 초만큼의 SP가 필요합니다.'], ['일반 공격', '사거리 3.8칸에서 0.75초마다 공격력의 100% 피해를 줍니다.']],
+  blackhole: [['[중력장]', '사거리 5칸 안에 적이 있으면 일반 공격 대신 5.6초마다 펼칩니다. 반경 10칸의 모든 적에게 공격력의 100% 피해를 주고, 자신과의 거리의 10%만큼 끌어당깁니다. 움직이지 않는 지후와 무적 · 잠수 상태의 적은 끌려오지 않습니다.']],
   mercury: [['[수은 보호막]', 'SP 6을 모으면 최대 체력의 35%만큼 보호막을 얻으며, 8초 동안 일정하게 녹습니다. 일반 쉴드보다 먼저 피해를 막고, 체력바에 은색으로 표시됩니다(흰색은 일반 쉴드). 다시 쓰면 터지지 않고 새 보호막으로 바뀝니다.'], ['터질 때', '보호막이 다 녹거나 깨지면 반경 2.5칸의 적에게 다음 효과를 줍니다.\n5초 동안 [중독]시켜 1초마다 공격력의 70% 피해를 줍니다.\n5초 동안 [취약]을 걸어 받는 피해를 15% 늘립니다.\nSP를 최대 SP의 50%만큼 깎습니다.']],
   spy: [['SP', '일반 공격 · 피격 · 충전 등으로는 SP가 차지 않습니다.'], ['치명타', '일반 공격이 17% 확률로 치명타가 되어 공격력의 250% 피해를 주고 대상을 날려 보냅니다. 그러면 SP가 가득 차 바로 [변장]합니다. 지금 자기 모습과 같은 지후를 칠 때는 발동하지 않습니다.'], ['날려 보냄', '날아간 적은 3초 동안 전장에서 사라져 피해와 상태이상을 받지 않고 행동도 못 합니다. 3초 뒤에는 그 자리로 돌아옵니다. 무적 · 잠수 · 면역 상태인 적은 날아가지 않습니다.'], ['[변장]', 'SP 1이 필요합니다. 방금 날려 보낸 지후로 같은 레벨이 되어 이번 라운드 동안 변신하며, 체력 비율은 그대로입니다. 변신한 뒤에도 17% 치명타와 날려 보내기가 작동해, 치명타마다 또 [변장]합니다. 변신한 지후의 스킬도 함께 써서 스킬이 두 개가 됩니다.'], ['표시', '[변장]하면 유닛 테두리가 스파이 지후의 보라색이 됩니다. 아군인지 적인지는 체력바 색으로 구분합니다.']],
   cowboy: [['반격', '공격을 받으면 그 공격을 피하고, 공격한 적의 반대쪽으로 3칸 물러납니다. 3.6초마다 한 번 발동하며, 지속 피해에는 발동하지 않습니다.'], ['리볼버', '공격한 적(노릴 수 없으면 가장 가까운 적)에게 0.25초 간격으로 4발을 쏩니다. 한 발마다 공격력의 100% 피해를 줍니다.'], ['골드', '탄환마다 8% 확률로 40 ~ 199 골드를 얻습니다. 내 카우보이만 얻으며, 일반전과 아케이드에서만 적용됩니다(친선전 · 샌드박스 · 튜토리얼 · 리플레이 제외).'], ['제작', '커뮤니티 지후입니다 (Kaden).']],
   // ── R2.24 신규 ──
-  phoenix: [['버티기', '쓰러지는 순간 체력 1로 버팁니다. 라운드마다 한 번만 발동합니다.'], ['[불사조 쉴드]', '버티는 순간 레벨과 상관없이 400의 쉴드를 4초 동안 얻습니다. 수은 보호막 다음, 일반 쉴드보다 먼저 피해를 막습니다. 이 쉴드가 깨지면 쓰러집니다. 남은 쉴드와 초는 머리 위에 표시됩니다.'], ['부활', '4초 동안 쉴드가 깨지지 않으면 체력이 가득 찬 각성 불사조 지후로 부활합니다. 이번 라운드 동안만 유지되고, 다음 라운드에는 다시 불사조입니다. 부활할 때 반경 3.6칸의 적에게 각성 불사조 공격력의 2000% 피해를 주고 밀어냅니다.'], ['각성 불사조 지후', '체력 1,250, 공격력 140, 공격 간격 1.2초, 사거리 6칸입니다. 일반 공격은 반경 2.1칸의 광역 공격이며, 불사조의 패시브는 없습니다.'], ['[업화]', '일반 공격 때 6% 확률로 발동합니다. 피해는 20% 낮지만 범위가 6배(반경 12.6칸)입니다. 맞은 적은 4초 동안 [화상]에 걸려 1초마다 공격력의 30% 피해를 입으며, 이 [화상]은 중첩됩니다.'], ['[비행]', '일반 공격 때 6% 확률로 발동합니다. 1초에 10칸씩 적진 끝까지 날아간 뒤, 우리 진영 맨 뒤에서 다시 나와 제자리에 착지합니다. 지나간 길(폭은 몸 지름의 2배)의 적에게 공격력의 150% 피해를 주고, 4초 동안 [화상](1초마다 80%)을 겁니다. 날아가는 동안에는 공격하지 않습니다.']],
+  phoenix: [['버티기', '쓰러지는 순간 체력 1로 버팁니다. 라운드마다 한 번만 발동합니다.'], ['[불사조 쉴드]', '버티는 순간 레벨과 상관없이 600의 쉴드를 4초 동안 얻습니다. 수은 보호막 다음, 일반 쉴드보다 먼저 피해를 막습니다. 이 쉴드가 깨지면 쓰러집니다. 남은 쉴드와 초는 머리 위에 표시됩니다.'], ['부활', '4초 동안 쉴드가 깨지지 않으면 체력이 가득 찬 각성 불사조 지후로 부활합니다. 이번 라운드 동안만 유지되고, 다음 라운드에는 다시 불사조입니다. 부활할 때 반경 3.6칸의 적에게 각성 불사조 공격력의 2000% 피해를 주고 밀어냅니다.'], ['각성 불사조 지후', '체력 1,250, 공격력 140, 공격 간격 1.2초, 사거리 6칸입니다. 일반 공격은 반경 2.1칸의 광역 공격이며, 불사조의 패시브는 없습니다.'], ['[업화]', '일반 공격 때 6% 확률로 발동합니다. 피해는 20% 낮지만 범위가 6배(반경 12.6칸)입니다. 맞은 적은 4초 동안 [화상]에 걸려 1초마다 공격력의 30% 피해를 입으며, 이 [화상]은 중첩됩니다.'], ['[비행]', '일반 공격 때 6% 확률로 발동합니다. 1초에 10칸씩 적진 끝까지 날아간 뒤, 우리 진영 맨 뒤에서 다시 나와 제자리에 착지합니다. 지나간 길(폭은 몸 지름의 2배)의 적에게 공격력의 150% 피해를 주고, 4초 동안 [화상](1초마다 80%)을 겁니다. 날아가는 동안에는 공격하지 않습니다.']],
   mushroom: [['[버섯 먹기]', 'SP 3을 모으면 버섯을 먹습니다. 73% 확률로 일반 버섯, 27% 확률로 독버섯이 나옵니다.'], ['일반 버섯', '처음 최대 체력의 25%만큼 최대 체력이 늘고, 체력을 모두 회복하며, 공격력이 12.5% 오릅니다. 먹을 때마다 일정하게 더해지며 이번 라운드 동안 유지됩니다.'], ['독버섯', '1초마다 최대 체력의 15% 피해를 모두 4번 입고, 그동안(4초) [침묵]에 걸립니다. 체력과 공격력은 오르지 않습니다.']],
   wolf: [['[포효]', 'SP 5를 모으면(적을 맞힐 때마다 1) 반경 2칸의 모든 적을 2.5칸 밀어내고, 5초 동안 공격력을 15% 낮춥니다.'], ['순간이동', '0.5초 동안 공격할 적이 없을 때마다 무작위 적의 등 뒤(±60°)로 이동합니다. 기절 · 빙결 · 잠금 상태에서는 이동하지 않습니다.'], ['처음 순간이동부터', '첫 순간이동 뒤로는 사거리가 3.5칸에서 2.2칸으로 줄고, 치명타 확률이 100%가 됩니다.'], ['흡혈', '적의 체력에 입힌 피해의 8%만큼 회복합니다. 쉴드에 막힌 피해와 넘친 피해는 세지 않습니다.'], ['치명타 피해', '순간이동할 때마다 치명타 피해가 100%씩 올라 200% → 300% → 400%처럼 커집니다. 늘어난 만큼의 추가 피해는 한 번에 최대 1000이며, 레벨 배율이 적용됩니다.'], ['유지', '늘어난 치명타 피해는 배치 칸에 남아 경기 내내 유지됩니다. 합체하면 더 많이 쌓은 쪽을 따릅니다.']],
   weather: [['날씨', '라운드가 시작되면 무작위 날씨가 됩니다. SP 8을 모으면 지금과 다른 날씨로 바꾸며, 다음 스킬까지 유지됩니다. 기상캐스터가 쓰러지면 날씨도 끝납니다.'], ['폭염', '3초마다 모든 적에게 공격력의 300% 피해를 줍니다(치명타 없음). 적의 이동속도는 25%, 공격속도는 10% 줄어듭니다. 또 적의 일반 공격 중 20%는 사거리 안에 있는 자기 아군을 노립니다.'], ['태풍', '0.5초마다 맵 둘레의 무작위 자리에서 맵 안의 무작위 자리 쪽으로 물체가 날아갑니다. 적을 노리지는 않지만, 무작위 적 쪽으로 1초에 0.2라디안씩 아주 약하게 휩니다. 물체는 관통하며, 지나간 길의 적에게 공격력의 300% 피해를 한 번씩 줍니다.'], ['낙뢰', '2초마다 무작위 적에게 공격력의 500% 피해를 주고, 0.4초 동안 [기절]시킵니다.'], ['제작', '커뮤니티 지후입니다 (Kaden).']],
@@ -13748,7 +13790,7 @@ function dealDamage(src, t, amount, opts = {}) {
   if (!opts.dot) { hitFlash(t, opts.skill); if (t.def.skill && t.def.skill.type === 'mana' && !t.st.silence) t.sk = Math.min(t.def.skill.need, t.sk + 6 * evSp(t)); }
   if (pxPop && t.alive) { phxBreak(t); t.hp = 0; } // R2.24 불사조 쉴드가 깨지면 쓰러진다 (버티기는 이미 썼다)
   if (t.hp <= 0) {
-    if (t.guardBy && !t.guardUsed && t.guardBy.alive) { t.guardUsed = true; t.hp = 1; t.st.guard = 0; addStatus(t, 'inv', 1); if (!S.fast) dmgNum(t, '🛡 수호!', { crit: true }); } // 수호자 지후 (R2.8)
+    if (t.guardBy && !t.guardUsed && t.guardBy.alive) { t.guardUsed = true; t.hp = 1; t.st.guard = 0; addStatus(t, 'inv', 1.6); /* R3.9 build 5: 1 → 1.6초 */ if (!S.fast) dmgNum(t, '🛡 수호!', { crit: true }); } // 수호자 지후 (R2.8)
     else if (t.def.onLethal && t.def.onLethal(t, A)) t.hp = Math.max(1, t.hp); /* R3.3 build 7: onLethal 이 체력을 채웠으면 그대로 (오케스트라 다카포) */ // 버티기 (광폭화)
     else if (relSave(t)) { /* R2.17 유물: 신의 가호 · 토템 */ }
     else { t.hp = 0; t.killer = src; if (src && src !== t) src._kills = (src._kills || 0) + 1; killUnit(t); if (src && src !== t && src.alive && src.def.onKill) src.def.onKill(src, t, A); if (S.art && src && src !== t) artKill(src); }
@@ -14096,7 +14138,7 @@ function physIntegrate(u, dt) {
   u.x += u.vx * dt; u.y += u.vy * dt;
 }
 function physSolvePair(a, b) {
-  if (!!a.def.air !== !!b.def.air || a.ghost || b.ghost || a.st.dive > 0 || b.st.dive > 0 || (a.realm || 0) !== (b.realm || 0)) return; // 돌진 · 잠수 중에는 통과 · R2.25 아공간 (다른 층)
+  if (!!(a.def.air || a.agAir) !== !!(b.def.air || b.agAir) || a.ghost || b.ghost || a.st.dive > 0 || b.st.dive > 0 || (a.realm || 0) !== (b.realm || 0)) return; // 돌진 · 잠수 중에는 통과 · R2.25 아공간 (다른 층)
   let dx = b.x - a.x, dy = b.y - a.y, dist2 = dx * dx + dy * dy;
   let minDist = unitRadius(a) + unitRadius(b) + PHYS.SKIN;
   if (a._engaged && b._engaged && a.side !== b.side) minDist = unitRadius(a) + unitRadius(b) + 1.2; // 교전 중인 적끼리는 살짝 더 붙는다
@@ -15247,7 +15289,7 @@ function loopBody(ts) {
 // 몸통 (테두리 + 초상화) · 체력바 바탕 · 레벨 · 효과 아이콘 줄은 미리 그린 그림 (cvSprite) 을 한 번에 찍는다 — 프레임마다 유닛당 캔버스 호출 8번쯤.
 // 특수 연출 클래스 (용 비행 · 불사조 비행 · 땅파기 등) 나 배지 (탄약 · 실린더 · 슬롯) 가 붙은 지후는 그동안만 DOM 으로 보인다 (cvPlain · MutationObserver 가 바뀔 때만 다시 본다).
 const CV = { on: false, el: null, ctx: null, w: 0, h: 0, dpr: 1, img: new Map(), spr: new Map(), off: /[?&]dom=1\b/.test(location.search), mo: null };
-const CV_CLS = new Set(['sl-fun', 'art-on', 'unit', 'ally', 'enemy', 'lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5', 'lvl6', 'has-cd', 'has-shield', 'spy-dis', 'small', 'frozen', 'bubbled', 'stunned', 'stealthed', 'diving', 'dashing', 'clk-up', 'clk-dn', 'dead', 'hit-flash', 'hit-flash-big', 'cast', 'in-realm', 'drop', 'lvpop', 'prophet', 'dragon-on', 'bl-on', 'nou-on', 'reaper-on', 'phx-egg', 'alone-aura', 'tg-r', 'tg-b', 'tg-h', 'pk-skul', 'big', 'final-drift', 'ult-on', 'ult-min']); /* R3.5 build 2 필살기 */ /* R3.0 build 4: 마지막 순간 클래스도 캔버스로 */ /* R2.30 · R2.33 big */
+const CV_CLS = new Set(['sl-fun', 'art-on', 'unit', 'ally', 'enemy', 'lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5', 'lvl6', 'has-cd', 'has-shield', 'spy-dis', 'small', 'frozen', 'bubbled', 'stunned', 'stealthed', 'diving', 'dashing', 'clk-up', 'clk-dn', 'dead', 'hit-flash', 'hit-flash-big', 'cast', 'in-realm', 'drop', 'lvpop', 'prophet', 'dragon-on', 'bl-on', 'nou-on', 'reaper-on', 'phx-egg', 'alone-aura', 'tg-r', 'tg-b', 'tg-h', 'pk-skul', 'big', 'final-drift', 'ult-on', 'ult-min', 'air']); /* R3.5 build 2 필살기 */ /* R3.0 build 4: 마지막 순간 클래스도 캔버스로 */ /* R2.30 · R2.33 big */
 const CV_RING = { 'ult-on': '#b04bff', 'ult-min': '#36e07a', /* R3.5 build 2 필살기 */ 'sl-fun': '#2a2733', /* R3.4 build 8 솔렘 [장례] */ prophet: '#b26bff', 'dragon-on': '#ff5a1f', 'bl-on': '#ff2b3a', 'nou-on': '#ffc21a', 'reaper-on': '#e5322d', 'phx-egg': '#ff8a1f', 'alone-aura': '#15121c', 'tg-r': '#ff2a2a', 'tg-b': '#2a7bff', 'tg-h': '#a24bff', 'pk-skul': '#ff7a00' }; /* R2.30 태극 · 폭발 스껄 */ // 초상화 둘레가 빛나는 상태 (예전 .unit-icon box-shadow)
 const CV_KID = new Set(['unit-icon', 'bubfx', 'unit-level', 'unit-hpbar-wrap', 'unit-cdbar-wrap']);
 const XLV_C = { ss: ['#1c1236', '#d9c4ff'], /* R3.6 소울스틸러 */ mg: ['#0b2a5a', '#9fd2ff'], /* R3.5 build 3 마탄 */ dd: ['#2b2205', '#ffe27a'], /* R3.3 더블딜러 */ cu: ['#3a0a0a', '#ffb0a0'], vd: ['#2a0f3a', '#e2c4ff'], fg: ['#3b2a00', '#ffe27a'], lm: ['#2a1a24', '#fff'], /* R3.1 build 5 */ mono: ['#111318', '#7fe3ff'], ruin: ['#4a0a16', '#ffb3c0'], ip: ['#1f3466', '#cfe0ff'], phx: ['#4a1606', '#ffcf6a'], wx: ['#1d5f8a', '#fff'] };
@@ -15579,7 +15621,7 @@ function cvDraw0() {
 // 50기 벤치 8초에 DOM 이 520개 붙었다 떨어졌다 (피해 숫자 129 · 불꽃 103 · 예고 63 + 매 프레임 clip-path) — 이것이 남은 렉의 절반. 드문 스킬 이펙트는 DOM 그대로.
 const CVF = { under: [], over: [] }; // { k 종류, t0, ms, x, y 월드 좌표, … }
 const CV_STUB = { remove() {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, querySelector() { return null; } }; // 캔버스로 그리는 투사체의 가짜 el (p.el.remove() · style 을 그대로 써도 되게)
-const CV_SHOT = new Set(['', 'arrow', 'dart', 'dart big', 'egg', 'needle', 'venom', 'magic', 'mgb', 'dragon', 'dragon br', 'c4', 'bb', 'batR', 'batB', 'msl', 'shell']);
+const CV_SHOT = new Set(['', 'arrow', 'dart', 'dart big', 'egg', 'needle', 'venom', 'magic', 'mgb', 'dragon', 'dragon br', 'c4', 'bb', 'batR', 'batB', 'msl', 'shell', 'grw']);
 function cvGlow(stops, c) { return cvSprite('gl|' + stops.join(',') + '|' + c, 110, 110, 1, g => { const gr = g.createRadialGradient(55, 55, 0, 55, 55, 55); gr.addColorStop(0, '#fff'); gr.addColorStop(stops[0], '#fff'); gr.addColorStop(stops[1], c); gr.addColorStop(stops[2], 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 110, 110); return true; }); } // 불꽃 · 총구 (예전 radial-gradient)
 function cvNum(t, amount, opts, isNum) { // 피해 숫자 (예전 .fx-damage-num 의 색 · 크기 · 흰 외곽선 · 0.7초 위로)
   let txt, col = '#c22a25', fs = 16, sw = 4, stamp = !!opts.stamp;
@@ -15610,6 +15652,7 @@ function cvShot(c, p, X, Y, flip, ew) { // 투사체 한 발
   else if (cls === 'bb') { c.fillStyle = '#2d4fa3'; c.beginPath(); c.arc(X, Y, 6.5, 0, Math.PI * 2); c.fill(); c.fillStyle = '#f4f6fb'; c.beginPath(); c.arc(X, Y, 4.5, 0, Math.PI * 2); c.fill(); }
   else if (cls === 'batR' || cls === 'batB') { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = '#111318'; c.fillRect(-11, -7, 22, 14); c.fillStyle = cls === 'batR' ? '#ff2a6d' : '#22d3ff'; c.fillRect(-9, -5, 18, 10); c.fillStyle = '#111318'; c.fillRect(11, -3, 3, 6); c.restore(); } /* R3.9 build 4 RC 지후 배터리 */
   else if (cls === 'msl') { c.globalAlpha = 0.6; c.drawImage(cvGlow([0.1, 0.35, 0.8], '#ff8a3d'), X - 13, Y - 13, 26, 26); c.globalAlpha = 1; rot(18, 6, '#ff2a6d'); } /* 드론 알파 미사일 */
+  else if (cls === 'grw') { const t = p.target, tx = t ? t.x : p.x, ty = t ? t.y : p.y, L = Math.hypot(tx - p.sx, ty - p.sy) || 1, f = clamp(Math.hypot(p.x - p.sx, p.y - p.sy) / L, 0, 1), o = Math.sin(f * Math.PI) * 46, wx = p.x - (ty - p.sy) / L * o, wy = p.y + (tx - p.sx) / L * o, qx = W.x(wx, wy), qy = W.y(wx, wy); c.globalAlpha = 0.5; c.fillStyle = '#ffe680'; c.beginPath(); c.arc(qx, qy, 9, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; c.fillStyle = '#ffd21a'; c.beginPath(); c.arc(qx, qy, 5, 0, Math.PI * 2); c.fill(); } /* R3.9 build 5 성장 지후 양분: 곡선 */
   else if (cls === 'shell') { c.fillStyle = '#2b2f36'; c.beginPath(); c.arc(X, Y, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = '#8a929c'; c.beginPath(); c.arc(X - 2.5, Y - 2.5, 2.5, 0, Math.PI * 2); c.fill(); } /* 탱크 포탄 */
   else { c.globalAlpha = 0.55; c.drawImage(cvGlow([0.05, 0.3, 0.8], col), X - 12, Y - 12, 24, 24); c.globalAlpha = 1; c.fillStyle = col; c.beginPath(); c.arc(X, Y, 4, 0, Math.PI * 2); c.fill(); }
 }
@@ -16087,7 +16130,7 @@ const tokBase = r => r <= 1 ? TOK.BASE[0] : r <= 7 ? TOK.BASE[r - 1] : TOK.BASE[
 const tokInc = side => tokBase((S.round | 0) + 1) + (S.inc[side] | 0); // 다음 라운드 수입
 const r1 = x => Math.round(x * 10) / 10; // 토큰은 소수 첫째 자리까지
 const tokF = x => String(r1(x || 0));
-const TOK_COST = { /* R3.4 build 7: 토큰 1 지후 → 2 (토큰 1 없음) */ train: 5, sun: 8, /* R3.7: 태양 6 → 8 · 불사조 4 → 6 */ tyrant: 5, dj: 5, weather: 5, monolith: 5, dragon: 4, phoenix: 6, gumiho: 4, lonely: 4, stopj: 4, slot: 4, scythe: 4, nuke: 4, barrier: 4, wolf: 4, biker: 4, cactus: 3, jaws: 3, revive: 3, reaper: 3, /* R3.1 build 4: 3 → 4 · 4 → 5 · 폭주족 4 · 선인장 · 죠스 · 부활 · 사신 3 */ taegeuk: 2, radiation: 2, growth: 2, gift: 1, /* R3.5 build 3: 2 → 1 */ archaeo: 2, god: 4, /* R3.6 build 6: 3 → 4 · R3.2 build 12: 갓 1 → 3 · 태양 5 → 6 */ burglar: 2, phase: 2, frog: 2, ruin: 2 };
+const TOK_COST = { /* R3.4 build 7: 토큰 1 지후 → 2 (토큰 1 없음) */ train: 5, sun: 8, /* R3.7: 태양 6 → 8 · 불사조 4 → 6 */ tyrant: 5, dj: 5, weather: 5, monolith: 5, dragon: 4, phoenix: 6, gumiho: 4, lonely: 4, stopj: 4, slot: 4, scythe: 4, nuke: 4, barrier: 4, wolf: 4, biker: 4, cactus: 3, jaws: 3, revive: 3, reaper: 4, /* R3.9 build 5: 사신 3 → 4 */ /* R3.1 build 4: 3 → 4 · 4 → 5 · 폭주족 4 · 선인장 · 죠스 · 부활 · 사신 3 */ taegeuk: 2, radiation: 2, growth: 2, gift: 1, /* R3.5 build 3: 2 → 1 */ archaeo: 2, god: 4, /* R3.6 build 6: 3 → 4 · R3.2 build 12: 갓 1 → 3 · 태양 5 → 6 */ burglar: 2, phase: 2, frog: 2, ruin: 2 };
 const TOK_ONCE = ['orchestra']; // R3.1 잠수함: 경기에서 한 번 놓으면 빈 칸에 새로 놓을 때 토큰 99 (S.placedOnce)
 const tokCost = (id, side, nw) => nw && side && TOK_ONCE.includes(id) && S.placedOnce && S.placedOnce[side] && S.placedOnce[side][id] ? 99 : (CHARS[id] && CHARS[id].tok) || TOK_COST[id] || 2;
 const tokOn = () => !!(S.tok && S.place) && !isCw() && !sandboxLike();
@@ -17863,10 +17906,12 @@ const ENH_SKILL = { // 랭크 6 고유능력 · 랭크 12 필살기 (사용자�
   bee: { 6: { name: '끈적한 꿀', desc: '[꿀 지대]의 이동속도 감소가 75%로 늘어납니다.' } },
   tank: { 6: { name: '복합 장갑', desc: '받는 피해가 15% 줄어듭니다.' } },
   bsod: { 6: { name: '치명적 오류', desc: '[해킹]이 6.06초 동안 이어집니다.' } },
+  growth: { 6: { name: '풍성한 양분', desc: '[성장]할 때 50% 확률로 양분이 1개 더 나옵니다.' } },
+  antigrav: { 6: { name: '무중력', desc: '[반중력]으로 떠 있는 시간이 2초 늘어납니다.' } },
   satj: { 6: { name: '궤도 방어', desc: '공전하는 아군의 받는 피해가 20% 줄어듭니다.' } },
   blessj: { 6: { name: '넘치는 은총', desc: '더 좋은 축복이 나올 확률이 15%로 오르고, 일반 공격이 맞을 때 20% 확률로 SP를 1 더 얻습니다.' } },
   curse: { 6: { name: '저주의 일격', desc: '일반 공격이 4.4% 확률로 대상을 즉사시킵니다.' } },
-  magic: { 6: { name: '정밀 조준', desc: '[최후의 마탄]에 맞은 적에게 [스코프]를 겁니다.' } }, /* R3.7 */
+  magic: { 6: { name: '탄약 주머니', desc: '[마탄]을 얻을 확률이 30%로 오릅니다.' } },
 };
 Object.entries(ULT).forEach(([id, U]) => { (ENH_SKILL[id] || (ENH_SKILL[id] = {}))[12] = { name: U.name, desc: U.desc + ` 쿨타임 ${U.cd}초.` }; }); // R3.5 build 2 필살기 (SSS)
 const enh6 = u => (u.enh || 1) >= 3; // S 랭크 고유능력 (R3.5 build 2 · 예전 랭크 6) (친선전 · 미러전 · 샌드박스는 u.enh 가 없어 꺼진다)
@@ -20688,8 +20733,24 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.9', date: '2026.11.28', title: '공중 유닛과 신규 지후 6종', sections: [
+  { v: 'R3.9', date: '2026.11.28', title: '공중 유닛과 신규 지후 6종, 리워크 3종', sections: [
     { title: '추가 패치 (build 5)', items: [
+      { id: 'magic', name: '마탄 지후', tag: 'rework', desc: '공격할 때 <b>22%</b> 로 마탄 (최대 6) · 마탄이 있으면 폭발 · <b>[최후의 마탄]</b> 관통 220%' },
+      { id: 'growth', name: '성장 지후', tag: 'rework', desc: '<b>15초</b> 뒤 소멸하며 아군 레벨을 <b>영구히</b> 올린다' },
+      { id: 'antigrav', name: '반중력 지후', tag: 'rework', desc: '아군 하나를 <b>8초</b> 동안 공중 유닛으로' },
+      { id: 'burglar', name: '도둑 지후', tag: 'buff', desc: '먼저 쓰러진 <b>아군</b>의 스킬도 훔친다' },
+      { id: 'phoenix', name: '불사조 지후', tag: 'buff', desc: '[불사조 쉴드] <b>400 → 600</b>' },
+      { id: 'guardian', name: '수호자 지후', tag: 'buff', desc: '[수호] 무적 <b>1 → 1.6초</b>' },
+      { id: 'reaper', name: '사신 지후', tag: 'nerf', desc: '[망령] <b>6 → 8개</b>' },
+      { id: 'reaper', name: '사신 지후', tag: 'nerf', desc: '강림 이동속도 <b>2.44 → 1.6</b>' },
+      { id: 'reaper', name: '사신 지후', tag: 'nerf', desc: '토큰 <b>3 → 4</b>' },
+      { id: 'blackhole', name: '블랙홀 지후', tag: 'nerf', desc: '체력 <b>1900 → 1576</b>' },
+      { id: 'blackhole', name: '블랙홀 지후', tag: 'nerf', desc: '공격력 <b>135 → 110</b>' },
+      { id: 'blackhole', name: '블랙홀 지후', tag: 'nerf', desc: '공격 간격 <b>5.1 → 5.6초</b>' },
+      { id: 'c4', name: 'C4 지후', tag: 'nerf', desc: '공격 간격 <b>2.4 → 3.4초</b>' },
+      { id: 'arcane', name: '아케인 지후', tag: 'nerf', desc: '공격력 <b>220 → 200</b>' },
+      { id: 'whirl', name: '회오리 지후', tag: 'nerf', desc: '[회오리] 이동속도 <b>2.2 → 1.5배</b>' },
+      { id: 'bat', name: '빠따 지후', tag: 'nerf', desc: '공격 간격 <b>3.5 → 3.8초</b>' },
       { icon: '🧩', name: '배치 화면', tag: 'fix', desc: '지후 위쪽 · 왼쪽이 옆 칸에 가려 솔렘라멘트 모드 버튼이 안 보이던 문제' },
       { icon: '🪽', name: '배치 화면', tag: 'fix', desc: '공중 지후는 떠 있고 작은 지후는 작게 보인다' },
       { id: 'satj', name: '인공위성 지후', tag: 'new', desc: '<b>영웅</b> 공중 서포터 · 가장 가까운 아군 위를 돌며 쉴드' },
