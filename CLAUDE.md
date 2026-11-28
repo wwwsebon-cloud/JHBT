@@ -12,8 +12,8 @@
 3. **신규 지후가 나오면** 서사(`story`)가 없으면 서사도 · 신규 지후 인포그래픽은 2번처럼 하루 마지막에 함께.
 4. 기본은 **main 에 머지까지** (작업 브랜치 → 커밋 → main 머지). 푸시는 보통 사용자 (사용자가 「푸시해줘」 · 암구호 「ㅍ」 이면 내가). **끝나면 `main` 으로 돌아와 둔다** (작업 브랜치에서 사용자가 `git push` 하면 upstream 없음 오류).
 5. **실서버 Firebase 에 테스트 계정을 만들거나 로그인하지 않는다.** 실제 계정 데이터를 건드리지 않는다 (`?bench=` · 로컬 프로필 · 헤드리스는 Firebase 주소를 막는다).
-6. 올리기 전에 **빈 브라우저로 첫 로딩** 확인 (오류 없이 로비까지 · 아래 「브라우저 시험」).
-7. **브라우저 시험은 소리를 끈다**: `localStorage` 의 `rejhbt-sfx-vol` · `rejhbt-bgm-vol` 을 `'0'` 으로 두고 새로고침 · 헤드리스 크롬은 `--mute-audio`.
+6. 올리기 전에 **빈 브라우저로 첫 로딩** 확인 (오류 없이 로비까지 · `node tools/aitest/ai.js` · 아래 「브라우저 시험」).
+7. **브라우저 시험은 소리를 끈다** (`?ai=1` · `tools/aitest/ai.js` 는 저절로 꺼진다): `localStorage` 의 `rejhbt-sfx-vol` · `rejhbt-bgm-vol` 을 `'0'` 으로 두고 새로고침 · 헤드리스 크롬은 `--mute-audio`.
 8. **⚠️ 주석 사고** — 한 줄에 코드가 길게 이어지는 곳 (값 객체 · 한 줄 함수 · 템플릿 문자열) 에 `// 설명` 을 줄 중간에 넣으면 **그 뒤 코드가 통째로 주석이 되어 조용히 사라진다** (오류도 안 난다 · 여러 번 남).
    - 줄 중간 · 코드 앞에는 **반드시 `/* … */`**. `//` 는 그 줄의 진짜 맨 끝에만. 기존 줄 끝 `//` 뒤에 코드를 덧붙이지 않는다.
    - 수정 뒤 **`python tools/comment-check.py`** → 「의심 0줄」.
@@ -79,21 +79,21 @@
 - 같은 `CHARS` 줄 (체력 · 토큰이 한 줄) 을 메인과 세션이 같이 고치면 충돌 → 그 줄의 토큰은 세션 브랜치를 합친 **뒤에** 메인이 바꾼다. 충돌 해소는 양쪽 줄을 눈으로 보고 줄마다 고른다 (`<<<<<<<` 를 파이썬으로 풀 때 어느 쪽 몇 번째 줄인지 확인).
 - 세션 브리프에 넣을 것: 이 파일 읽기 · 파이썬 `newline=''` 치환 · 건드리지 말 것 목록 · 검사 방법 · 마지막 보고에 **패치노트 문구 · 정한 것 · 확인 못 한 것**.
 
-## 브라우저 시험 (헤드리스 · 막히기 쉬운 곳)
+## 브라우저 시험 (AI 시험 모드 · 잠수함 R3.9)
 - **먼저 「꼭 지킬 것」 14번**: 짧게 한 번에 끝낸다 (여러 화면 · 반복 측정을 늘리지 않는다).
-- 도구: `tools/tierlist/run-cdp.js` 의 `open()` 을 가져다 쓴다 (소리 끔 · 바깥 주소 차단 · 새 프로필): `src.slice(0, src.indexOf('const [W, shardS'))` 를 `new Function('require', head + '; return open;')(require)`. 전투만 볼 때는 `?bench=2` 에서 `tools/tierlist/harness.js` 를 넣고 `__tl.fight(팀A, 팀B, 시드)` (배치 · UI 없이 빠르다).
-- **빈 프로필로 `index.html` 을 열면 차례로 막힌다** → 순서대로 넘긴다:
-  1. 약 14초 뒤 「인터넷에 연결할 수 없어요」 (Firebase 차단) → 글자에 `오프라인` 이 든 보이는 버튼을 `click()`.
-  2. 부팅 화면 「터치하여 시작」 (`b4St`) → 그 글자가 든 요소를 `click()`.
-  3. 새 유저 프롤로그 만화 (`.comic` 요소들) → `display:none` 으로 숨긴다 (또는 「건너뛰기」).
-  4. 튜토리얼 · 안내 창이 남으면 `document.elementsFromPoint(x, y)` 로 무엇이 덮는지 보고 `#screen-battle` 을 품지 않은 `body` 의 자식을 숨긴다.
-- **`window.__rejhbt.S` 는 낡은 참조다** (`newMatch` 가 `S` 를 새로 만든다) → **`__rejhbt.cur()`** 로 지금 `S` 를 얻는다. 시험에 필요한 함수는 `__rejhbt` 내보내기 줄 (`if (DEV_HOST) window.__rejhbt = {`) 에 더한다 (개발 주소에서만).
-- `?bench=` 는 벤치 루프가 전장을 계속 다시 만든다 → 디펜스 같은 모드 시작 (`df2Start`) 이 덮어써져 안 된다 · 실제 클릭 시험도 안 될 때가 있다 (`el.click()` 으로 핸들러만 확인). 모드 시험은 bench 없이 위 1~3 을 넘긴 뒤.
-- 덱이 비어 시작이 안 되면 `prof().deck` 과 `prof().owned` 를 시험용으로 채운다 (로컬 프로필만).
-- 클릭이 실제로 닿는지: `elementFromPoint` 가 그 버튼인지 확인 (**3D 전장 위 DOM 버튼은 바닥 칸에 가려질 수 있다** → 버튼은 지후 머리 위).
-- `#boot` 를 지우면 부팅 코드 오류가 콘솔에 찍힌다 (시험 탓 · 무시) · 벤치 인트로 · 배너가 스크린샷에 겹친다.
-- **⚠️ 브라우저 시험이 실패하면 1번만 다시 하고, 2번 실패하면 그 시험은 생략**하고, 문법 · 헤드리스 전투 · 첫 로딩 같은 다른 검사로 대신한 뒤 「확인 못 한 것」으로 보고한다 (시간 · 토큰을 쏟지 않는다).
-- 스크린샷 · 시험 PNG 는 **scratchpad 에** 저장 (저장소에 떨어지면 커밋에 섞인다 · `git status` 확인). 서버를 띄운 백그라운드 작업이 끝나며 exit 127 로 보고되어도 시험에는 영향 없다.
+- **도구는 `node tools/aitest/ai.js` 하나** — 서버를 따로 켜지 않는다 (저장소를 직접 띄움) · 헤드리스 크롬 (소리 끔 · 바깥 주소 차단 · 새 프로필 · 1280×720) · `index.html?ai=1` → 로비 준비 (`window.__aiReady`) 까지 약 2초.
+  - 첫 로딩: `node tools/aitest/ai.js` → `{"ready":true,"loadMs":…,"errors":[]}` (「꼭 지킬 것」 6번은 이걸로).
+  - 게임 안 코드: `--js "S.phase"` · `--file t.js` (전역 `S` · `profile` · `CHARS` … 그대로 · 마지막 식 값) · `--shot <scratchpad>/a.png` · `--q "bench=4&ids=satj"` · `--wait 3000` · `--size 412x915`.
+  - 여러 단계는 모듈로: `const { aiOpen } = require('./tools/aitest/ai.js'); const g = await aiOpen(); await g.start(); await g.js('…'); await g.tap('#blsBtn'); await g.shot(경로); g.errors; g.close();`
+  - `g.start()` = 로비 「전투 시작」 → VS 인트로 → 배치 단계까지 기다림 · `g.until("식")` = 참이 될 때까지 · `g.tap(선택자)` = **진짜 마우스** (가려져 있으면 `{ why: 'covered', by: 가린 요소 }`) · `g.click` = `el.click()`.
+- **AI 시험 모드 (`?ai=1` · 게임 안 `AI_TEST`)**: localhost · 127.0.0.1 에서만 (앱 · 실서버 주소에서는 꺼짐) · 스튜디오 로고 · 부팅 화면 · 로그인 · Firebase (`fbInit` 이 바로 false) · 새 버전 확인 · 서비스 워커 · `updCheck` (만화 · 튜토리얼 · 닉네임 · 출석 · 업데이트 창) · 소리를 모두 건너뛴다 · 프로필은 따로 `rejhbt.profile.ai` (닉네임 AI시험) → **실서버 · 내 기록을 건드릴 수 없다** · `__rejhbt.ev(코드)` 로 게임 안 실행.
+- 앱 브라우저 창 (미리보기) 에서도 `http://localhost:<포트>/index.html?ai=1` 이면 같은 모드 (로비까지 바로).
+- **`window.__rejhbt.S` 는 낡은 참조** (`newMatch` 가 `S` 를 새로 만든다) → `g.js('S')` (지금 `S`) 나 `__rejhbt.cur()`.
+- `?bench=` 는 벤치 루프가 전장을 계속 다시 만든다 → 디펜스 같은 모드 시작 (`df2Start`) 은 bench 없이 (`?ai=1` 만) · 덱이 비면 `profile.deck` · `profile.owned` 를 시험용으로 (AI 프로필이라 괜찮다).
+- 클릭이 실제로 닿는지는 `g.tap` (**3D 전장 위 DOM 버튼은 바닥 칸에 가려질 수 있다** → 버튼은 지후 머리 위).
+- 전투만 빠르게 많이 볼 때는 여전히 `?bench=2` + `tools/tierlist/harness.js` 의 `__tl.fight(팀A, 팀B, 시드)` (UI 없이) — `g.page(fs 로 읽은 harness)` 로 넣는다.
+- **⚠️ 브라우저 시험이 실패하면 1번만 다시 하고, 2번 실패하면 그 시험은 생략**하고, 문법 · 헤드리스 전투 · 첫 로딩 같은 다른 검사로 대신한 뒤 「확인 못 한 것」으로 보고한다.
+- 스크린샷 · 시험 PNG 는 **scratchpad 에** 저장 (저장소에 떨어지면 커밋에 섞인다 · `git status` 확인).
 
 ## 시뮬 · 티어
 - **로컬 윈도우**: 서버를 켜고 `node tools/tierlist/run-cdp.js <폴더> <번호> <일꾼 수> <판수>` 를 일꾼 수만큼 (**일꾼 1~2개** · 12개는 PC 가 멈췄다 · 죽은 일꾼만 다시 · 이어하기 됨) → `node tools/tierlist/agg.js <폴더> 100` → `python tools/tierlist/apply.py <폴더> <버전> <날짜>` → make · shot.

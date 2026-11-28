@@ -12407,7 +12407,8 @@ function hashSeed(...parts) { let h = 2166136261 >>> 0; for (const ch of parts.j
 // ═════════ 저장 · 계정 ═════════
 // R2.0 시즌 초기화: 모두 Lv.0 부터. 지후배틀(R1) 기록은 처음 한 번만 가져온다 — 골드 · 다이아 · 남은 지후 보유 · 이모티콘 · 사용한 쿠폰 · 받은 운영 우편
 // R1 모집권은 다이아로 바꿔 준다 (R1_TICKETS). 삭제된 지후 · 조각 · 가루는 돌려주지 않는다. R1 레벨 · 전적은 legacy 에 관상용으로 남긴다
-const SAVE_KEY = 'rejhbt.profile.v1';
+const AI_TEST = (() => { try { return !IS_APP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]ai=1(&|$)/.test(location.search); } catch (e) { return false; } })(); // 잠수함: AI 브라우저 시험 모드 (개발 주소 + ?ai=1) — 인트로 · 로그인 · 서버 · 새 버전 확인 · 시작 팝업 · 소리 없이 바로 로비 · 프로필도 따로 (tools/aitest/ai.js)
+const SAVE_KEY = AI_TEST ? 'rejhbt.profile.ai' : 'rejhbt.profile.v1'; /* 잠수함: AI 시험 모드는 내 기록을 건드리지 않는다 */
 const R1_SAVE_KEY = 'jihooBattle2.profile.v2'; // R1 이 기기 기록 (main 칸)
 const R1_TICKETS = { boxTicket: 1000, epicTicket: 500, epicPick: 700, legendTicket: 1500, legendPick: 2000, hiddenTicket: 1500, mythicTicket: 2000, mythicPick: 2500, luckTicket: 300 }; // R1 모집권 1장 → 다이아
 const EMO_START = ['art_40', 'art_29', 'art_15', 'art_30']; // 기본 이모티콘 4개
@@ -12898,7 +12899,7 @@ function importR1(raw) { // R1 기록 → R2 프로필 (처음 한 번)
     body: `지후배틀 기록을 가져왔어요. ● ${p.gold.toLocaleString()} · ◆ ${p.dia.toLocaleString()}${tix ? ` (모집권 ◆ ${tix.toLocaleString()} 환산 포함)` : ''}. 지후는 모두 처음부터 (기본 지후만) 시작해요. 지난 레벨 Lv.${p.legacy.level} · ${p.legacy.wins}승은 리더보드 명예의 전당에 남아 있어요.` }, hofMail(p.legacy.level)];
   return p;
 }
-let profile = loadProfile();
+let profile = loadProfile(); if (AI_TEST) aiSeed(profile); /* 잠수함: AI 시험 모드 */
 function save() { profile.savedAt = Date.now(); writeLocal(); queueBackup(); } // 로그인했으면 서버에도 (1.5초 모아서)
 function needOnline(msg) { if (TUT.on) return false; if (OFF.on || !navigator.onLine) { banner(msg || '🌐 온라인 연결이 필요해요'); return true; } return false; } /* 오프라인 리세마라 · 날짜 조작 방지 */
 function saveNow() { save(); if (isMember() && !ACC.kicked) backupSafe(); } /* 뽑기 · 상자 · 아이템 직후 즉시 백업 */
@@ -12933,6 +12934,7 @@ const FB_CONFIG = window.REJHBT_FIREBASE_CONFIG || {
   appId: '1:829255397705:web:d4c7d3e3892ab4e9ce2a98'
 };
 function fbInit() {
+  if (AI_TEST) return Promise.resolve(false); /* 잠수함: AI 시험 모드는 서버에 붙지 않는다 */
   if (FB.ready) return FB.ready;
   FB.ready = (async () => {
     try {
@@ -17709,6 +17711,7 @@ function updMail() {
   profile.updB = key; profile.updRw = gameVersion(); save(); renderMailDot();
 }
 function updCheck() {
+  if (AI_TEST) return; /* 잠수함: AI 시험 모드는 만화 · 튜토리얼 · 닉네임 · 출석 · 업데이트 창을 띄우지 않는다 */
   if (RP.pend || S.replay) return; // R2.14: 공유 리플레이를 여는 중 · 보는 중 (끝나면 replayExit 가 다시 부른다)
   if ($('boot')) { clearTimeout(updCheck.t); updCheck.t = setTimeout(updCheck, 400); return; } // 접속 로딩이 끝난 뒤에 (R2.13 build 3)
   if (!$('comic').hidden) return; // 만화를 보는 중이면 끝나고 다시
@@ -19471,7 +19474,7 @@ setInterval(evbTick, 1500); /* 복권을 못 읽으면 1분 뒤 다시 */
 const BGM_KEY = 'rejhbt-bgm-vol';
 const BGM_SRC = { lobby: 'bgm/lobby.mp3', battle: ['bgm/troll.mp3', 'bgm/lounge.mp3'], credits: 'bgm/credits.mp3' }; const BGM_MUL = { battle: 0.9 }; // R2.20 build 5: 전투 곡은 원래 크기에서 아주 살짝만 줄여서 (R2.13.2 ~ build 4 는 15% · 곡 크기도 예전 곡에 맞춰 줄였다 → 너무 작았다)
 const bgmWant = () => document.body.classList.contains('cr-on') ? 'credits' : $('screen-result').classList.contains('active') ? '' : $('screen-battle').classList.contains('active') ? 'battle' : 'lobby';
-const bgm = { el: null, fade: 0, cur: '', src: '', last: '', sw: 0, pos: {}, vol: (() => { try { const v = localStorage.getItem(BGM_KEY); return v == null ? 50 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 50; } })() };
+const bgm = { el: null, fade: 0, cur: '', src: '', last: '', sw: 0, pos: {}, vol: AI_TEST ? 0 : (() => { try { const v = localStorage.getItem(BGM_KEY); return v == null ? 50 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 50; } })() };
 function bgmTick() {
   const k = bgm.vol > 0 ? bgmWant() : '';
   if (bgm.el && !bgm.el.paused && bgm.cur !== k) { if (!bgm.sw) { bgm.sw = 1; bgmFade(0, () => { bgm.pos[bgm.src] = bgm.el.ended ? 0 : bgm.el.currentTime; bgm.el.pause(); bgm.sw = 0; bgmTick(); }); } return; } // 다른 곡 → 지금 곡을 줄이고 바꾼다
@@ -20529,7 +20532,7 @@ const SFX = {
   ev_land: { gap: 0.05, vol: 0.9, notes: [[150, 0.09, 'triangle'], [1500, 0.04, 'square'], [500, 0.06, 'noise']] }, // 카드가 멈출 때: 쿵
 };
 const SFX_VOL_KEY = 'rejhbt-sfx-vol';
-const sfxState = { ctx: null, buf: {}, last: {}, missing: {}, vol: (() => { try { const v = localStorage.getItem(SFX_VOL_KEY); return v == null ? 70 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 70; } })() };
+const sfxState = { ctx: null, buf: {}, last: {}, missing: {}, vol: AI_TEST ? 0 : (() => { try { const v = localStorage.getItem(SFX_VOL_KEY); return v == null ? 70 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 70; } })() };
 function sfxCtx() { if (!sfxState.ctx) { try { sfxState.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (sfxState.ctx.state === 'suspended') sfxState.ctx.resume().catch(() => {}); return sfxState.ctx; }
 function sfxFile(name) {
   if (sfxState.buf[name] || sfxState.missing[name] || sfxState.buf[name] === 0 || location.protocol === 'file:') return;
@@ -25657,7 +25660,7 @@ function u2ValsBase() {
 // ═════════ 로그인 필수 (R2.12): 게스트 플레이 없음 · 시작 화면 = 로그인 / 회원가입 · 이 기기에 저장된 계정은 원터치 전환 ═════════
 // 저장된 계정: localStorage rejhbt.accounts = [{ code, nick, fav, lv, frame, at }] · 계정마다 이름 붙인 Firebase 앱(acc_<UID>)에 로그인 세션을 복사해 두고 (updateCurrentUser)
 // 전환할 때 그 세션을 기본 앱으로 다시 복사한다 — 비밀번호는 기기에 저장하지 않는다
-const AUTH = { ok: DEV_HOST && /[?&]bench=/.test(location.search), tab: 'login', msg: '', busy: false, vault: {} }; // ?bench= (개발 벤치) 는 로그인 없이
+const AUTH = { ok: DEV_HOST && /[?&]bench=/.test(location.search) || AI_TEST, tab: 'login', msg: '', busy: false, vault: {} }; // ?bench= (개발 벤치) 는 로그인 없이
 const ACCS_KEY = 'rejhbt.accounts';
 function accList() { try { const v = JSON.parse(localStorage.getItem(ACCS_KEY) || '[]'); return Array.isArray(v) ? v.filter(a => a && UID_RE.test(String(a.code))) : []; } catch (e) { return []; } }
 function accListSave(L) { try { localStorage.setItem(ACCS_KEY, JSON.stringify(L.slice(0, 8))); } catch (e) {} }
@@ -25956,13 +25959,19 @@ window.__u2 = true; // 새 로비 준비 끝 (그 전에 부른 show 는 기존 
 
 $('btnStart').addEventListener('click', () => { const n = $('nickInput').value.trim(); if (!n) return banner('닉네임을 넣어 주세요'); profile.nick = n.slice(0, 12); save(); renderLobby(); show('lobby'); setTimeout(updCheck, 400); }); // 처음 시작: 인트로 만화 → 업데이트 보상 (updCheck 가 본다)
 // 오늘 접속 · 출석은 접속을 마친 뒤 dayOpen() 에서
+function aiSeed(p) { if (!p.nick) p.nick = 'AI시험'; p.comic = true; } // 잠수함: AI 시험 모드 프로필 (닉네임 · 만화 본 것으로)
+function aiBoot() { // 잠수함: AI 시험 모드 — 스튜디오 로고 · 부팅 화면 없이 바로 로비 · 준비되면 window.__aiReady
+  window.__b4go = Date.now(); for (const id of ['studio', 'boot']) { const e = document.getElementById(id); if (e) e.remove(); }
+  if ($('comic')) $('comic').hidden = true; renderLobby(); show('lobby');
+  setTimeout(() => { window.__aiReady = true; document.documentElement.dataset.ai = 'ready'; }, 0);
+}
 $('welcomeVer').textContent = gameVersion();
 if (AUTH.ok) { renderLobby(); show('lobby'); } else { renderGate('loading'); show('welcome'); } // R2.12: 로그인해야 시작 (accBoot 가 확인)
 const RP_OPEN = (RP_LINK_RE.exec(location.search) || [])[1]; // R2.14 공유 리플레이 링크
 if (RP_OPEN) { RP.pend = true; try { history.replaceState(null, '', location.pathname + location.search.replace(RP_LINK_RE, m => m[0] === '?' ? '?' : '').replace(/\?&/, '?').replace(/\?$/, '') + location.hash); } catch (e) {}
   const t = setInterval(() => { if ($('boot')) return; clearInterval(t); rpOpenLink(RP_OPEN, true); }, 300); } // 안내 카드 → [▶ 리플레이 보기]
-runBoot(accBoot()); // 접속 로딩 (인트로 · R2.12.3: 유저 단계는 accBoot 를 기다린다) · accBoot: 남아 있는 로그인이면 서버 기록과 맞춘다 (처음이면 지후배틀 기록을 가져온다) · 친구 · 우편 · 점검
-startUpdateChecks(); // PWA 등록 + 5분마다 새 버전 확인
+if (AI_TEST) aiBoot(); else runBoot(accBoot()); // 접속 로딩 (인트로 · R2.12.3: 유저 단계는 accBoot 를 기다린다) · accBoot: 남아 있는 로그인이면 서버 기록과 맞춘다 (처음이면 지후배틀 기록을 가져온다) · 친구 · 우편 · 점검
+if (!AI_TEST) startUpdateChecks(); // PWA 등록 + 5분마다 새 버전 확인
 // ── 벤치 (R2.12): ?bench=50 → 샌드박스로 양쪽 n/2 기씩 (칸 15 + 나머지는 진영 안 아무 데나) · 왼쪽 위에 FPS · 가장 느린 프레임 · 전투 계산 ms ──
 const BENCH_IDS = ['sword', 'fire', 'ice', 'assassin', 'shield', 'bow', 'heal', 'berserker', 'gun', 'rifle', 'slime', 'scythe', 'jaws', 'cactus', 'bat', 'titanium'];
 function benchStart(n = 50) { // &ids=bbgun,emp,… 로 지후를 고를 수 있다 (R2.18 성능 확인)
@@ -25989,7 +25998,7 @@ function benchFrame(frameMs, simMs) {
 function benchHud(on) { BENCH.on = on; BENCH.hist = []; window.__bench = BENCH; let el = $('benchHud'); if (!el) { el = document.createElement('div'); el.id = 'benchHud'; el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99999;background:rgba(0,0,0,.75);color:#7f7;font:12px/1.4 monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(el); } el.hidden = !on; }
 { const bn = DEV_HOST && new URLSearchParams(location.search).get('bench'); if (bn) setTimeout(() => benchStart(+bn || 50), 1500); } // 개발 주소에서만 (R2.12 핵 방지)
 setInterval(() => { if (AUTH.ok && !document.hidden && S && S.phase !== 'combat' && !S.replay) titleCheck(); }, 3000); /* R3.8 build 12: 프로필로 아는 칭호 */
-if (DEV_HOST) window.__rejhbt = { coOpen, coGo, coAs, coBuff, COL, /* 협동 디펜스 시험 */ TITLES, titleGive, titleCheck, titleEquip, ttAdd, u2Set, supOpen, SUP, DEV, nickRule, updMail, claimMail, updClaim, updDue, testUpd: (v, b) => { pendingUpdateVersion = v; pendingUpdateBuild = b; showUpdateOverlay(); }, rtbqAdd, rtbqClaim, rtbqDone, evOpen, EVH, rtbCheck, rtbOn, rtbTake, rtbOpen, rtbDaily, pCost, rtbGacha, pfHtml, ST, fastSpeed, stDay, updCheck, popCur, openAccount, backupNow, syncAfterLogin, er, replayStart, netClean, pull, useItem, useKitAll, keyBox, capPull, artPull, redeemCode, shopOffers, ensureDaily, evGive, /* R3.8 build 4 보안 시험 */ NEWS, newsItem, newsLine, presLeave, /* R3.7 build 8 소식 시험 */ df2Up, df2UpDraw, df2UpPos, df2Wipe, df2KeyGive, df2Next, showUpdateOverlay, puToday, lbShow: () => lbTab, lbMock: (t, rows, me) => { lbTab = t; lbShow(rows, me, t === 'hall'); }, u2Go, u2Set, /* 리더보드 시험 */ cur: () => S, /* R3.7 시험 */ placeAt, packPlace, unpackPlace, mutKey, newMatch, /* R3.7 변이 지후 시험 */ df2Start, df2Summon, prof: () => profile, njFarm, /* R3.6 build 3 신규 지후 시험 */ DEV, DF2, DF2_FOES, df2Plan, df2Hp, df2Rew, df2Put, df2Spawn, df2Pull, /* R3.6 새 디펜스 시험 */ BOT_D, BOT_LV_C, MMR, mmr, mmrUpdate, mmrInit, botDPick, botStylePick, botTierDeck, botEff, TIER_SC, tierOf, /* R3.5 build 6 봇 난이도 시험 */ updDraw, PATCH_NOTES, bcShow, ultInit, ultCast, ULT, rkN, /* R3.5 build 2 시험 */ /* R3.5 운영자 메시지 시험 */ artOpen, artPull, artList, artNow, ART, artS: () => S, /* R3.4 build 6 시험 */ uInfoHtml, charDetail, A, botTierDeck, tierOf, /* build 7 */ ruAdd, /* build 9 */ U4, showComic, comicGo, CVF, ddDrawFx, CV, renderBlock, evOpen, evt, EVT, EVH, bgFlip, capPull, lotShow, lotPick, evNoteShow, evhDraw, evBuy, LOT, alOpen, alShow, AL, liveOpen, liveDraw, LIVE, opOpen, opTab, OP, ST, DEV, visitMark, VS, /* R3.3 시험 */ tlgOpen, TLG, tlgRun, tlgAgg, tlgFight, lmnDefect, openCredits, puRoll, puToday, puNew, puSpOn, cuPick, cuOpen, GR, u2Set, UI2, showReveal, grClose, grClear, pull10Go, DF_RW, /* R3.2 build 15 시험 */ TUT, u2Go, dfQk, useItem, keyBox, KB_EXTRA, /* R3.2 build 11 시험 */ forgeTry, forgeFx, ME, /* R3.2 build 3 시험 */ nickStep, mmShow, /* R3.1 build 4 시험 */ GL, GLC, /* R3.0 build 3 WebGL */ r3Skill, r3Round, r3Result, /* R3.0 연출 시험 */ levelupKill, godBeam, p10Free, pull10Go, overSet, aspdRate, lvShift, /* R2.37 build 3 시험 */ iceSlow, icePick, skulP, skulDown, gunqRay, phaseGo, colList, colView, colClaim, colReady, useKitAll, r6Grow, buffSum, /* R2.36 build 5 시험 */ keyBox, dfGo, DF, botRanks, evBotPick, /* R2.36 build 3 */ dfKw, dfExp, /* R2.35 build 2 */ dfStart, enSync, EN, e7Add, e7Day, e7Ready, openE7, renderRs, useItem, /* R2.35 build 6 */ FB, lbDef: () => { lbTab = 'def'; return lbLoad(); }, /* R2.35 build 8 시험 */ evRoll, evShow, dfUp, dfKeys, fastSpeed, /* R2.36 시험 */ DF_EV, dfInstant, dfPickOpen, dfTake, prof: () => profile, /* R2.34 */ botJoker, adjScore, botTile, BOT_P, cpParts, cpTotal, lbShow, ARC_SHOP, arcBuy, arcLeft, arcDay, bgm, bgmTick, BGM_MUL, nbLeft, u2Render, rollOne, normProfile, grDone, grClose, grClear, gachaLast: () => gachaLast, save, show, CAM, monoFire, bkState, syncAfterLogin, backupNow, useProfile, renderAccount, openAccount, guestLoginOk, FB, ACC, botDeckRamp, prophecyResolve, botDeployOne, levelUp, moveTile, frogEvolve, djBlast, setRng: f => { rng = f; }, addMail, claimMail, rewardText, giftOk, attAuto, attReady, buyPack, grGroup, TIER_SC, hasBad, nickBad, censorText, badNorm, nickPurge, showReveal, lifeFx, openTower, renderTower, replayStart, replayExit, rpJump, rpOpenLink, rpShare, rpShareSheet, rpCard, rpCardFill, RPM, u2Set, enhUp, enhGlow, enhLv, enhOf, enhHtml, dealDamage, enh6, coinMult, coinState, dexAtk, enhStat, SOC, renderChat, CHU, signNag, joinReward, frSheet, PATCH_NOTES, rpSave, rpLoad, RP, setSeed: s => { rng = mulberry32(s >>> 0); }, openCustom, openTab, openQs, openSocial, UI2, S, TUT, pendingEquip: () => pendingEquip, CHARS, CFG, A, EVENTS, evRoll, evTake, evDeal, evShow, evRecount, evInstant, evRoundWin, evTaken, evMerge, deployChances, levelUp, renderLives, profile: () => profile, newMatch, endMatch, mqEvent, mqClaim, useBoost, startRound, choosePick, tapTile, autoPlace, beginCombat, pull, rollRarity, makeUnit, stepCombat, effAtk, rotK, tgLines, tgPower, instaKill, renderField, charDetail, emoShow, CW, cwStart, cwSummon, cwBot, newMatch, tileXY, allyOdds, unitEl, serverNewer, shopOffers, buyShopItem, buyOffer, ensureDaily, SHOP_ITEMS, enhGlow, dragonTouch, lbLoad, lbPush, fbInit, lbShow, importR1, startFriendly, netOnMessage, applyAct }; // 테스트용 (콘솔)
+if (DEV_HOST) window.__rejhbt = { ...(AI_TEST ? { ev: c => eval(c) } : {}), /* 잠수함: AI 시험 모드 — 게임 안 코드 실행 (S · profile · CHARS …) */ coOpen, coGo, coAs, coBuff, COL, /* 협동 디펜스 시험 */ TITLES, titleGive, titleCheck, titleEquip, ttAdd, u2Set, supOpen, SUP, DEV, nickRule, updMail, claimMail, updClaim, updDue, testUpd: (v, b) => { pendingUpdateVersion = v; pendingUpdateBuild = b; showUpdateOverlay(); }, rtbqAdd, rtbqClaim, rtbqDone, evOpen, EVH, rtbCheck, rtbOn, rtbTake, rtbOpen, rtbDaily, pCost, rtbGacha, pfHtml, ST, fastSpeed, stDay, updCheck, popCur, openAccount, backupNow, syncAfterLogin, er, replayStart, netClean, pull, useItem, useKitAll, keyBox, capPull, artPull, redeemCode, shopOffers, ensureDaily, evGive, /* R3.8 build 4 보안 시험 */ NEWS, newsItem, newsLine, presLeave, /* R3.7 build 8 소식 시험 */ df2Up, df2UpDraw, df2UpPos, df2Wipe, df2KeyGive, df2Next, showUpdateOverlay, puToday, lbShow: () => lbTab, lbMock: (t, rows, me) => { lbTab = t; lbShow(rows, me, t === 'hall'); }, u2Go, u2Set, /* 리더보드 시험 */ cur: () => S, /* R3.7 시험 */ placeAt, packPlace, unpackPlace, mutKey, newMatch, /* R3.7 변이 지후 시험 */ df2Start, df2Summon, prof: () => profile, njFarm, /* R3.6 build 3 신규 지후 시험 */ DEV, DF2, DF2_FOES, df2Plan, df2Hp, df2Rew, df2Put, df2Spawn, df2Pull, /* R3.6 새 디펜스 시험 */ BOT_D, BOT_LV_C, MMR, mmr, mmrUpdate, mmrInit, botDPick, botStylePick, botTierDeck, botEff, TIER_SC, tierOf, /* R3.5 build 6 봇 난이도 시험 */ updDraw, PATCH_NOTES, bcShow, ultInit, ultCast, ULT, rkN, /* R3.5 build 2 시험 */ /* R3.5 운영자 메시지 시험 */ artOpen, artPull, artList, artNow, ART, artS: () => S, /* R3.4 build 6 시험 */ uInfoHtml, charDetail, A, botTierDeck, tierOf, /* build 7 */ ruAdd, /* build 9 */ U4, showComic, comicGo, CVF, ddDrawFx, CV, renderBlock, evOpen, evt, EVT, EVH, bgFlip, capPull, lotShow, lotPick, evNoteShow, evhDraw, evBuy, LOT, alOpen, alShow, AL, liveOpen, liveDraw, LIVE, opOpen, opTab, OP, ST, DEV, visitMark, VS, /* R3.3 시험 */ tlgOpen, TLG, tlgRun, tlgAgg, tlgFight, lmnDefect, openCredits, puRoll, puToday, puNew, puSpOn, cuPick, cuOpen, GR, u2Set, UI2, showReveal, grClose, grClear, pull10Go, DF_RW, /* R3.2 build 15 시험 */ TUT, u2Go, dfQk, useItem, keyBox, KB_EXTRA, /* R3.2 build 11 시험 */ forgeTry, forgeFx, ME, /* R3.2 build 3 시험 */ nickStep, mmShow, /* R3.1 build 4 시험 */ GL, GLC, /* R3.0 build 3 WebGL */ r3Skill, r3Round, r3Result, /* R3.0 연출 시험 */ levelupKill, godBeam, p10Free, pull10Go, overSet, aspdRate, lvShift, /* R2.37 build 3 시험 */ iceSlow, icePick, skulP, skulDown, gunqRay, phaseGo, colList, colView, colClaim, colReady, useKitAll, r6Grow, buffSum, /* R2.36 build 5 시험 */ keyBox, dfGo, DF, botRanks, evBotPick, /* R2.36 build 3 */ dfKw, dfExp, /* R2.35 build 2 */ dfStart, enSync, EN, e7Add, e7Day, e7Ready, openE7, renderRs, useItem, /* R2.35 build 6 */ FB, lbDef: () => { lbTab = 'def'; return lbLoad(); }, /* R2.35 build 8 시험 */ evRoll, evShow, dfUp, dfKeys, fastSpeed, /* R2.36 시험 */ DF_EV, dfInstant, dfPickOpen, dfTake, prof: () => profile, /* R2.34 */ botJoker, adjScore, botTile, BOT_P, cpParts, cpTotal, lbShow, ARC_SHOP, arcBuy, arcLeft, arcDay, bgm, bgmTick, BGM_MUL, nbLeft, u2Render, rollOne, normProfile, grDone, grClose, grClear, gachaLast: () => gachaLast, save, show, CAM, monoFire, bkState, syncAfterLogin, backupNow, useProfile, renderAccount, openAccount, guestLoginOk, FB, ACC, botDeckRamp, prophecyResolve, botDeployOne, levelUp, moveTile, frogEvolve, djBlast, setRng: f => { rng = f; }, addMail, claimMail, rewardText, giftOk, attAuto, attReady, buyPack, grGroup, TIER_SC, hasBad, nickBad, censorText, badNorm, nickPurge, showReveal, lifeFx, openTower, renderTower, replayStart, replayExit, rpJump, rpOpenLink, rpShare, rpShareSheet, rpCard, rpCardFill, RPM, u2Set, enhUp, enhGlow, enhLv, enhOf, enhHtml, dealDamage, enh6, coinMult, coinState, dexAtk, enhStat, SOC, renderChat, CHU, signNag, joinReward, frSheet, PATCH_NOTES, rpSave, rpLoad, RP, setSeed: s => { rng = mulberry32(s >>> 0); }, openCustom, openTab, openQs, openSocial, UI2, S, TUT, pendingEquip: () => pendingEquip, CHARS, CFG, A, EVENTS, evRoll, evTake, evDeal, evShow, evRecount, evInstant, evRoundWin, evTaken, evMerge, deployChances, levelUp, renderLives, profile: () => profile, newMatch, endMatch, mqEvent, mqClaim, useBoost, startRound, choosePick, tapTile, autoPlace, beginCombat, pull, rollRarity, makeUnit, stepCombat, effAtk, rotK, tgLines, tgPower, instaKill, renderField, charDetail, emoShow, CW, cwStart, cwSummon, cwBot, newMatch, tileXY, allyOdds, unitEl, serverNewer, shopOffers, buyShopItem, buyOffer, ensureDaily, SHOP_ITEMS, enhGlow, dragonTouch, lbLoad, lbPush, fbInit, lbShow, importR1, startFriendly, netOnMessage, applyAct }; // 테스트용 (콘솔)
 })();
 </script>
 </body>
