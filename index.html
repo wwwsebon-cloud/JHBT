@@ -13456,7 +13456,7 @@ async function lostAsk() {
       const r = await dlg({ icon: '🔒', title: '로그인이 풀렸어요', html: `<b>${esc(profile.nick || '계정')}</b> (Lv.${profile.level}) 계정의 기록이에요. 다시 로그인하면 이어서 해요.`, ok: '로그인', cancel: '새로 시작' });
       if (!accLost()) return;
       if (r === true) { ACC.msg = ''; openAccount('login'); }
-      else if (r === false && (await dlg({ icon: '⚠️', title: '새로 시작할까요?', html: '이 기기는 게스트로 처음부터 시작해요. 계정 기록은 마지막으로 저장한 상태 그대로 서버에 있어요.', ok: '새로 시작', cancel: '취소' })) === true) { stashLocal(); ACC.restoring = true; profile = normProfile(null); writeLocal(); location.reload(); return; }
+      else if (r === false && (await dlg({ icon: '⚠️', title: '새로 시작할까요?', html: '이 기기는 게스트로 처음부터 시작해요. 계정 기록은 마지막으로 저장한 상태 그대로 서버에 있어요.', ok: '새로 시작', cancel: '취소' })) === true) { stashLocal(); ACC.restoring = true; profile = normProfile(null); writeLocal(); obReset(); location.reload(); return; }
     }
     await new Promise(res => setTimeout(res, 800));
   }
@@ -13544,11 +13544,12 @@ async function setPassword(pw, pw2) {
   try { await FB.sdk.updatePassword(FB.auth.currentUser, pw); } catch (e) { throw new Error(e && e.code === 'auth/requires-recent-login' ? '보안을 위해 다시 로그인한 뒤 바꿔 주세요.' : authMsg(e)); }
   profile.noPw = false; save();
 }
+const obReset = () => { try { localStorage.removeItem('rejhbt-ob'); } catch (e) {} }; /* 잠수함: 로그아웃 · 새로 시작하면 언어 선택부터 다시 */
 async function banRestart() { // 잠수함: 정지된 계정 (회원 · 게스트) → 로그아웃 · 새 익명 계정 · 이 기기 기록을 비우고 새로고침 (닉네임 · 튜토리얼부터) · 정지된 계정 기록은 서버에 그대로
   const code = isMember() ? accCode() : ''; try { onlineStop(); } catch (e) {}
   try { await FB.sdk.signOut(FB.auth); } catch (e) {} try { await FB.sdk.signInAnonymously(FB.auth); FB.uid = myUid(); } catch (e) {}
   ACC.restoring = true; profile = normProfile(null); writeLocal(); ACC.restoring = false; ACC.banned = null;
-  if (code) await accForget(code).catch(() => {}); location.reload();
+  if (code) await accForget(code).catch(() => {}); obReset(); location.reload();
 }
 async function logOut() {
   if (!isMember()) return; const code = accCode();
@@ -13558,7 +13559,7 @@ async function logOut() {
   await FB.sdk.signOut(FB.auth); await FB.sdk.signInAnonymously(FB.auth); FB.uid = myUid();
   ACC.restoring = true; profile = normProfile(null); writeLocal(); ACC.restoring = false; // 이 기기 기록은 비운다 (계정 기록은 서버에 있다)
   await accForget(code); // R2.12: 이 기기의 계정 목록에서도
-  location.reload(); // 로그아웃 후 메모리 · UI 상태 초기화 → 신규 게스트 · 인트로 만화부터
+  obReset(); location.reload(); // 로그아웃 후 메모리 · UI 상태 초기화 → 신규 게스트 · 언어 선택 · 인트로 만화부터
 }
 // ── 계정 창 ──
 function renderAccPill() { const t = $('lobbyAcc'); if (t) t.textContent = `LV.${profile.level} · ${isMember() ? 'UID ' + accCode() : '게스트'}`; }
