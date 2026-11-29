@@ -20,12 +20,16 @@ function fit(games, n, lambda = 0.5) { // games: [{ x: [[지후 번호, ±1]…]
   const mean = s.reduce((t, v) => t + v, 0) / n; for (let i = 0; i < n; i++) s[i] -= mean;
   return { s, H };
 }
-function breaks(vals, k = TIERS.length, minSize = 2) { // 내림차순 점수 → 티어 번호 (1차원 최적 k-평균)
+const SIZE_W = +(process.env.TIER_SIZE_W ?? 0.05); // R3.10 build 6: 티어 크기 목표의 무게 (0 = 예전 순수 k-평균)
+const sizeGoal = n => { const e = Math.max(2, Math.round(n * 8 / 152)), m = (n - 2 * e) / 4; return [e, m, m, m, m, e]; }; // 1 · 6티어 약 8기 (152기 기준 · 비율) · 나머지 넷은 고르게 (사용자)
+function breaks(vals, k = TIERS.length, minSize = 2) { // 내림차순 점수 → 티어 번호 (1차원 k-평균 + 크기 목표 · 점수가 크게 벌어지는 곳을 고르되 크기가 목표에서 멀면 벌점)
   const n = vals.length; if (n <= k) return vals.map((_, i) => i);
   const pre = [0], pre2 = [0]; vals.forEach(v => { pre.push(pre[pre.length - 1] + v); pre2.push(pre2[pre2.length - 1] + v * v); });
-  const cost = (i, j) => { const m = j - i, t = pre[j] - pre[i]; return pre2[j] - pre2[i] - t * t / m; };
+  const sst = Math.max(1e-12, pre2[n] - pre[n] * pre[n] / n), goal = k === 6 ? sizeGoal(n) : null;
+  const cost0 = (i, j) => { const m = j - i, t = pre[j] - pre[i]; return (pre2[j] - pre2[i] - t * t / m) / sst; }; // 티어 안 흩어짐 (전체 흩어짐 대비)
+  let cc = 0; const cost = (i, j) => cost0(i, j) + (goal ? SIZE_W * ((j - i - goal[cc]) / goal[cc]) ** 2 : 0);
   const D = Array.from({ length: k + 1 }, () => new Array(n + 1).fill(Infinity)), B = Array.from({ length: k + 1 }, () => new Array(n + 1).fill(0)); D[0][0] = 0;
-  for (let c = 1; c <= k; c++) for (let j = c * minSize; j <= n; j++) for (let i = (c - 1) * minSize; i <= j - minSize; i++) { const v = D[c - 1][i] + cost(i, j); if (v < D[c][j]) { D[c][j] = v; B[c][j] = i; } }
+  for (let c = 1; c <= k; c++) { cc = c - 1; for (let j = c * minSize; j <= n; j++) for (let i = (c - 1) * minSize; i <= j - minSize; i++) { const v = D[c - 1][i] + cost(i, j); if (v < D[c][j]) { D[c][j] = v; B[c][j] = i; } } }
   const cls = new Array(n); let j = n; for (let c = k; c >= 1; c--) { const i = B[c][j]; for (let t = i; t < j; t++) cls[t] = c - 1; j = i; } return cls;
 }
 const tierOf = s => { const o = Object.keys(s).sort((a, b) => s[b] - s[a]), c = breaks(o.map(k => s[k])), m = {}; o.forEach((k, i) => { m[k] = TIERS[c[i]]; }); return m; };
