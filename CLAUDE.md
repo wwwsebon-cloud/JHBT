@@ -156,6 +156,7 @@
 - 업데이트 보상은 **우편함** (`updMail` · 안 받은 지난 `upd-` 우편은 새것으로 덮음).
 - **업데이트 보상은 build 마다** (R3.8 build 10 · `updDue` · `profile.updB` = 버전#build · `updRw` 는 옛 화면 중복 지급 방지용). `u2DarkRules` (옛 어두운 테마를 모든 CSS 에 자동으로 덧씌움) 가 밝은 ui4 창을 남색으로 바꾼다 → 새 창이 이상한 색이면 `SKIP` 에 그 id 를 더한다.
 - **복귀 유저** (R3.8 build 8 · `// ═════════ R3.8 build 8 복귀 유저`): 서버 시각 5일 이상 미접속 → 7일 · **계정당 3번** (`RTB.MAX` · `profile.rtbN`) (`profile.rtb` · `profile.seen` · 판정 `rtbCheck` 는 `attend()` 앞) · 상수 `RTB` · 출석부 `RTB_ATT` · 모집 비용은 `pCost` (5 · 10회만 할인) · 확률 `rtbGacha` · 보상은 일반전만 · 복귀 퀘스트 `evhRtb` (이벤트 탭 `rtbq` · 진행은 `e7Add` → `rtbqAdd` · 7개 중 `RTBQ_NEED` 5개 · 보상 `RTBQ_RW`) · 배지는 `pfHtml` 옵션 `me` · `uid` · `rtb` (다른 유저는 `r2lb.rtb` 를 30분마다 읽은 `RTB_SET` · 규칙 게시 필요).
+- **오늘 도착** (R3.10 build 4 · `#digest` · `digOpen` · `digRows`): 켤 때 · 입국 신청 뒤 (환영 `{ hello }`) 창 (업데이트 · 복귀 출석 · 출석 · 이벤트 공지 · 튜토리얼 우편) 을 한 장으로 · **아무 곳이나 누르면 모두 받고 닫힘** (지후 없는 우편은 바로 받음 `digMail`) · 「보기」는 그 창으로 · 아래 넘기기 버튼 `#popBar` 은 꺼 둠 (`popDraw` 의 `show = false`) · **켤 때 새 알림 · 보상을 만들면 `digRows` 에 한 줄**.
 - **켤 때 뜨는 창** (R3.8 build 7 · `// ═════════ R3.8 build 7 시작 팝업 줄`): 한 번에 하나 · 아래 같은 자리 버튼 `#popBar` 로 넘긴다 · **새 자동 팝업을 만들면 `popCur()` 에 더하고** 다른 창이 있으면 기다리게 (`attAuto` · `evbTick` · `e7Pop` 처럼) · 창 안의 같은 일 버튼은 `body.popq` 에서 숨김 (`.pop-own`) · 출석부는 받으면 바로 닫힘 (`attTake`).
 
 ## 공중 유닛 (R3.9 build 4 · `// ── R3.9 build 4 신규 지후 도우미`)
