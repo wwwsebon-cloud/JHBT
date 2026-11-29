@@ -1,10 +1,10 @@
 // 티어 시뮬 실행기 (R3.10) — 간이 · 정밀 두 가지 · 서버를 따로 켜지 않는다 (tools/aitest/ai.js 가 저장소를 직접 띄운 헤드리스 크롬 · 소리 끔 · 바깥 주소 차단)
 //
 //   node tools/tierlist/tier.js quick   <작업폴더> [--games 3200] [--workers 5]          간이: 무작위 10기 5:5 한 판 (Lv1 · 60초 · 예전 방식 그대로 · t5_0.jsonl)
-//   node tools/tierlist/tier.js precise <작업폴더> [--games 2400] [--max 4800] [--batch 800] [--z 1.5] [--workers 5]
+//   node tools/tierlist/tier.js precise <작업폴더> [--games 1200] [--max 2700] [--batch 500] [--hot 0.3] [--workers 5]
 //        정밀: 같은 무작위 덱 5:5 로 「한 경기」 (라운드 · 라이프 3 · 토큰 수입 · 양쪽 봇 배치 · 합체 · match.js) → 토큰 값과 쌓이는 능력이 반영된다
-//        적응형 표본: 처음 --games 경기는 고르게 → 그 뒤 --batch 경기씩, 티어 경계에 걸린 지후 (경계까지 거리 < z × 오차) 를 3배 자주 넣는다
-//        → 걸린 지후가 3% 이하이거나 --max 에 닿으면 끝 (pm.jsonl · 계획 pm-plan.jsonl · 끊겨도 다시 실행하면 이어서)
+//        적응형 표본: 처음 --games 경기는 고르게 → 그 뒤 --batch 경기씩, 티어 경계까지 거리 ÷ 오차가 가장 작은 --hot (30%) 지후를 3배 자주 넣는다
+//        → --max 에 닿으면 끝 (pm.jsonl · 계획 pm-plan.jsonl · 끊겨도 다시 실행하면 이어서)
 //   끝나면 agg.js (부트스트랩 100) 까지 돌린다 → python tools/tierlist/apply.py <작업폴더> <버전> <날짜> (정밀이면 표 제목 · 설명이 정밀용)
 //
 // 일꾼 (헤드리스 크롬) 은 5개까지 (사용자 허용 · 12개는 PC 가 멈췄다). 경기 g 는 짝 ⌊g/2⌋ · 홀수면 진영 바꿈 · 시드 = 짝마다 고정.
@@ -45,15 +45,14 @@ const readL = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').fil
   }
   if (MODE === 'quick') { const G = opt('games', 3200); await runAll(jobsOf(pairs(ids, Math.ceil(G / 2), 20261105), 0, 1000).slice(0, G)); }
   else {
-    const G0 = opt('games', 2400), MAX = opt('max', 4800), BATCH = opt('batch', 800), Z = opt('z', 1.5);
+    const G0 = opt('games', 1200), MAX = opt('max', 2700), BATCH = opt('batch', 500), HOT = opt('hot', 0.3); // R3.10 build 6: 약 6분 (일꾼 5)
     let plan = readL(PLAN); const save = J => { fs.appendFileSync(PLAN, J.map(j => JSON.stringify(j)).join('\n') + '\n'); plan = plan.concat(J); };
     if (!plan.length) save(jobsOf(pairs(ids, Math.ceil(G0 / 2), 20261129), 0, 5000));
     for (let round = 0; ; round++) {
       await runAll(plan); // 계획에서 아직 안 한 경기 (이어하기)
       if (plan.length >= MAX) { console.error(`최대 ${MAX}경기 · 끝`); break; }
-      const sc = score(recs, ids), hot = ids.filter(k => sc.z[k] < Z);
-      console.error(`${plan.length}경기 · ${sec()}초 · 티어 경계에 걸린 지후 ${hot.length}기${hot.length ? ' (' + hot.slice(0, 12).join(' ') + (hot.length > 12 ? ' …' : '') + ')' : ''}`);
-      if (hot.length <= Math.max(2, Math.round(ids.length * 0.03))) { console.error('티어 경계에 걸린 지후가 충분히 적다 · 끝'); break; } // 경계 바로 위에 앉은 지후는 끝까지 안 풀리니 3% 이하면 멈춘다
+      const sc = score(recs, ids), hot = ids.slice().sort((x, y) => sc.z[x] - sc.z[y]).slice(0, Math.round(ids.length * HOT)); // 티어 경계까지 거리 ÷ 오차가 가장 작은 30% (예전 절대 기준 z < 1.5 는 거의 모든 지후가 걸려 고른 표본과 같았다)
+      console.error(`${plan.length}경기 · ${sec()}초 · 다음 묶음에 더 넣을 지후 ${hot.length}기${hot.length ? ' (' + hot.slice(0, 12).join(' ') + (hot.length > 12 ? ' …' : '') + ')' : ''}`);
       const n = Math.min(BATCH, MAX - plan.length); save(jobsOf(pairs(ids, Math.ceil(n / 2), 20261129 + plan.length, hot), plan.length, 5000));
     }
   }

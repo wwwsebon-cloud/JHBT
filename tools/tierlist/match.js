@@ -3,7 +3,7 @@
 //
 // 한 판이 아니라 「한 경기」: 라운드마다 토큰 지급 → 양쪽 봇 배치 (게임의 봇 botTok · 초고수 성격 · 업그레이드 · 합체 · 조커) → 전투 (beginCombat · stepCombat)
 // → 라이프 −1 → 다음 라운드. 배치 기록 (S.place) 이 라운드를 넘어 남으니 포식 · 성장 · 예언 · 소믈리에 같은 쌓이는 능력과 토큰 값이 그대로 반영된다.
-// 결과 점수 y = 0.5 + (A 남은 라이프 − E 남은 라이프) / (2 × 라이프) · 초고수 봇은 카드 · 합체를 TIER_SC (지난 티어) 로 고른다 (사용자 · R3.10 build 6).
+// 결과 점수 y = 라운드 점수의 평균 (라운드 점수 = 0.5 + (A − E 남은 체력 비율) / 2 · 남은 체력 비율 = 그 라운드에 놓은 지후의 남은 체력 / 최대 체력 평균) · yl = 남은 라이프 차이 (참고) · 초고수 봇은 카드 · 합체를 TIER_SC (지난 티어) 로 고른다 (사용자 · R3.10 build 6).
 (() => {
   if (window.__tm) return 'ok';
   const TM = { on: false, res: null }, ORIG = { endRound, beginFinalMoment };
@@ -31,24 +31,25 @@
     for (let i = 0; i < 4000 && !TM.res; i++) stepCombat(1 / 60);
     if (!TM.res) { const p = allyOdds(); TM.res = { w: p > 50 ? 'a' : p < 50 ? 'e' : 'draw', timed: true }; }
     tid.forEach((id, u) => { const k = u.side + ':' + id; dealt[k] = (dealt[k] || 0) + (u.dmgDealt || 0); });
-    return TM.res;
+    const rem = sd => { const L = [...tid.keys()].filter(u => u.side === sd); return L.length ? L.reduce((x, u) => x + (u.alive ? Math.max(0, Math.min(1, u.hp / (u.baseMaxHp || u.maxHp || 1))) : 0), 0) / L.length : 0; }; // R3.10 build 6: 이긴 정도 (라운드 결과 점수)
+    TM.res.sc = 0.5 + (rem('a') - rem('e')) / 2; return TM.res;
   }
   function match(A, E, seed) {
     const MR = Math.random; let ms = (seed ^ 0x5bd1e995) >>> 0; Math.random = () => { ms = (ms + 0x6D2B79F5) >>> 0; let t = ms; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 전투 시드 · 변이 같은 놓을 때의 무작위도 고정
-    TM.on = true; let T = 0, draws = 0, re = 0;
+    TM.on = true; let T = 0, draws = 0, re = 0; const SC = [];
     try {
       rng = mulberry32(seed >>> 0);
       matchBase({ deck: { a: A.slice(), e: E.slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
       Object.assign(S, { enh: null, art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
       const dealt = {};
       for (let r = 0; r < 20 && S.lives.a > 0 && S.lives.e > 0; r++) {
-        deploy(); const { w, timed } = combat(dealt); T += S.time;
+        deploy(); const { w, timed, sc } = combat(dealt); T += S.time; SC.push(sc);
         if (timed && w === 'draw' && re < 1) { re++; draws++; S.reTok = S.tokRS; S.place = { a: clone(S.roundStart.a), e: clone(S.roundStart.e) }; continue; } // 시간 종료 50:50: 같은 라운드를 처음 배치로 한 번 더 (게임과 같다 · 두 번째는 넘어간다)
         re = 0; if (w === 'draw') draws++; if (w === 'a') S.lives.e--; else if (w === 'e') S.lives.a--; S.round++;
       }
       const L = CFG.LIVES, la = Math.max(0, S.lives.a), le = Math.max(0, S.lives.e);
       const rows = Object.entries(dealt).map(([k, v]) => { const [side, id] = k.split(':'); return { id, side, dealt: Math.round(v) }; });
-      return { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws, rows };
+      return { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws, rows };
     } finally {
       TM.on = false; Math.random = MR; S.phase = 'idle'; S.units = []; S.shots = []; S.lines = []; S.zones = [];
       const f = document.getElementById('field'); if (f) f.querySelectorAll('.unit, .ufx').forEach(el => el.remove());
