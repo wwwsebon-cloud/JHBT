@@ -88,8 +88,8 @@ body.ops main, body.ops #dock { display:none !important; } #ops { display:none; 
     <div class="card"><h3><i></i>공지 올리기</h3><p>맨 위 패치노트 (그날 마지막 build) + 인포그래픽. 먼저 미리보기 → 그 설정 그대로 「이대로 올리기」.</p>
       <div class="bt"><label><input type="checkbox" class="to" value="discord" checked> 디스코드</label><label><input type="checkbox" class="to" value="threads"> Threads</label><label><input type="checkbox" class="to" value="instagram"> 인스타그램</label><label><input type="checkbox" id="day"> 하루 총정리</label></div>
       <div class="bt" style="margin-top:8px"><button data-job="post" data-dry="1">미리보기</button><button class="warn" id="postGo" disabled>이대로 올리기</button></div></div>
-    <div class="card"><h3><i></i>티어리스트</h3><p>시뮬 → 집계 → TIER_SC · 티어표 그림 (PNG) → 커밋. 일꾼은 2개를 권장 (3개 이상은 PC 가 느려질 수 있어요). 메커니즘을 바꾸는 중이면 무효예요.</p>
-      <div class="bt"><input type="number" id="games" value="1600" min="100" step="100"> 판 <label>일꾼 <select id="workers"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><button data-job="tier">시작</button></div>
+    <div class="card"><h3><i></i>티어리스트</h3><p>시뮬 → 집계 → TIER_SC · 티어표 그림 (PNG) → 커밋. <b>정밀</b> = 한 경기 (라운드 · 토큰 · 쌓이는 능력 · 흔들리는 지후에 표본 집중) · <b>간이</b> = 한 판 (빠름). 일꾼은 5개까지. 메커니즘을 바꾸는 중이면 무효예요.</p>
+      <div class="bt"><label>종류 <select id="tkind"><option value="p" selected>정밀</option><option value="q">간이</option></select></label><input type="number" id="games" value="2700" min="100" step="100"> <span id="tunit">경기</span> <label>일꾼 <select id="workers"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label><button data-job="tier">시작</button></div>
       <div class="tpr"><div class="tbar"><i id="tFill"></i></div><div class="ttx"><b id="tTxt">예상 계산 중…</b><span id="tEta"></span></div></div><div class="thumbs" id="tPng"></div></div>
   </div>
   <div id="con"><div class="hd">작업 기록 <span id="conS">대기 중</span></div><pre id="out"></pre></div>
@@ -191,17 +191,17 @@ async function job(kind, opt, confirmMsg) {
     if (p.done) { $('#conS').textContent = p.ok ? '✔ 끝' : '✖ 실패'; RUN = null; document.querySelectorAll('[data-job]').forEach(b => b.disabled = false); if (kind === 'post' && opt.dry && p.ok) { LASTDRY = JSON.stringify(postOpt()); $('#postGo').disabled = false; } if (kind === 'pending' && opt.dry && p.ok) $('#pendGo').disabled = false; stat(); load(); return p.ok; } }
 }
 document.querySelector('#ops').addEventListener('click', e => { const b = e.target.closest('[data-job]'); if (!b) return; const k = b.dataset.job, dry = !!b.dataset.dry;
-  const opt = k === 'pending' ? { dry, list: !!b.dataset.list } : k === 'post' ? { ...postOpt(), dry } : k === 'rules' ? { dry } : k === 'tier' ? { games: +$('#games').value, workers: +$('#workers').value } : { overwrite: $('#ow').checked };
-  const msg = { all: '인포그래픽 → 커밋 → 푸시 → 규칙 게시를 할까요?', push: 'main 을 GitHub 에 푸시할까요?', rules: dry ? null : 'Firebase 규칙을 게시할까요?', tier: `티어 시뮬 ${opt.games}판 (일꾼 ${opt.workers}개 · ${$('#tTxt').textContent}) 을 돌릴까요? TIER_SC 가 바뀌고 커밋됩니다${opt.workers > 2 ? ' · 일꾼 3개 이상은 PC 가 느려질 수 있어요' : ''}`, info: opt.overwrite ? '있는 인포그래픽을 덮어쓸까요?' : null }[k];
+  const opt = k === 'pending' ? { dry, list: !!b.dataset.list } : k === 'post' ? { ...postOpt(), dry } : k === 'rules' ? { dry } : k === 'tier' ? { kind: $('#tkind').value, games: +$('#games').value, workers: +$('#workers').value } : { overwrite: $('#ow').checked };
+  const msg = { all: '인포그래픽 → 커밋 → 푸시 → 규칙 게시를 할까요?', push: 'main 을 GitHub 에 푸시할까요?', rules: dry ? null : 'Firebase 규칙을 게시할까요?', tier: `${opt.kind === 'p' ? '정밀' : '간이'} 티어 시뮬 ${opt.games}${opt.kind === 'p' ? '경기' : '판'} (일꾼 ${opt.workers}개 · ${$('#tTxt').textContent}) 을 돌릴까요? TIER_SC 가 바뀌고 커밋됩니다`, info: opt.overwrite ? '있는 인포그래픽을 덮어쓸까요?' : null }[k];
   job(k, opt, msg); });
 $('#pendGo').onclick = () => job('pending', {}, '안 올린 것을 모두 합쳐 디스코드 · Threads 에 진짜로 올릴까요? (미리보기에서 본 내용 · 커밋과 푸시도 함께)');
 $('#postGo').onclick = () => { const o = postOpt(); if (JSON.stringify(o) !== LASTDRY) return alert('설정이 바뀌었어요 — 미리보기를 다시 보세요'); job('post', { ...o, dry: false }, `${o.to.join(' · ')} 에 ${o.day ? '하루 총정리를' : '공지를'} 진짜로 올릴까요?`); };
 
 // ── 티어리스트: 예상 시간 · 진행 게이지 ──
 const mmss = t => { t = Math.max(0, Math.round(t)); return t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`; };
-async function tierEst() { const r = await (await fetch(`/api/tier-est?games=${+$('#games').value || 1600}&workers=${$('#workers').value}`)).json(); $('#tTxt').textContent = `예상 약 ${mmss(r.sec)}`; $('#tEta').textContent = r.measured ? '지난 실행 속도 기준' : '기본값 기준 (한 번 돌리면 이 PC 속도로 맞춰져요)'; $('#tFill').style.width = '0'; }
-$('#games').oninput = tierEst; $('#workers').onchange = tierEst;
-function tierShow(p) { const f = p.total ? p.done / p.total : 0; $('#tFill').style.width = (p.phase === '끝' ? 100 : Math.round(f * 100)) + '%'; $('#tTxt').textContent = `${p.phase} · ${p.done.toLocaleString()} / ${p.total.toLocaleString()}판 (${Math.round(f * 100)}%) · 일꾼 ${p.workers}개`; $('#tEta').textContent = p.phase === '끝' ? `걸린 시간 ${mmss((Date.now() - p.t0) / 1000)}` : `남은 시간 약 ${mmss(p.eta)}${p.rate ? ` · 초당 ${p.rate.toFixed(1)}판` : ''}`; }
+async function tierEst() { const r = await (await fetch(`/api/tier-est?games=${+$('#games').value || 2700}&workers=${$('#workers').value}&kind=${$('#tkind').value}`)).json(); $('#tTxt').textContent = `예상 약 ${mmss(r.sec)} (${new Date(Date.now() + r.sec * 1000).toTimeString().slice(0, 5)} 완성 예상)`; $('#tEta').textContent = r.measured ? '지난 실행 속도 기준' : '기본값 기준 (한 번 돌리면 이 PC 속도로 맞춰져요)'; $('#tFill').style.width = '0'; }
+$('#games').oninput = tierEst; $('#workers').onchange = tierEst; $('#tkind').onchange = () => { const p = $('#tkind').value === 'p'; $('#games').value = p ? 2700 : 3200; $('#tunit').textContent = p ? '경기' : '판'; tierEst(); }; /* R3.10 build 6 정밀 · 간이 */
+function tierShow(p) { const f = p.total ? p.done / p.total : 0; $('#tFill').style.width = (p.phase === '끝' ? 100 : Math.round(f * 100)) + '%'; $('#tTxt').textContent = `${p.phase} · ${p.done.toLocaleString()} / ${p.total.toLocaleString()}${p.unit || '판'} (${Math.round(f * 100)}%) · 일꾼 ${p.workers}개`; $('#tEta').textContent = p.phase === '끝' ? `걸린 시간 ${mmss((Date.now() - p.t0) / 1000)}` : `남은 시간 약 ${mmss(p.eta)} (${new Date(Date.now() + p.eta * 1000).toTimeString().slice(0, 5)} 완성 예상)${p.rate ? ` · 초당 ${p.rate.toFixed(1)}${p.unit || '판'}` : ''}`; }
 
 load();
 </script>

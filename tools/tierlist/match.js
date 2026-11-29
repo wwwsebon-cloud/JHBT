@@ -55,6 +55,6 @@
       const f = document.getElementById('field'); if (f) f.querySelectorAll('.unit, .ufx').forEach(el => el.remove());
     }
   }
-  window.__tm = { ids: IDS, info, match };
+  window.__tm = { ids: IDS, info, match: typeof tlgMatch === 'function' ? tlgMatch : match }; // R3.10 build 6: 게임 안 정밀 생성기 (tlgMatch · 같은 계산) 가 있으면 그것을 쓴다 · 없으면 (예전 index.html) 위의 것
   return 'ok';
 })()

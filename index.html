@@ -23936,20 +23936,21 @@ function renderHelp(tab) {
 function helpTierHtml() { // R2.26: 지금 티어 (TIER_SC · 자동 대전 시뮬) · R3.2 build 15: 티어리스트 생성기로 등재한 표 (ON.tier) 가 있으면 그것
   const SC = ON.tier ? ON.tier.sc : TIER_SC, tierOf = id => { const v = SC[id] ?? 50; return v >= 90 ? 'SS' : v >= 80 ? 'S' : v >= 65 ? 'A' : v >= 40 ? 'B' : v >= 20 ? 'C' : 'D'; };
   const T = { SS: [], S: [], A: [], B: [], C: [], D: [] }; /* R2.26: SS ~ D · R2.31: 이 줄이 주석에 묻혀 티어표가 비어 있었다 · 한정은 보유자에게만 */ Object.keys(CHARS).filter(id => CHARS[id].portrait && !CHARS[id].special && seeId(id)).sort((x, y) => (SC[y] ?? 50) - (SC[x] ?? 50)).forEach(id => T[tierOf(id)].push(id));
-  return `<p>자동 대전 시뮬레이션 (무작위 5:5 · Lv1) 으로 매긴 지금 티어예요${ON.tier ? ` (${esc(ON.tier.ver || '')} · ${(ON.tier.n | 0).toLocaleString()}판)` : ''}. 덱 · 배치 · 레벨에 따라 실제 강함은 달라요.</p>${Object.entries(T).map(([t, L]) => `<div class="help-tier"><b style="background:${TIER_C[t]}">${t}</b><div>${L.map(id => `<span title="${esc(CHARS[id].name)}">${pic(id)}<small>${esc(CHARS[id].name.replace(/ 지후$/, ''))}</small></span>`).join('')}</div></div>`).join('')}`;
+  const pm = ON.tier && /정밀/.test(ON.tier.ver || ''); /* R3.10 build 6: 숫자 1 ~ 6 티어 · 정밀 (경기) 표 */
+  return `<p>${pm ? '자동 경기 시뮬레이션 (무작위 덱 · 라운드 · 토큰)' : '자동 대전 시뮬레이션 (무작위 5:5 · Lv1)'} 으로 매긴 지금 티어예요${ON.tier ? ` (${esc(ON.tier.ver || '')} · ${(ON.tier.n | 0).toLocaleString()}${pm ? '경기' : '판'})` : ''}. 덱 · 배치 · 레벨에 따라 실제 강함은 달라요.</p>${Object.entries(T).map(([t, L]) => `<div class="help-tier">${tlgTierB(t)}<div>${L.map(id => `<span title="${esc(CHARS[id].name)}">${pic(id)}<small>${esc(CHARS[id].name.replace(/ 지후$/, ''))}</small></span>`).join('')}</div></div>`).join('')}`;
 }
 // ═════════ R3.2 build 15 티어리스트 생성기 (운영자 · 환경설정 → 개발자 설정 · #tlgModal) ═════════
 // tools/tierlist (harness.js · run.js · agg.js · apply.py) 를 게임 안으로: 무작위 10기 5:5 · 고르게 뽑기 (주머니) · 같은 10기로 진영 바꿔 두 번 · 60초 판정 · Bradley-Terry · 1차원 k-평균 6티어 · 띠 안 점수 (TIER_SC 와 같은 꼴)
 // 로비에서만: 판마다 S 를 시뮬 상태로 (sandbox · fast) 돌리고 덩어리가 끝나면 되돌린다 · 그동안 beginFinalMoment · endRound 를 갈아 끼워 결과 화면 · 보상이 나오지 않게 · 효과음 끔
 // 「도움말에 등재」 = config/tier { on · sc (JSON 글 · id → 점수) · n · ver · by · at } (운영자만 쓰고 누구나 읽는다 · firestore.rules 게시 필요) → watchConfig 의 ON.tier → helpTierHtml 이 TIER_SC 대신 본다
-const TLG = { run: false, stop: false, res: null, msg: '', o: { mode: 'n', n: 1600, min: 10, lv: 1, boot: 30, seed: 20261105 } };
+const TLG = { run: false, stop: false, res: null, msg: '', o: { kind: 'p', mode: 'n', n: 1600, pn: 2700, min: 10, lv: 1, boot: 30, seed: 20261105 } }; /* R3.10 build 6: kind p 정밀 (경기) · q 간이 (한 판) · pn 정밀 경기 수 */
 const TLG_BAND = { SS: [90, 100], S: [80, 89], A: [65, 79], B: [40, 64], C: [20, 39], D: [0, 19] }, TLG_T = ['SS', 'S', 'A', 'B', 'C', 'D'];
 const tlgRowOf = id => { const c = CHARS[id], rg = c.range === 'melee' ? 0 : Number(c.range) || 0; let s = ({ 탱커: 0, 폭발형: 0, 딜러: 0.7, 컨트롤러: 1.2, 하이브리드: 1.3, 소환형: 1.6, 어쌔신: 2, 서포터: 2, 보조형: 2 })[c.role] ?? 1; if (c.range === 'melee') s -= 0.5; else if (rg >= 6) s += 0.8; else if (rg >= 4) s += 0.4; if (c.hp >= 1500) s -= 0.6; else if (c.hp >= 1200) s -= 0.3; else if (c.hp <= 800) s += 0.4; return Math.max(0, Math.min(2, Math.round(s))); };
 const TLG_LINES = [[0, 1, 2, 3], [1, 2, 0, 3], [3, 2, 1, 0]]; /* harness.js 와 같은 배치 */
 function tlgPlace(ids) { const used = new Set(), CC = CFG.COLS; return ids.slice().sort((a, b) => tlgRowOf(a) - tlgRowOf(b)).map(id => { let t = -1; for (const rr of TLG_LINES[tlgRowOf(id)]) { for (let c = 0; c < CC && t < 0; c++) if (!used.has(rr * CC + c)) t = rr * CC + c; if (t >= 0) break; } used.add(t); return [id, t]; }); }
-function tlgBag(ids, seed) { // 고르게 뽑기 (run.js schedule 와 같은 주머니 · 판 수를 모를 때도 쓰게 하나씩 꺼낸다)
+function tlgBag(ids, seed, extra = []) { // 고르게 뽑기 (run.js schedule 와 같은 주머니 · 판 수를 모를 때도 쓰게 하나씩 꺼낸다 · extra 는 2번 더 = 3배 · 정밀 적응형)
   let s = seed >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, bag = [];
-  const refill = () => { const b = ids.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } bag.push(...b); };
+  const refill = () => { const b = ids.concat(extra, extra); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } bag.push(...b); };
   return () => { const t = []; let guard = 0; while (t.length < 10 && guard++ < 1000) { if (!bag.length) refill(); const k = bag.findIndex(id => !t.includes(id)); if (k < 0) { refill(); continue; } t.push(bag.splice(k, 1)[0]); } return t; };
 }
 function tlgFight(A, E, seed, lv) { // harness.js fight 와 같다 (+ 레벨 · 정체 판정은 바로 예상 우세로)
@@ -23964,69 +23965,141 @@ function tlgFight(A, E, seed, lv) { // harness.js fight 와 같다 (+ 레벨 · 
   const rem = s => base.filter(u => u.side === s).reduce((x, u) => x + hpR(u), 0) / 5;
   return { w: win || 'draw', y: Math.min(1, Math.max(0, 0.5 + 0.5 * (rem('a') - rem('e')))), t: S.time, timed, rows: base.map(u => ({ id: TID.get(u.uid) || u.id, side: u.side, dealt: u.dmgDealt || 0 })) };
 }
+// ═ R3.10 build 6 정밀 티어 (잠수함): 한 경기 시뮬 (tools/tierlist/match.js 와 같다) · 계산 (tools/tierlist/bt.js 와 같다 · 1 · 6티어 약 8기 크기 목표) · 표는 숫자 1 ~ 6 티어
+const TLG_NC = { SS: '#ff4b4b', S: '#a66bff', A: '#4f8dff', B: 'linear-gradient(160deg,#eef1f5,#a9b1bc)', C: 'linear-gradient(160deg,#e0a273,#a8653a)', D: '#7a4f2e' }, TLG_NW = { SS: 1, S: 1, A: 1, D: 1 }; /* 1 빨강 · 2 보라 · 3 파랑 · 4 은 · 5 동 · 6 갈색 (사용자) */
+const tlgTierB = t => `<b style="background:${TLG_NC[t]};color:${TLG_NW[t] ? '#fff' : '#141826'}">${TLG_T.indexOf(t) + 1}</b>`;
+const TLG_RATE_K = 'rejhbt-tlg-rate', tlgRate = k => { try { const r = JSON.parse(localStorage.getItem(TLG_RATE_K) || '{}'); return +r[k] || (k === 'p' ? 2 : 7); } catch (e) { return k === 'p' ? 2 : 7; } }; // 이 기기의 지난 속도 (초당 판 · 경기) · 처음엔 대략값
+function tlgRateSave(k, v) { try { const r = JSON.parse(localStorage.getItem(TLG_RATE_K) || '{}'); r[k] = r[k] ? (r[k] + v) / 2 : v; localStorage.setItem(TLG_RATE_K, JSON.stringify(r)); } catch (e) {} }
+const tlgMmss = s => { s = Math.max(0, Math.round(s)); return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; };
+const tlgAt = s => { const d = new Date(Date.now() + s * 1000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }; /* 표시용 시각 (보상 · 날짜 판정 아님) */
+const TLB = { // tools/tierlist/bt.js 와 같은 계산
+  sig: z => 1 / (1 + Math.exp(-z)),
+  solve(A, b) { const n = b.length, x = Float64Array.from(b); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; [x[c], x[p]] = [x[p], x[c]]; const d = A[c][c] || 1e-12; for (let r = c + 1; r < n; r++) { const f = A[r][c] / d; if (!f) continue; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; x[r] -= f * x[c]; } } for (let r = n - 1; r >= 0; r--) { let t = x[r]; for (let k = r + 1; k < n; k++) t -= A[r][k] * x[k]; x[r] = t / (A[r][r] || 1e-12); } return x; },
+  invDiag(H) { const n = H.length, A = H.map((row, i) => { const r = new Float64Array(2 * n); r.set(row); r[n + i] = 1; return r; }); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; const d = A[c][c] || 1e-12; for (let k = c; k < 2 * n; k++) A[c][k] /= d; for (let r = 0; r < n; r++) { if (r === c) continue; const f = A[r][c]; if (!f) continue; for (let k = c; k < 2 * n; k++) A[r][k] -= f * A[c][k]; } } return Float64Array.from({ length: n }, (_, i) => A[i][n + i]); },
+  fit(G, n, lambda = 0.5) { const s = new Float64Array(n); let H = null;
+    for (let it = 0; it < 30; it++) { const g = new Float64Array(n); H = Array.from({ length: n }, () => new Float64Array(n)); for (let i = 0; i < n; i++) { g[i] = -lambda * s[i]; H[i][i] = lambda; }
+      for (const r of G) { let z = 0; for (const [i, xi] of r.x) z += s[i] * xi; const p = TLB.sig(z), w = p * (1 - p), d = r.y - p; for (const [i, xi] of r.x) { g[i] += d * xi; const Hi = H[i]; for (const [j, xj] of r.x) Hi[j] += w * xi * xj; } }
+      const step = TLB.solve(H.map(row => Float64Array.from(row)), g); let mx = 0; for (let i = 0; i < n; i++) { s[i] += step[i]; mx = Math.max(mx, Math.abs(step[i])); } if (mx < 1e-6) break; }
+    const m = s.reduce((t, v) => t + v, 0) / n; for (let i = 0; i < n; i++) s[i] -= m; return { s, H }; },
+  breaks(vals, k = 6, minSize = 2) { // 1차원 k-평균 + 크기 목표 (1 · 6티어 약 8기 / 152기 · 나머지 고르게 · 무게 0.05)
+    const n = vals.length; if (n <= k) return vals.map((_, i) => i); const pre = [0], pre2 = [0]; vals.forEach(v => { pre.push(pre[pre.length - 1] + v); pre2.push(pre2[pre2.length - 1] + v * v); });
+    const sst = Math.max(1e-12, pre2[n] - pre[n] * pre[n] / n), e = Math.max(2, Math.round(n * 8 / 152)), m = (n - 2 * e) / 4, goal = k === 6 ? [e, m, m, m, m, e] : null; let cc = 0;
+    const cost = (i, j) => { const L = j - i, t = pre[j] - pre[i]; return (pre2[j] - pre2[i] - t * t / L) / sst + (goal ? 0.05 * ((L - goal[cc]) / goal[cc]) ** 2 : 0); };
+    const D = Array.from({ length: k + 1 }, () => new Array(n + 1).fill(Infinity)), B = Array.from({ length: k + 1 }, () => new Array(n + 1).fill(0)); D[0][0] = 0;
+    for (let c = 1; c <= k; c++) { cc = c - 1; for (let j = c * minSize; j <= n; j++) for (let i = (c - 1) * minSize; i <= j - minSize; i++) { const v = D[c - 1][i] + cost(i, j); if (v < D[c][j]) { D[c][j] = v; B[c][j] = i; } } }
+    const cls = new Array(n); let j = n; for (let c = k; c >= 1; c--) { const i = B[c][j]; for (let t = i; t < j; t++) cls[t] = c - 1; j = i; } return cls; },
+  games(recs, I) { const G = []; for (const x of recs) { if (!x.r || x.r.w === 'err') continue; const a = x.a.map(I), e = x.e.map(I); G.push({ y: x.r.y, x: [...a.map(i => [i, 1]), ...e.map(i => [i, -1])] }); } return G; },
+  tiers(ids, s) { const o = ids.map((k, i) => i).sort((a, b) => s[b] - s[a]), c = TLB.breaks(o.map(i => s[i])), m = {}; o.forEach((i, r) => { m[ids[i]] = TLG_T[c[r]]; }); return m; },
+  score(recs, ids0, withSe = true) { // → { ids, s (id → 점수), se, tier, z (티어 경계까지 거리 ÷ 오차) }
+    const idx = new Map(), ids = [], I = k => { if (!idx.has(k)) { idx.set(k, idx.size); ids.push(k); } return idx.get(k); }; (ids0 || []).forEach(I);
+    const G = TLB.games(recs, I), { s, H } = TLB.fit(G, ids.length), T = TLB.tiers(ids, s), S0 = {}, se = {}, z = {}; ids.forEach((k, i) => { S0[k] = s[i]; });
+    if (withSe) { const inv = TLB.invDiag(H), ord = ids.slice().sort((a, b) => S0[b] - S0[a]), cuts = []; ids.forEach((k, i) => { se[k] = Math.sqrt(Math.max(0, inv[i])); });
+      for (let i = 1; i < ord.length; i++) if (T[ord[i]] !== T[ord[i - 1]]) cuts.push((S0[ord[i]] + S0[ord[i - 1]]) / 2);
+      ids.forEach(k => { const d = cuts.length ? Math.min(...cuts.map(c => Math.abs(S0[k] - c))) : Infinity; z[k] = se[k] > 0 ? d / se[k] : Infinity; }); }
+    return { ids, s: S0, raw: s, se, tier: T, z };
+  },
+};
+function tlgMatch(A, E, seed) { // 정밀: 한 경기 — 라운드마다 토큰 → 양쪽 초고수 봇 배치 (botTok · A 진영은 상태를 바꿔 끼워 같은 코드로) → 전투 (beginCombat · stepCombat · S.fast) → 라이프 −1 (시간 종료 50:50 은 같은 라운드 한 번 더)
+  const res = { v: null }, fns = { beginFinalMoment, endRound, banner }, MR = Math.random; let ms = (seed ^ 0x5bd1e995) >>> 0;
+  endRound = (w, timedOut) => { res.v = { w, timed: !!timedOut }; S.phase = 'roundEnd'; }; beginFinalMoment = w => { if (S.phase !== 'combat') return; res.v = { w, timed: false }; S.phase = 'roundEnd'; }; banner = () => {};
+  Math.random = () => { ms = (ms + 0x6D2B79F5) >>> 0; let t = ms; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 전투 시드 · 놓을 때의 무작위도 고정
+  const SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf'], swap = () => { for (const k of SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } };
+  const bot = side => { if (side === 'e') return botTok(); swap(); try { return botTok(); } finally { swap(); } }, clone = L => L.map(p => p && { ...p }), dealt = {}, SC = [];
+  try {
+    rng = mulberry32(seed >>> 0);
+    matchBase({ deck: { a: A.slice(), e: E.slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
+    Object.assign(S, { enh: null, art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
+    let T = 0, draws = 0, re = 0;
+    for (let r = 0; r < 20 && S.lives.a > 0 && S.lives.e > 0; r++) {
+      S.rk++; S.phase = 'deploy'; S.units = []; S.shots = []; S.lines = []; S.zones = []; S.deployN = 0; S.end = { a: false, e: false };
+      if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.reTok = null; } else ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (S.bls ? blsV(s, 'tokR') : 0)); }); // tokRound 와 같다 (봇 추가 토큰 · 유물 없음)
+      S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr });
+      ['a', 'e'].forEach(side => { S.place[side] = S.place[side].map(p => p && p.jk ? { id: 'joker', lv: p.lv, f: p.f } : p); });
+      S.roundStart = { a: clone(S.place.a), e: clone(S.place.e) };
+      const ord = S.round & 1 ? ['a', 'e'] : ['e', 'a']; for (let i = 0; i < 40 && !(S.end.a && S.end.e); i++) for (const sd of ord) if (!S.end[sd] && !bot(sd)) S.end[sd] = true;
+      swap(); botJoker(); swap(); botJoker();
+      res.v = null; S.fast = true; beginCombat(); S.speed = 1;
+      const tid = new Map(); S.units.forEach(u => { if (u.tile != null && !u.summoner && !u.small) { const p = S.place[u.side][u.tile]; tid.set(u, p ? (p.jk ? 'joker' : p.id) : u.id); } }); // 배치한 지후 (변장 · 변신 · 조커 뒤에도 원래 지후로)
+      for (let i = 0; i < 4000 && !res.v; i++) stepCombat(1 / 60);
+      if (!res.v) { const p = allyOdds(); res.v = { w: p > 50 ? 'a' : p < 50 ? 'e' : 'draw', timed: true }; }
+      tid.forEach((id, u) => { const k = u.side + ':' + id; dealt[k] = (dealt[k] || 0) + (u.dmgDealt || 0); });
+      const rem = sd => { const L = [...tid.keys()].filter(u => u.side === sd); return L.length ? L.reduce((x, u) => x + (u.alive ? Math.max(0, Math.min(1, u.hp / (u.baseMaxHp || u.maxHp || 1))) : 0), 0) / L.length : 0; };
+      SC.push(0.5 + (rem('a') - rem('e')) / 2); T += S.time; const { w, timed } = res.v;
+      if (timed && w === 'draw' && re < 1) { re++; draws++; S.reTok = S.tokRS; S.place = { a: clone(S.roundStart.a), e: clone(S.roundStart.e) }; continue; }
+      re = 0; if (w === 'draw') draws++; if (w === 'a') S.lives.e--; else if (w === 'e') S.lives.a--; S.round++;
+    }
+    const L = CFG.LIVES, la = Math.max(0, S.lives.a), le = Math.max(0, S.lives.e);
+    return { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws,
+      rows: Object.entries(dealt).map(([k, v]) => { const [side, id] = k.split(':'); return { id, side, dealt: Math.round(v) }; }) };
+  } finally {
+    endRound = fns.endRound; beginFinalMoment = fns.beginFinalMoment; banner = fns.banner; Math.random = MR; S.phase = 'idle'; S.units = []; S.shots = []; S.lines = []; S.zones = [];
+    const f = $('field'); if (f) f.querySelectorAll('.unit, .ufx').forEach(el => el.remove());
+  }
+}
 const tlgCan = () => !$('screen-battle').classList.contains('active') && !['combat', 'deploy', 'final', 'roundEnd'].includes(S.phase) && !TUT.on;
 async function tlgRun() {
   if (TLG.run) return; if (!tlgCan()) { TLG.msg = '로비에서만 돌릴 수 있어요'; return tlgDraw(); }
-  const o = TLG.o, ids = pubIds(), next = tlgBag(ids, o.seed), recs = [], t0 = performance.now(), lim = o.mode === 't' ? o.min * 60000 : Infinity, N = o.mode === 'n' ? o.n : Infinity;
+  const o = TLG.o, P = o.kind === 'p', ids = pubIds(), recs = [], t0 = performance.now(), lim = o.mode === 't' ? o.min * 60000 : Infinity, N = o.mode === 'n' ? (P ? o.pn : o.n) : Infinity;
   const keep = { ...S }, fns = { beginFinalMoment, endRound }, vol = sfxState.vol;
-  Object.assign(TLG, { run: true, stop: false, res: null, msg: '', recs, t0, errs: 0 }); tlgDraw();
-  let pair = null;
+  Object.assign(TLG, { run: true, stop: false, res: null, msg: '', recs, t0, errs: 0, N, hot: 0 }); tlgDraw();
+  let pair = null, g = 0, next = tlgBag(ids, o.seed); const q = [];
+  const refill = () => { // 정밀 · 적응형 표본: 처음 45% 는 고르게 → 그 뒤 500경기씩, 티어 경계까지 거리 ÷ 오차가 가장 작은 30% 를 주머니에 3배 (tools/tierlist/tier.js 와 같다)
+    const first = g === 0, n = first ? Math.max(2, Math.round((N === Infinity ? 1200 : N * 0.45) / 2) * 2) : 500;
+    if (!first) { const sc = TLB.score(recs, ids), hot = ids.slice().sort((x, y) => sc.z[x] - sc.z[y]).slice(0, Math.round(ids.length * 0.3)); next = tlgBag(ids, o.seed + g, hot); TLG.hot = hot.length; }
+    for (let k = 0; k < n; k += 2) { const t = next(); q.push([t.slice(0, 5), t.slice(5)], [t.slice(5), t.slice(0, 5)]); }
+  };
   try {
-    for (let g = 0; g < N && !TLG.stop && performance.now() - t0 < lim; ) {
+    while (g < N && !TLG.stop && performance.now() - t0 < lim) {
       const c0 = performance.now();
-      beginFinalMoment = () => {}; endRound = () => { TLG.fin = 'stall'; }; sfxState.vol = 0;
+      if (!P) { beginFinalMoment = () => {}; endRound = () => { TLG.fin = 'stall'; }; } sfxState.vol = 0; /* 정밀은 tlgMatch 가 직접 갈아 끼운다 */
       try {
         while (g < N && performance.now() - c0 < 80) {
-          if (!(g & 1)) pair = next(); const sw = g & 1, a = sw ? pair.slice(5) : pair.slice(0, 5), e = sw ? pair.slice(0, 5) : pair.slice(5);
-          try { recs.push({ a, e, r: tlgFight(a, e, o.seed + 1000 + (g >> 1), o.lv) }); } catch (err) { TLG.errs++; if (TLG.errs <= 3) console.warn('[tlg]', err); }
+          let a, e;
+          if (P) { if (!q.length) refill(); [a, e] = q.shift(); } else { if (!(g & 1)) pair = next(); const sw = g & 1; a = sw ? pair.slice(5) : pair.slice(0, 5); e = sw ? pair.slice(0, 5) : pair.slice(5); }
+          try { recs.push({ a, e, r: P ? tlgMatch(a, e, o.seed + 1000 + (g >> 1)) : tlgFight(a, e, o.seed + 1000 + (g >> 1), o.lv) }); } catch (err) { TLG.errs++; if (TLG.errs <= 3) console.warn('[tlg]', err); }
           g++;
         }
       } finally { beginFinalMoment = fns.beginFinalMoment; endRound = fns.endRound; sfxState.vol = vol; for (const k of Object.keys(S)) if (!(k in keep)) delete S[k]; Object.assign(S, keep); { const f = $('field'); if (f) for (const el of [...f.children]) if (!el.classList.contains('tile') && !el.classList.contains('rowlab')) el.remove(); } }
       tlgProg(); await new Promise(r => setTimeout(r, 0));
     }
+    const simSec = (performance.now() - t0) / 1000; if (recs.length >= 50) tlgRateSave(P ? 'p' : 'q', recs.length / Math.max(0.1, simSec)); /* 다음 예상 시간 */
+    TLG.agg = true; tlgProg(); await new Promise(r => setTimeout(r, 30));
     TLG.res = tlgAgg(recs, o.boot); TLG.res.meta.sec = Math.round((performance.now() - t0) / 1000); TLG.res.meta.lv = o.lv;
   } catch (err) { TLG.msg = '오류: ' + (err.message || err); console.warn('[tlg]', err); }
-  TLG.run = false; tlgDraw();
+  TLG.run = false; TLG.agg = false; tlgDraw();
 }
-function tlgAgg(recs, BOOT) { // agg.js 와 같은 계산 (Bradley-Terry · L2 0.5 · 뉴턴법 → 1차원 최적 k-평균 6티어 · 부트스트랩 안정도) → apply.py 처럼 띠 안 점수
-  const sig = z => 1 / (1 + Math.exp(-z)), idx = new Map(), ids = [], st = {}, games = []; let timed = 0, tsum = 0;
-  const I = k => { if (!idx.has(k)) { idx.set(k, idx.size); ids.push(k); } return idx.get(k); };
-  for (const x of recs) { const r = x.r; if (r.timed) timed++; tsum += r.t; const a = x.a.map(I), e = x.e.map(I); games.push({ a, e, y: r.y, x: [...a.map(i => [i, 1]), ...e.map(i => [i, -1])] });
+function tlgAgg(recs, BOOT) { // agg.js 와 같은 계산 (TLB · tools/tierlist/bt.js) → apply.py 처럼 띠 안 점수
+  const st = {}; let timed = 0, tsum = 0, rsum = 0, pm = 0;
+  for (const x of recs) { const r = x.r; if (r.timed) timed++; tsum += r.t || 0; if (r.rounds) { pm++; rsum += r.rounds; }
     for (const [side, L] of [['a', x.a], ['e', x.e]]) for (const id of L) { const q = st[id] || (st[id] = { n: 0, w: 0 }); q.n++; q.w += r.w === side ? 1 : r.w === 'draw' ? 0.5 : 0; } }
-  const n = ids.length;
-  const solve = (A, b) => { const x = Float64Array.from(b); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; [x[c], x[p]] = [x[p], x[c]]; const d = A[c][c] || 1e-12; for (let r = c + 1; r < n; r++) { const f = A[r][c] / d; if (!f) continue; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; x[r] -= f * x[c]; } } for (let r = n - 1; r >= 0; r--) { let t = x[r]; for (let k = r + 1; k < n; k++) t -= A[r][k] * x[k]; x[r] = t / (A[r][r] || 1e-12); } return x; };
-  const fit = G => { const s = new Float64Array(n); for (let it = 0; it < 30; it++) { const g = new Float64Array(n), H = Array.from({ length: n }, () => new Float64Array(n)); for (let i = 0; i < n; i++) { g[i] = -0.5 * s[i]; H[i][i] = 0.5; }
-      for (const r of G) { let z = 0; for (const i of r.a) z += s[i]; for (const i of r.e) z -= s[i]; const p = sig(z), w = p * (1 - p), d = r.y - p; for (const [i, xi] of r.x) { g[i] += d * xi; const Hi = H[i]; for (const [j, xj] of r.x) Hi[j] += w * xi * xj; } }
-      const step = solve(H, g); let mx = 0; for (let i = 0; i < n; i++) { s[i] += step[i]; mx = Math.max(mx, Math.abs(step[i])); } if (mx < 1e-6) break; }
-    const m = s.reduce((t, v) => t + v, 0) / n; for (let i = 0; i < n; i++) s[i] -= m; return s; };
-  const breaks = (vals, k = 6, minSize = 2) => { const L = vals.length; if (L <= k) return vals.map((_, i) => i); const pre = [0], pre2 = [0]; vals.forEach(v => { pre.push(pre[pre.length - 1] + v); pre2.push(pre2[pre2.length - 1] + v * v); });
-    const cost = (i, j) => { const m = j - i, t = pre[j] - pre[i]; return pre2[j] - pre2[i] - t * t / m; }, D = Array.from({ length: k + 1 }, () => new Array(L + 1).fill(Infinity)), B = Array.from({ length: k + 1 }, () => new Array(L + 1).fill(0)); D[0][0] = 0;
-    for (let c = 1; c <= k; c++) for (let j = c * minSize; j <= L; j++) for (let i = (c - 1) * minSize; i <= j - minSize; i++) { const v = D[c - 1][i] + cost(i, j); if (v < D[c][j]) { D[c][j] = v; B[c][j] = i; } }
-    const cls = new Array(L); let j = L; for (let c = k; c >= 1; c--) { const i = B[c][j]; for (let t = i; t < j; t++) cls[t] = c - 1; j = i; } return cls; };
-  const tiers = s => { const o = ids.map((k, i) => i).sort((a, b) => s[b] - s[a]), c = breaks(o.map(i => s[i])), m = {}; o.forEach((i, r) => { m[ids[i]] = TLG_T[c[r]]; }); return m; };
-  const s0 = fit(games), T0 = tiers(s0), same = {}; ids.forEach(k => { same[k] = 0; });
+  const sc0 = TLB.score(recs, null, false), ids = sc0.ids, T0 = sc0.tier, same = {}; ids.forEach(k => { same[k] = 0; });
   let bs = 20261105; const rnd = () => { bs = (bs * 1664525 + 1013904223) >>> 0; return bs / 4294967296; };
-  for (let b = 0; b < BOOT; b++) { const tb = tiers(fit(games.map(() => games[Math.floor(rnd() * games.length)]))); ids.forEach(k => { if (tb[k] === T0[k]) same[k]++; }); }
-  const rows = ids.map((id, i) => ({ id, tier: T0[id], s: s0[i], wr: Math.round(sig(s0[i]) * 1000) / 10, raw: Math.round(st[id].w / st[id].n * 1000) / 10, n: st[id].n, stab: BOOT ? Math.round(same[id] / BOOT * 100) : null, prev: TIER_SC[id] != null ? tierOf(id) : null })).sort((a, b) => b.s - a.s);
+  for (let b = 0; b < BOOT; b++) { const tb = TLB.score(recs.map(() => recs[Math.floor(rnd() * recs.length)]), ids, false).tier; ids.forEach(k => { if (tb[k] === T0[k]) same[k]++; }); }
+  const rows = ids.map(id => ({ id, tier: T0[id], s: sc0.s[id], wr: Math.round(TLB.sig(sc0.s[id]) * 1000) / 10, raw: Math.round(st[id].w / st[id].n * 1000) / 10, n: st[id].n, stab: BOOT ? Math.round(same[id] / BOOT * 100) : null, prev: TIER_SC[id] != null ? tierOf(id) : null })).sort((a, b) => b.s - a.s);
   const sc = {}; TLG_T.forEach(t => { const L = rows.filter(x => x.tier === t), [lo, hi] = TLG_BAND[t]; L.forEach((x, k) => { sc[x.id] = Math.round(hi - (hi - lo) * (L.length > 1 ? k / (L.length - 1) : 0)); }); });
-  return { rows, sc, meta: { games: games.length, errs: TLG.errs | 0, timed, avgT: games.length ? Math.round(tsum / games.length * 10) / 10 : 0, chars: n, boot: BOOT } };
+  return { rows, sc, meta: { games: recs.length, errs: TLG.errs | 0, timed, avgT: recs.length ? Math.round(tsum / recs.length * 10) / 10 : 0, chars: ids.length, boot: BOOT, kind: pm ? 'p' : 'q', rounds: pm ? Math.round(rsum / pm * 10) / 10 : 0 } };
 }
-function tlgProg() { const el = $('tlgProg'); if (!el) return; const g = TLG.recs.length, sec = (performance.now() - TLG.t0) / 1000, o = TLG.o; el.textContent = `${g.toLocaleString()}${o.mode === 'n' ? ' / ' + o.n.toLocaleString() : ''}판 · ${Math.floor(sec / 60)}분 ${Math.floor(sec % 60)}초${o.mode === 't' ? ' / ' + o.min + '분' : ''} · 초당 ${(g / Math.max(0.1, sec)).toFixed(1)}판 · 오류 ${TLG.errs}`; const b = $('tlgBar'); if (b) b.style.transform = `scaleX(${Math.min(1, o.mode === 'n' ? g / o.n : sec / (o.min * 60))})`; }
+function tlgEst() { const o = TLG.o, P = o.kind === 'p', N = P ? o.pn : o.n, sec = o.mode === 't' ? o.min * 60 : N / tlgRate(P ? 'p' : 'q'); return sec + 5 + o.boot * (P ? 0.25 : 0.4); } // 예상 시간 (초): 시뮬 + 집계 (부트스트랩)
+function tlgProg() { const el = $('tlgProg'); if (!el) return; const g = TLG.recs.length, sec = (performance.now() - TLG.t0) / 1000, o = TLG.o, P = o.kind === 'p', u = P ? '경기' : '판', N = TLG.N, rate = g / Math.max(0.1, sec);
+  const left = TLG.agg ? o.boot * (P ? 0.25 : 0.4) : (o.mode === 'n' ? (N - g) / Math.max(0.05, g >= 5 ? rate : tlgRate(P ? 'p' : 'q')) : o.min * 60 - sec) + o.boot * (P ? 0.25 : 0.4);
+  el.textContent = TLG.agg ? `집계 중 (${g.toLocaleString()}${u}) · 남은 약 ${tlgMmss(left)}` : `${g.toLocaleString()}${o.mode === 'n' ? ' / ' + N.toLocaleString() : ''}${u} · ${tlgMmss(sec)}${o.mode === 't' ? ' / ' + o.min + '분' : ''} · 초당 ${rate.toFixed(1)}${u} · 오류 ${TLG.errs}${P && TLG.hot ? ' · 흔들리는 ' + TLG.hot + '기 집중' : ''} · 남은 약 ${tlgMmss(left)} (${tlgAt(left)} 완성 예상)`;
+  const b = $('tlgBar'); if (b) b.style.transform = `scaleX(${Math.min(1, o.mode === 'n' ? g / N : sec / (o.min * 60))})`; }
 function tlgOpen() { tlgDraw(); openModal('tlgModal'); }
 function tlgDraw() {
   const o = TLG.o, r = TLG.res, run = TLG.run, num = (k, v, min, max) => `<input class="accin" type="number" data-tlo="${k}" value="${v}" min="${min}" max="${max}" ${run ? 'disabled' : ''}>`;
   const pub = ON.tier ? `지금 등재: ${ON.tier.ver || ''} · ${(ON.tier.n | 0).toLocaleString()}판` : '지금 등재된 티어표 없음 (코드의 TIER_SC)';
-  let h = `<div class="tlg-set"><label>방식<select class="accin" data-tlo="mode" ${run ? 'disabled' : ''}><option value="n"${o.mode === 'n' ? ' selected' : ''}>판 수</option><option value="t"${o.mode === 't' ? ' selected' : ''}>시간</option></select></label>`
-    + (o.mode === 'n' ? `<label>판 수${num('n', o.n, 20, 100000)}</label>` : `<label>시간 (분)${num('min', o.min, 1, 600)}</label>`)
-    + `<label>레벨${num('lv', o.lv, 1, 5)}</label><label>안정도 (부트스트랩)${num('boot', o.boot, 0, 200)}</label><label>시드${num('seed', o.seed, 1, 2147483647)}</label></div>`
-    + `<div class="tlg-run"><button class="btn primary" id="tlgGo">${run ? '멈추고 집계' : '생성 시작'}</button><span class="tlg-pg"><i id="tlgBar"></i></span></div><div class="note" id="tlgProg">${run ? '' : esc(TLG.msg || '무작위 5:5 · 진영 바꿔 두 번 · 60초 판정 · 로비에서만 (돌리는 동안 화면이 조금 느려요)')}</div><div class="note">${esc(pub)}</div>`;
+  const P = o.kind === 'p';
+  let h = `<div class="tlg-set"><label>종류<select class="accin" data-tlo="kind" ${run ? 'disabled' : ''}><option value="p"${P ? ' selected' : ''}>정밀 (경기)</option><option value="q"${P ? '' : ' selected'}>간이 (한 판)</option></select></label><label>방식<select class="accin" data-tlo="mode" ${run ? 'disabled' : ''}><option value="n"${o.mode === 'n' ? ' selected' : ''}>${P ? '경기 수' : '판 수'}</option><option value="t"${o.mode === 't' ? ' selected' : ''}>시간</option></select></label>`
+    + (o.mode === 'n' ? (P ? `<label>경기 수${num('pn', o.pn, 20, 100000)}</label>` : `<label>판 수${num('n', o.n, 20, 100000)}</label>`) : `<label>시간 (분)${num('min', o.min, 1, 600)}</label>`)
+    + (P ? '' : `<label>레벨${num('lv', o.lv, 1, 5)}</label>`) + `<label>안정도 (부트스트랩)${num('boot', o.boot, 0, 200)}</label><label>시드${num('seed', o.seed, 1, 2147483647)}</label></div>`
+    + `<div class="tlg-run"><button class="btn primary" id="tlgGo">${run ? '멈추고 집계' : '생성 시작'}</button><span class="tlg-pg"><i id="tlgBar"></i></span></div><div class="note" id="tlgProg">${run ? '' : esc(TLG.msg || (P ? '무작위 덱 5:5 경기 (라운드 · 토큰 · 봇 배치 · 쌓이는 능력) · 진영 바꿔 두 번 · 흔들리는 지후에 표본 집중 · 로비에서만 (돌리는 동안 화면이 조금 느려요)' : '무작위 5:5 · 진영 바꿔 두 번 · 60초 판정 · 로비에서만 (돌리는 동안 화면이 조금 느려요)'))}</div>${run ? '' : `<div class="note">예상 약 ${tlgMmss(tlgEst())} (${tlgAt(tlgEst())} 완성 예상 · 이 기기의 지난 속도 기준)</div>`}<div class="note">${esc(pub)}</div>`;
   if (r) { const m = r.meta, ar = x => { if (!x.prev) return '<i class="nw">NEW</i>'; const d = TLG_T.indexOf(x.prev) - TLG_T.indexOf(x.tier); return d >= 2 ? '<i class="up">▲▲</i>' : d === 1 ? '<i class="up">▲</i>' : d === -1 ? '<i class="dn">▼</i>' : d <= -2 ? '<i class="dn">▼▼</i>' : ''; };
-    h += `<div class="tlg-meta">${m.games.toLocaleString()}판 · ${m.sec}초 · 오류 ${m.errs} · 60초 판정 ${Math.round(m.timed / Math.max(1, m.games) * 100)}% · 평균 전투 ${m.avgT}초 · 지후 ${m.chars} · Lv${m.lv}</div>`
-      + TLG_T.map(t => `<div class="help-tier"><b style="background:${TIER_C[t]}">${t}</b><div>${r.rows.filter(x => x.tier === t).map(x => `<span title="${esc(CHARS[x.id].name)} · 승률 ${x.wr}% · 실제 ${x.raw}% · ${x.n}판${x.stab != null ? ' · 안정도 ' + x.stab + '%' : ''}">${pic(x.id)}<small>${esc(shortName(x.id))}</small><small class="tlg-wr${x.stab != null && x.stab < 60 ? ' un' : ''}">${x.wr}%${ar(x)}</small></span>`).join('')}</div></div>`).join('')
+    h += `<div class="tlg-meta">${m.kind === 'p' ? `정밀 · ${m.games.toLocaleString()}경기 · ${tlgMmss(m.sec)} · 오류 ${m.errs} · 평균 ${m.rounds}라운드 · 지후 ${m.chars}` : `간이 · ${m.games.toLocaleString()}판 · ${tlgMmss(m.sec)} · 오류 ${m.errs} · 60초 판정 ${Math.round(m.timed / Math.max(1, m.games) * 100)}% · 평균 전투 ${m.avgT}초 · 지후 ${m.chars} · Lv${m.lv}`}</div>`
+      + TLG_T.map(t => `<div class="help-tier">${tlgTierB(t)}<div>${r.rows.filter(x => x.tier === t).map(x => `<span title="${esc(CHARS[x.id].name)} · 승률 ${x.wr}% · 실제 ${x.raw}% · ${x.n}판${x.stab != null ? ' · 안정도 ' + x.stab + '%' : ''}">${pic(x.id)}<small>${esc(shortName(x.id))}</small><small class="tlg-wr${x.stab != null && x.stab < 60 ? ' un' : ''}">${x.wr}%${ar(x)}</small></span>`).join('')}</div></div>`).join('')
       + `<div class="tlg-run"><button class="btn primary" id="tlgPub">도움말에 등재</button><button class="btn" id="tlgCopy">점수 복사 (TIER_SC)</button></div>`; }
   if (ON.tier) h += `<div class="tlg-run"><button class="btn" id="tlgUnpub">등재 내리기</button></div>`;
   $('tlgBody').innerHTML = h;
-  $('tlgBody').querySelectorAll('[data-tlo]').forEach(el => el.onchange = () => { const k = el.dataset.tlo; o[k] = k === 'mode' ? el.value : Math.max(+el.min || 0, Math.min(+el.max || 1e9, Math.round(+el.value || 0))); tlgDraw(); });
+  $('tlgBody').querySelectorAll('[data-tlo]').forEach(el => el.onchange = () => { const k = el.dataset.tlo; o[k] = k === 'mode' || k === 'kind' ? el.value : Math.max(+el.min || 0, Math.min(+el.max || 1e9, Math.round(+el.value || 0))); tlgDraw(); });
   $('tlgGo').onclick = () => { if (TLG.run) TLG.stop = true; else tlgRun(); };
   if ($('tlgCopy')) $('tlgCopy').onclick = async () => { const t = 'const TIER_SC = ' + JSON.stringify(r.sc) + ';'; try { await navigator.clipboard.writeText(t); banner('점수를 복사했어요'); } catch (e) { console.log(t); banner('복사하지 못했어요 (콘솔에 적었어요)'); } };
   if ($('tlgPub')) $('tlgPub').onclick = () => tlgPublish(true);
@@ -24036,7 +24109,7 @@ function tlgDraw() {
 async function tlgPublish(on) {
   const r = TLG.res; if (on && !r) return;
   if (!(await dlg({ icon: '📊', title: on ? '도움말 티어리스트에 등재할까요?' : '등재를 내릴까요?', html: on ? `${r.meta.games.toLocaleString()}판 결과가 모든 유저의 도움말 티어리스트에 보여요.` : '도움말 티어리스트가 코드의 티어로 돌아가요.', ok: on ? '등재' : '내리기', cancel: '취소' }))) return;
-  try { if (!(await fbInit())) throw new Error('온라인 연결 없음'); await FB.sdk.setDoc(FB.sdk.doc(FB.db, 'config', 'tier'), { on, sc: on ? JSON.stringify(r.sc) : '{}', n: on ? r.meta.games : 0, ver: (gameVersion() + ' b' + (((document.querySelector('meta[name="jihoo-build"]') || {}).content) || '')).slice(0, 20), by: myUid(), at: FB.sdk.serverTimestamp() });
+  try { if (!(await fbInit())) throw new Error('온라인 연결 없음'); await FB.sdk.setDoc(FB.sdk.doc(FB.db, 'config', 'tier'), { on, sc: on ? JSON.stringify(r.sc) : '{}', n: on ? r.meta.games : 0, ver: (gameVersion() + ' b' + (((document.querySelector('meta[name="jihoo-build"]') || {}).content) || '') + (r && r.meta.kind === 'p' ? ' 정밀' : '')).slice(0, 20), by: myUid(), at: FB.sdk.serverTimestamp() });
     TLG.msg = on ? '도움말에 등재했어요' : '등재를 내렸어요'; } catch (e) { TLG.msg = '등재하지 못했어요: ' + (e.code || e.message) + ' (firestore.rules 의 config/tier 게시 필요)'; }
   tlgDraw();
 }
