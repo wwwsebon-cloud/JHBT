@@ -15016,7 +15016,7 @@ function dfStep(dt) { if (S.cw.v2) return df2Step(dt); /* R3.6 새 디펜스 */ 
 // 웨이브: 적을 다 잡으면 (2초 뒤) 또는 20초가 지나면 다음 · 10웨이브마다 보스 · 처치당 토큰 0.1 (협동은 체력 비례 0.2 ~ 0.5)
 // 적은 아군과 부딪히지만 질량이 무한 (invMass 0) → 아군만 밀려나고 적은 정해진 속도로 간다 · 적끼리는 겹친다
 const DF2 = {
-  TOK0: 5, TOK_KILL: 0.1, /* R3.10 build 11: 혼자 하는 디펜스 처치당 토큰 (예전 REW 비례) · 웨이브 클리어 토큰은 없음 */ CLEAR: 1, /* 협동만 · build 3: 0.5 → 1 */ EASY: { to: 21, k0: 0.6 }, /* build 2: 클리어 0.2 → 0.5 · 1 ~ 20웨이브 적 수 줄임 (예산 ×0.6 → 21웨이브 ×1) */ MAX: 15, HPA: 3, HPK: 2.5, HPK_FROM: 7, /* 모든 적 체력 ×3 · 두꺼운한철 (7웨이브) 부터 나오는 적은 거기에 ×2.5 더 (구성 · 처치 보상은 원래 체력 hp0 로) */ WAVE: 20, FIRST: 8, GAP: 2, LIVES: 5, BOSS_LEAK: 5, QK: { CAP: 15, WARN: 3, CD: 5 }, /* 충격파: 내 유닛 (소환체 포함) 이 15 를 넘으면 3초 경고 → 1/3 즉사 · 쿨타임 5초 */ PCT: 0.25, BIG_HP: 3001, PCT_BIG: 0.05, /* R3.7 build 2: 최대 체력 3001 이상인 적은 체력 비례 피해 95% 감소 */ CC: ['hcBasic', 'hcFast', 'hcThick'], /* 이 셋과 준보스만 최면 · 잠금 · 이동속도 감소가 통한다 */ KILL_PCT: 0.2, KILL_BOSS: 0.05, /* 디펜스 규칙: 체력 비례 피해 ×0.25 · 즉사 = 최대 체력 20% (보스 5%) */ FLY_H: 0.9, /* 플라잉한철 높이 (칸) */ FAST: 1.8, /* 이 속도 (빠름) 이상인 적: 이동속도 감소 · 빙결 면역 */ BOSS_EVERY: 10, BOSS_K: 1.25,
+  TOK0: 5, TOK_KILL: 0.1, TOK_CLEAR: 0.5, /* R3.10 build 11: 혼자 하는 디펜스 처치당 토큰 (예전 REW 비례) · 웨이브 클리어 토큰 (예전 CLEAR 1) */ CLEAR: 1, /* 협동만 · build 3: 0.5 → 1 */ EASY: { to: 21, k0: 0.6 }, /* build 2: 클리어 0.2 → 0.5 · 1 ~ 20웨이브 적 수 줄임 (예산 ×0.6 → 21웨이브 ×1) */ MAX: 15, HPA: 3, HPK: 2.5, HPK_FROM: 7, /* 모든 적 체력 ×3 · 두꺼운한철 (7웨이브) 부터 나오는 적은 거기에 ×2.5 더 (구성 · 처치 보상은 원래 체력 hp0 로) */ WAVE: 20, FIRST: 8, GAP: 2, LIVES: 5, BOSS_LEAK: 5, QK: { CAP: 15, WARN: 3, CD: 5 }, /* 충격파: 내 유닛 (소환체 포함) 이 15 를 넘으면 3초 경고 → 1/3 즉사 · 쿨타임 5초 */ PCT: 0.25, BIG_HP: 3001, PCT_BIG: 0.05, /* R3.7 build 2: 최대 체력 3001 이상인 적은 체력 비례 피해 95% 감소 */ CC: ['hcBasic', 'hcFast', 'hcThick'], /* 이 셋과 준보스만 최면 · 잠금 · 이동속도 감소가 통한다 */ KILL_PCT: 0.2, KILL_BOSS: 0.05, /* 디펜스 규칙: 체력 비례 피해 ×0.25 · 즉사 = 최대 체력 20% (보스 5%) */ FLY_H: 0.9, /* 플라잉한철 높이 (칸) */ FAST: 1.8, /* 이 속도 (빠름) 이상인 적: 이동속도 감소 · 빙결 면역 */ BOSS_EVERY: 10, BOSS_K: 1.25,
   REW: [0.2, 0.5], /* 처치 보상 0.2 ~ 0.5 (build 3: 최소 0.1 → 0.2 · 체력 비례) */
   SPAWN_WIN: 10, SPAWN_MAX: 1, /* 적은 웨이브 처음 10초에 나눠 나온다 (간격 최대 1초) */
   FLY_R: 6, /* 플라잉한철: 사거리 6칸 미만 지후는 노리지도 · 맞히지도 못한다 */
@@ -15229,7 +15229,7 @@ function df2Step(dt) { if (S.cw.co) return coStep(dt); /* 협동 디펜스 */ //
     if (f.mut) df2Mut(u, dt); if (f.boss) df2BossTick(u, dt); if (dfAtEnd(u)) df2Leak(u); else ne++; }
   c.ne = ne; if (c.lives <= 0) return cwEnd(OPP(), '라이프 0'); df2Quake(dt);
   if (!c.wave) { if (c.t >= DF2.FIRST) df2Next(); }
-  else if (!c.clr && !c.sq.length && !ne) { c.clr = true; c.t = Math.max(c.t, DF2.WAVE - DF2.GAP); if (!S.fast) banner('✨ 클리어'); }
+  else if (!c.clr && !c.sq.length && !ne) { c.clr = true; c.tok = df2R1(c.tok + DF2.TOK_CLEAR); c.t = Math.max(c.t, DF2.WAVE - DF2.GAP); if (!S.fast) banner(`✨ 클리어 · 🪙 +${DF2.TOK_CLEAR}`); }
   if (c.wave && c.t >= DF2.WAVE) df2Next();
   c.botT -= dt; if (c.botT <= 0) { c.botT = 0.4 + Math.random() * 0.4; if (c.auto) df2Bot(); }
   c.purgeT += dt; if (c.purgeT >= 2) { c.purgeT = 0; cwPurge(); }
@@ -21305,7 +21305,7 @@ const PATCH_NOTES = [
       { icon: '⚡', name: '디펜스 에너지', tag: 'fix', desc: '디펜스와 협동 디펜스 1판에 <b>⚡ 1</b>' },
       { icon: '🏺', name: '디펜스 유물', tag: 'adjust', desc: '디펜스와 협동 디펜스에서 <b>유물 효과 없음</b>' },
       { icon: '🪙', name: '디펜스 처치 보상', tag: 'nerf', desc: '적 처치당 토큰 <b>0.2~0.5 → 0.1</b>' },
-      { icon: '🪙', name: '디펜스 웨이브 보상', tag: 'nerf', desc: '웨이브 클리어 토큰 <b>1 → 0</b>' },
+      { icon: '🪙', name: '디펜스 웨이브 보상', tag: 'nerf', desc: '웨이브 클리어 토큰 <b>1 → 0.5</b>' },
       { icon: '👥', name: '접속자 수', tag: 'fix', desc: '닉네임이 없는 유저도 접속자 수에 포함' },
       { icon: '📰', name: '디펜스 소식', tag: 'fix', desc: '디펜스와 협동 디펜스의 <b>도달 웨이브</b>를 소식 탭에 표시' },
       { icon: '📺', name: '로비 광고판', tag: 'new', desc: '이벤트와 <b>스킨</b>이 5초마다 번갈아 보이는 2페이지 광고판' },
