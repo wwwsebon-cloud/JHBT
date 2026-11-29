@@ -31,7 +31,8 @@ open(p, 'wb').write(s.encode('utf-8'))
 
 # 2) 티어표 인포그래픽 JSON (2026-11-17 보완: S 를 S · A+ 로 나눔 · ? 티어 · 2티어 이상 변동은 화살표 2개 · 토큰 5 이상 딱지)
 # ? 티어: 판을 넘겨 쌓이거나 판 밖에서 갈리는 능력이라 한 판 시뮬로 잴 수 없는 지후 (티어 점수 TIER_SC 는 그대로 · 표에서만 따로)
-UNKNOWN = ['devour', 'sommelier', 'prophecy', 'nuke', 'thief', 'slot']
+PRECISE = meta.get('mode') == 'precise'  # R3.10 정밀 티어표 (tier.js precise · 한 경기씩 · 토큰과 쌓이는 능력 반영)
+UNKNOWN = [] if PRECISE else ['devour', 'sommelier', 'prophecy', 'nuke', 'thief', 'slot']
 step = lambda x: (ORDER.index(x['prev']) - ORDER.index(x['tier'])) if x['prev'] in ORDER else 0  # + 오름 · − 내림 (기본 6티어 기준)
 mv = lambda x: '' if not x['prev'] or (os.environ.get('LEGACY_PREV') and x['prev'] == 'S' and x['tier'] == 'SS') else (
      'up2' if step(x) >= 2 else 'up' if step(x) == 1 else 'down2' if step(x) <= -2 else 'down' if step(x) == -1 else '')
@@ -67,7 +68,10 @@ up = sum(1 for x in known if mv(x) in ('up', 'up2')); down = sum(1 for x in know
 note = (f"무작위 10기로 5:5 자동 대전 {meta['games']:,}판 — 같은 10기를 진영만 바꿔 두 번씩 · 지후마다 나오는 판 수를 고르게 (Lv1 · 랭크 없음 · 이벤트 없음 · 60초가 지나면 남은 체력으로 판정). "
         f"숫자는 팀 실력 모델로 계산한 기대 승률이에요 (50% = 평균). ▲ ▼ 는 지난 티어보다 오르거나 내린 지후 (▲ {up} · ▼ {down} · 2티어 이상은 두 개) · 흐린 테두리는 판을 다시 뽑아 보면 티어가 자주 바뀌는 경계 지후 · "
         f"🪙 숫자는 토큰 5 이상인 지후 (비싼 만큼 세도 괜찮아요). ? 티어는 판을 넘겨 쌓이는 능력이라 한 판 시뮬로 잴 수 없는 지후예요.")
-tj = {'type': 'tierlist', 'version': ver, 'date': date, 'title': '지후 티어표', 'subtitle': '밸런스 패치 뒤 · 자동 대전 시뮬레이션 기준', 'note': note, 'tiers': tiers}
+if PRECISE:
+    note = (f"무작위 덱 5:5 로 처음부터 끝까지 자동 경기 {meta['games']:,}번 — 라운드마다 토큰을 받아 양쪽 봇이 사고 · 놓고 · 합치며 라이프 3개를 겨뤄요 (같은 덱을 진영만 바꿔 두 번씩 · 티어 경계에 걸린 지후는 더 많이). "
+            f"비싼 지후는 그만큼 적게 놓이고, 라운드를 넘겨 쌓이는 능력도 그대로 들어가요. 숫자는 팀 실력 모델로 계산한 기대 승률이에요 (50% = 평균). ▲ ▼ 는 지난 티어보다 오르거나 내린 지후 (▲ {up} · ▼ {down} · 2티어 이상은 두 개) · 흐린 테두리는 경기를 다시 뽑아 보면 티어가 자주 바뀌는 지후예요.")
+tj = {'type': 'tierlist', 'version': ver, 'date': date, 'title': '지후 티어표', 'subtitle': ('정밀 · 경기 시뮬레이션 기준' if PRECISE else '간이 · 자동 대전 시뮬레이션 기준'), 'note': note, 'tiers': tiers}
 json.dump(tj, open(os.path.join(ROOT, 'infographics', f'tier-{ver}.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 # 3) 기록
