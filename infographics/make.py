@@ -131,7 +131,7 @@ body.dark .it p { color:var(--sub); }
 .tr { display:flex; align-items:stretch; margin-top:16px; border-radius:20px; overflow:hidden; background:var(--card); border:2px solid var(--edge); box-shadow:0 6px 0 #0f1424; }
 .tr .tl2 { flex:none; width:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#141a2b; background:var(--tc); }
 .tr .tl2 b { font-family:'Black Han Sans', sans-serif; font-weight:400; font-size:74px; line-height:1; } .tr .tl2 small { font-size:14px; font-weight:900; opacity:.75; }
-.tr.SS { --tc:linear-gradient(160deg,#ff7ae0,#b46bff); } .tr.SS .tl2 b { font-size:64px; letter-spacing:-.04em; } .tr.S { --tc:#ff5f5f; } .tr.A { --tc:#ffad33; } .tr.B { --tc:#ffd84a; } .tr.C { --tc:#7ee05a; } .tr.D { --tc:#6fb2ff; } .tr.Ap { --tc:#ff8a4c; } .tr.Ap .tl2 b { font-size:66px; letter-spacing:-.04em; } .tr.Q { --tc:#9aa3b8; } /* 2026-11-17: A+ (S 를 나눔) · ? (시뮬로 잴 수 없음) */
+.tr.SS { --tc:linear-gradient(160deg,#ff7ae0,#b46bff); } .tr.SS .tl2 b { font-size:64px; letter-spacing:-.04em; } .tr.S { --tc:#ff5f5f; } .tr.A { --tc:#ffad33; } .tr.B { --tc:#ffd84a; } .tr.C { --tc:#7ee05a; } .tr.D { --tc:#6fb2ff; } .tr.Ap { --tc:#ff8a4c; } .tr.Ap .tl2 b { font-size:66px; letter-spacing:-.04em; } .tr.Q { --tc:#9aa3b8; } /* 2026-11-17: A+ (S 를 나눔) · ? (시뮬로 잴 수 없음) */ .tr.t1 { --tc:linear-gradient(160deg,#ff7ae0,#b46bff); } .tr.t2 { --tc:#ff5f5f; } .tr.t3 { --tc:#ffad33; } .tr.t4 { --tc:#ffd84a; } .tr.t5 { --tc:#7ee05a; } .tr.t6 { --tc:#6fb2ff; } /* R3.10 build 6: 숫자 1 ~ 6 티어 */
 .tr .ps { flex:1; display:flex; flex-wrap:wrap; gap:16px 10px; padding:18px 20px; align-content:center; }
 .tc { width:112px; display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; }
 .tc .pp { width:88px; height:88px; border-radius:50%; overflow:hidden; background:#fff; border:4px solid var(--rc, #c9c9c6); box-shadow:0 0 0 3px #0c1020; }
@@ -564,7 +564,7 @@ def build_tier(d):
     rows = []
     for t in d['tiers']:
         cards = ''.join(tier_card(c) for c in t['ids'])
-        rows.append(f'<div class="tr {({"A+": "Ap", "?": "Q"}).get(t["t"], e(t["t"]))}"><div class="tl2"><b>{e(t["t"])}</b><small>{len(t["ids"])}기</small></div><div class="ps">{cards}</div></div>')
+        rows.append(f'<div class="tr {({"A+": "Ap", "?": "Q", "1": "t1", "2": "t2", "3": "t3", "4": "t4", "5": "t5", "6": "t6"}).get(t["t"], e(t["t"]))}"><div class="tl2"><b>{e(t["t"])}</b><small>{len(t["ids"])}기</small></div><div class="ps">{cards}</div></div>')
     note = f'<p class="tnote">{e(d["note"])}</p>' if d.get('note') else ''
     top = [c['id'] for c in d['tiers'][0]['ids'][:5]] if d['tiers'] else None
     return [doc(d, int(d.get('width', 1920)), head(d, '', top) + ''.join(rows) + note, '', 'dark')]

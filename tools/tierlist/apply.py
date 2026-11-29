@@ -59,9 +59,7 @@ known = [x for x in rows if x['id'] not in UNKNOWN]
 tiers = []
 for t in ORDER:
     L = [x for x in known if x['tier'] == t]
-    if t == 'S':
-        hi, lo = split_s(L); tiers.append({'t': 'S', 'ids': [card(x) for x in hi]}); tiers.append({'t': 'A+', 'ids': [card(x) for x in lo]})
-    else: tiers.append({'t': t, 'ids': [card(x) for x in L]})
+    tiers.append({'t': str(ORDER.index(t) + 1), 'ids': [card(x) for x in L]})  # R3.10 build 6: 표는 숫자 1 ~ 6 티어 딱 여섯 (사용자 · 예전 SS ~ D + S 를 S · A+ 로 나눈 7줄은 너무 많았다 · TIER_SC 띠와 ▲▼ 는 그대로 SS ~ D 순서)
 unk = [x for x in rows if x['id'] in UNKNOWN]
 if unk: tiers.append({'t': '?', 'ids': [dict(card(x), wr=None, mv='') for x in unk]})
 up = sum(1 for x in known if mv(x) in ('up', 'up2')); down = sum(1 for x in known if mv(x) in ('down', 'down2'))
