@@ -8784,13 +8784,13 @@ html.b4-dk #studio { background:#0b0b0c; }
 #ob .ob-langs button:disabled { cursor:default; color:#b5b5ae; background:#f6f6f3; border-style:dashed; } #ob .ob-langs button:disabled em { color:#c2c2bb; }
 #ob .ob-langs button span { position:absolute; right:12px; top:50%; transform:translateY(-50%); padding:2px 7px; border:1px solid #c9c9c2; font-size:11px; color:#99998f; }
 @media (prefers-reduced-motion: reduce) { #ob .ob-pg.on { animation:none; } }
-#studio.ob-hold { visibility:hidden; } #studio.ob-hold * { animation-play-state:paused !important; }
+#studio.ob-hold * { animation-play-state:paused !important; } /* 잠수함: 숨기지 않는다 (숨기면 밑의 부팅 인트로가 비친다) */
 </style>
 <script>
 (function () { // R3.10 build 4 첫 실행 안내: 언어를 누르면 바로 스튜디오 로고 (window.__obGo) → 부팅 → (처음이면) 인트로 만화
   var KEY = 'rejhbt-ob', q = location.search, local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var seen = false; try { seen = !!localStorage.getItem(KEY); } catch (e) { seen = true; }
-  if (!/[?&]ob=1(&|$)/.test(q) && (seen || (local && /[?&](ai|bench)=/.test(q)) || navigator.webdriver)) return; /* ?ob=1 이면 시험으로 다시 */
+  if (!/[?&]ob=1(&|$)/.test(q) && (seen || (local && /[?&](ai|bench)=/.test(q)) || navigator.webdriver)) { var o0 = document.getElementById('ob'); if (o0) o0.remove(); return; } /* ?ob=1 이면 시험으로 다시 · 안 쓰면 지운다 */
   var ob = document.getElementById('ob'), st = document.getElementById('studio'); if (!ob) return;
   window.__obHold = true; if (st) st.classList.add('ob-hold'); ob.hidden = false; var over = false;
   ob.addEventListener('click', function (e) { var b = e.target.closest('[data-lang]'); if (!b || b.disabled || over) return; over = true; b.classList.add('on');
@@ -17992,7 +17992,7 @@ function digRows(o) { // 지금 받을 것 · 볼 것 (claim: 모두 받기 때 
   return L;
 }
 function digOpen(o) {
-  if (AI_TEST && !window.__digOk) return false; if ($('digest')) return true;
+  if (AI_TEST && !window.__digOk) return false; if ($('digest')) return true; if ($('boot') || $('studio') || ($('ob') && !$('ob').hidden) || !$('comic').hidden) return false; /* 잠수함: 인트로가 끝난 뒤에만 */
   if (!(window.__u2 && UI2.on) || !lobbyOn() || TUT.on || supOn() || !profile.nick || UI2.st.att || document.querySelector('.modal.show') || $('evNote').classList.contains('on') || $('lotRv').classList.contains('on')) return false;
   const L = digRows(o); if (!L.length) return false;
   L.forEach(r => { if (r.pre) r.pre(); if (r.mark) r.mark(); }); /* 열어 둔 것으로 표시 (예전 자동 창이 다시 뜨지 않게) */
@@ -19763,7 +19763,7 @@ function evNoteShow() { return new Promise(res => { if (!evtLive()) return res()
   const done = go => { try { if ($('enWeek').checked) localStorage.setItem('rejhbt-evnote', 'u:' + (tNow() + 7 * 864e5)); else if ($('enSkip').checked) localStorage.setItem('rejhbt-evnote', todayKey()); else localStorage.removeItem('rejhbt-evnote'); } catch (er) {} el.className = 'evnote'; el.innerHTML = ''; if (go) evOpen(); res(); };
   $('enSkip').onchange = () => { if ($('enSkip').checked) $('enWeek').checked = false; }; $('enWeek').onchange = () => { if ($('enWeek').checked) $('enSkip').checked = false; }; /* 둘 중 하나만 */
   $('enNo').onclick = () => done(false); $('enGo').onclick = () => done(true); }); }
-async function evbTick() { if (EVB.busy) return; try { if (!UI2.on || TUT.on || supOn() || !profile.nick || UI2.st.att || UI2.st.u3e7 != null || document.querySelector('.modal.show') || $('reveal').classList.contains('show') || $('blockOverlay').classList.contains('show') || !$('evHub').hidden || stWait() || document.hidden) return;
+async function evbTick() { if (EVB.busy || $('boot') || $('studio') || ($('ob') && !$('ob').hidden)) return; try { if (!UI2.on || TUT.on || supOn() || !profile.nick || UI2.st.att || UI2.st.u3e7 != null || document.querySelector('.modal.show') || $('reveal').classList.contains('show') || $('blockOverlay').classList.contains('show') || !$('evHub').hidden || stWait() || document.hidden) return;
     if ($('digest') || digOpen()) return; /* R3.10 build 4: 업데이트 · 출석 · 이벤트 공지는 오늘 도착 한 장으로 */ } catch (er) { return; }
   const d = stDay(); if (EVB.note && (EVB.lotDay === d || Date.now() - (EVB.lotTry || 0) <= 60000)) return; EVB.busy = true;
   try { if (EVB.lotDay !== d && Date.now() - (EVB.lotTry || 0) > 60000) { EVB.lotTry = Date.now(); if ((await lotCheck()) !== false) EVB.lotDay = d; } if (!EVB.note) { EVB.note = true; await evNoteShow(); } } catch (er) {} EVB.busy = false; }
