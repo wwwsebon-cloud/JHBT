@@ -98,7 +98,7 @@
 ## 시뮬 · 티어
 - **간이 · 정밀 두 가지** (R3.10 · `tools/tierlist/README.md` 맨 위): `node tools/tierlist/tier.js quick <폴더>` (한 판 5:5 · 약 4분) · `node tools/tierlist/tier.js precise <폴더>` (**한 경기** · 토큰 · 라운드를 넘어 쌓이는 능력 반영 · 적응형 표본 · 약 6~11분) → 끝나면 agg 까지 → `python tools/tierlist/apply.py <폴더> <버전> <날짜>` → make · shot. 서버를 안 켠다 · **일꾼 5개까지** (사용자 허용 · 12개는 PC 가 멈췄다) · 이어하기 됨. 공개 티어표는 정밀.
 - **클라우드 (리눅스)**: `tools/tierlist/run.sh <버전> [판수=1600] [병렬=4] [부트스트랩=100]`.
-- 방식: 간이 = 무작위 10기 5:5 · Lv1 · 60초 · 남은 체력 차이 / 정밀 = 같은 덱으로 라이프 3 경기 · 양쪽 게임 봇 (`botTok` · TIER_SC 안 봄) · 남은 라이프 차이 · 공통 Bradley-Terry (`bt.js`) · k-평균 · 진영 바꿔 두 번 · 부트스트랩 · 지난 `TIER_SC` 와 비교 ▲▼. **봇 배치 · 라운드 흐름 (`botTok` · `beginCombat` · `endRound`) 을 바꾸면 `tools/tierlist/match.js` 도 본다.**
+- 방식: 간이 = 무작위 10기 5:5 · Lv1 · 60초 · 남은 체력 차이 / 정밀 = 같은 덱으로 라이프 3 경기 · 양쪽 초고수 봇 (`botTok` · 카드는 TIER_SC 로 고름) · 남은 라이프 차이 · 공통 Bradley-Terry (`bt.js`) · k-평균 · 진영 바꿔 두 번 · 부트스트랩 · 지난 `TIER_SC` 와 비교 ▲▼. **봇 배치 · 라운드 흐름 (`botTok` · `beginCombat` · `endRound`) 을 바꾸면 `tools/tierlist/match.js` 도 본다.**
 - `TIER_SC`: SS 90~100 · S 80~89 · A 65~79 · B 40~64 · C 20~39 · D 0~19 · 없으면 50. 표에서만 S 를 S · A+ 로 · 한 판으로 못 재는 지후는 ? (`UNKNOWN`) · 2티어 이상 ▲▲ · ▼▼ · 토큰 5 이상 금색 딱지.
 - 같은 버전을 이어서 돌리면 agg 전에 `TIER_SC` 를 지난 티어표 값으로 되돌린다. **메커니즘을 바꾸는 중에 돌린 시뮬은 무효.**
 - `apply.py` 가 `TIER_SC` · `infographics/tier-<버전>.json` · `tools/tierlist/history/` 를 쓴다.
@@ -347,4 +347,4 @@
 - build 4: 첫 실행 안내 (언어 · 개인정보 처리방침 동의 · 알림) · `privacy.html`.
 - build 5: RC 지후 토큰 3 · 드론 알파 50 · 베타 200 · 모바일 (`u3mob`) 덱 화면은 큰 그림 · 랭크 막대를 숨기고 등급 · 토큰을 이름 옆에 (`.mtk`).
 - build 6: 마탄 25% 로 1~2개 · [최후의 마탄] 마탄 1개 추가마다 +30% (`MG.LS`) · 랭크 S 확률은 30% 그대로 · 폰 (`u3Mob`) 의 튜토리얼 건너뛰기 · 계정 버튼은 오른쪽 아래 모서리에 작고 희미하게 (`#tutBtns.mob`).
-- build 6 (도구): 티어 시뮬을 간이 · 정밀로 나눔 (`tier.js` · `match.js` · `bt.js` · 위 「시뮬 · 티어」) · 아직 정밀로 티어표를 다시 재지는 않았다.
+- build 6 (도구): 티어 시뮬을 간이 · 정밀로 나눔 (`tier.js` · `match.js` · `bt.js` · 위 「시뮬 · 티어」) · 정밀 첫 실행 (초고수 양쪽 · 4,800경기) **12분 9초** · 오차가 커 반영 안 함 (`tools/tierlist/history/R3.10-precise-test.txt`).

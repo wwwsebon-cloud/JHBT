@@ -1,9 +1,9 @@
 // 정밀 티어 시뮬 하네스 (R3.10) — tier.js 가 index.html?ai=1 에 __rejhbt.ev 로 넣는다 (게임 안 이름을 그대로 쓴다)
 // window.__tm = { ids, info, match(A 덱 5기, E 덱 5기, seed) → { w, y, rounds, t, draws, rows [{ id, side, dealt }] } }
 //
-// 한 판이 아니라 「한 경기」: 라운드마다 토큰 지급 → 양쪽 봇 배치 (게임의 봇 botTok · 전형적 성격 · 업그레이드 · 합체 · 조커) → 전투 (beginCombat · stepCombat)
+// 한 판이 아니라 「한 경기」: 라운드마다 토큰 지급 → 양쪽 봇 배치 (게임의 봇 botTok · 초고수 성격 · 업그레이드 · 합체 · 조커) → 전투 (beginCombat · stepCombat)
 // → 라이프 −1 → 다음 라운드. 배치 기록 (S.place) 이 라운드를 넘어 남으니 포식 · 성장 · 예언 · 소믈리에 같은 쌓이는 능력과 토큰 값이 그대로 반영된다.
-// 결과 점수 y = 0.5 + (A 남은 라이프 − E 남은 라이프) / (2 × 라이프) · 봇은 TIER_SC 를 보지 않는다 (지난 티어가 결과에 섞이지 않게).
+// 결과 점수 y = 0.5 + (A 남은 라이프 − E 남은 라이프) / (2 × 라이프) · 초고수 봇은 카드 · 합체를 TIER_SC (지난 티어) 로 고른다 (사용자 · R3.10 build 6).
 (() => {
   if (window.__tm) return 'ok';
   const TM = { on: false, res: null }, ORIG = { endRound, beginFinalMoment };
@@ -38,7 +38,7 @@
     TM.on = true; let T = 0, draws = 0, re = 0;
     try {
       rng = mulberry32(seed >>> 0);
-      matchBase({ deck: { a: A.slice(), e: E.slice() }, evOn: false, arc: null, persona: 'std', botD: 0, weak: false });
+      matchBase({ deck: { a: A.slice(), e: E.slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
       Object.assign(S, { enh: null, art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
       const dealt = {};
       for (let r = 0; r < 20 && S.lives.a > 0 && S.lives.e > 0; r++) {
