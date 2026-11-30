@@ -18360,7 +18360,7 @@ function updMail() {
 }
 // ═════════ R3.10 build 4 오늘 도착 (#digest): 켤 때 뜨던 창 (환영 · 업데이트 · 복귀 출석 · 출석 · 이벤트 공지) 을 한 장으로 · 아무 곳이나 누르면 모두 받고 닫힌다 ═════════
 const evNoteDue = () => { if (!evtLive()) return false; let k = ''; try { k = localStorage.getItem('rejhbt-evnote') || ''; } catch (e) {} return !(k === todayKey() || (/^u:\d+$/.test(k) && tNow() < +k.slice(2))); };
-const digMail = m => m && mailLive(m) && (m.rewards || []).every(r => ['diamonds', 'gold', 'item'].includes(r.kind)) ? () => { if (!mailLive(m)) return; const g = claimMail(m); if (!g) return; save(); renderMoney(); renderMailDot(); } : null; /* 지후가 없는 우편만 바로 받는다 (지후는 뽑기 연출) */
+const digMail = m => m && mailLive(m) && (m.rewards || []).every(r => ['diamonds', 'gold', 'item', 'pz', 'ticket', 'keys'].includes(r.kind)) ? () => { if (!mailLive(m)) return; const g = claimMail(m); if (!g) return; save(); renderMoney(); renderMailDot(); } : null; /* 지후가 없는 우편만 바로 받는다 (지후는 뽑기 연출) */
 function digRows(o) { // 지금 받을 것 · 볼 것 (claim: 모두 받기 때 받는다 · open: 「보기」)
   const L = [];
   if (o && o.hello) { const m = (profile.mail || []).find(x => x.id === 'tut-reward' && mailLive(x)), nb = newbieLeft();
@@ -19238,9 +19238,9 @@ function dmClose() { if (SOC.dmUnsub) { SOC.dmUnsub(); SOC.dmUnsub = null; } SOC
 // 운영 우편: giftMail { from, to(uid | 'all'), title, body, icon, rewards: [{ kind, amount }], at, expiresAt } — 운영자만 쓴다 · 받으면 claims/<uid> 에 기록
 // R2_EPOCH 보다 먼저 보낸 우편은 R1 우편이라 받지 않는다 (R1 에서 받은 우편 번호는 giftSeen 으로 가져온다)
 const R2_EPOCH = Date.UTC(2026, 9, 21, 15); // 2026.10.22 00:00 (한국 시간)
-const GIFT_KINDS = { item: '아이템', /* R3.5 build 2 { kind: 'item', key, amount } */ diamonds: '◆', gold: '●', epicChar: '랜덤 영웅 지후', legendChar: '랜덤 전설 지후', char: '지후', title: '칭호' }; // char: 정해진 지후 하나 { kind: 'char', id, amount } (R2.20)
-const giftOk = r => !!(r && GIFT_KINDS[r.kind] && (r.kind !== 'char' || CHARS[r.id]) && (r.kind !== 'item' || ITEMS[r.key]) && (r.kind !== 'title' || hasKey(TITLE, r.key))); // 이 버전이 아는 보상인가
-const rewardText = rs => rs.map(r => r.kind === 'title' && hasKey(TITLE, r.key) ? `칭호 「${TITLE[r.key].n}」` : r.kind === 'diamonds' ? `◆ ${r.amount.toLocaleString()}` : r.kind === 'gold' ? `● ${r.amount.toLocaleString()}` : `${r.kind === 'char' && CHARS[r.id] ? CHARS[r.id].name : r.kind === 'item' && ITEMS[r.key] ? ITEMS[r.key].icon + ' ' + ITEMS[r.key].name : GIFT_KINDS[r.kind]}${r.amount > 1 ? ' ×' + r.amount : ''}`).join(' · ');
+const GIFT_KINDS = { item: '아이템', /* R3.5 build 2 { kind: 'item', key, amount } */ diamonds: '◆', gold: '●', epicChar: '랜덤 영웅 지후', legendChar: '랜덤 전설 지후', char: '지후', title: '칭호', pz: '🧩 퍼즐 조각', ticket: '🎟 아케이드 티켓', keys: '🔑 열쇠', skin: '스킨' }; /* 잠수함: 퍼즐 조각 · 티켓 · 열쇠 · 스킨 (예전 화면은 모르는 보상이라 우편을 남겨 두고 업데이트 뒤에 받는다) */ // char: 정해진 지후 하나 { kind: 'char', id, amount } (R2.20)
+const giftOk = r => !!(r && GIFT_KINDS[r.kind] && (r.kind !== 'char' || CHARS[r.id]) && (r.kind !== 'item' || ITEMS[r.key]) && (r.kind !== 'title' || hasKey(TITLE, r.key)) && (r.kind !== 'skin' || hasKey(SKINS, r.key))); // 이 버전이 아는 보상인가
+const rewardText = rs => rs.map(r => r.kind === 'skin' && hasKey(SKINS, r.key) ? `스킨 「${SKINS[r.key].n}」` : r.kind === 'title' && hasKey(TITLE, r.key) ? `칭호 「${TITLE[r.key].n}」` : r.kind === 'diamonds' ? `◆ ${r.amount.toLocaleString()}` : r.kind === 'gold' ? `● ${r.amount.toLocaleString()}` : `${r.kind === 'char' && CHARS[r.id] ? CHARS[r.id].name : r.kind === 'item' && ITEMS[r.key] ? ITEMS[r.key].icon + ' ' + ITEMS[r.key].name : GIFT_KINDS[r.kind]}${r.amount > 1 ? ' ×' + r.amount : ''}`).join(' · ');
 function addMail(m) { profile.mail = [...(profile.mail || []), { id: m.gid || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), claimed: false, ...m }].slice(-60); }
 async function checkGiftMail() {
   if (!FB.on || !isMember() || ON.giftBusy) return; ON.giftBusy = true;
@@ -19251,7 +19251,7 @@ async function checkGiftMail() {
       if ((Array.isArray(g.rewards) ? g.rewards : []).some(r => r && !giftOk(r))) return; // R2.20: 모르는 보상 (새 지후 등) 이 있으면 받은 것으로 치지 않고 남겨 둔다 (업데이트 뒤에 받는다)
       seen.add(g.id);
       if (Number(g.expiresAt) > 0 && Number(g.expiresAt) < Date.now()) return;
-      const rewards = (Array.isArray(g.rewards) ? g.rewards : []).filter(r => giftOk(r) && nat(r.amount) > 0).map(r => ({ kind: r.kind, amount: Math.min(r.kind === 'char' ? 10 : 1e7, nat(r.amount)), ...(r.kind === 'char' ? { id: r.id } : r.kind === 'item' || r.kind === 'title' ? { key: r.key } : {}) }));
+      const rewards = (Array.isArray(g.rewards) ? g.rewards : []).filter(r => giftOk(r) && nat(r.amount) > 0).map(r => ({ kind: r.kind, amount: Math.min(r.kind === 'char' ? 10 : 1e7, nat(r.amount)), ...(r.kind === 'char' ? { id: r.id } : r.kind === 'item' || r.kind === 'title' || r.kind === 'skin' ? { key: r.key } : {}) }));
       addMail({ icon: String(g.icon || '🎁').slice(0, 4), title: String(g.title || '운영 우편').slice(0, 40), body: String(g.body || '').slice(0, 300), rewards, gid: g.id, exp: Number(g.expiresAt) > 0 ? Number(g.expiresAt) : 0 }); n++;
     });
     profile.giftSeen = [...seen].slice(-300);
@@ -19265,7 +19265,8 @@ function claimMail(m) { if (needOnline('🌐 우편 수령은 온라인 연결�
   if (!m || !mailLive(m)) return [];
   alWhy('우편 · ' + String(m.title || '').slice(0, 20)); m.claimed = true; const got = [];
   (m.rewards || []).forEach(r => {
-    if (r.kind === 'title') titleGive(r.key); else if (r.kind === 'diamonds') profile.dia += r.amount; else if (r.kind === 'gold') profile.gold += r.amount; else if (r.kind === 'item' && ITEMS[r.key]) profile.items[r.key] = (profile.items[r.key] || 0) + r.amount;
+    if (r.kind === 'pz') profile.pz = (profile.pz | 0) + r.amount; else if (r.kind === 'ticket') arcDay().t += r.amount; else if (r.kind === 'keys') profile.keys = (profile.keys | 0) + r.amount; else if (r.kind === 'skin') { if (hasKey(SKINS, r.key)) { if (skinOwn(r.key)) profile.pz = (profile.pz | 0) + SKIN_P.BOX; /* 이미 있는 스킨은 조각으로 */ else skinGive(r.key); } }
+    else if (r.kind === 'title') titleGive(r.key); else if (r.kind === 'diamonds') profile.dia += r.amount; else if (r.kind === 'gold') profile.gold += r.amount; else if (r.kind === 'item' && ITEMS[r.key]) profile.items[r.key] = (profile.items[r.key] || 0) + r.amount;
     else if (r.kind === 'char' && CHARS[r.id]) { for (let i = 0; i < r.amount; i++) { const isNew = grantChar(r.id); got.push({ id: r.id, isNew, seenBefore: !isNew }); } } // 정해진 지후 (이미 있으면 조각)
     else if (r.kind === 'epicChar' || r.kind === 'legendChar') { const pool = byRarity(r.kind === 'epicChar' ? 'epic' : 'legend'); for (let i = 0; i < r.amount && pool.length; i++) { const id = pool[Math.floor(er('mail') * pool.length)], isNew = grantChar(id); got.push({ id, isNew, seenBefore: !isNew }); } }
   });
@@ -19279,19 +19280,25 @@ function renderMail(msg) {
   renderMailDot();
 }
 function mailDone(got, text, before) { save(); renderLobby(); renderMail(text); sfx('buy'); mailSummary(got, before); }
+const mailSnap = () => ({ dia: profile.dia, gold: profile.gold, pz: profile.pz | 0, keys: profile.keys | 0, tix: arcDay().t | 0, items: { ...profile.items }, skins: [...(profile.skins || [])], titles: [...(profile.titles || [])] }); /* 우편을 받기 전 상태 (받은 보상 창이 차이를 보여 준다) */
 function mailSummary(got, b) { // R2.29: 우편에서 받은 보상을 작은 창 하나에 정리 (◆ · ● · 지후 · 조각) → 새 지후만 뽑기 연출
   const dDia = b ? profile.dia - b.dia : 0, dGold = b ? profile.gold - b.gold : 0, by = new Map();
   (got || []).forEach(g => { const o = by.get(g.id) || { id: g.id, n: 0, isNew: false }; o.n++; if (g.isNew) o.isNew = true; by.set(g.id, o); });
   const row = (ic, name, val, tag) => `<div class="r"><span class="ic">${ic}</span><b>${name}</b>${tag || ''}<em>${val}</em></div>`, rows = [];
   if (dDia > 0) rows.push(row('◆', '다이아', '+' + dDia.toLocaleString()));
   if (dGold > 0) rows.push(row('●', '골드', '+' + dGold.toLocaleString()));
+  if (b && b.items) { const more = (v, was, ic, name) => { if (v > was) rows.push(row(ic, name, '+' + (v - was).toLocaleString())); };
+    more(profile.pz | 0, b.pz, '🧩', '퍼즐 조각'); more(arcDay().t | 0, b.tix, '🎟', '아케이드 티켓'); more(profile.keys | 0, b.keys, '🔑', '열쇠');
+    Object.keys(ITEMS).forEach(k => more(profile.items[k] | 0, b.items[k] | 0, ITEMS[k].icon, esc(ITEMS[k].name.replace(/ \(.*\)/, ''))));
+    (profile.skins || []).filter(k => !b.skins.includes(k) && hasKey(SKINS, k)).forEach(k => rows.push(row(`<img src="${u2Img(k)}" alt="">`, esc(SKINS[k].n), '스킨', '<span class="new">NEW</span>')));
+    (profile.titles || []).filter(k => !b.titles.includes(k) && hasKey(TITLE, k)).forEach(k => rows.push(row('🏷', esc(TITLE[k].n), '칭호'))); }
   [...by.values()].forEach(o => { const c = CHARS[o.id]; if (!c) return; rows.push(row(pic(o.id), esc(c.name), '×' + o.n, o.isNew ? '<span class="new">NEW</span>' : '<span class="sh">조각</span>')); });
   if (!rows.length) return;
   const news = (got || []).filter(g => g.isNew);
   dlg({ icon: '🎁', title: '받은 보상', html: `<div class="msum"><div class="mlist">${rows.join('')}</div></div>`, ok: news.length ? '새 지후 보기' : '확인' }).then(v => { if (v && news.length) { closeModal('mailModal'); showReveal(news); } });
 }
-$('mailBody').addEventListener('click', e => { const b = e.target.closest('[data-mail]'); if (!b) return; const m = profile.mail.find(x => x.id === b.dataset.mail); if (!m || !mailLive(m)) return; const before = { dia: profile.dia, gold: profile.gold }, got = claimMail(m); mailDone(got, m.rewards.length ? `${rewardText(m.rewards)} 받았어요` : '', before); });
-$('btnMailAll').addEventListener('click', () => { const live = profile.mail.filter(mailLive), before = { dia: profile.dia, gold: profile.gold }, got = live.flatMap(claimMail); mailDone(got, live.some(m => m.rewards.length) ? '모두 받았어요' : '', before); });
+$('mailBody').addEventListener('click', e => { const b = e.target.closest('[data-mail]'); if (!b) return; const m = profile.mail.find(x => x.id === b.dataset.mail); if (!m || !mailLive(m)) return; const before = mailSnap(), got = claimMail(m); mailDone(got, m.rewards.length ? `${rewardText(m.rewards)} 받았어요` : '', before); });
+$('btnMailAll').addEventListener('click', () => { const live = profile.mail.filter(mailLive), before = mailSnap(), got = live.flatMap(claimMail); mailDone(got, live.some(m => m.rewards.length) ? '모두 받았어요' : '', before); });
 $('btnMail').addEventListener('click', () => { renderMail(); openModal('mailModal'); checkGiftMail().then(() => { if ($('mailModal').classList.contains('show')) renderMail(); }); });
 // 쿠폰 코드: 계정마다 한 번 · R1 에서 쓴 코드는 그대로 '사용함'
 const CODES = {
@@ -19746,7 +19753,7 @@ function susScore(d) { const lv = Math.max(1, Number(d.level) || 1), dia = Numbe
 // ═════════ 잠수함 · 개발자 도구 (운영자 전용 · #opModal · 햄버거 → 개발자 도구 · 예전 환경설정 「운영 도구」 를 모두 옮겼다) ═════════
 // 탭: 접속 중 (liveLoad) · 유저 (유저 탐색 alInit · 정지 · 우편 · 기록 이력) · 의심 계정 · 정지 목록 · 우편 · 공지 · 점검 · 설정 (개발자 모드 · 티어리스트 생성기 · 서버 시간)
 // 정지 = bans/<uid> { n · r 사유 · until (0 = 영구) · by · at } · 정지 · 해제 뒤 서버에서 다시 읽어 상태 딱지로 보여 준다 · OP.bans = 정지 목록 (운영자 list)
-const OP = { tab: 'live', bans: null, bansAt: 0, bansErr: '', banF: 'on' };
+const OP = { rw: [], tab: 'live', bans: null, bansAt: 0, bansErr: '', banF: 'on' };
 const OP_TABS = [['live', '●', '접속 중'], ['user', '⌕', '유저'], ['sus', '!', '의심 계정'], ['ban', '⛔', '정지'], ['mail', '✉', '우편'], ['ann', '📢', '공지 · 점검'], ['bot', '🤖', '봇 통계'], ['etc', '⚙', '설정']];
 const opErr = e => (e && (e.code || e.message)) || String(e);
 const opSay = (id, t, bad) => { const el = $(id); if (el) { el.textContent = t; el.className = 'op-msg ' + (bad ? 'bad' : 'ok'); } };
@@ -19824,27 +19831,43 @@ function opBanDraw(reload) {
     if (t.dataset.opbf) { OP.banF = t.dataset.opbf; opBanDraw(); }
     else if (t.dataset.opunb) { const u = t.dataset.opunb; try { if (await opUnban(u, t.dataset.n)) { await opBanGet(u); opBanDraw(); const ok = !banOn(OP.bans[u]); opSay('opBanMsg', ok ? `✔ ${t.dataset.n} 정지 해제됨 (서버에서 다시 읽어 확인)` : '⚠ 아직 정지 중으로 읽혀요', !ok); } } catch (err) { opSay('opBanMsg', '실패: ' + opErr(err), true); } } };
 }
+const OP_RW_MAX = 6; /* firestore.rules giftMail rewards 6개까지 */
+function opRwOptions() { const opt = (v, t) => `<option value="${v}">${esc(t)}</option>`, grp = (t, L) => `<optgroup label="${t}">${L.join('')}</optgroup>`;
+  return grp('재화', [opt('diamonds', '◆ 다이아'), opt('gold', '● 골드'), opt('pz', '🧩 퍼즐 조각'), opt('ticket', '🎟 아케이드 티켓'), opt('keys', '🔑 열쇠')])
+    + grp('아이템', Object.keys(ITEMS).map(k => opt('item:' + k, ITEMS[k].icon + ' ' + ITEMS[k].name)))
+    + grp('지후', [opt('char', '지정 지후 (이름)'), opt('epicChar', '랜덤 영웅 지후 (바로 지급)'), opt('legendChar', '랜덤 전설 지후 (바로 지급)')])
+    + grp('스킨', Object.keys(SKINS).map(k => opt('skin:' + k, SKINS[k].n)))
+    + grp('칭호', TITLES.filter(t => t.id !== 'gm').map(t => opt('title:' + t.id, t.n))); }
+function opRwAdd() { const [kind, key] = $('opRwK').value.split(':'), say = t => opSay('opMailMsg', t, true), one = kind === 'skin' || kind === 'title';
+  const amount = one ? 1 : Math.min(kind === 'char' ? 10 : kind === 'diamonds' || kind === 'gold' || kind === 'pz' || kind === 'keys' ? 1e7 : 999, nat($('opRwN').value));
+  if (amount < 1) return say('개수를 넣어 주세요.');
+  const o = { kind, amount, ...(key ? { key } : {}) };
+  if (kind === 'char') { const cq = $('opChar').value.trim().replace(/\s*지후$/, ''), cid = cq && Object.keys(CHARS).find(id => id === cq || CHARS[id].name.replace(/\s*지후$/, '') === cq); if (!cid) return say('그 이름의 지후가 없어요.'); o.id = cid; }
+  const same = OP.rw.find(x => x.kind === o.kind && x.key === o.key && x.id === o.id);
+  if (same) same.amount = one ? 1 : same.amount + amount; else { if (OP.rw.length >= OP_RW_MAX) return say(`보상은 ${OP_RW_MAX}개까지예요.`); OP.rw.push(o); }
+  opSay('opMailMsg', ''); opRwDraw(); }
+function opRwDraw() { const el = $('opRwList'); if (!el) return; el.innerHTML = OP.rw.length ? OP.rw.map((x, i) => `<button type="button" class="btn" data-rwx="${i}" title="빼기">${esc(rewardText([x]))} ✕</button>`).join('') : '<span class="note">담은 보상 없음</span>'; }
 function opMailDraw() { if ($('opTo')) return; const el = $('opMail');
   el.innerHTML = `<div class="op-head"><b>우편 보내기</b><span>닉네임 하나 또는 all (모두에게)</span></div><div class="op-form">
     <label>받는 사람<input class="accin" id="opTo" placeholder="닉네임 · 모두에게는 all"></label><label>제목<input class="accin" id="opTitle" maxlength="40"></label><label>내용<input class="accin" id="opBody" maxlength="300"></label>
-    <div class="op-2"><label>◆ 다이아<input class="accin" id="opDia" type="number" min="0"></label><label>🪙 골드<input class="accin" id="opGold" type="number" min="0"></label><label>지후 (이름)<input class="accin" id="opChar" maxlength="20" placeholder="예: 탄환"></label></div>
+    <div class="op-2"><label>보상<select class="accin" id="opRwK">${opRwOptions()}</select></label><label id="opCharL" hidden>지후 (이름)<input class="accin" id="opChar" maxlength="20" placeholder="예: 탄환"></label><label>개수<input class="accin" id="opRwN" type="number" min="1" value="1"></label></div>
+    <div class="op-row"><button class="btn" id="opRwAdd" type="button">보상 담기</button><span id="opRwList" style="display:flex; flex-wrap:wrap; gap:6px; min-width:0"></span></div>
     <div class="op-row"><button class="btn primary" id="opSend">보내기</button><span class="op-msg" id="opMailMsg"></span></div></div>
     <div class="op-head" style="margin-top:18px"><b>최근 보낸 우편</b><span>내가 보낸 것 · 최근 15개</span><button class="btn" id="opMailRe">새로고침</button></div><div id="opSent"></div>`;
-  $('opSend').onclick = opSend; $('opMailRe').onclick = opSentLoad; opSentLoad(); }
+  $('opSend').onclick = opSend; $('opMailRe').onclick = opSentLoad; $('opRwAdd').onclick = opRwAdd; $('opRwK').onchange = () => { $('opCharL').hidden = $('opRwK').value !== 'char'; }; $('opRwList').onclick = e => { const b = e.target.closest('[data-rwx]'); if (b) { OP.rw.splice(+b.dataset.rwx, 1); opRwDraw(); } }; opRwDraw(); opSentLoad(); }
 async function opSend() {
-  const to = $('opTo').value.trim(), title = $('opTitle').value.trim(), body = $('opBody').value.trim(), dia = nat($('opDia').value), gold = nat($('opGold').value), say = (t, bad) => opSay('opMailMsg', t, bad);
+  const to = $('opTo').value.trim(), title = $('opTitle').value.trim(), body = $('opBody').value.trim(), say = (t, bad) => opSay('opMailMsg', t, bad);
   if (!to || !title) return say('받는 사람과 제목을 넣어 주세요.', true);
-  const cq = $('opChar').value.trim().replace(/\s*지후$/, ''), cid = cq && Object.keys(CHARS).find(id => id === cq || CHARS[id].name.replace(/\s*지후$/, '') === cq); if (cq && !cid) return say('그 이름의 지후가 없어요.', true);
   const all = to.toLowerCase() === 'all'; let uid = 'all'; if (!all) { const d = await nickDoc(to); if (!d || !d.owner) return say('그 닉네임의 계정이 없어요.', true); uid = d.owner; }
-  const rewards = []; if (dia) rewards.push({ kind: 'diamonds', amount: dia }); if (gold) rewards.push({ kind: 'gold', amount: gold }); if (cid) rewards.push({ kind: 'char', id: cid, amount: 1 });
-  const rw = rewards.map(r => r.kind === 'diamonds' ? '◆ ' + r.amount.toLocaleString() : r.kind === 'gold' ? '🪙 ' + r.amount.toLocaleString() : shortName(r.id) + ' 지후').join(' · ') || '보상 없음';
+  const rewards = OP.rw.map(x => ({ ...x }));
+  const rw = rewardText(rewards) || '보상 없음';
   if (!(await dlg({ icon: '✉', title: all ? '모두에게 우편을 보낼까요?' : `${esc(to)}에게 우편을 보낼까요?`, html: `<b>${esc(title)}</b><br>${esc(rw)}`, ok: '보내기', cancel: '취소' }))) return;
-  try { await FB.sdk.addDoc(FB.sdk.collection(FB.db, 'giftMail'), { from: myUid(), to: uid, toN: all ? '모두' : to.slice(0, 12), title, body, icon: '🎁', rewards, at: FB.sdk.serverTimestamp() }); say(`✔ 보냈어요 → ${all ? '모두' : to} · ${rw}`); ['opTitle', 'opBody', 'opDia', 'opGold', 'opChar'].forEach(k => { $(k).value = ''; }); opSentLoad(); }
+  try { await FB.sdk.addDoc(FB.sdk.collection(FB.db, 'giftMail'), { from: myUid(), to: uid, toN: all ? '모두' : to.slice(0, 12), title, body, icon: '🎁', rewards, at: FB.sdk.serverTimestamp() }); say(`✔ 보냈어요 → ${all ? '모두' : to} · ${rw}`); ['opTitle', 'opBody', 'opChar'].forEach(k => { $(k).value = ''; }); $('opRwN').value = '1'; OP.rw = []; opRwDraw(); opSentLoad(); }
   catch (e) { say('보내지 못했어요: ' + opErr(e), true); }
 }
 async function opSentLoad() { const el = $('opSent'); if (!el) return; el.innerHTML = '<div class="note">불러오는 중…</div>';
   try { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'giftMail'), FB.sdk.where('from', '==', myUid()), FB.sdk.limit(300))), L = []; snap.forEach(d => { const x = d.data(); L.push({ ...x, atMs: x.at && x.at.toMillis ? x.at.toMillis() : 0 }); }); L.sort((a, b) => b.atMs - a.atMs);
-    el.innerHTML = L.slice(0, 15).map(m => `<div class="op-mr"><span class="op-t">${m.atMs ? new Date(m.atMs).toLocaleString() : ''}</span><b>${esc(m.to === 'all' ? '모두' : (m.toN || String(m.to || '').slice(0, 8)))}</b><span>${esc(m.title || '')}</span><span class="op-r">${(m.rewards || []).map(r => r.kind === 'diamonds' ? '◆' + r.amount : r.kind === 'gold' ? '🪙' + r.amount : r.kind === 'char' ? (CHARS[r.id] ? shortName(r.id) : r.id) : r.kind).join(' · ')}</span></div>`).join('') || '<div class="note">보낸 우편이 없어요</div>'; }
+    el.innerHTML = L.slice(0, 15).map(m => `<div class="op-mr"><span class="op-t">${m.atMs ? new Date(m.atMs).toLocaleString() : ''}</span><b>${esc(m.to === 'all' ? '모두' : (m.toN || String(m.to || '').slice(0, 8)))}</b><span>${esc(m.title || '')}</span><span class="op-r">${(m.rewards || []).map(r => (giftOk(r) && nat(r.amount) > 0 ? esc(rewardText([{ ...r, amount: nat(r.amount) }])) : esc(String(r && r.kind)))).join(' · ')}</span></div>`).join('') || '<div class="note">보낸 우편이 없어요</div>'; }
   catch (e) { el.innerHTML = `<div class="op-msg bad">불러오지 못했어요: ${esc(opErr(e))}</div>`; } }
 function opAnnDraw() { const el = $('opAnn'), m = !!(ON.maint && ON.maint.on);
   el.innerHTML = `<div class="op-head"><b>로비 공지</b>${ON.ann ? '<span class="op-tag ok" style="flex:none">올라가 있음</span>' : '<span class="op-tag" style="flex:none">없음</span>'}<span></span></div><div class="op-row"><input class="accin" id="opAnnT" maxlength="200" placeholder="공지 (비우고 누르면 내림)" value="${esc(ON.ann || '')}" style="flex:1;margin:0"><button class="btn primary" id="opAnnGo">올리기 · 내리기</button></div>
@@ -25881,10 +25904,10 @@ function u3OvD(v, tabOf) {
   const s = UI2.st, fmt = n => (Number(n) || 0).toLocaleString('en-US');
   if (s.u3mail) {
     const list = (profile.mail || []).filter(m => m.claimed || mailLive(m)).slice().sort((a, b) => (a.claimed - b.claimed) || (b.at - a.at)), cur = list.find(m => m.id === s.u3mid) || list[0], fr = cur && s.u3mf === cur.id;
-    const claim = m => { if (!m || !mailLive(m)) return; const before = { dia: profile.dia, gold: profile.gold }, got = claimMail(m); save(); renderLobby(); renderMailDot(); sfx('ev_land'); u2Set({ u3mid: m.id, u3mf: m.id }); setTimeout(() => mailSummary(got, before), 700); };
+    const claim = m => { if (!m || !mailLive(m)) return; const before = mailSnap(), got = claimMail(m); save(); renderLobby(); renderMailDot(); sfx('ev_land'); u2Set({ u3mid: m.id, u3mf: m.id }); setTimeout(() => mailSummary(got, before), 700); };
     const rows = list.map(m => { const on = cur && m.id === cur.id; return { icon: m.icon || '✉', title: m.title, sub: m.rewards && m.rewards.length ? rewardText(m.rewards) : (m.body || '').slice(0, 40), due: m.claimed ? '받음' : m.exp > 0 ? new Date(m.exp).toLocaleDateString() : '', dc: m.claimed ? '#4a4640' : '#ff8a9a', bg: on ? 'rgba(200,16,46,.16)' : 'rgba(13,12,14,.88)', bd: on ? '#c8102e' : '#2a2723', bar: on ? '#c8102e' : 'transparent', op: m.claimed ? 0.55 : 1, seal: m.claimed ? '#3a3631' : 'radial-gradient(circle at 40% 35%, #e0243f, #8a0c20 70%)', pick: () => u2Set({ u3mid: m.id, u3mf: null }) }; });
     const live = list.filter(mailLive);
-    return { en: 'POST', t: '우편함', close: () => u2Set({ u3mail: null, u3mid: null, u3mf: null }), right: '', tabs: [], mail: { rows, empty: !list.length, live: live.length || '', all: () => { const before = { dia: profile.dia, gold: profile.gold }, got = live.flatMap(claimMail); save(); renderLobby(); renderMailDot(); sfx('ev_land'); u2Render(); mailSummary(got, before); },
+    return { en: 'POST', t: '우편함', close: () => u2Set({ u3mail: null, u3mid: null, u3mf: null }), right: '', tabs: [], mail: { rows, empty: !list.length, live: live.length || '', all: () => { const before = mailSnap(), got = live.flatMap(claimMail); save(); renderLobby(); renderMailDot(); sfx('ev_land'); u2Render(); mailSummary(got, before); },
       cur: cur ? { title: cur.title, icon: cur.icon || '✉', body: cur.body || '', date: cur.at ? new Date(cur.at).toLocaleDateString() : '', rw: cur.rewards && cur.rewards.length ? rewardText(cur.rewards) : '', live: mailLive(cur), got: !!cur.claimed, knock: fr ? 'sh-knock' : '', sealCls: fr ? 'sh-seal' : 'sh-seal-on', splatCls: fr ? 'sh-splat' : 'sh-splat-on', ringCls: fr ? 'sh-ring' : '', claim: () => claim(cur) } : null } };
   }
   if (s.u3set) {
