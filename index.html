@@ -9697,7 +9697,7 @@ const CHARS = {
     story: '딱지치기에 목숨을 거는 지후입니다. 정말로 목숨을 걸어요. 상대가 딱지를 대충 치면 자존심이 상해서 러시안룰렛 대결을 신청하거든요. 라이플 지후는 어릴 적 그와 딱지를 쳤다가 대결을 신청받은 뒤로 방아쇠만 보면 손이 떨립니다. 왕국 딱지 협회는 그를 위해 딱지판 총기 반입 금지 조항을 새로 만들었어요. 그러자 그는 딱지를 총 모양으로 접기 시작했습니다. 협회는 지금 딱지 접기 금지 조항을 검토 중이래요.',
     passive: '자신의 레벨만큼의 적을 한꺼번에 쏩니다.',
     atkMult(u) { return enh6(u) && u.lv === 1 ? 1.15 : 1; } }, // 랭크 6 [첫발의 긴장감]
-  coin: { name: '코인 지후', rarity: 'rare', role: '딜러', hp: 1000, atk: 100, atkSpeed: 1, range: 5, speed: 1.6, coin: true, portrait: PORTRAITS.coin, sfx: 'shot', color: '#f2c94c',
+  coin: { name: '코인 지후', rarity: 'rare', role: '딜러', hp: 1000, atk: 100, atkSpeed: 1.5, /* 잠수함: 1 → 1.5초 */ range: 5, speed: 1.6, coin: true, portrait: PORTRAITS.coin, sfx: 'shot', color: '#f2c94c',
     story: '길에서 주운 500원을 국왕이 발행한 지후코인에 몽땅 넣은 지후입니다. 국왕은 불처럼 타오를 거라고 장담했고, 코인은 정말로 불타서 재가 되었어요. 그는 지금도 그 재를 유리병에 담아 두고 장기 보유 중이라는 라벨을 붙여 두었습니다. 매일 아침 차트를 보며 지금이 바닥이라고 외치는데, 바닥 밑에 지하 3층이 있다는 건 아직 몰라요. 크게 오른 날 국왕에게 왕관을 사 주겠다고 했다가 10분 뒤에 취소한 적도 있습니다. 겉으로는 존버가 승리한다며 뻐기지만, 사실은 방에서 한 발짝도 안 나가는 내향형 미소녀랍니다.',
     passive: '기본 공격력이 10분마다 시세처럼 <b>0.3배 ~ 4배</b> 사이에서 오르내립니다. 상승장 · 하락장 · 횡보장이 몇 시간씩 이어지고, 가끔 <b>펌핑</b> · <b>떡락</b>이 일어납니다.',
     takenMult(u) { return enh6(u) ? Math.max(0.5, Math.min(1, coinMult(S.coinSlot))) : 1; } }, // 랭크 6 [존버 정신]: 시세가 1배 아래로 떨어진 비율만큼 받는 피해 감소 (R2.22.1: 시세가 0.3배까지 내려가서 최대 50% · 예전 범위와 같게)
@@ -10689,7 +10689,7 @@ const avNeed = a => a.need || 1;
 function avRankOk(id, uid) { const a = Object.prototype.hasOwnProperty.call(AVATARS, id) && AVATARS[id]; return !a || !a.rank || !uid || !AVR.top || AVR.top[a.rank - 1] === uid; } /* 남의 순위 아바타는 지금 그 순위일 때만 보인다 */
 const AVQ = { L: [], busy: false };
 function avToast() { const L = AVQ.L.shift(); AVQ.busy = !!L; if (!L) return; const el = document.createElement('div'); el.className = 'jttl-toast av-toast'; el.setAttribute('role', 'status'); el.innerHTML = `<img src="${AVATARS[L[0]].portrait}" alt=""><small>${L.length > 1 ? `프로필 이미지 ${L.length}개 획득` : '프로필 이미지 획득'}</small><b>${AVATARS[L[0]].n}</b>`; document.body.appendChild(el); sfx('buy'); setTimeout(() => { el.remove(); avToast(); }, 2600); }
-function avGive(...ids) { const L = ids.filter(id => AVATARS[id] && !AVATARS[id].title && !avHas(id)); if (!L.length) return false; profile.avs = [...(profile.avs || []), ...L]; save(); AVQ.L.push(L); if (!AVQ.busy) avToast(); return true; }
+function avGive(...ids) { const L = ids.filter(id => AVATARS[id] && !AVATARS[id].title && !avHas(id)); if (!L.length) return false; L.forEach(id => { if (AVATARS[id].rank) { const k = todayKey() + id; if (profile.rankNews === k) return; profile.rankNews = k; } newsBatch('av', id); }); /* 잠수함 소식 · 순위 이미지는 오르내려도 하루 한 번 */ profile.avs = [...(profile.avs || []), ...L]; save(); AVQ.L.push(L); if (!AVQ.busy) avToast(); return true; }
 function avCheck() { const L = Object.keys(AVATARS).filter(id => { const a = AVATARS[id]; try { return a.v && !avHas(id) && a.v(profile) >= avNeed(a); } catch (e) { return false; } }); if (L.length) avGive(...L); avRankMine(); }
 function avCount(side, id) { if (!ttOn(side, true) || avHas(id)) return; const T = profile.tc || (profile.tc = {}); T[id] = (T[id] | 0) + 1; if (T[id] >= avNeed(AVATARS[id])) avGive(id); } /* 일반전에서 세는 것 (저장은 경기 끝에) */
 function avKill(dead) { const me = ME(), k = dead.killer || dead.lastKiller; if (dead.side !== me) avCount(me, 'av_thousand'); if (k && k.id === 'assassin' && k.side === me && dead.side !== me) avCount(me, 'av_assassin'); }
@@ -10708,7 +10708,7 @@ const favPic = () => (avHas(profile.fav) ? profile.fav : skinKey(favChar() || 'f
 const skinS = (side, id) => (S.skin && S.skin[side] && S.skin[side][id]) || id; // 경기 안 그림 id (진영마다)
 function skinMap() { const o = {}; Object.keys(profile.skinEq || {}).forEach(id => { const k = skinOf(id); if (k) o[id] = k; }); return o; }
 function skinEquip(id, k) { const eq = profile.skinEq || (profile.skinEq = {}); if (k && skinOwn(k) && SKINS[k].c === id) eq[id] = k; else delete eq[id]; save(); try { if (profile.nick) lbPush(); } catch (e) {} }
-function skinGive(k) { const L = profile.skins || (profile.skins = []); if (SKINS[k] && !L.includes(k)) L.push(k); }
+function skinGive(k) { const L = profile.skins || (profile.skins = []); if (SKINS[k] && !L.includes(k)) { L.push(k); newsBatch('skin', k); /* 잠수함 소식 */ } }
 async function skinBuy(k) { // 선택 스킨 상자: 고른 스킨을 확정으로
   const s = SKINS[k]; if (!s || skinOwn(k)) return; const pz = profile.pz | 0;
   if (pz < SKIN_P.PICK) return banner(`퍼즐 조각이 ${(SKIN_P.PICK - pz).toLocaleString()}개 모자라요`);
@@ -13298,7 +13298,7 @@ async function titleCountLoad() {
 const titleCountTxt = id => (typeof TTC.n[id] === 'number' ? `${TTC.n[id].toLocaleString()}명 보유` : TTC.busy ? '세는 중' : '–명 보유');
 const TTQ = { L: [], busy: false };
 function titleToast() { const L = TTQ.L.shift(); TTQ.busy = !!L; if (!L) return; const el = document.createElement('div'); el.className = 'jttl-toast'; el.setAttribute('role', 'status'); el.innerHTML = `<small>${L.length > 1 ? `칭호 ${L.length}개 획득` : '칭호 획득'}</small>${titleHtml(L[0])}`; document.body.appendChild(el); sfx('buy'); setTimeout(() => { el.remove(); titleToast(); }, 2600); }
-function titleGive(...ids) { const L = ids.filter(id => hasKey(TITLE, id) && !hasTitle(id)); if (!L.length) return false; profile.titles = [...(profile.titles || []), ...L]; profile.tiNew = 1; save(); TTC.at = 0; clearTimeout(TTQ.up); TTQ.up = setTimeout(() => { if (profile.nick) lbPush(); }, 5000); TTQ.L.push(L); if (!TTQ.busy) titleToast(); return true; }
+function titleGive(...ids) { const L = ids.filter(id => hasKey(TITLE, id) && !hasTitle(id)); if (!L.length) return false; L.forEach(id => { if (id !== 'gm') newsBatch('tt', id); }); /* 잠수함 소식 */ profile.titles = [...(profile.titles || []), ...L]; profile.tiNew = 1; save(); TTC.at = 0; clearTimeout(TTQ.up); TTQ.up = setTimeout(() => { if (profile.nick) lbPush(); }, 5000); TTQ.L.push(L); if (!TTQ.busy) titleToast(); return true; }
 function titleCheck() { const L = TITLES.filter(t => t.v && !hasTitle(t.id) && titleNow(t) >= titleNeed(t)).map(t => t.id); if (L.length) titleGive(...L); }
 function titleEquip(id) { if (!hasTitle(id)) return; profile.title = profile.title === id ? '' : id; save(); renderLobby(); lbPush(); presencePing();
   if ((profile.comp.wins | 0) + (profile.comp.losses | 0) > 0) compPush(); if (profile.tower.best > 0) towerPush(); if (profile.dfBest > 0) dfPush(); dfNewPush(false); dfNewPush(true); /* 기록이 있는 순위만 다시 올린다 */ if (window.__u2) u2Render(); }
@@ -18506,7 +18506,7 @@ $('updModal').addEventListener('click', e => { const t = e.target.closest('[data
 $('gachaTickets').addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) useItem(b.dataset.item); });
 let PICK_K = 'legendPick'; // R3.2 build 14: 선택 창 하나를 선택 전설 모집권 · 6랭크권이 같이 쓴다
 $('pickGrid').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return;
-  if (PICK_K === 'r6Epic' || PICK_K === 'r6Legend') { const k = PICK_K, id = b.dataset.pick; if (!(profile.items[k] > 0) || !owned(id) || enhLv(id) >= 3) return; profile.items[k]--; profile.enh[id] = 3; e7Add('rankUp'); closeModal('pickModal'); save(); renderInv(); renderLobby(); u2Render(); sfx('gacha_legend'); banner(`Ⓢ ${shortName(id)} 지후 S 랭크!`); return; }
+  if (PICK_K === 'r6Epic' || PICK_K === 'r6Legend') { const k = PICK_K, id = b.dataset.pick; if (!(profile.items[k] > 0) || !owned(id) || enhLv(id) >= 3) return; profile.items[k]--; profile.enh[id] = 3; newsRank(id, 3); e7Add('rankUp'); closeModal('pickModal'); save(); renderInv(); renderLobby(); u2Render(); sfx('gacha_legend'); banner(`Ⓢ ${shortName(id)} 지후 S 랭크!`); return; }
   if (!(profile.items.legendPick > 0)) return;
   const id = b.dataset.pick; profile.items.legendPick--; const isNew = grantChar(id); if (isNew) mqEvent('newChar'); closeModal('pickModal'); save(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; showReveal(gachaLast); });
 // ═════════ 지후 강화 (R2.15) — profile.enh[id] = +1 ~ +12 (없으면 +1) · 조각 + 골드 · 한 단계마다 체력 · 공격력 +2.5% (+6 · +12 은 능력치 대신 특수 능력) ═════════
@@ -18671,7 +18671,7 @@ function enhUp(id) {
   const lv = enhLv(id), c = enhCost(id, lv); if (!c) return u2Toast('이미 최대 랭크예요');
   if ((profile.shards[id] || 0) < c.sh) return u2Toast(`조각이 ${c.sh - (profile.shards[id] || 0)}개 모자라요`);
   if ((profile.gold || 0) < c.gold) return u2Toast(`골드가 ● ${(c.gold - (profile.gold || 0)).toLocaleString()} 모자라요`);
-  alWhy('랭크업 · ' + shortName(id) + ' ' + (lv + 1)); profile.shards[id] -= c.sh; profile.gold -= c.gold; profile.enh[id] = lv + 1; if (lv + 1 >= 3) postEvent('gacha', id, 'grade' + (lv + 1)); /* R3.1 build 4 소식 */ e7Add('rankUp'); /* R2.35 build 6 */ save(); renderMoney();
+  alWhy('랭크업 · ' + shortName(id) + ' ' + (lv + 1)); profile.shards[id] -= c.sh; profile.gold -= c.gold; profile.enh[id] = lv + 1; newsRank(id, lv + 1); /* R3.1 build 4 소식 · 잠수함: 모든 랭크업 */ e7Add('rankUp'); /* R2.35 build 6 */ save(); renderMoney();
   const nx = lv + 1, mile = ENH_MILE.find(m => m.lv === nx), s6 = ENH_SKILL[id] && ENH_SKILL[id][6], s12 = ENH_SKILL[id] && ENH_SKILL[id][12]; sfx(mile ? 'match_win' : 'merge');
   rankUpFx(id, lv, nx); if (0) u2Toast(`${nx === 6 || nx === 12 ? '✨' : '⬆'} ${shortName(id)} 지후 랭크 ${nx}${nx === 6 ? ` · 고유능력${s6 ? ' [' + s6.name + ']' : ''} 해금!` : nx === 12 ? ` · 필살기${s12 ? ' [' + s12.name + ']' : ''} 해금!` : mile ? ' · ' + mile.txt.replace(/<[^>]+>/g, '').replace('증가합니다', '증가!') : '!'}`); u2Render();
 }
@@ -19024,6 +19024,11 @@ function presenceOf(uid) {
   return { on, where: on ? p.where : 'off', sp: on ? String(p.sp || '') : '', nick: p && safeNick(p.nickname), frame: p && p.frame, fav: p && p.fav, label: !on ? '오프라인' : p.where === 'battle' ? (p.sp ? '친선전 중 · 관전 가능' : '게임 중') : '온라인' };
 }
 // 공지 이벤트 (전체 채팅에 한 줄): 가입 · 레벨업 · 전설 획득
+/* 잠수함: 획득 소식 (칭호 · 프로필 이미지 · 업적 · 스킨) — events 'gacha' 의 b = <갈래><더 있는 개수> (규칙 · 예전 화면 그대로 · 예전 화면은 모르는 b 라 건너뛴다)
+   2.5초 안에 이어진 같은 갈래는 하나로 모아 「외 n개」 */
+const NB = {};
+function newsBatch(kind, a) { const q = NB[kind] || (NB[kind] = { L: [], t: 0 }); if (!q.L.includes(a)) q.L.push(a); clearTimeout(q.t); q.t = setTimeout(() => { const L = q.L.splice(0); if (L.length) postEvent('gacha', L[0], kind + (L.length > 1 ? Math.min(999, L.length - 1) : '')); }, 2500); }
+function newsRank(id, lv) { clearTimeout(NB['rk:' + id]); NB['rk:' + id] = setTimeout(() => postEvent('gacha', id, 'grade' + lv), 2500); } /* 잇달아 올리면 마지막 랭크 하나만 */
 function postEvent(type, a, b) {
   if (!FB.on || !FB.auth || !FB.auth.currentUser || !profile.nick || devOn() || ACC.banned) return; /* R3.1 build 3: 게스트도 */
   FB.sdk.addDoc(FB.sdk.collection(FB.db, 'events'), { uid: myUid(), nickname: (profile.nick || '?').slice(0, 12), type, a: String(a || '').slice(0, 40), b: String(b || '').slice(0, 40), at: FB.sdk.serverTimestamp() }).catch(() => {});
@@ -19489,7 +19494,7 @@ $('rwBody').addEventListener('click', e => {
 
 // ═════════ 퀘스트 · 업적 시트 (R2.17 · 새 로비) — 탭 두 개: 퀘스트 (메인 · 일일 · 구간 보상) / 업적 (업적 · 테두리) ═════════
 const QS_ICON = { login: '👋', games: '🎮', kills: '⚔️', wins: '🏆', gacha: '🎴', shopBuy: '🛒' }, ACH_ICON = { days: '📅', wins: '🏆', kills: '💀', dailyAll: '✅', epic: '💜', legend: '🌟', flawless: '❤️' };
-function achClaim(key) { const a = ACH.find(x => x.key === key), n = a ? achReady(a) : 0; if (n <= 0) return 0; profile.ach.claimed[a.key] = (profile.ach.claimed[a.key] || 0) + n; profile.dia += a.dia * n; save(); sfx('buy'); renderLobby(); return a.dia * n; }
+function achClaim(key) { const a = ACH.find(x => x.key === key), n = a ? achReady(a) : 0; if (n <= 0) return 0; profile.ach.claimed[a.key] = (profile.ach.claimed[a.key] || 0) + n; newsBatch('ach', a.key + ':' + profile.ach.claimed[a.key] * a.step); /* 잠수함 소식 */ profile.dia += a.dia * n; save(); sfx('buy'); renderLobby(); return a.dia * n; }
 const achAllReady = () => ACH.reduce((s, a) => s + Math.max(0, achReady(a)), 0) + framesReady();
 function qsHtml(tab) {
   const fmt = n => (Number(n) || 0).toLocaleString('ko-KR'), bar = (p, c) => `<span class="qs-bar"><i style="width:${clamp(p, 0, 100).toFixed(1)}%;${c ? 'background:' + c : ''}"></i></span>`;
@@ -26314,6 +26319,11 @@ function newsItem(e) { // events 한 건 → { k 모양, cat 갈래, tile 왼쪽
     case 'login': { if (b === 'new') return o('new', 'people', 'NEW', '{n} 님이 지후배틀에 처음 왔어요.'); const m = /^m(\d+)$/.exec(b), g = m ? +m[1] : 0; return o('small', 'people', 'IN', `{n} 님이 ${g >= 1440 ? Math.floor(g / 1440) + '일 만에 ' : g >= 60 ? Math.floor(g / 60) + '시간 만에 ' : ''}접속했어요`); } /* R3.5 build 3 · R3.7 몇 시간 · 며칠 만에 */
     case 'leave': return o('small', 'people', 'OUT', '{n} 님이 게임을 떠났어요');
   }
+  { const m = e.type === 'gacha' && /^(skin|ach|av|tt)(\d{0,3})$/.exec(b); if (m) { const more = +m[2] > 0 ? ` 외 ${+m[2]}개` : ''; /* 잠수함 획득 소식 */
+    if (m[1] === 'tt') return hasKey(TITLE, a) ? o('small', 'record', 'TTL', `{n} 님 칭호 「{t}」${more} 획득`, { t: TITLE[a].n }) : null;
+    if (m[1] === 'av') return hasKey(AVATARS, a) ? o('small', 'record', 'PF', `{n} 님 프로필 이미지 「{t}」${more} 획득`, { t: AVATARS[a].n }, { pic: a }) : null;
+    if (m[1] === 'skin') return hasKey(SKINS, a) ? o('small', 'jihoo', 'SKIN', `{n} 님 「{t}」 스킨${more} 획득`, { t: SKINS[a].n }, { pic: a }) : null;
+    const [key, v] = a.split(':'), q = ACH.find(x => x.key === key); return q ? o('small', 'record', 'ACH', `{n} 님 업적 「{t}」${more} 달성`, { t: `${q.label} ${(+v || 0).toLocaleString('ko-KR')}` }) : null; } }
   if (e.type !== 'gacha' || !c) return null;
   if (b === 'legend') return o('leg', 'jihoo', '', hasKey(NEWS_LINE, a) ? NEWS_LINE[a] : '{n} 님이 {c}를 뽑았습니다', { c: c.name }, { pic: a, tag: '전설 · ' + c.name }); /* 전설만 특수 문구 */
   if (['epic', 'rare', 'common', 'limited'].includes(b)) return o('small', 'jihoo', '', '{n} 님이 {c}를 뽑았습니다', { c: c.name }, { pic: a });
@@ -26331,7 +26341,7 @@ function newsSig(id) { // 검정 바탕에서 읽히게 밝힌 시그니처 색 
   return (NEWS_SIG[id] = `--c:${cols[0]};--g:linear-gradient(90deg,${cols.length > 1 ? cols.join(',') : cols[0] + ',' + cols[0]})`);
 }
 const newsTime = at => { const t = ts(at); if (!t) return ''; const d = new Date(t); return d.toDateString() === new Date(Date.now()).toDateString() ? hhmm(at) : `${d.getMonth() + 1}/${d.getDate()} ${hhmm(at)}`; };
-const newsPic = id => `<span class="nwpc"><img src="${u2Img(id)}" alt="${esc(CHARS[id].name)}"></span>`;
+const newsPic = id => `<span class="nwpc"><img src="${u2Img(id)}" alt="${esc((picDef(id) || {}).name || '')}"></span>`;
 const newsRowBody = (it, time) => `<span class="nwtl u4-cp">${it.pic ? newsPic(it.pic) : it.tile}</span><span class="nwbd"><span class="nwtx u4-dh"><span>${it.html}</span></span><span class="nwmt">${it.tag ? `<i>${esc(it.tag)}</i>` : ''}<em class="u4-cp">${time}</em></span></span>`;
 function newsCard(o) { // 오른쪽 HEADLINE 카드
   const it = o.it, ghost = it.k === 'leg' ? 'GET' : { jihoo: 'GET', win: 'WIN', record: 'REC', people: 'NEWS' }[it.cat];
