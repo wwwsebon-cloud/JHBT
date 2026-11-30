@@ -503,12 +503,23 @@ service cloud.firestore {
     }
 
     // R3.5 build 8 봇 덱 통계 (익명 집계): botstats/<지후 id 또는 b_<덱 평균 티어 구간>> = { g1~g10 판 수 · w1~w10 봇이 이긴 판 수 } · 쓰기는 한 번에 키마다 +1 까지만 (increment) · 읽기는 운영자만
-    function bsStep(k) { return request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)); }
+    // 잠수함: 예전엔 칸 20개를 모두 비교해 (bsStep 40번) 있는 문서를 고칠 때 늘 식 1,000개 한도를 넘겨 거절됐다 → 바뀐 칸 (한 난이도의 g · w) 만 본다
+    function bsLv(g, w, k, n, o) { // 한 판 = 그 난이도의 판 수 +1 · 봇이 이겼으면 w 도 +1
+      return k.hasOnly([g, w]) && n[g] is int && n[g] - o.get(g, 0) == 1 && n.get(w, 0) is int && n.get(w, 0) - o.get(w, 0) in [0, 1];
+    }
+    function bsD(k) { // 바뀐 난이도 (반씩 좁혀 찾는다 — 1부터 차례로 보면 10에서 무겁다)
+      return k.hasAny(['g1', 'g2', 'g3', 'g4', 'g5'])
+        ? (k.hasAny(['g1', 'g2']) ? (k.hasAny(['g1']) ? '1' : '2') : k.hasAny(['g3']) ? '3' : k.hasAny(['g4']) ? '4' : '5')
+        : (k.hasAny(['g6', 'g7']) ? (k.hasAny(['g6']) ? '6' : '7') : k.hasAny(['g8']) ? '8' : k.hasAny(['g9']) ? '9' : '10');
+    }
+    function bsOk(n, o) { // 바뀐 칸이 g · w 한 쌍뿐이라 모르는 칸은 생길 수 없다
+      let k = n.diff(o).affectedKeys(); let d = bsD(k);
+      return bsLv('g' + d, 'w' + d, k, n, o);
+    }
     match /botstats/{id} {
       allow get, list: if isAdmin();
       allow create, update: if request.auth != null && !banned() && id.matches('^[a-z_][a-z0-9_]{0,23}$')
-        && request.resource.data.keys().hasOnly(['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9', 'w10'])
-        && bsStep('g1') >= 0 && bsStep('g1') <= 1 && bsStep('g2') >= 0 && bsStep('g2') <= 1 && bsStep('g3') >= 0 && bsStep('g3') <= 1 && bsStep('g4') >= 0 && bsStep('g4') <= 1 && bsStep('g5') >= 0 && bsStep('g5') <= 1 && bsStep('g6') >= 0 && bsStep('g6') <= 1 && bsStep('g7') >= 0 && bsStep('g7') <= 1 && bsStep('g8') >= 0 && bsStep('g8') <= 1 && bsStep('g9') >= 0 && bsStep('g9') <= 1 && bsStep('g10') >= 0 && bsStep('g10') <= 1 && bsStep('w1') >= 0 && bsStep('w1') <= 1 && bsStep('w2') >= 0 && bsStep('w2') <= 1 && bsStep('w3') >= 0 && bsStep('w3') <= 1 && bsStep('w4') >= 0 && bsStep('w4') <= 1 && bsStep('w5') >= 0 && bsStep('w5') <= 1 && bsStep('w6') >= 0 && bsStep('w6') <= 1 && bsStep('w7') >= 0 && bsStep('w7') <= 1 && bsStep('w8') >= 0 && bsStep('w8') <= 1 && bsStep('w9') >= 0 && bsStep('w9') <= 1 && bsStep('w10') >= 0 && bsStep('w10') <= 1;
+        && bsOk(request.resource.data, resource == null ? {} : resource.data);
     }
 
     // R3.1 실시간 동접 (로비 소식 줄): 접속자마다 1분마다 at 만 · 수를 세려면 list

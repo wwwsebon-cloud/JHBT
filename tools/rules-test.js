@@ -113,6 +113,19 @@ test('전투기록 (켜짐)', 'ALLOW', { method: 'create', p: '/mrp/u1_7', data:
 test('관전 신청 (꺼짐)', 'DENY', { method: 'create', p: '/watch/u1', uid: 'op', data: { until: 1, at: 'x' }, mocks: opM('op', OFF) });
 test('화면 올리기 (꺼짐)', 'DENY', { method: 'create', p: '/spec/u1', data: { n: 'tester', d: '{}', at: 'x' }, mocks: opM('u1', OFF) });
 
+/* 봇 통계 (botstats) — 있는 문서를 고칠 때 식 1,000개 한도를 넘겨 다 버려졌었다 (표본 9판) */
+const bsFull = {}; for (let i = 1; i <= 10; i++) { bsFull['g' + i] = 5; bsFull['w' + i] = 2; }
+const bs = (name, want, data, old) => test('봇 통계 ' + name, want, { p: '/botstats/fire', data, old, mocks: opM('u1') });
+bs('칸 20개에 유저 승', 'ALLOW', { ...bsFull, g3: 6 }, bsFull);
+bs('칸 20개에 유저 패 (난이도 10)', 'ALLOW', { ...bsFull, g10: 6, w10: 3 }, bsFull);
+bs('새 난이도', 'ALLOW', { g3: 1, g5: 1, w5: 1 }, { g3: 1 });
+bs('한 번에 +2', 'DENY', { ...bsFull, g3: 7 }, bsFull);
+bs('두 난이도를 한 번에', 'DENY', { ...bsFull, g3: 6, g4: 6 }, bsFull);
+bs('판 수 없이 승만', 'DENY', { ...bsFull, w3: 3 }, bsFull);
+bs('값 줄이기', 'DENY', { ...bsFull, g3: 4 }, bsFull);
+bs('칸 지우기', 'DENY', { g3: 6 }, { g3: 5, w3: 2 });
+bs('모르는 칸', 'DENY', { ...bsFull, g3: 6, x: 1 }, bsFull);
+
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
   const res = await call(tk, 'POST', `https://firebaserules.googleapis.com/v1/projects/${sa.project_id}:test`, { source: { files: [{ name: 'firestore.rules', content: src }] }, testSuite: { testCases: T.map(t => t.c) } });
