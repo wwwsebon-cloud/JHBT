@@ -3,6 +3,8 @@
 #   python tools/sig-color.py              → SIG_C 갱신 (index.html · 줄바꿈 그대로)
 #   python tools/sig-color.py --sheet a.png → 확인표 (초상화 · 뽑은 색 · 예전 CHARS.color) 도 만든다 — 눈으로 꼭 확인
 #   python tools/sig-color.py --dry         → 쓰지 않고 출력만
+#   --skins 를 --sheet 와 같이 → 확인표에 스킨만
+# 스킨 (SKINS) 도 스킨 초상화에서 같이 뽑아 SIG_C 에 스킨 id 로 쓴다 → 새 스킨을 더하면 다시 돌린다
 #
 # 방법: 흰 바탕 위 잉크(흰색에서 조금이라도 먼 픽셀 · 연한 색연필도) → 채도 있는 픽셀만 색상환 72칸 (채도 가중 · 이웃 칸 합쳐 부드럽게)
 #       → 가장 큰 색 덩어리 ±14° 안에서 채도 × 명도가 높은 상위 35% 픽셀 평균 (테두리 흐림 · 흰 바탕 섞임을 뺀다)
@@ -20,6 +22,10 @@ SIG_FIX = { 'typhoon': '#5fb8ff', 'volcano': '#e0471b,#3a2a26', 'mutant': '#7bd6
     'engineer': '#ca1e02,#3aa0ff',  # 갈색 + 파란 고글
     'rot': '#9b3fc7', 'pkskul': '#ff7a00',  # R2.30 부패: 보라 (자동은 자홍) · 폭발 스껄: 호박 주황 (자동은 회색)
     'duelist': '#a6a630',  # R3.6 build 4 (올리브 군복 · 그림자가 짙어 자동은 회색)
+    # 스킨 (확인표를 보고 · 두 색 이상은 쉼표)
+    'matrix_mw': '#ff0805,#ff6ea8', 'bbgun_pb': '#3058bf,#ff0000,#10e060', 'reaper_sp': '#3a3a40,#c98ae0', 'c4_hk': '#45474d,#4cfa19',
+    'magic_cy': '#343a52,#05f5f7', 'rain_lt': '#22d603,#d77be0', 'tank_pr': '#3d464c,#f2c200', 'wolf_ct': '#6b6b6f,#ffc21a',
+    'dragon_mr': '#2b2b2e,#9a9a9e', 'rcj_es': '#2e2f33,#fece02', 'bsod_ds': '#b9bcc4,#ff2ee6,#2ee8ff',
 }
 
 HTML = 'index.html'
@@ -32,7 +38,9 @@ def load():
         cid, name, rar, rest = m.groups()
         pk = re.search(r"portrait: PORTRAITS\.(\w+)", rest); col = re.search(r"color: '(#[0-9a-fA-F]{3,6})'", rest)
         chars.append((cid, name, pk.group(1) if pk else cid, col.group(1) if col else None))
-    return src, P, chars
+    k = src.index('const SKINS = {'); block = src[k:src.index('\n};', k)]
+    skins = [(sid, name, sid, col) for sid, name, col in re.findall(r"^  (\w+): \{ c: '\w+', n: '([^']+)', col: '(#[0-9a-fA-F]{6})'", block, re.M)]
+    return src, P, chars, skins
 
 def sig(b64):
     from PIL import Image
@@ -72,13 +80,14 @@ def sig(b64):
 def hexc(rgb): return '#%02x%02x%02x' % tuple(round(max(0, min(1, x)) * 255) for x in rgb)
 
 def main():
-    src, P, chars = load(); out = {}; gray = []
-    for cid, name, pk, _ in chars:
+    src, P, chars, skins = load(); out = {}; gray = []
+    for cid, name, pk, _ in chars + skins:
         if pk not in P: print('초상화 없음', cid); continue
         c, g = sig(P[pk]); out[cid] = SIG_FIX.get(cid) or ','.join(hexc(x) for x in c)
         if g: gray.append(cid)
     print(f'{len(out)}종 · 무채색 {len(gray)}: {" ".join(gray)}')
-    if '--sheet' in sys.argv: sheet(sys.argv[sys.argv.index('--sheet') + 1], P, chars, out)
+    print(f'스킨 {len(skins)}종: ' + ' '.join(f'{s[0]}={out.get(s[0])}' for s in skins))
+    if '--sheet' in sys.argv: sheet(sys.argv[sys.argv.index('--sheet') + 1], P, skins if '--skins' in sys.argv else chars + skins, out)
     if '--dry' in sys.argv: print(json.dumps(out)); return
     line = 'const SIG_C = ' + json.dumps(out, separators=(',', ':')) + '; /* R2.28 지후 시그니처 색 — tools/sig-color.py 가 초상화에서 뽑아 쓴다 (손으로 고칠 땐 그 파일의 SIG_FIX) */'
     raw = open(HTML, 'rb').read()
