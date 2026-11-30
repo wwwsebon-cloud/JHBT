@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="10"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="11"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -10207,7 +10207,7 @@ const CHARS = {
         if (u.x <= pad || u.x >= FW() - pad || u.y <= pad || u.y >= FH() - pad) return rushEnd(u); } } },
   thief: { name: '괴도 지후', rarity: 'legend', role: '보조형', hp: 1210, atk: 60, atkSpeed: 1.7, range: 5.5, speed: 1.6, portrait: PORTRAITS.thief, sfx: 'shot', color: '#5b3fa8',
     story: '달밤에 예고장을 남기고 사라지는 신사 도둑 지후입니다. 금이나 보석엔 관심이 없고, 오직 남들이 힘들게 쌓은 레벨만 훔쳐 가요. 자물쇠 지후가 보물 창고에 자물쇠를 아무리 많이 채워도, 다음 날 아침이면 그 자물쇠들이 전부 그의 실크해트 안에 들어가 있습니다. 그는 훔친 레벨을 혼자 갖지 않고 늘 친구에게 나눠 줘요. 레벨을 모두 잃은 지후도 다음 날이면 멀쩡히 돌아오니, 왕국 법원은 이걸 절도로 볼지 기부로 볼지 아직 결론을 못 냈습니다. 예고장 맞춤법이 자주 틀려서, 경찰은 그 오타로 그를 쫓고 있어요.',
-    skill: { type: 'hit', need: 4, desc: '<b>SP 4</b> · <b>[예고장]</b>. 적에게 예고장을 남기고, <b>19초</b> 뒤 그 적의 레벨을 훔쳐 아군에게 줍니다.',
+    skill: { type: 'hit', need: 4, desc: '<b>SP 4</b> · <b>[예고장]</b>. 적에게 예고장을 남기고, <b>16초</b> 뒤 그 적의 레벨을 훔쳐 아군에게 줍니다.',
       run(u) { thiefCard(u); } },
     onStart(u) { A.later(0.05, () => { if (u.alive && S.phase === 'combat') thiefCard(u); }); }, // R2.26: 라운드 시작 즉시 예고장 하나
     onDeath(u) { thiefCancel(u); } }, // build 8: 괴도가 쓰러지면 예고장 취소
@@ -10232,12 +10232,12 @@ const CHARS = {
     story: '총 지후가 러시안룰렛 대결을 신청할 때마다 총을 빌려주던 지후입니다. 공정함을 무엇보다 중요하게 여겨서, 언제나 자기 머리에 먼저 총구를 대고 방아쇠를 당겨요. 수백 번의 대결을 지켜보며 겁이라는 감정을 어딘가에 두고 왔는데, 어디 뒀는지는 기억나지 않는다고 합니다. 그 덕분인지 웬만한 공격은 그에게 상처를 거의 내지 못해요. 라이플 지후가 방아쇠를 무서워하게 된 그날, 총을 들고 있던 것도 사실 그였습니다. 그는 늘 같은 표정으로 다음 차례를 부르는데, 줄 선 사람이 아무도 없어도 그래요.',
     passive: '받는 피해가 크게 줄어듭니다. 실탄 1발이 든 총으로 자신과 가장 가까운 적을 번갈아 쏘고, 실탄에 맞으면 즉사합니다.',
     takenMult() { return 0.1; }, /* R3.1 build 2: 85 → 90% */
-    onStart(u) { u.rr = { ph: 'self', t: RR_T, tgt: null }; rrLoad(u); rrAim(u, u); },
+    onStart(u) { u.rr = { ph: 'self', t: RR_T, tgt: null }; rrLoad(u); if (enh6(u)) { u.rr.ph = 'foe'; u.rr.first = true; /* 랭크 S [선수필승]: 첫 발도 상대에게 */ rrAim(u, nearestFoe(u)); } else rrAim(u, u); },
     gauge(u) { const r = u.rr; return !r ? 0 : clamp(1 - r.t / RR_T, 0, 1); },
     steer(u) { const r = u.rr, t = r && r.ph === 'foe' ? r.tgt : null; if (t && t.alive && dist(u, t) > u.range + unitRadius(t)) { moveToward(u, t.x, t.y, 1, t); return true; } u.desVx = u.desVy = 0; return true; }, // 조준 중엔 멈춘다 · 적이 사거리 밖이면 다가간다
     tick(u, dt) { const r = u.rr; if (!r) return;
       if (r.ph === 'self') { if (blocked(u)) return; r.t -= dt; if (r.t <= 0) rrFire(u, u); return; }
-      let t = r.tgt; if (t && (!t.alive || !canTarget(u, t))) { r.ph = 'self'; r.t = RR_T; rrAim(u, u); if (!S.fast) dmgNum(u, '발사 취소', { crit: true }); return; } // R2.17.1: 조준 중 대상이 쓰러지면 발사 취소 → 다시 자신 차례
+      let t = r.tgt; if (t && (!t.alive || !canTarget(u, t))) { if (r.first) t = r.tgt = null; /* 첫 발은 다른 적을 다시 겨눈다 */ else { r.ph = 'self'; r.t = RR_T; rrAim(u, u); if (!S.fast) dmgNum(u, '발사 취소', { crit: true }); return; } } // R2.17.1: 조준 중 대상이 쓰러지면 발사 취소 → 다시 자신 차례
       if (!t) { t = nearestFoe(u); r.t = RR_T; rrAim(u, t); if (!t) return; }
       const inR = dist(u, t) <= u.range + unitRadius(t); if (inR) { if (!immune(t)) t.st.lock = Math.max(t.st.lock || 0, 0.15); } // 총구가 겨눠진 적은 움직일 수 없다
       if (blocked(u) || !inR) return; r.t -= dt; if (r.t <= 0) rrFire(u, t); } },
@@ -10355,7 +10355,7 @@ const CHARS = {
   cowboy: { name: '카우보이 지후', rarity: 'epic', role: '딜러', community: 'Kaden', hp: 1100, atk: 110, /* R2.26: 70 → 110 */ atkSpeed: 3.6, range: 5, speed: 1.6, noAttack: true, cowDodge: true, atkText: () => '110 × 4', portrait: PORTRAITS.cowboy, sfx: 'shot', color: '#a0522d',
     story: '서쪽 황야에서 말 대신 로봇 청소기를 타고 다니는 지후입니다. 말을 사려고 했는데, 황사 지후가 말도 평등하게 황사를 마셔야 한다며 전부 데려가 버렸거든요. 그는 절대 먼저 총을 뽑지 않고, 누가 건드려야만 뒤로 휙 물러나며 리볼버를 쏩니다. 이상하게 그의 총알이 지나간 자리에는 가끔 금화가 떨어지는데, 총알을 금으로 만들 만큼 돈이 많아서예요. 라이플 지후에게 러시안룰렛 이야기를 꺼냈다가 사흘 동안 말을 못 걸었습니다. 그는 이 마을의 보안관은 자기 하나로 충분하다고 자랑하는데, 마을 주민이 그 혼자뿐이에요.',
     passive: '평소에는 공격하지 않습니다. 공격을 받으면 피하고 물러나며 리볼버를 <b>4발</b> 쏩니다. 가끔 골드를 얻습니다.',
-    steer(u) { cowSteer(u); return true; } },
+    steer(u) { cowSteer(u); return true; }, tick(u, dt) { if (u.cowHi) cowNoonTick(u, dt); } }, /* R3.11 build 11 필살기 [하이 눈] */
   // ── R2.24 신규 지후 4종 (도우미는 reapFx 바로 앞 '// ── R2.24 신규 지후 도우미 ──' · 각성 불사조는 CHARS 뒤 숨은 항목) ──
   phoenix: { name: '불사조 지후', rarity: 'legend', role: '딜러', hp: 1150, atk: 100, /* R3.7: 130 → 100 · 1.2 → 1.4초 */ atkSpeed: 1.4, range: 5, speed: 1.6, portrait: PORTRAITS.phoenix, sfx: 'fire', color: '#ff7a1a',
     story: '국왕 화염 지후 1호의 먼 친척이라고 우기는 불사조 지후입니다. 그는 쓰러질 때마다 잿더미 속에서 다시 태어나는데, 그때마다 이번 생은 다르다고 선언해요. 문제는 다시 태어나는 데 시간이 조금 걸린다는 겁니다. 그사이 누가 잿더미를 빗자루로 쓸어 버리면 그냥 끝이에요. 그래서 그가 쓰러지면 아군은 다 같이 잿더미를 둘러싸고 쓸지 말라는 팻말을 듭니다. 부활 지후는 그건 부활이 아니라 재활용이라며 저작권 소송을 걸었는데, 소송은 이번 생에는 안 끝날 것 같대요.',
@@ -10818,6 +10818,16 @@ const ULT = {
   berserk: { name: '극대노', cd: 52, /* R3.10 build 7: 32 → 52초 */ desc: '다음에 쓰러질 때 [광폭화]가 3.5초 늘고, 그동안 공격이 맞을 때마다 공격속도가 10%씩 오릅니다. 쓰러질 때까지 유지됩니다.', run: ultRage, c: '#7a4de8' },
   growth: { name: '무럭무럭', cd: 35, now: true, desc: '살아 있는 모든 아군의 레벨을 7초 동안 1 올립니다. 7초가 지나면 원래대로 돌아갑니다.', run: ultGrow, c: '#f2c230' }, /* R3.9 build 5 (now: 처음부터 쓸 수 있다 · 15초 뒤 소멸하므로) */
   satj: { name: '궤도 방어망', cd: 30, desc: '자신을 뺀 모든 아군에게 인공위성 쉴드 250을 주고, 자신을 포함한 모든 아군의 받는 피해를 5초 동안 20% 줄입니다.', run: ultOrbit, c: '#9a9488' }, /* R3.9 build 5 */
+  /* ── R3.11 build 11 필살기 9종 ── */
+  thief: { name: '연속 예고', cd: 48, desc: '무작위 적 3기에게 10초 뒤에 발동하는 [예고장]을 보냅니다.', ok: u => thiefTargets(u).length > 0, run: ultHeist, c: '#8a63d2' },
+  bullet: { name: '마지막 한 발', cd: 80, desc: '바로 피해가 2배인 [최후의 탄환]을 쏩니다. 처치하면 이어서 쏘고, 끝나면 쓰러집니다.', ok: u => !!u.bl && !(u.bl.last > 0), auto: u => !!u.bl && (u.bl.n <= 1 || u.hp < u.maxHp * 0.4), run: u => bulletLast(u, true), c: '#c0392b' },
+  ice: { name: '한파경보', cd: 38, desc: '무작위 적 4기를 5초 동안 [둔화]시키고, 그동안 받는 피해를 25% 늘립니다.', run: ultCold, c: '#4fc3f7' },
+  sword: { name: '칼춤', cd: 35, desc: '6초 동안 공격속도가 40% 오릅니다.', run: ultBlade, c: '#8d8d8d' },
+  cowboy: { name: '하이 눈', cd: 40, desc: '10초 동안 일반 공격을 합니다 (공격력 100% · 0.8초 · 사거리 6칸 · 6발마다 2초 재장전). 재장전하는 동안에는 [반격]이 발동하지 않습니다.', ok: u => !u.cowHi, run: ultNoon, c: '#c8742e' },
+  roulette: { name: '규칙이고 나발이고', cd: 44, desc: '실탄을 적에게 바로 쏩니다 (조준 중인 적 · 없으면 가장 가까운 적). 맞은 적은 즉사하고 영구 소멸합니다.', ok: u => !!u.rr && !!nearestFoe(u), run: ultRoulette, c: '#c0272d' },
+  mafia: { name: '자 드가자~', cd: 50, desc: '자신 앞에 부하 지후 3기를 부릅니다. 반경 4칸의 적은 6초 동안 공격력이 15% 줄어듭니다.', run: ultCrew, c: '#555a66' },
+  slot: { name: '대박 세일', cd: 777, now: true, desc: '이번 경기 동안 내 지후의 소환 토큰이 1이 됩니다. 디펜스에서는 쓸 수 없습니다.', ok: u => !isDf() && !(S.cheap && S.cheap[u.side]), run: ultSale, c: '#e8a800' },
+  radiation: { name: '피폭', cd: 33, desc: '반경 6칸의 적마다 무작위 디버프 하나를 10초 동안 겁니다.', run: ultFallout, c: '#7ed321' },
 };
 const ultOk = u => { const U = ULT[u.id]; return !U || !U.ok || !!U.ok(u); }; /* R3.7 마탄: 마탄 5발이 있어야 쓸 수 있다 */
 function ultPlace(u) { const p = u && u.tile != null && !u.summoner && S.place && S.place[u.side] && S.place[u.side][u.tile]; return p && p.id === u.id ? p : null; }
@@ -10829,12 +10839,12 @@ function ultStep(dt) {
   if (Q) while ((S.ultQi | 0) < Q.length && S.time >= Q[S.ultQi | 0][0] - 1e-9) { const q = Q[S.ultQi | 0]; S.ultQi = (S.ultQi | 0) + 1; const u = S.units.find(x => x.alive && x.ult && x.side === q[1] && x.tile === q[2] && !x.summoner); if (u) ultCast(u, true); }
   for (const u of S.units) { if (!u.ult || !u.alive || !ULT[u.id]) continue;
     if (u.ult.t > 0) { u.ult.t = Math.max(0, u.ult.t - dt); const p = ultPlace(u); if (p) p.ut = u.ult.t; }
-    else if (ultAuto(u) && ultOk(u) && foes(u).some(e => e.alive)) ultCast(u); }
+    else if (ultAuto(u) && ultOk(u) && (!ULT[u.id].auto || ULT[u.id].auto(u)) && foes(u).some(e => e.alive)) ultCast(u); } /* auto: 자동으로 쓸 때만 보는 조건 (탄환) */
 }
 function ultTap(u) { if (S.replay || S.phase !== 'combat' || !u.ult || !u.alive) return; if (u.ult.t > 0) { banner(`⏳ ${ULT[u.id].name} · ${Math.ceil(u.ult.t)}초`); return; } if (blocked(u)) { banner('지금은 쓸 수 없어요'); return; } if (!ultOk(u)) { banner(u.id === 'magic' ? '🔵 마탄이 5발 필요해요' : '지금은 쓸 수 없어요'); return; } ultCast(u); }
 function ultCast(u, rep) { const U = ULT[u.id]; if (!U || !u.ult || !u.alive) return false; if (!rep && (u.ult.t > 0 || blocked(u) || S.phase !== 'combat' || !ultOk(u))) return false;
   u.ult.t = u.ult.cd; const p = ultPlace(u); if (p) p.ut = u.ult.t;
-  if (!rep && !S.replay && !S.fast && u.side === ME() && RPR.rounds.length) { const rr = RPR.rounds[RPR.rounds.length - 1]; (rr.u || (rr.u = [])).push([S.time, u.side, u.tile]); }
+  if (!rep && !S.replay && !S.fast && u.side === ME() && RP.rounds.length) { const rr = RP.rounds[RP.rounds.length - 1]; /* R3.11 build 11: RPR (사신 상수) 로 바뀌어 있어 필살기가 오류로 멈췄다 */ (rr.u || (rr.u = [])).push([S.time, u.side, u.tile]); }
   A.buff(u, 'ult', ULT_BUFF, ULT_T); u.ultGlow = S.time + ULT_T; if (u.el) u.el.classList.add('ult-on'); A.later(ULT_T, () => { if (u.el && !(u.ultGlow > S.time + 0.05)) u.el.classList.remove('ult-on'); });
   if (!S.fast) { dmgNum(u, '💥 ' + U.name, { crit: true, stamp: true }); fxRing(u.x, u.y, 2.4 * CFG.CELL, 'rgba(176,75,255,.95)', 650, 12); if (u.side === ME() && !U.quick) ultCut(u, U); sfx(U.quick ? 'merge' : 'match_win'); }
   try { U.run(u); } catch (e) { stepErr(u, e); } drawUnit(u); return true; }
@@ -10890,6 +10900,34 @@ function ultAtom(u) { const v = 250 * Math.max(1, u.lv | 0); u.shield = (u.shiel
 function ultRage(u) { if (u.rageT != null) { rageMore(u); return; } u.rgPlus = true; const p = ultPlace(u); if (p) p.rgp = 1; if (!S.fast) { dmgNum(u, '😡 극대노', { crit: true, stamp: true }); fxRing(u.x, u.y, 1.6 * CFG.CELL, 'rgba(200,30,40,.95)', 500, 10); } }
 function rageMore(u) { u.rgPlus = false; const p = ultPlace(u); if (p) p.rgp = 0; u.rageT += 3.5; u.st.inv = (u.st.inv || 0) + 3.5; u.st.rage = (u.st.rage || 0) + 3.5; u.rgN = 0; if (!S.fast) { dmgNum(u, '😡 극대노 +3.5초', { crit: true, stamp: true }); fxRing(u.x, u.y, 2 * CFG.CELL, 'rgba(220,20,40,.95)', 600, 12); shake(true); } }
 // (R3.9 build 5: 마탄 지후는 리워크 — 도우미는 reapFx 앞 '// ── R3.9 build 5 리워크 도우미')
+// ── R3.11 build 11 필살기 · 랭크 S 도우미 ──
+function vanishUnit(t) { /* 영구 소멸: 쓰러진 지후의 배치 기록을 지운다 → 다음 라운드부터 나오지 않는다 (토큰으로 새로 놓을 수는 있다) */
+  const P = t && !t.alive && !t.summoner && t.tile != null && S.place && S.place[t.side]; if (!P || !P[t.tile]) return false; P[t.tile] = null; if (!S.fast) dmgNum(t, '🕳 영구 소멸', { crit: true, stamp: true }); return true; }
+function ultCold(u) { A.pick(foes(u).filter(e => e.alive && canTarget(u, e)), 4).forEach(e => { iceSlow(u, e); A.status(e, 'vuln', 5, { amt: Math.max(0.25, (e.st.vuln > 0 && e.st.vulnX && e.st.vulnX.amt) || 0) }); if (!S.fast) { dmgNum(e, '❄ 한파경보', { crit: true }); fxRing(e.x, e.y, unitRadius(e) * 1.8, 'rgba(120,205,255,.95)', 500, 6); } }); }
+function ultBlade(u) { A.buff(u, 'bladedance', { aspd: 0.4 }, 6); if (!S.fast) fxRing(u.x, u.y, 1.8 * CFG.CELL, 'rgba(220,225,235,.95)', 500, 8); }
+const COWN = { T: 10, IV: 0.8, R: 6, AMMO: 6, RL: 2 }; /* 카우보이 [하이 눈] */
+function cowBadge(u) { const h = u.cowHi, el = u.cowEl; if (el && h) el.innerHTML = Array.from({ length: COWN.AMMO }, (_, i) => `<i${i < h.n ? '' : ' class="off"'}></i>`).join(''); }
+function ultNoon(u) { u.cowHi = { left: COWN.T, n: COWN.AMMO, cd: 0.2, rl: 0, r0: u.range }; u.range = Math.max(u.range, COWN.R * CFG.CELL); if (u.el) { const b = u.cowEl = document.createElement('div'); b.className = 'bl-badge'; u.el.appendChild(b); cowBadge(u); } }
+function cowNoonTick(u, dt) { const h = u.cowHi; h.left -= dt;
+  if (h.left <= 0) { u.range = h.r0; u.cowHi = null; if (u.cowEl) u.cowEl.remove(); u.cowEl = null; return; }
+  if (h.rl > 0) { h.rl -= dt; if (h.rl <= 0) { h.rl = 0; h.n = COWN.AMMO; cowBadge(u); } return; }
+  if (blocked(u)) return; h.cd -= dt * aspdRate(u); if (h.cd > 0) return;
+  const t = u.tgt && canTarget(u, u.tgt) && dist(u, u.tgt) <= u.range + unitRadius(u.tgt) ? u.tgt : nearestFoe(u); if (!t || dist(u, t) > u.range + unitRadius(t)) { h.cd = 0; return; }
+  h.cd = COWN.IV; cowShot(u, t); h.n--; cowBadge(u); if (h.n <= 0) { h.rl = COWN.RL; if (!S.fast) dmgNum(u, '🔄 재장전', { crit: true }); } }
+function ultRoulette(u) { const r = u.rr; if (!r) return; const t = r.ph === 'foe' && r.tgt && r.tgt.alive && canTarget(u, r.tgt) ? r.tgt : nearestFoe(u); if (!t) return; rrAim(u, t); rrFire(u, t, true); }
+function ultCrew(u) { const bd = backDir(u.side), p = engFwd(u), g = unitRadius(u) * 2.1;
+  [-1, 0, 1].forEach(k => { const c = A.spawnChild(u, 'goon', { hp: u.maxHp * 1.25, atk: u.atk * 0.4, dx: p.x - u.x - bd.y * g * k, dy: p.y - u.y + bd.x * g * k }); c.summoner = u; });
+  const R = 4 * CFG.CELL; foes(u).forEach(e => { if (!e.alive || dist(u, e) > R + unitRadius(e)) return; A.buff(e, 'mfear', { atk: -0.15 }, 6); if (!S.fast) dmgNum(e, '😱 겁먹음', { crit: true }); });
+  if (!S.fast) { fxRing(u.x, u.y, R, 'rgba(40,40,46,.9)', 550, 8); shake(false); } }
+function ultSale(u) { (S.cheap || (S.cheap = {}))[u.side] = true; if (!S.fast && !S.replay) banner(u.side === ME() ? '🎰 대박 세일 · 소환 토큰 1' : '🎰 상대의 소환 토큰이 1이 됐어요'); }
+const RAD_DEB = ['stun', 'freeze', 'burn', 'poison', 'blind', 'silence', 'wound', 'vuln', 'frost', 'lock', 'noheal', 'vweak', 'hack', 'hyp', 'fear', 'taunt', 'charm', 'drowsy', 'sleep', 'corr', 'rot', 'spot', 'slow']; /* 방사능 [피폭]: 시간으로 걸 수 있는 디버프만 (절상 · 고자 · 왜곡 · 3도 화상 · 중첩 · 연결형은 뺀다) */
+const radOk = (e, k) => k === 'slow' || (!(e.st[k] > 0) && !(STATUS[k].block && (blocked(e) || e._ccImm > 0)) && !((k === 'freeze' || k === 'frost') && ICE_T.has(e.id)) && !(e.dfF && (k === 'hyp' || k === 'lock') && DF2_FOE[e.id] && DF2_FOE[e.id].ccImm));
+function radGive(u, e, k, atk) {
+  if (k === 'slow') { A.buff(e, 'radslow', { spd: -0.7 }, 10); if (!S.fast) dmgNum(e, '🐌 둔화', { crit: true }); return; }
+  const X = k === 'burn' || k === 'poison' ? { stack: true, dps: atk, src: u } : k === 'blind' ? { amt: 0.4 } : k === 'vuln' ? { amt: 0.15 } : k === 'fear' || k === 'taunt' ? { by: u } : k === 'corr' ? { amt: 100 * (u.mult || 1) } : k === 'rot' ? { t0: S.time } : undefined;
+  A.status(e, k, 10, X); if (!(e.st[k] > 0)) return; if (k === 'spot') { e.spot1 = true; e.st.stealth = 0; } if (!S.fast) dmgNum(e, `${STATUS[k].icon} ${STATUS[k].name}`, { crit: true }); }
+function ultFallout(u) { const R = 6 * CFG.CELL, atk = effAtk(u); foes(u).forEach(e => { if (!e.alive || dist(u, e) > R + unitRadius(e)) return; const L = RAD_DEB.filter(k => radOk(e, k)); if (L.length) radGive(u, e, L[Math.floor(rng() * L.length)], atk); });
+  if (!S.fast) { fxRing(u.x, u.y, R, 'rgba(126,211,33,.9)', 700, 10); shake(false); } }
 // ── R2.17 신규 지후 도우미 ──
 function nukeCount(el, at) { if (!el || !el.isConnected) return; const s = Math.max(0, Math.ceil(at - S.time - 1e-6)); el.textContent = s; if (s > 0) A.later(Math.min(1, at - S.time - (s - 1)) || 1, () => nukeCount(el, at)); } // R2.18 핵미사일: 떨어질 자리에 남은 초 (전투 시간 기준)
 // R3.7 build 2: 새 디펜스는 S.place 대신 로스터 줄 (c.ros) 에 와인 같은 기록을 남긴다
@@ -10947,18 +10985,21 @@ function godRayTick(u, dt) {
 function godRayEnd(u) { const g = u.gr; u.gr = null; if (g && g.el) { g.el.remove(); if (u.fx) u.fx = u.fx.filter(e => e !== g.el); } }
 function rushEnd(u) { const r = u.rs; if (!r) return; r.ph = 'done'; u.ghost = false; u.xPrev = u.x; u.yPrev = u.y; if (r.lane) { r.lane.remove(); r.lane = null; } A.portrait(u, u.def.portrait); drawUnit(u); } // 돌격 지후: 돌진 끝
 // 괴도 지후 [예고장]: 레벨이 가장 높은 적 (같으면 무작위 · 이미 예고장이 있으면 다음) → 15초 뒤 그 칸의 배치 기록 레벨 −1 · 내 진영 무작위 칸 (자신 제외) +1 (경기 내내)
+const THF = { T: 16, /* R3.11 build 11: 19 → 16초 */ UT: 10, UN: 3, GONE: 0.25 }; /* 예고장 시간 · 필살기 [연속 예고] 시간 · 수 · 랭크 S [완전범죄] 영구 소멸 확률 */
+function thiefTargets(u) { const op = u.side === 'a' ? 'e' : 'a', P = S.place && S.place[op]; return P ? foes(u).filter(e => e.alive && e.side === op && e.tile != null && !e.card && P[e.tile] && P[e.tile].id === e.id && P[e.tile].lv >= 1) : []; } // R2.18: 레벨 1도 훔친다
+function thiefMark(u, t, sec) { const side = u.side, op = t.side, tile = t.tile, id = t.id, mine = u.tile;
+  t.card = u; t.st.card = sec; drawUnit(t); if (!S.fast) { dmgNum(t, '📨 예고장', { crit: true, stamp: true }); const f = fxAt('fx-card', t.x, t.y - unitRadius(t), 900); f.textContent = '📨'; }
+  A.later(sec, () => thiefSteal(side, op, tile, id, t, mine, u)); }
 function thiefCard(u) {
-  const op = u.side === 'a' ? 'e' : 'a', P = S.place[op], L = foes(u).filter(e => e.side === op && e.tile != null && !e.card && P[e.tile] && P[e.tile].id === e.id && P[e.tile].lv >= 1); // R2.18: 레벨 1도 훔친다
-  if (!L.length) { if (!S.fast) dmgNum(u, '🎩 훔칠 레벨이 없다', { crit: true }); return; }
-  const top = Math.max(...L.map(e => P[e.tile].lv)), C = L.filter(e => P[e.tile].lv === top), t = C[Math.floor(rng() * C.length)], side = u.side, tile = t.tile, id = t.id, mine = u.tile;
-  t.card = u; t.st.card = 19; /* R2.36 build 5: 16 → 19초 · R2.26: 12 → 16초 · R2.19: 13 → 12초 */ drawUnit(t); if (!S.fast) { dmgNum(t, '📨 예고장', { crit: true, stamp: true }); const f = fxAt('fx-card', t.x, t.y - unitRadius(t), 900); f.textContent = '📨'; }
-  A.later(19, () => thiefSteal(side, op, tile, id, t, mine, u));
+  const L = thiefTargets(u); if (!L.length) { if (!S.fast) dmgNum(u, '🎩 훔칠 레벨이 없다', { crit: true }); return; }
+  const P = S.place[u.side === 'a' ? 'e' : 'a'], top = Math.max(...L.map(e => P[e.tile].lv)), C = L.filter(e => P[e.tile].lv === top); thiefMark(u, C[Math.floor(rng() * C.length)], THF.T);
 }
+function ultHeist(u) { A.pick(thiefTargets(u), THF.UN).forEach(t => thiefMark(u, t, THF.UT)); }
 function thiefCancel(u) { S.units.forEach(t => { if (t.card !== u) return; t.card = null; t.st.card = 0; drawUnit(t); if (!S.fast && t.alive) dmgNum(t, '📨 예고장 취소', { crit: true }); }); } // 괴도가 쓰러지면 예고장 취소 (build 8)
 function thiefSteal(side, op, tile, id, t, mine, u) {
   if (u && !u.alive) return thiefCancel(u); // build 8: 괴도가 쓰러졌다
   t.card = null; t.st.card = 0; drawUnit(t); const p = S.place[op][tile]; if (!p || p.id !== id) return; // 그새 자리가 바뀌었다
-  if (p.lv <= 1) { if (!t.alive) return; instaKill(null, t, '🎩 레벨 도난! 소멸'); } // R2.18: 레벨 1 → 이번 라운드에서 사라진다 (배치 기록은 그대로 → 다음 라운드에 다시 나온다)
+  if (p.lv <= 1) { if (!t.alive) return; instaKill(null, t, '🎩 레벨 도난! 소멸'); if (u && enh6(u) && !t.alive && rng() < THF.GONE) vanishUnit(t); /* R3.11 build 11 랭크 S [완전범죄] */ } // R2.18: 레벨 1 → 이번 라운드에서 사라진다 (배치 기록은 그대로 → 다음 라운드에 다시 나온다)
   else { p.lv--; if (t.alive) lvShift(t, -1); if (!S.fast) { dmgNum(t, `🎩 레벨 도난! Lv.${p.lv}`, { crit: true, stamp: true }); sfx('death'); } }
   const cand = []; S.place[side].forEach((q, i) => { if (q && i !== mine && q.lv < maxLv(q.id)) cand.push(i); }); if (!cand.length) return;
   const i = cand[Math.floor(rng() * cand.length)], q = S.place[side][i]; q.lv++;
@@ -10966,12 +11007,14 @@ function thiefSteal(side, op, tile, id, t, mine, u) {
 }
 // 탄환 지후
 function bulletDraw(u) { const b = u.bl, el = u.blEl; if (!b || !el) return; const k = b.last > 0 ? 'L' : String(b.n); if (b.k === k) return; b.k = k; el.classList.toggle('last', b.last > 0); el.innerHTML = b.last > 0 ? '<b>∞</b>' : Array.from({ length: 6 }, (_, i) => `<i${i < b.n ? '' : ' class="off"'}></i>`).join(''); }
-function bulletLast(u) { // R3.1 build 2 [최후의 탄환]: 체력 모두 회복 · 무적 · 회복 불가 → 0.6초 뒤 첫 탄
-  const b = u.bl; b.last = 1; u.hp = u.maxHp; A.status(u, 'inv', 9999); A.status(u, 'noheal', 9999); A.portrait(u, u.def.portraitSkill); if (u.el) u.el.classList.add('bl-on'); bulletDraw(u);
-  if (!S.fast) { dmgNum(u, '🩸 최후의 탄환', { crit: true, stamp: true }); shake(true); } drawUnit(u); A.later(0.6, () => bulletFire(u)); }
+const BLC = { UP: 0.3 }; /* 랭크 S [연쇄 탄도]: [최후의 탄환]을 이어 쏠 때마다 피해 +30% */
+function bulletLast(u, x2) { // R3.1 build 2 [최후의 탄환]: 체력 모두 회복 · 무적 · 회복 불가 → 0.6초 뒤 첫 탄 · x2: 필살기 [마지막 한 발] (피해 2배 · 바로)
+  const b = u.bl; b.chain = 0; b.x2 = x2 ? 2 : 1; b.last = 1; u.hp = u.maxHp; A.status(u, 'inv', 9999); A.status(u, 'noheal', 9999); A.portrait(u, u.def.portraitSkill); if (u.el) u.el.classList.add('bl-on'); bulletDraw(u);
+  if (!S.fast) { dmgNum(u, '🩸 최후의 탄환', { crit: true, stamp: true }); shake(true); } drawUnit(u); A.later(x2 ? 0.05 : 0.6, () => bulletFire(u)); }
 function bulletFire(u) { // 가장 가까운 적에게 공격력 500% (바로 맞는다) · 처치하면 최대 체력 20% 를 잃고 (무적과 상관없이) 1초 뒤 다시 · 못 하면 1초 뒤 즉사
   if (!u.alive || !u.bl || !(u.bl.last > 0)) return; const t = nearestFoe(u); if (!t) { A.later(0.5, () => bulletFire(u)); return; }
-  bulletFx(u, t); dealDamage(u, t, effAtk(u) / lvMult(u.lv || 1) * 3.6, /* R3.4 build 8: 500 → 360% */ { skill: true, noCrit: true }); /* R3.1 build 4: 레벨과 상관없이 1레벨 공격력의 500% */ afterHit(u, 1);
+  const k = (u.bl.x2 || 1) * (1 + (enh6(u) ? BLC.UP * (u.bl.chain | 0) : 0)); u.bl.chain = (u.bl.chain | 0) + 1; /* R3.11 build 11 */
+  bulletFx(u, t); dealDamage(u, t, effAtk(u) / lvMult(u.lv || 1) * 3.6 * k, /* R3.4 build 8: 500 → 360% */ { skill: true, noCrit: true }); /* R3.1 build 4: 레벨과 상관없이 1레벨 공격력의 500% */ afterHit(u, 1);
   if (!t.alive) { const c = Math.round(u.maxHp * 0.2); u.hp -= c; if (!S.fast) dmgNum(u, c, { critHit: true }); if (u.hp <= 0) { u.hp = 0; killUnit(u); return; } drawUnit(u); A.later(1, () => bulletFire(u)); }
   else A.later(1, () => { if (u.alive) instaKill(u, u, '최후의 탄환'); });
 }
@@ -10991,12 +11034,13 @@ function rrDraw(u) { // R2.17.1: 머리 위 동그란 실린더 6칸 (쏜 칸은
   const r = u.rr; if (!r || !u.el) return; let el = u.rrEl; if (!el) { el = u.rrEl = document.createElement('div'); el.className = 'rr-cyl'; el.innerHTML = Array.from({ length: 6 }, (_, i) => `<i style="--a:${i * 60}deg"></i>`).join('') + '<b></b>'; u.el.appendChild(el); }
   el.querySelectorAll('i').forEach((c, i) => { c.className = i < r.i ? 'used' : i === r.i ? 'now' : ''; }); el.style.setProperty('--rot', (-r.i * 60) + 'deg'); }
 function rrAim(u, who) { const r = u.rr; if (r.shk && r.shk.el) r.shk.el.classList.remove('rr-shake'); r.shk = who; r.tgt = who === u ? null : who; if (who && who.el) who.el.classList.add('rr-shake'); A.portrait(u, who === u ? u.def.portraitSelf : u.def.portrait); }
-function rrFire(u, who) {
-  const r = u.rr, last = r.i === 5, live = r.cyl[r.i++]; if (r.i >= 6) rrLoad(u); else rrDraw(u); // R2.17.1: 실탄이 나와도 다시 장전하지 않는다 · 6발을 다 쓰면 재장전
-  if (live) { if (!S.fast) { shake(true); sfx('death'); } if (who === u) { rrAim(u, null); instaKill(null, u, '💥 실탄!'); return; } instaKill(u, who, '💥 탕!'); if (last && !who.alive) ttAdd(u.side, 'thinking', true); }
+function rrFire(u, who, ult) { /* ult: 필살기 [규칙이고 나발이고] — 이번 칸이 실탄 · 맞으면 영구 소멸 */
+  const r = u.rr, last = r.i === 5; if (ult) r.cyl[r.i] = 1; const live = r.cyl[r.i++]; if (r.i >= 6) rrLoad(u); else rrDraw(u); // R2.17.1: 실탄이 나와도 다시 장전하지 않는다 · 6발을 다 쓰면 재장전
+  if (live) { if (!S.fast) { shake(true); sfx('death'); } if (who === u) { rrAim(u, null); instaKill(null, u, '💥 실탄!'); return; } instaKill(u, who, '💥 탕!'); if (ult) vanishUnit(who); if (last && !who.alive) ttAdd(u.side, 'thinking', true); }
   else if (!S.fast) dmgNum(who, '찰칵… 공포탄', { crit: true });
   if (!u.alive) return; r.t = RR_T;
-  if (who === u) { r.ph = 'foe'; rrAim(u, nearestFoe(u)); } else { r.ph = 'self'; rrAim(u, u); }
+  const toFoe = ult ? r.ph === 'self' : who === u || !!r.first; r.first = false; /* 필살기는 그 차례를 대신한다 · [선수필승] 첫 발 다음은 상대 차례 */
+  if (toFoe) { r.ph = 'foe'; rrAim(u, nearestFoe(u)); } else { r.ph = 'self'; rrAim(u, u); }
 }
 // 폭군 지후
 const tyrantNear = u => S.units.filter(o => o.alive && o !== u && Math.hypot(o.x - u.x, o.y - u.y) <= 4 * CFG.CELL + unitRadius(o)); // 아군 · 적군 상관없이 반경 4칸
@@ -11391,12 +11435,12 @@ function hgBurst(u) { // 반경 2.5칸 적: [중독] 5초 (1초마다 공격력 
 }
 // 카우보이 지후: 공격을 받으면 (3.6초마다) 피하고 공격한 적 반대쪽으로 3칸 · 0.25초 간격 4발 · 탄환마다 15% 골드 200~399 (내 카우보이 · 보상이 있는 판만)
 function cowSteer(u) { const t = nearestFoe(u); if (!t || dist(u, t) <= attackDist(u)) { u.desVx = u.desVy = 0; return; } moveToward(u, t.x, t.y, 1, t); }
-function cowDodge(t, src) { if (blocked(t) || (t.cowT || 0) > S.time) return false; t.cowT = S.time + 3.6;
+function cowDodge(t, src) { if (blocked(t) || (t.cowT || 0) > S.time || (t.cowHi && t.cowHi.rl > 0)) return false; /* R3.11: [하이 눈] 재장전 중에는 반격 없음 */ t.cowT = S.time + 3.6;
   if (!S.fast) dmgNum(t, '🤠 회피!', { crit: true }); A.knock(t, t, 3, t.x - src.x, t.y - src.y);
   for (let i = 0; i < 4; i++) A.later(0.1 + 0.25 * i, () => cowShot(t, src)); return true; }
 function cowShot(u, src) { if (!u.alive || blocked(u)) return; const t = src && canTarget(u, src) ? src : nearestFoe(u); if (!t) return; sfxAttack(u); if (!S.fast) muzzleFx(u, t);
   launchProjectile(u, t, () => { if (dealDamage(u, t, effAtk(u), {}) > 0 && !S.fast) hitFx(u, t, false); });
-  if (rng() < 0.08) cowGold(u, 40 + Math.floor(rng() * 160)); } // R2.22.3: 15% · 200~399 → 8% · 40~199
+  if (rng() < (enh6(u) ? 0.16 : 0.08)) cowGold(u, 40 + Math.floor(rng() * 160)); } /* R3.11 랭크 S [금광 냄새] 2배 */ // R2.22.3: 15% · 200~399 → 8% · 40~199
 function cowGold(u, g) { if (!S.fast) { const el = fxAt('fx-cowgold', u.x, u.y - unitRadius(u) * 1.5, 1200); el.textContent = '+$' + g; }
   if (S.phase === 'combat' && !S.fast && !S.net && !S.replay && !sandboxLike() && !(S.arc && S.arc.kind === 'tutorial') && u.side === ME()) { profile.gold = (profile.gold || 0) + g; S.cowGold = (S.cowGold || 0) + g; } }
 // ── R2.24 신규 지후 도우미 ──
@@ -12777,7 +12821,7 @@ const CHAR_INFO = {
   god: [['관통', '일반 공격이 대상 뒤 2칸까지 관통해, 닿은 적 모두에게 공격력의 100% 피해를 줍니다.'], ['트루폼 (Lv5)', 'Lv5가 되면 사거리가 기본의 2배인 7칸이 됩니다. 체력은 그대로입니다.'], ['레이저 (트루폼)', '공격 간격이 1.6초로 고정되고, 폭 0.45칸의 레이저가 맵 끝까지 관통합니다. 닿은 적마다 9999 고정 피해를 줍니다. 이 피해는 받는 피해 감소와 쉴드를 무시하며, 치명타는 없습니다.']],
   archaeo: [['발굴', '라운드가 시작되면 5초 동안 유물을 발굴합니다. 그동안 움직이거나 공격하지 않으며, 기절하면 발굴이 멈춥니다.'], ['등급 확률', '낡은 유물은 45%, 평범한 유물은 30%, 전설 유물은 20%, 개쩌는 유물은 5% 확률로 나옵니다.'], ['낡은', '반지는 아군 공격력을 4% 올립니다.\n운동화는 아군 이동속도를 10% 올립니다.\n방패(였던 것)는 적이 받는 피해를 5% 늘립니다.\n보호막은 모든 아군에게 쉴드 50을 줍니다.\n방탄조끼는 아군이 받는 피해를 5% 줄입니다.'], ['평범한', '반지는 아군 공격력을 8% 올립니다.\n방패(였던 것)는 적이 받는 피해를 10% 늘립니다.\n소리굽쇠는 아군을 1초마다 10씩 회복시킵니다.\n방탄조끼는 아군이 받는 피해를 10% 줄입니다.\n네잎클로버는 다음 라운드의 유물을 전설급 이상으로 만듭니다.\n에너지드링크는 아군에게 1초마다 SP 0.25를 줍니다.\n운동화는 아군 이동속도를 20% 올립니다.'], ['전설', '괘종시계는 모든 적을 4초 동안 행동하지 못하게 합니다.\n반지는 아군 공격력을 25% 올립니다.\n방패(였던 것)는 적이 받는 피해를 20% 늘립니다.\n소리굽쇠는 아군을 1초마다 25씩 회복시킵니다.\n방탄조끼는 아군이 받는 피해를 25% 줄입니다.\n에너지드링크는 아군에게 1초마다 SP 0.4를 줍니다.\n보호막은 모든 아군에게 쉴드 200을 줍니다.\n토템은 아군이 쓰러질 때 15% 확률로 부활시키며, 아군마다 1회만 발동합니다.'], ['개쩌는', '괘종시계는 모든 적을 7초 동안 행동하지 못하게 합니다.\n장난감은 아군 공격력을 20% 올리고, 아군이 받는 피해를 20% 줄이고, 적이 받는 피해를 20% 늘립니다. 아군에게 1초마다 체력 15와 SP 0.3도 줍니다.\n운동화는 아군 이동속도를 100% 올립니다.\n마검은 아군 공격력을 80% 올립니다.\n에너지드링크는 아군에게 1초마다 SP 1을 줍니다.\n신의 가호는 쓰러지는 아군이 1.5초 동안 버티게 합니다.\n토템은 아군이 쓰러질 때 25% 확률로 부활시키며, 횟수 제한이 없습니다.'], ['겹침', '고고학자가 여럿이면 유물 효과가 더해집니다. 유물 효과는 그 라운드 동안만 유지됩니다.']],
   rush: [['차징', '라운드가 시작되면 1초 동안 힘을 모으며, 돌진할 경로가 빨간 직사각형으로 표시됩니다.'], ['돌진', '적 진영 쪽 정면으로 1초에 6칸씩, 맵 끝까지 돌진합니다. 처음 부딪힌 적 하나에서 멈춥니다.'], ['피해', '부딪힌 적에게 공격력의 250% 피해를 줍니다.'], ['기절', '부딪힌 적을 2초 동안 기절시킵니다. S랭크 고유능력 [정면충돌]이 있으면 3초입니다.'], ['취소', '돌진 중에 앞을 가로막은 아군에게 닿으면 그 자리에서 멈추고, 피해는 없습니다.']],
-  thief: [['시작', '라운드가 시작되면 바로 예고장을 하나 보냅니다.'], ['[예고장]', 'SP 4를 모으면 레벨이 가장 높은 적에게 보냅니다. 레벨이 같으면 무작위이며, 이미 예고장이 있는 적은 제외합니다.'], ['레벨 1인 적', '19초 뒤 대상이 Lv1이면 그 적은 이번 라운드에서 즉사합니다. 배치는 그대로라 다음 라운드에 다시 나오며, 아군의 레벨은 똑같이 1 오릅니다.'], ['19초 뒤', '대상의 레벨을 1 내리고, 내 진영의 무작위 지후(자신과 최대 레벨 제외) 하나의 레벨을 1 올립니다. 바뀐 레벨은 경기 내내 유지됩니다.'], ['취소', '괴도가 쓰러지면 예고장은 바로 취소되고, 라운드가 먼저 끝나면 사라집니다. 대상이 쓰러져도 예고장은 남습니다.']],
+  thief: [['시작', '라운드가 시작되면 바로 예고장을 하나 보냅니다.'], ['[예고장]', 'SP 4를 모으면 레벨이 가장 높은 적에게 보냅니다. 레벨이 같으면 무작위이며, 이미 예고장이 있는 적은 제외합니다.'], ['레벨 1인 적', '16초 뒤 대상이 Lv1이면 그 적은 이번 라운드에서 즉사합니다. 배치는 그대로라 다음 라운드에 다시 나오며, 아군의 레벨은 똑같이 1 오릅니다.'], ['16초 뒤', '대상의 레벨을 1 내리고, 내 진영의 무작위 지후(자신과 최대 레벨 제외) 하나의 레벨을 1 올립니다. 바뀐 레벨은 경기 내내 유지됩니다.'], ['취소', '괴도가 쓰러지면 예고장은 바로 취소되고, 라운드가 먼저 끝나면 사라집니다. 대상이 쓰러져도 예고장은 남습니다.']],
   bullet: [['탄환', '탄환 6발을 가지며, 평소에 적을 처치하면 모두 재장전합니다.'], ['관통', '탄환은 대상 뒤 2칸까지 관통합니다.'], ['[최후의 탄환]', '탄환을 다 쓰면 체력을 모두 회복하고 [무적]과 [회복 불가] 상태가 됩니다. 가장 가까운 적에게 1레벨 공격력의 360% 피해를 줍니다. 레벨이 올라도 이 피해는 같고, 탄환은 바로 맞으며 치명타는 없습니다.'], ['처치하면', '이 탄환으로 적을 처치하면 무적이어도 최대 체력의 20%를 잃고, 1초 뒤 다시 쏩니다.'], ['못 하면', '처치하지 못하면 1초 뒤에 즉사합니다.'], ['제작', '커뮤니티 제작 지후입니다 (METAL).']],
   holy: [['일반 공격', '대상의 머리 위에 성검을 떨어뜨리며, 0.22초 뒤에 맞습니다. 대상 현재 체력의 8%만큼 피해를 주고(최소 1), 레벨마다 1%씩 늘어납니다.'], ['천상의 성검', '15% 확률로 대상 현재 체력의 50% 피해를 줍니다(최소 1). 치명타는 없습니다.']],
   roulette: [['받는 피해', '받는 피해가 항상 90% 줄어듭니다.'], ['실린더', '6칸 중 무작위 한 칸에 실탄 1발이 있고, 나머지 5칸은 공포탄입니다.'], ['순서', '자신을 2초 동안 조준한 뒤 방아쇠를 당기고, 이어서 가장 가까운 적을 2초 동안 조준해 당깁니다. 이 순서를 반복합니다.'], ['실탄', '실탄에 맞은 쪽은 즉사하며, 어떤 효과로도 막을 수 없습니다.'], ['장전', '실린더를 다시 돌리지 않고 이어서 쏩니다. 6발을 다 쓰면 자동으로 재장전합니다.'], ['조준 취소', '조준하던 대상이 쓰러지면 쏘지 않고 다시 자신 차례가 됩니다.'], ['조준된 적', '조준당한 적은 움직일 수 없지만 공격은 할 수 있습니다.']],
@@ -12890,7 +12934,7 @@ const STATUS = {
   noheal: { name: '회복 불가', icon: '🚱' },
   c4: { name: 'C4', icon: '💣' },               // C4 지후 (R2.22): 기폭하면 터진다 (c4X.src = 붙인 C4 지후)     // 주사 지후 랭크 6 [금지 처방] (R2.22): 회복을 받지 못한다
   vweak: { name: '약화', icon: '🧪' },           // 독 지후: 받는 피해 +15% · 회복 −60% · 이동속도 −20% · 공격력 −15%
-  card: { name: '예고장', icon: '📨', buff: true }, // 괴도 지후: 13초 뒤 레벨을 훔친다 (남은 초)
+  card: { name: '예고장', icon: '📨', buff: true }, // 괴도 지후: 16초 (필살기 10초) 뒤 레벨을 훔친다 (남은 초)
   warpUp: { name: '왜곡', icon: '🌀', buff: true }, // R2.20 왜곡 지후: 아군 최대 · 현재 체력 +25% (5초 동안 원래대로)
   warpDn: { name: '왜곡', icon: '🌀' },             // R2.20 왜곡 지후: 적 최대 · 현재 체력 −25% (5초 동안 원래대로)
   addict: { name: '중독됨', icon: '🍰' },           // R2.25 케이크 지후: 케이크가 아닌 지후를 때리면 피해 −15% (addictX.by = 케이크)
@@ -16709,7 +16753,7 @@ function matchBase(extra) { // 봇전 · 친선전 공통 경기 상태
   if (!(extra && extra.replay)) { RP.rounds = []; S.replay = null; document.body.classList.remove('replaying'); }
   Object.assign(S, { phase: 'intro', round: 1, rk: 0, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES }, place: { a: emptyPlace(), e: emptyPlace() },
     units: [], shots: [], lines: [], zones: [], time: 0, pool: [], pick: null, moveSel: null, ops: [], speed: 1, speedManual: false, hist: [], stats: [], net: null, coinSlot: Math.floor(Date.now() / 600000) /* R2.29: 봇전도 경기 시작 시세로 고정 (리플레이가 다시 볼 때 시세로 바뀌던 것) */, dmShown: false, fast: false, specWinner: null,
-    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
+    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
 }
 let EV_NEXT = false; // R2.26: 아케이드 「이벤트 모드」를 누르면 다음 일반전 한 판만 이벤트 모드 (보상 그대로 · 입장료 없음)
 const deckNeedMsg = () => `덱에 지후 5기를 채워야 시작할 수 있어요 (지금 ${profile.deck.filter(owned).length} / 5)`;
@@ -16834,7 +16878,7 @@ const r1 = x => Math.round(x * 10) / 10; // 토큰은 소수 첫째 자리까지
 const tokF = x => String(r1(x || 0));
 const TOK_COST = { /* R3.4 build 7: 토큰 1 지후 → 2 (토큰 1 없음) */ train: 5, sun: 8, /* R3.7: 태양 6 → 8 · 불사조 4 → 6 */ tyrant: 5, dj: 5, weather: 5, monolith: 5, dragon: 4, phoenix: 4, gumiho: 3, /* R3.10 build 7: 불사조 6 → 4 · 구미호 4 → 3 */ lonely: 4, stopj: 4, slot: 4, scythe: 4, nuke: 4, barrier: 4, wolf: 4, biker: 4, cactus: 3, jaws: 3, revive: 3, reaper: 4, /* R3.9 build 5: 사신 3 → 4 */ /* R3.1 build 4: 3 → 4 · 4 → 5 · 폭주족 4 · 선인장 · 죠스 · 부활 · 사신 3 */ taegeuk: 2, radiation: 2, growth: 2, gift: 1.5, /* R3.10 build 10: 1 → 1.5 · R3.5 build 3: 2 → 1 */ archaeo: 2, god: 4, /* R3.6 build 6: 3 → 4 · R3.2 build 12: 갓 1 → 3 · 태양 5 → 6 */ burglar: 2, phase: 2, frog: 2, ruin: 2 };
 const TOK_ONCE = ['orchestra']; // R3.1 잠수함: 경기에서 한 번 놓으면 빈 칸에 새로 놓을 때 토큰 99 (S.placedOnce)
-const tokCost = (id, side, nw) => nw && side && TOK_ONCE.includes(id) && S.placedOnce && S.placedOnce[side] && S.placedOnce[side][id] ? 99 : (CHARS[id] && CHARS[id].tok) || TOK_COST[id] || 2;
+const tokCost = (id, side, nw) => nw && side && TOK_ONCE.includes(id) && S.placedOnce && S.placedOnce[side] && S.placedOnce[side][id] ? 99 : side && S.cheap && S.cheap[side] ? 1 /* R3.11 슬롯머신 [대박 세일] */ : (CHARS[id] && CHARS[id].tok) || TOK_COST[id] || 2;
 const tokOn = () => !!(S.tok && S.place) && !isCw() && !sandboxLike();
 const canPay = (side, id, nw) => !tokOn() || S.tok[side] >= tokCost(id, side, nw);
 const tokPay = (side, id, nw) => { if (tokOn()) S.tok[side] = Math.max(0, r1(S.tok[side] - tokCost(id, side, nw))); };
@@ -18690,6 +18734,10 @@ const ENH_SKILL = { // 랭크 6 고유능력 · 랭크 12 필살기 (사용자�
   blessj: { 6: { name: '넘치는 은총', desc: '더 좋은 축복이 나올 확률이 15%로 오르고, 일반 공격이 맞을 때 20% 확률로 SP를 1 더 얻습니다.' } },
   curse: { 6: { name: '저주의 일격', desc: '일반 공격이 4.4% 확률로 대상을 즉사시킵니다.' } },
   magic: { 6: { name: '탄약 주머니', desc: '[마탄]을 얻을 확률이 30%로 오릅니다.' } },
+  thief: { 6: { name: '완전범죄', desc: 'Lv1인 적의 레벨을 훔치면 25% 확률로 그 지후가 영구 소멸합니다.' } },
+  bullet: { 6: { name: '연쇄 탄도', desc: '[최후의 탄환]을 이어 쏠 때마다 피해가 30%씩 늘어납니다.' } },
+  cowboy: { 6: { name: '금광 냄새', desc: '골드를 얻을 확률이 2배(16%)가 됩니다.' } },
+  roulette: { 6: { name: '선수필승', desc: '라운드의 첫 발도 상대에게 쏩니다.' } },
 };
 Object.entries(ULT).forEach(([id, U]) => { (ENH_SKILL[id] || (ENH_SKILL[id] = {}))[12] = { name: U.name, desc: U.desc + ` 쿨타임 ${U.cd}초.` }; }); // R3.5 build 2 필살기 (SSS)
 const enh6 = u => (u.enh || 1) >= 3; // S 랭크 고유능력 (R3.5 build 2 · 예전 랭크 6) (친선전 · 미러전 · 샌드박스는 u.enh 가 없어 꺼진다)
@@ -21562,7 +21610,23 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.11', date: '2026.11.30', title: '프로필 이미지 · 스킨 6종 · 포식 리워크 · 디펜스 랭킹 · 부스트', sections: [
+  { v: 'R3.11', date: '2026.11.30', title: '필살기 9종 · 프로필 이미지 · 스킨 6종 · 포식 리워크 · 디펜스 랭킹 · 부스트', sections: [
+    { title: '추가 패치 (build 11)', items: [
+      { id: 'thief', name: '괴도 지후', tag: 'buff', desc: '[예고장] 훔치는 시간 <b>19 → 16초</b>' },
+      { id: 'thief', name: '괴도 지후', tag: 'new', desc: 'S랭크 [완전범죄]: Lv1 적의 레벨을 훔치면 <b>25%</b>로 영구 소멸' },
+      { id: 'thief', name: '괴도 지후', tag: 'new', desc: '필살기 [연속 예고]: 무작위 적 <b>3기</b>에게 <b>10초</b> 예고장 · <b>48초</b>' },
+      { id: 'bullet', name: '탄환 지후', tag: 'new', desc: 'S랭크 [연쇄 탄도]: [최후의 탄환]을 이어 쏠 때마다 피해 <b>+30%</b>' },
+      { id: 'bullet', name: '탄환 지후', tag: 'new', desc: '필살기 [마지막 한 발]: <b>2배</b> [최후의 탄환]을 바로 쏘고 쓰러짐 · <b>80초</b>' },
+      { id: 'ice', name: '얼음 지후', tag: 'new', desc: '필살기 [한파경보]: 적 <b>4기</b> <b>5초</b> 둔화 · 받는 피해 <b>+25%</b> · <b>38초</b>' },
+      { id: 'sword', name: '검 지후', tag: 'new', desc: '필살기 [칼춤]: <b>6초</b> 공격속도 <b>+40%</b> · <b>35초</b>' },
+      { id: 'cowboy', name: '카우보이 지후', tag: 'new', desc: 'S랭크 [금광 냄새]: 골드 획득 확률 <b>2배</b>' },
+      { id: 'cowboy', name: '카우보이 지후', tag: 'new', desc: '필살기 [하이 눈]: <b>10초</b> 일반 공격 (<b>0.8초</b> · 사거리 <b>6</b> · 6발마다 2초 재장전) · <b>40초</b>' },
+      { id: 'roulette', name: '러시안룰렛 지후', tag: 'new', desc: 'S랭크 [선수필승]: 첫 발도 상대에게' },
+      { id: 'roulette', name: '러시안룰렛 지후', tag: 'new', desc: '필살기 [규칙이고 나발이고]: 적에게 바로 실탄 · 즉사와 <b>영구 소멸</b> · <b>44초</b>' },
+      { id: 'mafia', name: '마피아 지후', tag: 'new', desc: '필살기 [자 드가자~]: 부하 <b>3기</b> · 반경 4칸 적 <b>6초</b> 공격력 <b>−15%</b> · <b>50초</b>' },
+      { id: 'slot', name: '슬롯머신 지후', tag: 'new', desc: '필살기 [대박 세일]: 이번 경기 내 지후 소환 토큰 <b>1</b> · 처음부터 사용 · <b>777초</b>' },
+      { id: 'radiation', name: '방사능 지후', tag: 'new', desc: '필살기 [피폭]: 반경 6칸 적마다 무작위 디버프 <b>10초</b> · <b>33초</b>' },
+    ] },
     { title: '추가 패치 (build 10)', items: [
       { id: 'tailwind', name: '순풍 지후', tag: 'nerf', desc: '적 이동속도 감소 <b>24 → 16%</b>' },
       { id: 'tailwind', name: '순풍 지후', tag: 'nerf', desc: '여러 기의 적 이동속도 감소 <b>합연산 → 곱연산</b>' },
@@ -22496,6 +22560,7 @@ const PATCH_NOTES = [
       { id: 'sun', name: '태양 지후', tag: 'buff', desc: '공격력 증가 <b>+10 → +20</b> · 낙하 피해 <b>600 → 기본 공격력 2000%</b>' },
     ] },
     { title: '추가 패치 (build 11)', items: [
+      { icon: '💥', name: '필살기', tag: 'fix', desc: '내 지후의 필살기를 쓰면 효과 없이 <b>쿨타임만</b> 돌던 버그 수정' },
       { icon: '🎬', name: '시작 화면', tag: 'system', desc: '게임을 켜면 <b>TEAM SebonStudio</b> 로고 (누르면 건너뜀)' },
       { icon: '🎓', name: '튜토리얼', tag: 'fix', desc: '덱 장착 단계가 예전 화면으로 나오던 문제' },
     ] },
@@ -24716,7 +24781,7 @@ function tlgBag(ids, seed, extra = []) { // 고르게 뽑기 (run.js schedule �
 function tlgFight(A, E, seed, lv) { // harness.js fight 와 같다 (+ 레벨 · 정체 판정은 바로 예상 우세로)
   rng = mulberry32(seed >>> 0); TLG.fin = null;
   { const f = $('field'); if (f) for (const el of [...f.children]) if (!el.classList.contains('tile') && !el.classList.contains('rowlab')) el.remove(); }
-  Object.assign(S, { phase: 'combat', time: 0, started: false, lastDmgAt: 0, stallEnded: false, odds: [], timed: [], units: [], shots: [], lines: [], zones: [], barriers: [], fast: true, net: null, replay: null, rel: null, relLog: [], relAcc: 0, clover: { a: 0, e: 0 }, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, bls: null, airN: false, airW: null /* R3.10 */, speed: 1, deaths: 0, place: { a: [], e: [] }, roundStart: null, prop: { a: [], e: [] }, deck: { a: A.slice(), e: E.slice() }, enh: null, weak: false, arc: { kind: 'sandbox' }, cw: null, paused: false });
+  Object.assign(S, { phase: 'combat', time: 0, started: false, lastDmgAt: 0, stallEnded: false, odds: [], timed: [], units: [], shots: [], lines: [], zones: [], barriers: [], fast: true, net: null, replay: null, rel: null, relLog: [], relAcc: 0, clover: { a: 0, e: 0 }, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, bls: null, cheap: null, airN: false, airW: null /* R3.10 */, speed: 1, deaths: 0, place: { a: [], e: [] }, roundStart: null, prop: { a: [], e: [] }, deck: { a: A.slice(), e: E.slice() }, enh: null, weak: false, arc: { kind: 'sandbox' }, cw: null, paused: false });
   const TID = new Map();
   for (const [side, ids] of [['a', A], ['e', E]]) for (const [id, t] of tlgPlace(ids)) { const q = tileXY(side, t), u = makeUnit(side, id, lv, q.x, q.y); u.tile = t; S.place[side][t] = { id, lv }; S.units.push(u); TID.set(u.uid, id); }
   let win = null, timed = false;
