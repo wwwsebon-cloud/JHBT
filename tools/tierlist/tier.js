@@ -25,13 +25,25 @@ const readL = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').fil
 
 (async () => {
   fs.mkdirSync(W, { recursive: true }); const t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000);
-  // 일꾼 열기 (동시에)
-  const pages = await Promise.all(Array.from({ length: WORKERS }, async () => {
-    const g = await aiOpen({ q: MODE === 'quick' ? 'bench=2' : '' });
-    if (MODE === 'quick') { await g.page(fs.readFileSync(path.join(__dirname, 'harness.js'), 'utf8')); await g.js('S.lives = { a: 3, e: 3 }; S.maxLives = 3; 1'); }
-    else await g.js(fs.readFileSync(path.join(__dirname, 'match.js'), 'utf8'));
-    return g;
-  }));
+  // 일꾼 열기: 하나씩 (한꺼번에 열면 가끔 한 일꾼이 끝까지 못 열었다) · 못 열면 한 번 새로 열고 · 그래도 안 되면 빼고 간다
+  const openOne = async w => {
+    for (let t = 0; t < 2; t++) {
+      const g = await aiOpen({ q: MODE === 'quick' ? 'bench=2' : '' });
+      let up = false; for (let i = 0; i < 160 && !up; i++) { try { up = await g.page('window.__aiReady === true && !!window.__rejhbt'); } catch (e) {} if (!up) await g.sleep(250); }
+      if (up) {
+        if (MODE === 'quick') { await g.page(fs.readFileSync(path.join(__dirname, 'harness.js'), 'utf8')); await g.js('S.lives = { a: 3, e: 3 }; S.maxLives = 3; 1'); }
+        else await g.js(fs.readFileSync(path.join(__dirname, 'match.js'), 'utf8'));
+        return g;
+      }
+      let info = ''; try { info = await g.page('JSON.stringify([location.href, document.readyState, typeof window.__rejhbt, window.__aiReady])'); } catch (e) { info = String(e.message || e).slice(0, 200); }
+      console.error(`  일꾼 ${w + 1} 열기 실패 (${t + 1}번째) · ${info} · ${g.errors.slice(0, 2).join(' / ').slice(0, 300)}`); g.close();
+    }
+    return null;
+  };
+  const pages = [];
+  for (let w = 0; w < WORKERS; w++) { const g = await openOne(w); if (g) pages.push(g); }
+  if (!pages.length) throw new Error('일꾼을 하나도 못 열었어요');
+  console.error(`일꾼 ${pages.length}개 · ${sec()}초`);
   const run = async job => { const g = pages[job.w]; const call = MODE === 'quick' ? `JSON.stringify(__tl.fight(${JSON.stringify(job.a)}, ${JSON.stringify(job.e)}, ${job.seed}))` : `JSON.stringify(__tm.match(${JSON.stringify(job.a)}, ${JSON.stringify(job.e)}, ${job.seed}))`;
     try { const v = MODE === 'quick' ? await g.page(call) : await g.js(call); return typeof v === 'string' && v[0] === '{' ? JSON.parse(v) : { w: 'err', msg: String(v).slice(0, 200) }; } catch (err) { return { w: 'err', msg: String(err.message || err).slice(0, 200) }; } };
   const NS = MODE === 'quick' ? 'tl' : 'tm', ids = JSON.parse(await pages[0][MODE === 'quick' ? 'page' : 'js'](`JSON.stringify(__${NS}.ids)`));
