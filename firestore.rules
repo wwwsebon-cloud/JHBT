@@ -313,12 +313,12 @@ service cloud.firestore {
     // ── 운영: 점검 · 로비 공지 · 운영 우편 ──
     // config/maintenance = { on, msg, until, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
     match /config/{docId} {
-      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'devlink';
+      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect';
       allow list: if false;
-      // 잠수함: config/devlink = 기기 연결 기록 켜기 · 끄기 { on, by, at }
-      allow write: if docId == 'devlink' && isAdmin()
-        && request.resource.data.keys().hasOnly(['on', 'by', 'at'])
-        && request.resource.data.on is bool && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      // 잠수함: config/collect = 수집 스위치 { rep 전투기록, spec 관전, dev 기기 연결, by, at } (지울 수는 없다 — 문서가 없으면 처음 값으로 돌아가므로)
+      allow create, update: if docId == 'collect' && isAdmin()
+        && request.resource.data.keys().hasOnly(['rep', 'spec', 'dev', 'by', 'at'])
+        && request.resource.data.rep is bool && request.resource.data.spec is bool && request.resource.data.dev is bool && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
       allow write: if docId == 'announce' && isAdmin()
         && request.resource.data.keys().hasOnly(['on', 'msg', 'by', 'at'])
         && request.resource.data.on is bool
@@ -418,10 +418,13 @@ service cloud.firestore {
 
     // ── 잠수함: 전투기록 · 관전 (운영자 개발자 도구) ──
     // 전투기록: mrp/{uid}_{0~19} 사람마다 최근 20판 (번호를 돌려 쓴다) · d = 리플레이 (gzip · 디펜스는 빈 글자) · 읽기는 운영자만
+    // 수집 스위치: config/collect 가 없으면 처음 값 (rep · spec 켜짐 · dev 꺼짐)
+    function collectDoc() { return /databases/$(database)/documents/config/collect; }
+    function collectOn(k, first) { return exists(collectDoc()) ? get(collectDoc()).data[k] == true : first; }
     match /mrp/{id} {
       allow get, list: if isAdmin();
       allow create, update: if request.auth != null && !banned()
-        && id.matches(request.auth.uid + '_1?[0-9]')
+        && id.matches(request.auth.uid + '_1?[0-9]') && collectOn('rep', true)
         && request.resource.data.keys().hasOnly(['by', 'n', 'on', 'win', 'kind', 'r', 'b', 'd', 'at'])
         && request.resource.data.by == request.auth.uid
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
@@ -438,25 +441,25 @@ service cloud.firestore {
     match /watch/{userId} {
       allow get: if owner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['until', 'at'])
+      allow create, update: if isAdmin() && collectOn('spec', true) && request.resource.data.keys().hasOnly(['until', 'at'])
         && request.resource.data.until is int && request.resource.data.at == request.time;
       allow delete: if isAdmin();
     }
     // 관전 화면: spec/{uid} { n, d, at } 본인이 쓰고 운영자만 읽는다
     match /spec/{userId} {
       allow get, list: if isAdmin();
-      allow create, update: if owner(userId) && request.resource.data.keys().hasOnly(['n', 'd', 'at'])
+      allow create, update: if owner(userId) && collectOn('spec', true) && request.resource.data.keys().hasOnly(['n', 'd', 'at'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
         && request.resource.data.d is string && request.resource.data.d.size() <= 250000
         && request.resource.data.at == request.time;
       allow delete: if owner(userId) || isAdmin();
     }
 
-    // 기기 연결: devlink/{기기 무작위 번호}_{uid} { did, uid, n, m, pf, first, at } · config/devlink.on 이 참일 때만 쓸 수 있다 · 읽기 · 삭제는 운영자만
+    // 기기 연결: devlink/{기기 무작위 번호}_{uid} { did, uid, n, m, pf, first, at } · config/collect.dev 가 참일 때만 쓸 수 있다 · 읽기 · 삭제는 운영자만
     match /devlink/{id} {
       allow get, list: if isAdmin();
       allow create, update: if request.auth != null
-        && get(/databases/$(database)/documents/config/devlink).data.on == true
+        && collectOn('dev', false)
         && request.resource.data.keys().hasOnly(['did', 'uid', 'n', 'm', 'pf', 'first', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.did is string && request.resource.data.did.matches('^[0-9a-f]{24}$')

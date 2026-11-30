@@ -65,7 +65,7 @@ test('우편 수령 표시 다시 쓰기', 'DENY', { p: '/giftMail/g1/claims/u1'
 
 /* 개발자의 답장 (supReplies) */
 const rp = extra => ({ to: ['u1'], from: 'op', kind: 'letter', q: '안녕하세요', text: '고마워요', at: 'x', ...extra });
-const RP = '/supReplies/l_u1_20000_0', opM = uid => [mock('exists', '/bans/' + uid, false), mock('exists', '/admins/' + uid, uid === 'op')];
+const RP = '/supReplies/l_u1_20000_0', opM = (uid, col) => [mock('exists', '/bans/' + uid, false), mock('exists', '/admins/' + uid, uid === 'op'), mock('exists', '/config/collect', !!col), ...(col ? [mock('get', '/config/collect', { data: col })] : [])]; // col = 수집 스위치 (없으면 문서 없음)
 test('운영자가 편지에 답장', 'ALLOW', { method: 'create', p: RP, uid: 'op', data: rp(), mocks: opM('op') });
 test('운영자가 답장 고치기 (계정 2개)', 'ALLOW', { p: RP, uid: 'op', data: rp({ to: ['u1', 'u2'] }), old: rp(), mocks: opM('op') });
 test('유저가 답장 쓰기', 'DENY', { method: 'create', p: RP, data: rp({ from: 'u1' }), mocks: opM('u1') });
@@ -93,15 +93,25 @@ test('운영자가 화면 읽기', 'ALLOW', { method: 'get', p: '/spec/u1', uid:
 
 /* 기기 연결 (devlink) — first 는 고칠 때 그대로여야 한다 (만들 때의 == request.time 은 시험 API 가 시각을 못 만들어 여기서 못 본다) */
 const DID = 'a1b2c3d4e5f6a1b2c3d4e5f6', dk = extra => ({ did: DID, uid: 'u1', n: 'tester', m: true, pf: 'PC', first: 'f', at: 'x', ...extra });
-const dkM = (on, uid = 'u1') => [...opM(uid), mock('get', '/config/devlink', { data: { on } })];
+const dkM = (on, uid = 'u1') => opM(uid, { rep: true, spec: true, dev: on });
 test('기기 연결 (켜짐)', 'ALLOW', { p: `/devlink/${DID}_u1`, data: dk(), old: dk(), mocks: dkM(true) });
 test('기기 연결 (꺼짐)', 'DENY', { p: `/devlink/${DID}_u1`, data: dk(), old: dk(), mocks: dkM(false) });
 test('기기 연결 처음 시각 바꾸기', 'DENY', { p: `/devlink/${DID}_u1`, data: dk({ first: 'g' }), old: dk(), mocks: dkM(true) });
 test('남의 계정으로 기기 연결', 'DENY', { p: `/devlink/${DID}_u1`, uid: 'u2', data: dk(), old: dk(), mocks: dkM(true, 'u2') });
 test('유저가 기기 연결 읽기', 'DENY', { method: 'get', p: `/devlink/${DID}_u1`, old: dk(), mocks: dkM(true) });
 test('운영자가 기기 연결 목록', 'ALLOW', { method: 'list', p: `/devlink/${DID}_u1`, uid: 'op', old: dk(), mocks: dkM(true, 'op') });
-test('운영자가 기기 연결 켜기', 'ALLOW', { method: 'create', p: '/config/devlink', uid: 'op', data: { on: true, by: 'op', at: 'x' }, mocks: opM('op') });
-test('유저가 기기 연결 켜기', 'DENY', { method: 'create', p: '/config/devlink', data: { on: true, by: 'u1', at: 'x' }, mocks: opM('u1') });
+test('기기 연결 (스위치 문서 없음)', 'DENY', { p: `/devlink/${DID}_u1`, data: dk(), old: dk(), mocks: opM('u1') });
+/* 수집 스위치 (config/collect) */
+const sw = extra => ({ rep: true, spec: true, dev: false, by: 'op', at: 'x', ...extra }), OFF = { rep: false, spec: false, dev: false };
+test('운영자가 수집 스위치 바꾸기', 'ALLOW', { method: 'create', p: '/config/collect', uid: 'op', data: sw({ dev: true }), mocks: opM('op') });
+test('유저가 수집 스위치 바꾸기', 'DENY', { method: 'create', p: '/config/collect', data: sw({ by: 'u1' }), mocks: opM('u1') });
+test('수집 스위치 칸 빠짐', 'DENY', { method: 'create', p: '/config/collect', uid: 'op', data: { rep: true, by: 'op', at: 'x' }, mocks: opM('op') });
+test('수집 스위치 지우기', 'DENY', { method: 'delete', p: '/config/collect', uid: 'op', old: sw(), mocks: opM('op') });
+test('누구나 수집 스위치 읽기', 'ALLOW', { method: 'get', p: '/config/collect', old: sw(), mocks: opM('u1') });
+test('전투기록 (꺼짐)', 'DENY', { method: 'create', p: '/mrp/u1_7', data: mr(), mocks: opM('u1', OFF) });
+test('전투기록 (켜짐)', 'ALLOW', { method: 'create', p: '/mrp/u1_7', data: mr(), mocks: opM('u1', { ...OFF, rep: true }) });
+test('관전 신청 (꺼짐)', 'DENY', { method: 'create', p: '/watch/u1', uid: 'op', data: { until: 1, at: 'x' }, mocks: opM('op', OFF) });
+test('화면 올리기 (꺼짐)', 'DENY', { method: 'create', p: '/spec/u1', data: { n: 'tester', d: '{}', at: 'x' }, mocks: opM('u1', OFF) });
 
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
