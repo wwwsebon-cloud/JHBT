@@ -397,6 +397,21 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 개발자의 답장 (R3.11 build 12): supReplies/{l_편지 id | r_리뷰 uid} · 쓰기는 운영자만 · 읽기는 받는 사람 (to · 게스트였다가 가입한 계정까지 2개) 과 운영자
+    // 편지 · 리뷰 문서를 바꾸지 않으니 예전에 온 것에도 답장할 수 있다 · q = 받은 글 (받는 사람이 무엇에 대한 답인지 본다)
+    match /supReplies/{id} {
+      allow get, list: if request.auth != null && (isAdmin() || request.auth.uid in resource.data.to);
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['to', 'from', 'kind', 'q', 'qAt', 'text', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is list && request.resource.data.to.size() >= 1 && request.resource.data.to.size() <= 2
+        && request.resource.data.kind in ['letter', 'review']
+        && request.resource.data.q is string && request.resource.data.q.size() <= 1000
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.at == request.time;
+      allow delete: if isAdmin();
+    }
+
     // ── 전체 채팅 · 공지 이벤트 ──
     // 누구나 읽고, 로그인한 계정만 자기 UID로 쓴다. 수정 · 삭제 불가 · at 는 서버 시각
     match /chat/{id} {

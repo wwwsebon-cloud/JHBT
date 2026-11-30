@@ -63,6 +63,18 @@ test('경쟁전 지난 시즌', 'DENY', { method: 'create', p: `/r2comp/${SEASON
 test('우편 수령 표시 다시 쓰기', 'DENY', { p: '/giftMail/g1/claims/u1', data: { name: 'tester', at: 'x' }, old: { name: 'tester', at: 'x' },
   mocks: [...base('u1', 'S1'), mock('get', '/giftMail/g1', { data: { to: 'all' } })] });
 
+/* 개발자의 답장 (supReplies) */
+const rp = extra => ({ to: ['u1'], from: 'op', kind: 'letter', q: '안녕하세요', text: '고마워요', at: 'x', ...extra });
+const RP = '/supReplies/l_u1_20000_0', opM = uid => [mock('exists', '/bans/' + uid, false), mock('exists', '/admins/' + uid, uid === 'op')];
+test('운영자가 편지에 답장', 'ALLOW', { method: 'create', p: RP, uid: 'op', data: rp(), mocks: opM('op') });
+test('운영자가 답장 고치기 (계정 2개)', 'ALLOW', { p: RP, uid: 'op', data: rp({ to: ['u1', 'u2'] }), old: rp(), mocks: opM('op') });
+test('유저가 답장 쓰기', 'DENY', { method: 'create', p: RP, data: rp({ from: 'u1' }), mocks: opM('u1') });
+test('빈 답장', 'DENY', { method: 'create', p: RP, uid: 'op', data: rp({ text: '' }), mocks: opM('op') });
+test('받는 사람이 답장 읽기', 'ALLOW', { method: 'list', p: RP, old: rp(), mocks: opM('u1') });
+test('가입한 계정으로 답장 읽기', 'ALLOW', { method: 'get', p: RP, uid: 'u2', old: rp({ to: ['u1', 'u2'] }), mocks: opM('u2') });
+test('남의 답장 읽기', 'DENY', { method: 'get', p: RP, uid: 'u3', old: rp(), mocks: opM('u3') });
+test('운영자가 답장 목록 읽기', 'ALLOW', { method: 'list', p: RP, uid: 'op', old: rp(), mocks: opM('op') });
+
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
   const res = await call(tk, 'POST', `https://firebaserules.googleapis.com/v1/projects/${sa.project_id}:test`, { source: { files: [{ name: 'firestore.rules', content: src }] }, testSuite: { testCases: T.map(t => t.c) } });
