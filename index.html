@@ -10705,6 +10705,8 @@ const PZ_ITEM = { icon: '🧩', name: '퍼즐 조각', desc: `랜덤 스킨 상�
 const skinOwn = k => !!SKINS[k] && (profile.skins || []).includes(k);
 const skinOf = id => { const k = (profile.skinEq || {})[id]; return k && SKINS[k] && SKINS[k].c === id && skinOwn(k) ? k : ''; }; // 장착한 스킨 (없으면 '')
 const skinKey = id => skinOf(id) || id; // 내 화면에 보일 그림 id (스킨이면 스킨 id)
+const deckSkins = deck => deck.map(id => skinOf(id)).filter(Boolean).join(','); /* 잠수함: 순위 문서 sk (그 덱에 장착한 스킨 id 들 · 쉼표) */
+const lbPic = (d, id, mine) => mine ? skinKey(id) : String((d && d.sk) || '').split(',').find(k => hasKey(SKINS, k) && SKINS[k].c === id) || id; /* 랭킹 · 프로필 창 덱 그림 id: 내 것은 지금 장착 · 남의 것은 sk */
 const favPic = () => (avHas(profile.fav) ? profile.fav : skinKey(favChar() || 'fire')); // 서버로 보내는 대표 사진 (스킨 · 아바타 id 도 지후 id 규칙에 맞는다)
 const skinS = (side, id) => (S.skin && S.skin[side] && S.skin[side][id]) || id; // 경기 안 그림 id (진영마다)
 function skinMap() { const o = {}; Object.keys(profile.skinEq || {}).forEach(id => { const k = skinOf(id); if (k) o[id] = k; }); return o; }
@@ -13692,9 +13694,10 @@ async function lbPush() { // 전적 갱신 후 호출 (실패해도 게임은 �
     if (!FB.noRtb && rtbOn()) doc.rtb = profile.rtb.s + RTB.DAYS - 1; /* R3.8 build 8: 복귀 마지막 날 번호 (규칙 게시 전이면 빼고 다시) */
     if (!FB.noTi && profile.title) doc.ti = profile.title; /* R3.8 build 12 칭호 */
     if (!FB.noTi && (profile.titles || []).length) doc.tl = profile.titles.filter(id => hasKey(TITLE, id)); /* 가진 칭호 (보유 인원 세기) */
+    if (!FB.noSk && deckSkins(deck)) doc.sk = deckSkins(deck); /* 잠수함: 덱 스킨 (규칙 게시 전이면 빼고 다시) */
     Object.assign(doc, { dia: Math.min(99999999, profile.dia), gold: Math.min(999999999, profile.gold), pulls: Math.min(999999, profile.pulls | 0), own: Object.keys(profile.owned || {}).length, cheat: Math.min(9999, (profile.cheat && profile.cheat.n) | 0) }); // R2.12 핵 방지: 운영 도구에서 본다
     await FB.sdk.setDoc(FB.sdk.doc(FB.db, 'r2lb', FB.uid), doc);
-  } catch (e) { if (e && e.code === 'permission-denied') { if (!FB.noRtb && rtbOn()) { FB.noRtb = true; return lbPush(); } if (!FB.noTi && (profile.title || (profile.titles || []).length)) { FB.noTi = true; return lbPush(); } if (!FB.oldIds && (/\d/.test(favChar()) || (profile.deck || []).some(id => /\d/.test(id)))) { FB.oldIds = true; return lbPush(); } if (!FB.noPt) { FB.noPt = true; return lbPush(); } if (!FB.noRk) { FB.noRk = true; return lbPush(); } if (!FB.noCp) { FB.noCp = true; return lbPush(); } if (!FB.noFrame) { FB.noFrame = true; return lbPush(); } } console.warn('[rejhbt] 전적 업로드 실패', e); } // 규칙을 아직 게시하지 않았으면 재화 칸 없이
+  } catch (e) { if (e && e.code === 'permission-denied') { if (!FB.noSk && deckSkins(profile.deck || [])) { FB.noSk = true; return lbPush(); } if (!FB.noRtb && rtbOn()) { FB.noRtb = true; return lbPush(); } if (!FB.noTi && (profile.title || (profile.titles || []).length)) { FB.noTi = true; return lbPush(); } if (!FB.oldIds && (/\d/.test(favChar()) || (profile.deck || []).some(id => /\d/.test(id)))) { FB.oldIds = true; return lbPush(); } if (!FB.noPt) { FB.noPt = true; return lbPush(); } if (!FB.noRk) { FB.noRk = true; return lbPush(); } if (!FB.noCp) { FB.noCp = true; return lbPush(); } if (!FB.noFrame) { FB.noFrame = true; return lbPush(); } } console.warn('[rejhbt] 전적 업로드 실패', e); } // 규칙을 아직 게시하지 않았으면 재화 칸 없이
 }
 
 // ═════════ 계정: 로그인 · 회원가입 · Google (지후배틀과 같은 계정 · UID 8자리 + 비밀번호) ═════════
@@ -18305,10 +18308,11 @@ function towerEnd(win, note) { // 탑 결과: 이기면 층 보상 · 다음 층
 async function dfPush() { // R2.34 디펜스 리더보드 r2def (최고 웨이브 · 규칙을 아직 게시하지 않았으면 조용히 건너뜀)
   if (!FB.on || ACC.banned || FB.noDef || await lbBlocked()) return;
   const doc = { nickname: (profile.nick || '이름없음').slice(0, 12), best: Math.min(100000, profile.dfBest | 0), fav: favPic(), updatedAt: FB.sdk.serverTimestamp() }; if (!FB.noFrame) doc.frame = profile.frame;
-  const dk = (profile.dfDeck || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length && !FB.noDfDeck) { doc.deck = dk; doc.rk = dk.map((id, k) => clamp((profile.dfRk || [])[k] | 0 || 1, 1, ENH_MAX)); } /* R2.35 build 11: 최고 기록 덱 (규칙 deck · rk) */
+  const dk = (profile.dfDeck || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length && !FB.noDfDeck) { doc.deck = dk; doc.rk = dk.map((id, k) => clamp((profile.dfRk || [])[k] | 0 || 1, 1, ENH_MAX)); if (!FB.noSk && deckSkins(dk)) doc.sk = deckSkins(dk); /* 잠수함: 덱 스킨 */ } /* R2.35 build 11: 최고 기록 덱 (규칙 deck · rk) */
   if (!FB.noTi && profile.title) doc.ti = profile.title;
   const put = () => FB.sdk.setDoc(FB.sdk.doc(FB.db, 'r2def', FB.uid), doc);
   try { await put(); FB.defErr = ''; return; } catch (e) { if (!(e && e.code === 'permission-denied')) { FB.defErr = (e && e.code) || 'error'; console.warn('[rejhbt] 디펜스 기록 업로드 실패', e); return; } }
+  if (doc.sk) { delete doc.sk; try { await put(); FB.defErr = ''; FB.noSk = true; return; } catch (e) {} } /* 예전 규칙: 스킨 없이 */
   if (doc.ti !== undefined) { delete doc.ti; try { await put(); FB.defErr = ''; FB.noTi = true; return; } catch (e) {} } /* 예전 규칙: 칭호 없이 */
   if (doc.deck) { delete doc.deck; delete doc.rk; try { await put(); FB.defErr = ''; FB.noDfDeck = true; return; } catch (e) {} } /* 예전 규칙: 덱 없이 */
   if (doc.frame !== undefined) { delete doc.frame; try { await put(); FB.defErr = ''; return; } catch (e) {} } /* R2.35 build 8: 테두리 없이 */
@@ -25027,7 +25031,9 @@ async function dfNewPush(co) { /* R3.11 디펜스 · 협동 디펜스 리더보�
   const doc = { nickname: (profile.nick || '이름없음').slice(0, 12), best, fav: favPic(), frame: profile.frame, deck, rk: deck.map((id, k) => clamp((rec.rk || [])[k] | 0 || 1, 1, ENH_MAX)), updatedAt: FB.sdk.serverTimestamp() };
   if (co) doc.mate = rec ? (rec.mate || []).filter(id => CHARS[id]).slice(0, 5) : [];
   if (!FB.noTi && profile.title) doc.ti = profile.title;
-  try { await FB.sdk.setDoc(FB.sdk.doc(FB.db, co ? 'r2co' : 'r2df2', FB.uid), doc); } catch (e) { console.warn('[rejhbt] 디펜스 기록 업로드 실패', e); }
+  if (!FB.noSk && deckSkins(deck)) doc.sk = deckSkins(deck); /* 잠수함: 덱 스킨 */
+  const put = () => FB.sdk.setDoc(FB.sdk.doc(FB.db, co ? 'r2co' : 'r2df2', FB.uid), doc);
+  try { await put(); } catch (e) { if (e && e.code === 'permission-denied' && doc.sk) { delete doc.sk; try { await put(); FB.noSk = true; return; } catch (e2) { e = e2; } } /* 예전 규칙: 스킨 없이 */ console.warn('[rejhbt] 디펜스 기록 업로드 실패', e); }
 }
 function favChar() { if (profile.fav && CHARS[profile.fav] && owned(profile.fav)) return profile.fav; const c = profile.useCount || {}, ids = Object.keys(c).filter(id => CHARS[id]); return ids.sort((a, b) => c[b] - c[a])[0] || (profile.deck || [])[0] || ''; }
 function lbRow(i, d, me) {
@@ -25892,10 +25898,10 @@ function u3Arcade(v) { // 아케이드: 왼쪽 모드 띠 · 가운데 그림 ·
 }
 // ── R3.7 build 6: ui4 랭킹 (지휘관 명단 + 선수 카드) · 값은 u3Rank 가 부른다 ──
 const LB4_LABEL = { cp: '전투력', level: '레벨', wins: '승리', pt: '접속 시간', tower: '최고 층', def: '최고 웨이브', df2: '최고 웨이브', co: '최고 웨이브', comp: '경쟁전', hall: '레벨' };
-function u4LbDeck(d, local) { // local: 이 기기의 내 덱 · 남의 기록에 덱이 없으면 비운다 (가짜 덱을 보여 주지 않는다)
+function u4LbDeck(d, local, me) { // local: 이 기기의 내 덱 · 남의 기록에 덱이 없으면 비운다 (가짜 덱을 보여 주지 않는다)
   const df = local && lbTab === 'def' && (profile.dfDeck || []).length, nw = local && (lbTab === 'df2' || lbTab === 'co'), rec = nw ? lbRec(lbTab) : null; /* R3.11: 지금 디펜스는 기록을 세운 덱만 (지금 덱으로 꾸며 보여 주지 않는다) */
   const ids = nw ? (rec ? rec.deck : []) : local ? (df ? profile.dfDeck : profile.deck) : Array.isArray(d.deck) ? d.deck : [], rk = nw ? (rec ? rec.rk || [] : []) : local ? (df ? profile.dfRk || [] : ids.map(id => (owned(id) ? enhLv(id) : 1))) : Array.isArray(d.rk) ? d.rk : [];
-  return ids.map((id, k) => [id, rk[k]]).filter(([id]) => CHARS[id]).slice(0, 5).map(([id, n]) => ({ img: u2Img(id), bg: sigBg(id), name: shortName(id), rk: Number(n) >= 1 && Number(n) <= 6 ? rkN(Math.min(5, Math.floor(n))) : '' }));
+  return ids.map((id, k) => [id, rk[k]]).filter(([id]) => CHARS[id]).slice(0, 5).map(([id, n]) => ({ img: u2Img(lbPic(d, id, local || me)), bg: sigBg(id), name: shortName(id), rk: Number(n) >= 1 && Number(n) <= 6 ? rkN(Math.min(5, Math.floor(n))) : '' }));
 }
 function u4LbMate(d, local) { if (lbTab !== 'co') return []; const rec = local ? lbRec('co') : null, ids = local ? (rec && rec.mate) || [] : Array.isArray(d.mate) ? d.mate : []; /* R3.11 협동: 동료 덱 */
   return ids.filter(id => CHARS[id]).slice(0, 5).map(id => ({ img: u2Img(id), bg: sigBg(id), name: shortName(id), rk: '' })); }
@@ -25905,7 +25911,7 @@ function u4Lb(v) {
   const fmt = n => (Number(n) || 0).toLocaleString('ko-KR'), lvT = d => (Number(d.level) ? 'LV ' + clamp(Number(d.level), 0, 999) : '');
   const mineIn = L.some(r => r.uid === s.lb.me), myAt = L.findIndex(r => r.uid === (s.lb && s.lb.me));
   const entry = (d, o) => { const fr = hasKey(FRAME, d.frame) ? d.frame : 'none', name = String(safeNick(d.nickname) || '?').slice(0, 12), fav = picDef(d.fav) ? d.fav : '';
-    let deck = u4LbDeck(d, o.local); if (!deck.length && o.me && !o.local) deck = u4LbDeck(d, true);
+    let deck = u4LbDeck(d, o.local, o.me); if (!deck.length && o.me && !o.local) deck = u4LbDeck(d, true);
     let mate = u4LbMate(d, o.local); if (!mate.length && o.me && !o.local) mate = u4LbMate(d, true);
     return { d, fr, fav, name, deck, mate, ti: titleHtml(o.local ? profile.title : d.ti), rank: o.rank, me: !!o.me, lvT: lvT(d), main: o.main, sub: u4LbSub(d) }; };
   const row = (e, rowKey, key, still) => { const on = rowKey === key, n = Number(e.rank);
@@ -25934,7 +25940,7 @@ function u3Rank(v) { // 랭킹: 위 탭 · 왼쪽 1~3위 단상 · 오른쪽 4�
   const POS = [{ x: '165px', w: '170px', av: '120px', h: '150px', fs: '21px', nfs: '70px' }, { x: '0px', w: '155px', av: '96px', h: '110px', fs: '17px', nfs: '54px' }, { x: '345px', w: '155px', av: '96px', h: '86px', fs: '17px', nfs: '48px' }];
   const podium = [0, 1, 2].filter(i => rows[i]).map(i => ({ ...POS[i], src: rows[i].favImg, name: rows[i].name, lvT: rows[i].lvOn ? 'LV ' + rows[i].lv : '', val: rows[i].main, rk: String(i + 1), c: PC[i][0], c2: PC[i][1], first: i === 0, go: rows[i].open, dk: (rows[i].deck || []).map(d => ({ src: d.img, c: d.color })) }));
   const list = rows.slice(3).map(r => ({ go: r.open, rank: r.rank, name: r.name, favImg: r.favImg, lvT: r.lvOn ? 'LV ' + r.lv : '', main: r.main, bg: /\(나\)$/.test(r.name) ? 'rgba(200,16,46,.14)' : 'transparent', dk: (r.deck || []).map(d => ({ src: d.img, c: d.color, bg: d.bg || 'var(--u4-line)' })) }));
-  const myDk = profile.deck.filter(id => CHARS[id]).slice(0, 5).map(id => ({ src: u2Img(id), bg: sigBg(id) })); /* R3.5 build 3: 시그니처 색 */
+  const myDk = profile.deck.filter(id => CHARS[id]).slice(0, 5).map(id => ({ src: u2Img(skinKey(id)), bg: sigBg(id) })); /* R3.5 build 3: 시그니처 색 */
   const hd = { cp: 'CP', level: 'LEVEL', wins: 'WINS', tower: 'FLOOR', def: 'WAVE', df2: 'WAVE', co: 'WAVE', comp: 'TP', hall: 'SEASON' }[lbTab] || '';
   return Object.assign({ tabs, subs, subOn: !!subs.length, podium, rows: list, myDk, hd, msg: v.lbMsg || '' }, u4Use() ? u4Lb(v) : {}); /* R3.7 build 6: ui4 는 u4Lb */
 }
@@ -26594,7 +26600,7 @@ function u2Extra(v) {
 
   const lbTabs = v.lbTabs.map(t => ({ ...t, cls: t.on ? 'on' : '' })); /* R2.35 build 9: 예전 순서 배열 LBK 가 디펜스 탭 자리와 어긋나 한 칸씩 밀려 켜졌다 */
   const LR = s.lb && s.lb.tab === lbTab && s.lb.rows ? s.lb.rows : [];
-  const lbRows = v.lbRows.map((r, i) => ({ ...r, ...(() => { const d = (LR[i] && LR[i].data) || {}, mine = (!!LR[i] && LR[i].uid === myUid()) || /\(나\)$/.test(r.name), lv = d.level || (mine ? profile.level : 0); return { lv, lvOn: !!lv }; })(), /* R2.35 build 11: 디펜스 · 탑 기록엔 레벨이 없다 (예전엔 Lv.0) */ deck2: (() => { const d = (LR[i] && LR[i].data) || {}, mine = (!!LR[i] && LR[i].uid === myUid()) || /\(나\)$/.test(r.name), dfMine = mine && lbTab === 'def' && (profile.dfDeck || []).length, has = Array.isArray(d.deck) && d.deck.filter(id => CHARS[id]).length, ids = has ? d.deck : dfMine ? profile.dfDeck : mine && lbTab !== 'df2' && lbTab !== 'co' ? profile.deck : [], rk = Array.isArray(d.rk) ? d.rk : dfMine ? (profile.dfRk || []) : !has && mine ? ids.map(id => (owned(id) ? enhLv(id) : 1)) : []; /* R2.35 build 11: 덱이 없는 기록 (디펜스 · 탑) 은 예전엔 기본 덱을 보여 줬다 → 내 줄은 지금 덱 · 남의 줄은 비운다 */ return ids.map((id, k) => [id, rk[k]]).filter(([id]) => CHARS[id]).slice(0, 5).map(([id, n]) => ({ img: u2Img(id), c: sigC(id), bg: sigBg(id), rk: Number(n) >= 1 && Number(n) <= 6 ? rkN(Math.min(5, Math.floor(n))) : '' })); })(), medal: (K_MEDAL[i] || ['#2a3356'])[0], mfc: (K_MEDAL[i] || [0, '#c9d0e6'])[1], ring: /\(나\)$/.test(r.name) ? '#53d3c0' : '#2f3963', frameC: /^#/.test(r.frame) ? r.frame : '#c9c9c6' }));
+  const lbRows = v.lbRows.map((r, i) => ({ ...r, ...(() => { const d = (LR[i] && LR[i].data) || {}, mine = (!!LR[i] && LR[i].uid === myUid()) || /\(나\)$/.test(r.name), lv = d.level || (mine ? profile.level : 0); return { lv, lvOn: !!lv }; })(), /* R2.35 build 11: 디펜스 · 탑 기록엔 레벨이 없다 (예전엔 Lv.0) */ deck2: (() => { const d = (LR[i] && LR[i].data) || {}, mine = (!!LR[i] && LR[i].uid === myUid()) || /\(나\)$/.test(r.name), dfMine = mine && lbTab === 'def' && (profile.dfDeck || []).length, has = Array.isArray(d.deck) && d.deck.filter(id => CHARS[id]).length, ids = has ? d.deck : dfMine ? profile.dfDeck : mine && lbTab !== 'df2' && lbTab !== 'co' ? profile.deck : [], rk = Array.isArray(d.rk) ? d.rk : dfMine ? (profile.dfRk || []) : !has && mine ? ids.map(id => (owned(id) ? enhLv(id) : 1)) : []; /* R2.35 build 11: 덱이 없는 기록 (디펜스 · 탑) 은 예전엔 기본 덱을 보여 줬다 → 내 줄은 지금 덱 · 남의 줄은 비운다 */ return ids.map((id, k) => [id, rk[k]]).filter(([id]) => CHARS[id]).slice(0, 5).map(([id, n]) => ({ img: u2Img(lbPic(d, id, mine)), c: sigC(id), bg: sigBg(id), rk: Number(n) >= 1 && Number(n) <= 6 ? rkN(Math.min(5, Math.floor(n))) : '' })); })(), medal: (K_MEDAL[i] || ['#2a3356'])[0], mfc: (K_MEDAL[i] || [0, '#c9d0e6'])[1], ring: /\(나\)$/.test(r.name) ? '#53d3c0' : '#2f3963', frameC: /^#/.test(r.frame) ? r.frame : '#c9c9c6' }));
   // 상점 · 아케이드 버튼 색
   const packs = v.packs.map(p => ({ ...p, btnK: kBtn(p.btnBg), pics: p.pics.map(x => ({ ...x, kx: x.x === '42px' ? '32px' : '-8px', ky: x.y === '42px' ? '32px' : '-8px' })) }));
   const offers = v.offers.map(o => ({ ...o, btnK: kBtn(o.btnBg) }));
@@ -26728,7 +26734,7 @@ function u2ValsBase() {
   // 랭킹 (리더보드 기록: 닉네임 · 레벨 · 대표 지후 · 테두리 · 승패 · 탑 · TP)
   const L = s.lb && s.lb.tab === lbTab ? s.lb : null, rankC = ['#ffc21a', '#dfe4ee', '#e8a06a'], frameBg = fr => (hasKey(FRAME, fr) ? FRAME[fr] : FRAME.none).bg;
   const lbVal = d => { const w = Number(d.wins) || 0, l = Number(d.losses) || 0; return lbTab === 'cp' ? [fmt(d.cp), '전투력', `Lv.${clamp(Number(d.level) || 0, 0, 999)} · ${fmt(w)}승`] : lbTab === 'comp' ? [fmt(d.tp) + ' TP', compTierInfo(d.tp).name, `${fmt(w)}승 ${fmt(l)}패`] : lbTab === 'tower' ? [fmt(d.best) + '층', '최고 층', `${fmt(w)}승 ${fmt(l)}패`] : lbIsDf(lbTab) ? ['WAVE ' + fmt(d.best), '최고 웨이브', '디펜스'] : lbTab === 'wins' ? [fmt(w) + '승', `${fmt(l)}패`, `Lv.${clamp(Number(d.level) || 0, 0, 999)}`] : lbTab === 'pt' ? [ptTxt(d.pt), '접속 시간', `Lv.${clamp(Number(d.level) || 0, 0, 999)}`] : ['Lv.' + clamp(Number(d.level) || 0, 0, 999), lbTab === 'hall' ? 'R1 기록' : `${fmt(w)}승`, `${fmt(w)}승 ${fmt(l)}패`]; };
-  const lbRows = L && L.rows ? L.rows.map((r, i) => { const d = r.data, v = lbVal(d); return { rank: i + 1, rankColor: rankC[i] || '#f2f4fa', border: r.uid === L.me ? '#53d3c0' : i < 3 ? rankC[i] : '#3b466b', main: v[0], sub: v[1], lv: clamp(Number(d.level) || 0, 0, 999), name: String(safeNick(d.nickname) || '?').slice(0, 12) + (r.uid === L.me ? ' (나)' : ''), frame: frameBg(d.frame), favImg: picDef(d.fav) && avRankOk(d.fav, r.uid) ? u2Img(d.fav) : u2Img('fire'), deck: ((Array.isArray(d.deck) && d.deck.filter(id => CHARS[id]).length ? d.deck : STARTERS()).filter(id => CHARS[id]).slice(0, 5)).map(id => ({ img: u2Img(id), color: U2_RAR[CHARS[id].rarity].c })), open: () => u2UserInfo(r.uid, d), stat1: v[2], stat2: lbTab === 'comp' ? compTierInfo(d.tp).name : lbTab === 'tower' ? '지후의 탑' : lbIsDf(lbTab) ? '디펜스' : lbTab === 'cp' ? '전투력' : lbTab === 'pt' ? '접속 시간' : '시즌 R2' }; }) : [];
+  const lbRows = L && L.rows ? L.rows.map((r, i) => { const d = r.data, v = lbVal(d); return { rank: i + 1, rankColor: rankC[i] || '#f2f4fa', border: r.uid === L.me ? '#53d3c0' : i < 3 ? rankC[i] : '#3b466b', main: v[0], sub: v[1], lv: clamp(Number(d.level) || 0, 0, 999), name: String(safeNick(d.nickname) || '?').slice(0, 12) + (r.uid === L.me ? ' (나)' : ''), frame: frameBg(d.frame), favImg: picDef(d.fav) && avRankOk(d.fav, r.uid) ? u2Img(d.fav) : u2Img('fire'), deck: ((Array.isArray(d.deck) && d.deck.filter(id => CHARS[id]).length ? d.deck : STARTERS()).filter(id => CHARS[id]).slice(0, 5)).map(id => ({ img: u2Img(lbPic(d, id, r.uid === L.me)), color: U2_RAR[CHARS[id].rarity].c })), open: () => u2UserInfo(r.uid, d), stat1: v[2], stat2: lbTab === 'comp' ? compTierInfo(d.tp).name : lbTab === 'tower' ? '지후의 탑' : lbIsDf(lbTab) ? '디펜스' : lbTab === 'cp' ? '전투력' : lbTab === 'pt' ? '접속 시간' : '시즌 R2' }; }) : [];
   const myAt = L && L.rows ? L.rows.findIndex(r => r.uid === L.me) : -1, myD = { wins: profile.wins, losses: profile.losses, level: profile.level, best: lbMyBest(lbTab), tp: profile.comp.tp, cp: cpTotal(), pt: profile.playM | 0, ...(lbTab === 'comp' ? { wins: profile.comp.wins, losses: profile.comp.losses } : {}) }, myV = lbVal(myD);
   const lbBtn = ([k, label]) => { const to = k === 'etc' ? (lbIsEtc(lbTab) ? lbTab : LB_ETC[0][0]) : k, on = k === 'etc' ? lbIsEtc(lbTab) : lbTab === k; return { k, label, on, cls: on ? 'on' : '', bg: on ? '#3b466b' : 'transparent', fc: on ? '#fff' : '#9aa3bf', onClick: () => { if (lbTab === to) return; lbTab = to; u2LbLoad(); u2Render(); } }; };
   const lbTabs = LB_MAIN.map(lbBtn), lbSubs = lbIsEtc(lbTab) ? LB_ETC.map(lbBtn) : [];
@@ -26863,7 +26869,7 @@ function u2ValsBase() {
       const seenAt = u.pr && u.pr.at ? ts(u.pr.at) : d.updatedAt ? ts(d.updatedAt) : 0, online = !!(u.pr && u.pr.at && Date.now() - ts(u.pr.at) < 150000); // 접속 신호(presence)가 2분 반 안이면 접속 중
       return { ...upfVals(u), ti: { html: titleHtml(d.ti) }, name: String(safeNick(d.nickname) || '유저'), loading: !!u.loading, err: u.err || '', ready: !u.loading && !u.err && !!u.d, lv: clamp(Number(d.level) || 1, 1, 999), pf: { html: pfHtml(d.frame, 84, fav, { letter: d.nickname, uid: u.uid }) }, favName: shortName(fav) + ' 지후', seen: online ? '🟢 지금 접속 중' : '최근 접속 · ' + agoTxt(seenAt),
         stats: [['승리', w.toLocaleString(), '#53d3c0'], ['패배', l.toLocaleString(), '#ff7a85'], ['승률', w + l ? Math.round(w / (w + l) * 100) + '%' : '—', '#ffc94a'], ['전투력', d.cp != null ? (Number(d.cp) || 0).toLocaleString() : '—', '#ffd76a'], ['탑 최고', u.tw ? (Number(u.tw.best) || 0) + '층' : '—', '#b26bff'], ['경쟁전', u.cp ? compTierInfo(u.cp.tp).name : '—', '#ff9f43']].map(([k, v, c]) => ({ k, v, c })),
-        deck: ((Array.isArray(d.deck) && d.deck.filter(id => CHARS[id]).length ? d.deck : STARTERS()).filter(id => CHARS[id]).slice(0, 5)).map(id => ({ img: u2Img(id), color: sigBg(id) })) }; })(),
+        deck: ((Array.isArray(d.deck) && d.deck.filter(id => CHARS[id]).length ? d.deck : STARTERS()).filter(id => CHARS[id]).slice(0, 5)).map(id => ({ img: u2Img(lbPic(d, id, !!u.uid && u.uid === myUid())), color: sigBg(id) })) }; })(),
     recShow: true, recLabel: profile.level <= REC_MAX_LV ? '✨ 덱 추천' : '🎲 랜덤 덱', recOpen: () => recRoll(), hasRec: !!s.rec, recClose: () => { recRoll.stop(); u2Set({ rec: null, recBusy: false }); }, recAgain: () => recRoll(), // R2.26: Lv.10 넘으면 랜덤 덱 · 둘 다 2초쯤 짜는 연출
     recUse: () => { if (s.recBusy) return; const L = (s.rec || []).slice(0, 5); if (!L.length) return; profile.deck.length = 0; L.forEach(id => profile.deck.push(id)); save(); mqCheck(); u2Set({ rec: null }); u2Toast(`덱 ${profile.preset}에 추천 덱을 넣었어요`); },
     rec: s.rec ? { title: profile.level <= REC_MAX_LV ? '덱 추천' : '랜덤 덱', desc: s.recBusy ? (profile.level <= REC_MAX_LV ? '덱을 짜는 중이에요…' : '랜덤 덱을 뽑는 중이에요…') : profile.level <= REC_MAX_LV ? '보유한 지후 중에서 잘 싸우는 지후를 더 자주 고르고, 탱커 · 딜러 · 서포터가 섞이게 짜요. 늘 최선은 아니에요 · 다시 누르면 새 덱. (Lv.10 까지)' : '보유한 지후 중에서 아무거나 5기! 다시 누르면 새 덱이에요. (Lv.10 부터)', preset: profile.preset, cards: s.rec.map(id => { const r = U2_RAR[CHARS[id].rarity]; return { img: u2Img(id), color: r.c, dark: r.d, name: shortName(id), role: CHARS[id].role }; }), // 티어는 보여 주지 않는다

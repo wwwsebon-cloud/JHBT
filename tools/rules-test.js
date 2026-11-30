@@ -47,6 +47,16 @@ test('정지된 계정', 'DENY', { p: B, data: doc({ rev: 8, sid: 'S1', led }), 
 const lb = extra => ({ nickname: 'tester', level: 3, wins: 1, losses: 0, deck: [], fav: '', xp: 0, dia: 1, gold: 1, pulls: 0, own: 5, cheat: 0, updatedAt: 'x', ...extra });
 test('순위 올리기', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: lb() });
 { const d = lb(); delete d.dia; test('순위에서 재화 칸 빼기', 'DENY', { method: 'create', p: '/r2lb/u1', data: d }); }
+/* 덱 스킨 sk: 칸을 모두 채운 순위 문서 (규칙 식 개수 한도까지 확인) */
+const SK = { deck: ['matrix', 'rain', 'bbgun', 'reaper', 'c4'], rk: [5, 5, 5, 5, 5], sk: 'matrix_mw,rain_cam,bbgun_pb,reaper_sp,c4_hk', frame: 'none' };
+const full = lb({ ...SK, fav: 'c4_hk', cp: 100, pt: 10, rtb: 1, ti: 'fan', tl: Array.from({ length: 40 }, (_, i) => 't' + i) });
+test('순위에 덱 스킨 (칸 모두)', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: full });
+test('순위 덱 스킨이 글자가 아님', 'DENY', { method: 'create', p: '/r2lb/u1', data: { ...full, sk: 1 } });
+{ const d = { ...full }; delete d.sk; test('순위 칸 모두 (스킨 없이)', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: d }); }
+const df = extra => ({ nickname: 'tester', best: 12, fav: '', ti: 'fan', updatedAt: 'x', ...SK, ...extra });
+test('디펜스 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/r2df2/u1', data: df() });
+test('협동 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/r2co/u1', data: df({ mate: SK.deck }) });
+test('예전 디펜스 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/r2def/u1', data: df() });
 const comp = s => ({ nickname: 'tester', tp: 100, season: s, wins: 1, losses: 0, fav: '', updatedAt: 'x' });
 test('경쟁전 이번 시즌', 'ALLOW', { method: 'create', p: `/r2comp/${SEASON}_u1`, data: comp(SEASON) });
 test('경쟁전 지난 시즌', 'DENY', { method: 'create', p: `/r2comp/${SEASON - 1}_u1`, data: comp(SEASON - 1) });
