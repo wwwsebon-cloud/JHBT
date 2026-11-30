@@ -2,7 +2,7 @@
 // 항상 네트워크를 먼저 쓰고, 연결이 없을 때만 받아 둔 사본을 보여준다 (새 버전 배포가 늦게 보이는 일이 없다).
 // 설치할 때 게임에 꼭 필요한 파일(CORE · 약 2.5MB)을 미리 받아 두고, 배경음악 · 큰 이모티콘 · 글꼴처럼 큰 것은 한 번 쓸 때 받아 둔다 (RT).
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
-const CACHE = 'rejhbt-r2-core-8'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
+const CACHE = 'rejhbt-r2-core-9'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
 const SHELL = ['./', 'manifest.webmanifest'];
 // ── CORE (tools/sw_assets.py 가 만든다 · 손으로 고치지 않는다) ──
@@ -116,6 +116,37 @@ const CORE = [
   'icons/art/wallet.png',
   'icons/art/whet.png',
   'icons/art/xp.png',
+  'icons/av/av_assassin.png',
+  'icons/av/av_boomer.png',
+  'icons/av/av_collector.png',
+  'icons/av/av_conqueror.png',
+  'icons/av/av_credit.png',
+  'icons/av/av_credits.png',
+  'icons/av/av_daily.png',
+  'icons/av/av_dfforty.png',
+  'icons/av/av_dfthirty.png',
+  'icons/av/av_diligent.png',
+  'icons/av/av_fifty.png',
+  'icons/av/av_first.png',
+  'icons/av/av_gm.png',
+  'icons/av/av_hero.png',
+  'icons/av/av_hundred.png',
+  'icons/av/av_insider.png',
+  'icons/av/av_lover.png',
+  'icons/av/av_nou.png',
+  'icons/av/av_official.png',
+  'icons/av/av_patron.png',
+  'icons/av/av_second.png',
+  'icons/av/av_shopper.png',
+  'icons/av/av_srank.png',
+  'icons/av/av_sss.png',
+  'icons/av/av_streak.png',
+  'icons/av/av_supporter.png',
+  'icons/av/av_third.png',
+  'icons/av/av_thousand.png',
+  'icons/av/av_twoday.png',
+  'icons/av/av_vip.png',
+  'icons/av/av_week.png',
   'sfx/attack.mp3',
   'comic/1.png',
   'comic/10.png',

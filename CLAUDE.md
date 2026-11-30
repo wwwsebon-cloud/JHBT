@@ -25,7 +25,7 @@
 14. **⚠️ 브라우저 테스팅 등의 검증 작업을 절대로 오랫동안 하지 말 것** (사용자 · 2026-11-26). 불가피하게 하는 게 좋다고 판단되면 **아주 간편하게, 최대한 압축해서 초고속으로** 테스트한다. 다만 작업 범위가 매우 방대하고 코드 자체에서 문제가 생겼을 때는 제대로 해도 된다. **브라우저 테스트가 어떤 이유로든 실패하면 재시도는 최대 1번만** — 2번 실패하면 검증하지 말고 생략한다 (「확인 못 한 것」에 적는다). (아래 「브라우저 시험」·「작업별 가이드」의 검사 목록보다 이 규칙이 먼저.)
 
 ## 이름 · 버전 · 구조
-- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R3.11** (build 6 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
+- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R3.11** (build 7 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
 - **버전은 하루에 한 번만** 둘째 자리 +1 (R3.6 → R3.7). 「하루」는 달력이 아니라 **사용자가 잠들기 전까지** (밤샘은 같은 버전 · 애매하면 묻는다). 같은 날 이어지는 패치는 `<meta name="jihoo-build">` +1 · 패치노트는 그날 항목 하나에 `추가 패치 (build N)` 칸을 맨 위에 더하고 title 을 그날 내용으로 고친다 (셋째 자리 R3.5.1 은 특별한 경우만).
 - 버전 메타 `<meta name="jihoo-version">` (이름은 R1 과 같아야 한다 · 예전 화면이 새로고침 안내를 띄움).
 - **같은 build 번호로 두 번 올리면 열려 있던 앱은 업데이트를 모른다** → 이미 푸시한 것을 고쳐 다시 올릴 때는 build 를 올린다.
@@ -155,7 +155,8 @@
 - **고객지원** (R3.8 build 11 · `#supDesk` · `supOpen` · 메뉴 「고객지원」): FAQ `SUP_FAQ` (규칙이 바뀌면 답도) · 편지 `letters/<uid>_<날짜>_<0~4>` (읽기 운영자만 · 운영자는 `supWatch` 알림 · 「받은 편지」 탭) · 리뷰 `reviews/<uid>` (stars = 별 × 2 · 첫 리뷰 보상 `profile.rvRw`) · **규칙 게시 필요**.
 - **닉네임 규칙** (R3.8 build 11 · `nickRule`): 새로 정할 때만 2글자 이상 · 홀로 쓴 자모 금지 (rules `newNickOk` 는 새 등록만). 무작위 닉네임 버튼은 없앴다.
 - **첫 실행 안내** (R3.10 build 4 · `#ob` · 스튜디오 로고 스크립트 바로 앞): 흰 화면 언어 선택 (한국어만 · 나머지 준비 중 · **누르면 바로**) → 스튜디오 로고 (`window.__obHold` · `__obGo`) → 부팅 → 인트로 만화 · 기록 `localStorage rejhbt-ob` · `?ai=1` · `?bench=` 는 건너뛰고 `?ob=1` 이면 다시. **개인정보 처리방침 안내와 업데이트 알림 (선택 · 기본 체크) 은 튜토리얼 뒤 입국 신청서** (`nickStep` 의 `.ns-pv` · 「입국」을 누르면 동의로 봄 · 알림은 누른 순간 `requestPermission` · 끄면 `profile.pushAsk`) · 방침 전문 `privacy.html` · 이용약관 `terms.html` (jihoobattle.kr/… · 바꾸면 `.ns-pv` 문구 · 두 문서 서로 맞게).
-- **스킨** (R3.10 build 9 · `// ═════════ R3.10 build 9 스킨`): 표 `SKINS` (id = `지후id_줄임` · 리더보드 `fav` 규칙에 맞아 남의 화면에도 보인다 · `c` 지후 · `col` 시그니처 · `fx` 설치 이펙트 burst/rise/fall/orb/glitch · `sh` 조각 모양 · `story`) · 그림 `PORTRAITS[스킨 id]` (흰 배경 256 · 원본 `지후초상화/스킨/`) · 기록 `profile.pz` (퍼즐 조각 · 일반전 승리 `er('pz')` 10~30) · `profile.skins` · `profile.skinEq` · 경기 `S.skin` (`newMatch` 가 내 진영만 · `makeUnit` 이 `u.skin` · `u.picSrc` · 스킨이면 `A.portrait` 무시) · 내 화면 그림은 `skinKey(id)` / 경기 안은 `skinS(진영, id)` · 서버 대표 사진은 `favPic()` · 창 `skinOpen` (지후 → 스킨 탭) · 상점 `u3Shop` 의 `skin` 분류 (`skinShopItems` · 랜덤 `skinRandom` 500 · 선택 `skinBuy` 3,500) · 상자 연출 `skinReveal` · 해커 C4 투사체 `c4hk` (`PORTRAITS.c4_hk_shot`) · **새 스킨은 `SKINS` 한 줄 + 그림 + (특수 투사체면) 공격 코드** · 결과 보상 칸 `S.resDrops` (`u3Res` 가 아이콘 · 개수 · 이름 칸으로).
+- **프로필 이미지** (R3.11 build 7 · `// ═════════ R3.11 build 7 프로필 이미지`): 표 `AVATARS` (그림 `icons/av/<id>.png` 256 · 원본 `지후초상화/아바타/` · id 는 영문 소문자 · 밑줄만) · `title` 이 있으면 칭호와 함께 보유 · `rank` 1~3 = 전투력 순위 (`avRankWatch` 가 `r2lb` 를 지켜봄 · 뺏기면 `profile.fav` 비움 · 남의 화면은 `avRankOk`) · 나머지는 `need` · `v` (`avCheck`) 또는 `avGive` · `avCount` · 보유 `profile.avs` · 장착 `profile.fav` · **사진 id 를 확인할 때는 `picDef`** · 캐릭터가 필요한 곳은 `favChar()` (아바타가 아님) · 새 아바타 = 그림 + 표 한 줄 + `sw_assets.py`.
+- **스킨** (R3.10 build 9 · `// ═════════ R3.10 build 9 스킨`): 표 `SKINS` (id = `지후id_줄임` · 리더보드 `fav` 규칙에 맞아 남의 화면에도 보인다 · `c` 지후 · `col` 시그니처 · `fx` 설치 이펙트 burst/rise/fall/orb/glitch · `sh` 조각 모양 · `story`) · 그림 `PORTRAITS[스킨 id]` (흰 배경 256 · 원본 `지후초상화/스킨/`) · 기록 `profile.pz` (퍼즐 조각 · 일반전 승리 `er('pz')` 10~30) · `profile.skins` · `profile.skinEq` · 경기 `S.skin` (`newMatch` 가 내 진영만 · `makeUnit` 이 `u.skin` · `u.picSrc` · 스킨이면 `A.portrait` 무시) · 내 화면 그림은 `skinKey(id)` / 경기 안은 `skinS(진영, id)` · 서버 대표 사진은 `favPic()` · 창 `skinOpen` (지후 → 스킨 탭) · 상점 `u3Shop` 의 `skin` 분류 (`skinShopItems` · 랜덤 `skinRandom` 500 · 선택 `skinBuy` 3,500) · 상자 연출 `skinReveal` · 해커 C4 투사체 `c4hk` (`PORTRAITS.c4_hk_shot`) · **새 스킨은 `SKINS` 한 줄 + 그림 + (특수 투사체면) 공격 코드** · 변하는 모습은 `forms` · 소환수 그림은 `sub` · 결과 보상 칸 `S.resDrops` (`u3Res` 가 아이콘 · 개수 · 이름 칸으로).
 - 업데이트 보상은 **우편함** (`updMail` · 안 받은 지난 `upd-` 우편은 새것으로 덮음).
 - **업데이트 보상은 build 마다** (R3.8 build 10 · `updDue` · `profile.updB` = 버전#build · `updRw` 는 옛 화면 중복 지급 방지용). `u2DarkRules` (옛 어두운 테마를 모든 CSS 에 자동으로 덧씌움) 가 밝은 ui4 창을 남색으로 바꾼다 → 새 창이 이상한 색이면 `SKIP` 에 그 id 를 더한다.
 - **복귀 유저** (R3.8 build 8 · `// ═════════ R3.8 build 8 복귀 유저`): 서버 시각 5일 이상 미접속 → 7일 · **계정당 3번** (`RTB.MAX` · `profile.rtbN`) (`profile.rtb` · `profile.seen` · 판정 `rtbCheck` 는 `attend()` 앞) · 상수 `RTB` · 출석부 `RTB_ATT` · 모집 비용은 `pCost` (5 · 10회만 할인) · 확률 `rtbGacha` · 보상은 일반전만 · 복귀 퀘스트 `evhRtb` (이벤트 탭 `rtbq` · 진행은 `e7Add` → `rtbqAdd` · 7개 중 `RTBQ_NEED` 5개 · 보상 `RTBQ_RW`) · 배지는 `pfHtml` 옵션 `me` · `uid` · `rtb` (다른 유저는 `r2lb.rtb` 를 30분마다 읽은 `RTB_SET` · 규칙 게시 필요).
@@ -352,7 +353,7 @@
 - build 11 추가: 디펜스 · 협동 도달 웨이브 소식 (`dfNews` · events `gacha` 의 b `df<N>` · `co<N>`) · 로비 이벤트 칸 = 2페이지 광고판 `.u4-adbn` (이벤트 · 스킨 · 5초 자동 · `.u4-bn` 은 모집 배너가 쓰는 이름).
 - build 12 밸런스 6기: 저격 (토큰 4 · 디펜스 3 (잠수함: 4 → 3) · 공격력 1100 · 5.5초 · 사거리 11.5 · 거리 감소 30% / 랭크 S 20%) · 러시안룰렛 조준 2초 (`RR_T`) · 마피아 토큰 3 · 3.6초 · 소울스틸러 210 · 2.1초 · 사거리 7 (이제 공중도 친다) · 영혼 +14% · 화산 [분화] 는 아무 스킬 피해 (지속 피해 제외) · 5초에 한 번 · 태풍 1250%.
 
-## 최근 변경 (R3.11 · 2026-11-30 · build 1~6)
+## 최근 변경 (R3.11 · 2026-11-30 · build 1~7)
 - 접속 신호: 계정이 바뀌기 직전 (`beforeAuthStateChanged` → `presDrop`) · 창을 닫을 때 (`presBye` keepalive) · 폰은 화면을 내릴 때 `pulse` · `pres` · `presence` · `live` 를 지운다 (상수 `PRES`: 접속 판정 90초 · 신호 40초 · 수 세기 10초 · 접속 중 목록은 `onSnapshot`) · **규칙 게시 필요** (delete).
 - 랭킹: `LB_MAIN` (전투력 · 레벨 · 경쟁전 · 디펜스 `df2` · 협동 `co` · 기타) · `LB_ETC` (승리 · 접속 시간 · 탑 · 예전 디펜스 `def` · 명예) · 새 기록 `r2df2` · `r2co` (`dfNewPush` · 덱은 `profile.dfRec` · `coRec`) · **새 순위를 더하면 `lbGhostDel` 에도**.
 - 부스트: 하루 2번 · 5분 (`CFG.BOOST_*` · 서버 시각) · 경기 보상 · 경험치 · 퍼즐 조각 · 곡괭이 · 아케이드 P · 시즌 PP · 디펜스 열쇠 2배 + 승리 ◆50~200 (`boostX` · `boostWinDia`) · 탑은 승리 다이아만 · **새 경기 보상을 만들면 `boostX()` 를 곱한다** · 로비 버튼 `.u4-bst`.
@@ -363,3 +364,4 @@
 - build 4: 포식 토큰 3 · 디펜스 소환 토큰 6.
 - build 5: 로비 아래 메뉴 7번 = 인벤토리 (화면 이름도 「가방」 → 「인벤토리」) · 친구는 햄버거 메뉴 (친구 요청 점도 거기).
 - build 6: 소식 이스터에그 `back` (`profile.quitNews` · 첫 접속에서 나간 손님이 다시 옴) · `unban` (`opUnban` · 기간 만료는 `unbanNews`) · **규칙 게시 필요** · 지후 탭 머리는 `.u4-back.tabbed` (줄바꿈 금지).
+- build 7: 프로필 이미지 31종 · 스킨 5종 (`phase_rm` `rcj_es` `stainless_gn` `litmus_tx` `rot_sp`) · 공중 유닛 안내 (`airTipShow` · `profile.airTip`) · 「오늘 도착」 다음 패치노트 창 (`updClaim.then`).
