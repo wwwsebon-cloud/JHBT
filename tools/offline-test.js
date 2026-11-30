@@ -4,6 +4,7 @@
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), os = require('os');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', PORT = 9411, WEB = 8781, ROOT = path.join(__dirname, '..');
 const OUT = process.env.OUT || os.tmpdir(), sleep = ms => new Promise(r => setTimeout(r, ms));
+const CORE_N = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/^  '[^']+',$/gm) || []).length;
 const startServer = () => spawn('python', ['-m', 'http.server', String(WEB), '--bind', '127.0.0.1', '--directory', ROOT], { stdio: 'ignore' });
 (async () => {
   let srv = startServer(); await sleep(1200);
@@ -21,7 +22,8 @@ const startServer = () => spawn('python', ['-m', 'http.server', String(WEB), '--
     await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('rejhbt-sfx-vol', '0'); localStorage.setItem('rejhbt-bgm-vol', '0'); } catch (e) {}" }); // 소리 끄기
     const URL = `http://localhost:${WEB}/index.html`;
     await send('Page.navigate', { url: URL });
-    for (let i = 0; i < 80; i++) { await sleep(500); const n = await ev("caches.open('rejhbt-r2-core-4').then(c => c.keys()).then(k => k.length).catch(() => 0)"); res.cached = n; if (n >= 130) break; }
+    for (let i = 0; i < 80; i++) { await sleep(500); await ev("(() => { const b = document.getElementById('boot'); if (b && b.classList.contains('ready')) b.click(); })()"); /* R3.11 build 13: 서비스 워커는 부팅이 끝난 뒤에 켜진다 */
+      const n = await ev("(async () => { let n = 0; for (const k of await caches.keys()) if (/core|pt/.test(k)) n += (await (await caches.open(k)).keys()).length; return n; })()"); res.cached = n; if (n >= CORE_N) break; }
     res.swCtl = await ev('!!navigator.serviceWorker.controller');
     srv.kill(); await sleep(800); res.serverDown = await ev(`fetch('${URL}?vc=1').then(() => 'up').catch(() => 'down')`);
     // ① 게스트

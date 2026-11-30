@@ -1,9 +1,12 @@
 // RE : 지후배틀 서비스 워커 — 앱 설치(PWA)와 오프라인 플레이 (R2.24 build 4: 오프라인 모드).
 // 항상 네트워크를 먼저 쓰고, 연결이 없을 때만 받아 둔 사본을 보여준다 (새 버전 배포가 늦게 보이는 일이 없다).
-// 설치할 때 게임에 꼭 필요한 파일(CORE · 약 2.5MB)을 미리 받아 두고, 배경음악 · 큰 이모티콘 · 글꼴처럼 큰 것은 한 번 쓸 때 받아 둔다 (RT).
+// R3.11 build 13 느린 인터넷: 설치할 때는 아무것도 받지 않는다 · 로비에 들어온 뒤 페이지가 'fill' 을 보내면 게임에 필요한 파일(CORE)을 천천히 받고 (끊기면 다음에 이어서), 배경음악 · 큰 이모티콘 · 글꼴처럼 큰 것은 한 번 쓸 때 받아 둔다 (RT).
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
-const CACHE = 'rejhbt-r2-core-9'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
+const CACHE = 'rejhbt-r2-core-10'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
+const PT = 'rejhbt-r2-pt'; // 지후 그림 (icons/pt/<이름>-<해시>.webp · 내용이 바뀌지 않으니 받아 둔 것을 바로 쓰고 버전이 바뀌어도 남긴다)
+const isPt = path => path.includes('/icons/pt/');
+const SLOW_MS = 10000; // 페이지 응답이 이만큼 없으면 받아 둔 게임으로 연다 (새 버전은 뒤에서 받는다)
 const SHELL = ['./', 'manifest.webmanifest'];
 // ── CORE (tools/sw_assets.py 가 만든다 · 손으로 고치지 않는다) ──
 const CORE = [
@@ -147,6 +150,272 @@ const CORE = [
   'icons/av/av_twoday.png',
   'icons/av/av_vip.png',
   'icons/av/av_week.png',
+  'icons/pt/OC_FINALE-cdf670d4.webp',
+  'icons/pt/accel-d3b479f8.webp',
+  'icons/pt/ace-9abf48c6.webp',
+  'icons/pt/antigrav-64eb15f1.webp',
+  'icons/pt/arcane-9e699870.webp',
+  'icons/pt/arcane_dk-dde0a019.webp',
+  'icons/pt/archaeo-0ed97c1c.webp',
+  'icons/pt/assassin-2d1110f1.webp',
+  'icons/pt/atom-d96e4efb.webp',
+  'icons/pt/barrier-56a6a944.webp',
+  'icons/pt/bat-b7658af4.webp',
+  'icons/pt/bbgun-7b5145c2.webp',
+  'icons/pt/bbgun_pb-bd39f442.webp',
+  'icons/pt/bee-8aa6d6eb.webp',
+  'icons/pt/bee_hn-3ba1cb46.webp',
+  'icons/pt/berserk-fc6ff89e.webp',
+  'icons/pt/berserk_rage-3acc5d05.webp',
+  'icons/pt/berserker-af6136fc.webp',
+  'icons/pt/berserker_skill-6077f2e0.webp',
+  'icons/pt/biker-daa3fb54.webp',
+  'icons/pt/blackhole-579262f7.webp',
+  'icons/pt/blessj-734ac156.webp',
+  'icons/pt/blizzard-f7be29d0.webp',
+  'icons/pt/bomb-8a1fce65.webp',
+  'icons/pt/bow-bff3f83b.webp',
+  'icons/pt/bronze-1aa3f4ef.webp',
+  'icons/pt/bsod-3cdf670c.webp',
+  'icons/pt/bsod_ds-7484ea3f.webp',
+  'icons/pt/bsod_ds_m-63bba0a6.webp',
+  'icons/pt/bsodm-3128ac6d.webp',
+  'icons/pt/bubble-94e4d6ca.webp',
+  'icons/pt/bullet-8d51abf1.webp',
+  'icons/pt/bullet_last-f93f3419.webp',
+  'icons/pt/burglar-77416299.webp',
+  'icons/pt/burner-3b59066d.webp',
+  'icons/pt/burner_on-b5a94dad.webp',
+  'icons/pt/c4-a2d455f0.webp',
+  'icons/pt/c4_hk-732b0a88.webp',
+  'icons/pt/c4_hk_shot-f695c9bc.webp',
+  'icons/pt/cactus-b34ec679.webp',
+  'icons/pt/cake-f5746f71.webp',
+  'icons/pt/challenger-790050c9.webp',
+  'icons/pt/charge-6eb6c055.webp',
+  'icons/pt/chick-0a175174.webp',
+  'icons/pt/chicken-6fc3b454.webp',
+  'icons/pt/clock-698b4227.webp',
+  'icons/pt/coin-f946f5eb.webp',
+  'icons/pt/combo-78c6f21a.webp',
+  'icons/pt/cowboy-ee6102db.webp',
+  'icons/pt/curse-02ef5177.webp',
+  'icons/pt/cyborg-ee144bef.webp',
+  'icons/pt/cyborgOn-cff103d5.webp',
+  'icons/pt/dalpha-d4b8e592.webp',
+  'icons/pt/dbeta-fb561e07.webp',
+  'icons/pt/dealer-0cee3aad.webp',
+  'icons/pt/deathnote-286d18c0.webp',
+  'icons/pt/devour-3104a8d0.webp',
+  'icons/pt/dfbBarrier-420ca847.webp',
+  'icons/pt/dfbBlizzard-9c7413de.webp',
+  'icons/pt/dfbBubble-73dbf05f.webp',
+  'icons/pt/dfbCharge-6669c6f1.webp',
+  'icons/pt/dfbCoin-510a77f5.webp',
+  'icons/pt/dfbGumiho-c1aea7a1.webp',
+  'icons/pt/dfbOrch-867567d3.webp',
+  'icons/pt/dfbReaper-c8e1d874.webp',
+  'icons/pt/dfbShield-7fb1415c.webp',
+  'icons/pt/dfbTeemo-192c7e3b.webp',
+  'icons/pt/diamond-5d91897a.webp',
+  'icons/pt/dice-c9d22c3b.webp',
+  'icons/pt/dimension-ec0d7922.webp',
+  'icons/pt/dimension_realm-34ed48fc.webp',
+  'icons/pt/dimkin-b00ab1d6.webp',
+  'icons/pt/dj-8d6cfbff.webp',
+  'icons/pt/doom-e9f26c32.webp',
+  'icons/pt/dragon-820c4fe3.webp',
+  'icons/pt/dragon_mr-52e2f740.webp',
+  'icons/pt/dragon_skill-2b5653a4.webp',
+  'icons/pt/dryice-400c046b.webp',
+  'icons/pt/duelist-63382f05.webp',
+  'icons/pt/duelist_skill-139cc489.webp',
+  'icons/pt/duelist_sword-c33e63e1.webp',
+  'icons/pt/dust-1f216964.webp',
+  'icons/pt/emp-f6c80ba9.webp',
+  'icons/pt/engineer-8f787979.webp',
+  'icons/pt/exynos-8219ec6b.webp',
+  'icons/pt/farmer-8eb871c1.webp',
+  'icons/pt/fire-dbb97de1.webp',
+  'icons/pt/fisher-c576417c.webp',
+  'icons/pt/forge-aba7040f.webp',
+  'icons/pt/forge_2-c1dfc454.webp',
+  'icons/pt/forge_3-8cef2531.webp',
+  'icons/pt/forge_4-3554787c.webp',
+  'icons/pt/forge_5-d3e3c1c0.webp',
+  'icons/pt/frog-032372d6.webp',
+  'icons/pt/frostj-67ed32bb.webp',
+  'icons/pt/gift-50558a40.webp',
+  'icons/pt/god-303c4cfb.webp',
+  'icons/pt/god_true-b4d29325.webp',
+  'icons/pt/gold-89a7b985.webp',
+  'icons/pt/goon-9310943e.webp',
+  'icons/pt/grandmaster-b08465b4.webp',
+  'icons/pt/growth-f5afaa91.webp',
+  'icons/pt/guardian-f4e8b134.webp',
+  'icons/pt/gumiho-dc5c1bf0.webp',
+  'icons/pt/gun-2f3aab56.webp',
+  'icons/pt/gunq-ae64c681.webp',
+  'icons/pt/hcAccel-f6973d41.webp',
+  'icons/pt/hcBasic-56846844.webp',
+  'icons/pt/hcFast-68205357.webp',
+  'icons/pt/hcFly-6c96b440.webp',
+  'icons/pt/hcGiant-df24d614.webp',
+  'icons/pt/hcHeal-0498757d.webp',
+  'icons/pt/hcNecro-bb63faaf.webp',
+  'icons/pt/hcRifle-c91fb820.webp',
+  'icons/pt/hcRush-30057528.webp',
+  'icons/pt/hcShot-a3363ff2.webp',
+  'icons/pt/hcSlow-64fc492c.webp',
+  'icons/pt/hcSteel-e8c95486.webp',
+  'icons/pt/hcThick-403e3501.webp',
+  'icons/pt/hcZara-01b07b2d.webp',
+  'icons/pt/heal-f1cf4ed0.webp',
+  'icons/pt/heal_skill-bd57e37e.webp',
+  'icons/pt/holy-49cf82a2.webp',
+  'icons/pt/hong-fa44a926.webp',
+  'icons/pt/hypno-237e79ee.webp',
+  'icons/pt/ice-55456395.webp',
+  'icons/pt/img-7868ee5d.webp',
+  'icons/pt/impeach-da392ff3.webp',
+  'icons/pt/impeach_on-1c2d3f5b.webp',
+  'icons/pt/jason-522d6c0f.webp',
+  'icons/pt/jaws-cefa988a.webp',
+  'icons/pt/joker-f08088ce.webp',
+  'icons/pt/lament-3f1939d3.webp',
+  'icons/pt/lantern-747bcdab.webp',
+  'icons/pt/lantern_cd-299eb273.webp',
+  'icons/pt/laser-a6b1ea43.webp',
+  'icons/pt/levelup-72229a82.webp',
+  'icons/pt/levelup2-bebc742e.webp',
+  'icons/pt/levelup3-848ec2f4.webp',
+  'icons/pt/lightning-4b57ee77.webp',
+  'icons/pt/litmus-3154bc22.webp',
+  'icons/pt/litmus_tx-8f06e518.webp',
+  'icons/pt/lock-7a483e43.webp',
+  'icons/pt/lonely-c1202289.webp',
+  'icons/pt/lurker-8b0ab7f0.webp',
+  'icons/pt/mafia-c75e8856.webp',
+  'icons/pt/magic-917a1423.webp',
+  'icons/pt/magic_cy-0492dc91.webp',
+  'icons/pt/master-3a7426b3.webp',
+  'icons/pt/matrix-654de373.webp',
+  'icons/pt/matrix_mw-48abb622.webp',
+  'icons/pt/melody-b8a01edf.webp',
+  'icons/pt/mercury-80081373.webp',
+  'icons/pt/metal-fb71403a.webp',
+  'icons/pt/minion-e339e710.webp',
+  'icons/pt/monolith-6aad8cef.webp',
+  'icons/pt/monolith_charge-66ab3733.webp',
+  'icons/pt/moon-a28d45c5.webp',
+  'icons/pt/mushroom-8dfba48c.webp',
+  'icons/pt/mutant-2d5f99da.webp',
+  'icons/pt/mutant_f-f4cad2d0.webp',
+  'icons/pt/necro-7e9d4d31.webp',
+  'icons/pt/nou-cfd7507a.webp',
+  'icons/pt/nuke-903dec52.webp',
+  'icons/pt/nuke_used-429d7642.webp',
+  'icons/pt/orchestra-8f2481dc.webp',
+  'icons/pt/orchestra_cresc-99fd98e6.webp',
+  'icons/pt/orchestra_dc-e2e253a0.webp',
+  'icons/pt/orchestra_ferm-c99d41d0.webp',
+  'icons/pt/orchestra_fin-a5f3f13d.webp',
+  'icons/pt/paladin-7c9db884.webp',
+  'icons/pt/pan-9338177c.webp',
+  'icons/pt/phase-ed8b36aa.webp',
+  'icons/pt/phase_heart-4d11d0a1.webp',
+  'icons/pt/phase_rm-2ddf7a2c.webp',
+  'icons/pt/phase_rm_b-9e23cb7b.webp',
+  'icons/pt/phoenix-8981d03c.webp',
+  'icons/pt/phoenix2-88540554.webp',
+  'icons/pt/pknight-8fb91a90.webp',
+  'icons/pt/platinum-1b1209cf.webp',
+  'icons/pt/portal-bcbb836c.webp',
+  'icons/pt/prince-a1385e89.webp',
+  'icons/pt/prophecy-06188219.webp',
+  'icons/pt/prophecy_on-7bd4eb71.webp',
+  'icons/pt/pumpkin-382b0ddb.webp',
+  'icons/pt/radar-105063ca.webp',
+  'icons/pt/radiation-d78f7060.webp',
+  'icons/pt/rain-6517cf17.webp',
+  'icons/pt/rain_cam-6d417392.webp',
+  'icons/pt/rain_lt-c02ffe35.webp',
+  'icons/pt/raincloud-2831cf48.webp',
+  'icons/pt/raincloud_zs-bb36b7cc.webp',
+  'icons/pt/rcj-2db49a23.webp',
+  'icons/pt/rcj_es-5f078134.webp',
+  'icons/pt/rcj_es_a-1ed3a35a.webp',
+  'icons/pt/rcj_es_b-2676578a.webp',
+  'icons/pt/reaper-8840104f.webp',
+  'icons/pt/reaper_sp-fa52d498.webp',
+  'icons/pt/revive-515c201b.webp',
+  'icons/pt/rifle-a8f51cf2.webp',
+  'icons/pt/rot-2d04097e.webp',
+  'icons/pt/rot_sp-47f4b16f.webp',
+  'icons/pt/roulette-ff75ea15.webp',
+  'icons/pt/roulette_self-abe27763.webp',
+  'icons/pt/rush-dc0db3f6.webp',
+  'icons/pt/rush_skill-6249e622.webp',
+  'icons/pt/sans-ba301a68.webp',
+  'icons/pt/sans_p1-19ccc7d2.webp',
+  'icons/pt/sans_p2-4e18d0c5.webp',
+  'icons/pt/sans_p3-63f7837b.webp',
+  'icons/pt/sans_p4-c460f7b2.webp',
+  'icons/pt/satj-35249aeb.webp',
+  'icons/pt/scythe-ebab559b.webp',
+  'icons/pt/shield-e506c839.webp',
+  'icons/pt/shield_broken-e23ffcbb.webp',
+  'icons/pt/silver-33ffdee2.webp',
+  'icons/pt/skul-bcc39627.webp',
+  'icons/pt/slime-93c51f11.webp',
+  'icons/pt/slot-019b5bb7.webp',
+  'icons/pt/slot_jackpot-f0dbe51c.webp',
+  'icons/pt/slot_lucky-9112c91b.webp',
+  'icons/pt/sniper-2976b46d.webp',
+  'icons/pt/sommelier-28f45fcd.webp',
+  'icons/pt/soulcaller-36b29052.webp',
+  'icons/pt/soulsteal-51e438e5.webp',
+  'icons/pt/spy-3a4a5ce4.webp',
+  'icons/pt/stainless-acb6d6b5.webp',
+  'icons/pt/stainless_gn-269fd58d.webp',
+  'icons/pt/stand-8ecde4fc.webp',
+  'icons/pt/star-6fb2fc65.webp',
+  'icons/pt/stopj-8321626a.webp',
+  'icons/pt/sun-51ab7d1b.webp',
+  'icons/pt/sword-c3827d65.webp',
+  'icons/pt/syringe-22a9bfb9.webp',
+  'icons/pt/taegeuk-4af4ff30.webp',
+  'icons/pt/taegeuk_b-babe1a3f.webp',
+  'icons/pt/taegeuk_n-00709b08.webp',
+  'icons/pt/taegeuk_r-81b8bd84.webp',
+  'icons/pt/tailwind-996e4b1f.webp',
+  'icons/pt/tank-fc5be79c.webp',
+  'icons/pt/tank_pr-04482ee7.webp',
+  'icons/pt/teemo-4f018eda.webp',
+  'icons/pt/tentacle-b2ca7e78.webp',
+  'icons/pt/tentacle_atk-10524953.webp',
+  'icons/pt/thief-177cb1da.webp',
+  'icons/pt/titanium-9862a083.webp',
+  'icons/pt/train-cb078701.webp',
+  'icons/pt/triage-e1a42ef1.webp',
+  'icons/pt/turret-845583a0.webp',
+  'icons/pt/typhoon-7adfbe54.webp',
+  'icons/pt/tyrant-70e6158b.webp',
+  'icons/pt/tyrant_awake-be41d1c1.webp',
+  'icons/pt/vampire-db2f98fc.webp',
+  'icons/pt/venom-38fce7a3.webp',
+  'icons/pt/volcano-45bc86c3.webp',
+  'icons/pt/volcano_boom-afe6b073.webp',
+  'icons/pt/voodoo-fe498c4d.webp',
+  'icons/pt/warp-ab45baa4.webp',
+  'icons/pt/water-c8ade84e.webp',
+  'icons/pt/weather-59b3efdc.webp',
+  'icons/pt/whirl-ed15ab69.webp',
+  'icons/pt/whirl_skill-3318599f.webp',
+  'icons/pt/wisp-385fd3b0.webp',
+  'icons/pt/witch-1107d62b.webp',
+  'icons/pt/wolf-a12835d3.webp',
+  'icons/pt/wolf_ct-9a1860e1.webp',
   'sfx/attack.mp3',
   'comic/1.png',
   'comic/10.png',
@@ -228,19 +497,30 @@ const CORE = [
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net']; // 글꼴 CSS · 파일 (바뀌지 않는 주소라 받아 둔 사본을 먼저)
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL).catch(() => {})
-    .then(() => Promise.all(CORE.map(p => cache.add(p).catch(() => {}))))) // 하나가 없어도 나머지는 받는다
-    .then(() => self.skipWaiting()));
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== RT).map(key => caches.delete(key))))
-    .then(() => self.clients.claim()));
+  event.waitUntil(self.clients.claim()); // 예전 사본은 새 사본을 다 받은 뒤에 지운다 (fill)
 });
 
+let filling = null;
+self.addEventListener('message', event => {
+  if (!event.data || event.data.t !== 'fill') return;
+  if (!filling) filling = fill(event.data.lanes === 1 ? 1 : 4).catch(() => {}).then(() => { filling = null; });
+  event.waitUntil(filling);
+});
+async function fill(lanes) { // 없는 것만 받는다 · 계속 실패하면 (끊김) 멈추고 다음에 이어서
+  const core = await caches.open(CACHE), pt = await caches.open(PT), have = new Set();
+  for (const c of [core, pt]) for (const r of await c.keys()) have.add(new URL(r.url).pathname);
+  const L = [...SHELL, ...CORE].map(p => new URL(p, self.registration.scope)).filter(u => !have.has(u.pathname)); let bad = 0;
+  const lane = async () => { while (L.length && bad < 5) { const u = L.shift(); try { await (isPt(u.pathname) ? pt : core).add(u.href); } catch (e) { bad++; } } };
+  await Promise.all(Array.from({ length: lanes }, lane));
+  if (!bad) for (const k of await caches.keys()) if (![CACHE, RT, PT].includes(k)) await caches.delete(k);
+}
+
 const put = (name, key, res) => caches.open(name).then(c => c.put(key, res)).catch(() => {});
-const hit = key => caches.match(key, { ignoreVary: true });
+const hit = async (key, first = RT) => { for (const n of [first, CACHE]) { const h = await (await caches.open(n)).match(key, { ignoreVary: true }); if (h) return h; } return caches.match(key, { ignoreVary: true }); }; // 최근에 쓴 사본 → 미리 받은 사본 → 예전 사본
 
 self.addEventListener('fetch', event => {
   const request = event.request;
@@ -259,15 +539,20 @@ self.addEventListener('fetch', event => {
     event.waitUntil(net.then(() => hit(key)).then(h => h || fetch(key).then(full => { if (full.ok) return put(RT, key, full); })).catch(() => {})); // 처음 한 번만 통째로
     return;
   }
+  if (isPt(url.pathname)) { const key = url.origin + url.pathname; // 지후 그림: 받아 둔 것을 바로
+    event.respondWith(hit(key, PT).then(h => h || fetch(request).then(res => { if (res.ok && res.type === 'basic') put(PT, key, res.clone()); return res; }))); return; }
   const isPage = request.mode === 'navigate';
   // 페이지는 쿼리(미리보기 등)와 상관없이 하나의 사본만 둔다
   const key = isPage ? new URL('./', self.registration.scope).href : url.origin + url.pathname;
-  event.respondWith(
-    (isPage ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : fetch(request)).then(response => { // 페이지는 HTTP 캐시를 다시 확인 (GitHub Pages 10분 캐시 때문에 옛 버전이 뜨던 문제 · R2.12.3)
+  const net = (isPage ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : fetch(request)).then(response => { // 페이지는 HTTP 캐시를 다시 확인 (GitHub Pages 10분 캐시 때문에 옛 버전이 뜨던 문제 · R2.12.3)
       if (response.ok && response.type === 'basic') put(isPage ? CACHE : RT, key, response.clone()); // 페이지 · 쓴 파일은 새 사본으로 (오프라인이면 caches.match 가 어느 쪽이든 찾는다)
       return response;
-    }).catch(() => hit(key).then(h => h || (isPage ? hit(new URL('./', self.registration.scope).href) : null)).then(h => h || Response.error()))
-  );
+    });
+  const off = () => (isPage ? hit(key, CACHE) : hit(key)).then(h => h || Response.error());
+  if (!isPage || url.searchParams.has('v')) { event.respondWith(net.catch(off)); return; } // ?v= 는 「새 버전 받기」라 끝까지 기다린다
+  event.waitUntil(net.catch(() => {}));
+  const late = new Promise(r => setTimeout(r, SLOW_MS)).then(() => hit(key, CACHE)).then(h => h || net);
+  event.respondWith(Promise.race([net, late]).catch(off));
 });
 
 // ── R2.26 업데이트 알림 (웹 푸시 · FCM): tools/push-send.js 가 보낸 알림을 띄운다 ──

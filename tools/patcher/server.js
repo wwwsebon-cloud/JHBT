@@ -59,6 +59,7 @@ const srv = http.createServer((req, res) => {
     if (u.pathname === '/api/quit' && req.method === 'POST') { send(res, 200, { ok: true }); setTimeout(() => process.exit(0), 100); return; }
     if (u.pathname === '/api/list') { const M = C.model(); return send(res, 200, { meta: M.meta, list: M.chars.map(c => ({ id: c.id, name: c.name, rarity: c.rarity })) }); }
     if (u.pathname === '/api/char') { const r = C.charInfo(u.searchParams.get('id')); return r ? send(res, 200, r) : send(res, 404, { error: '없는 지후' }); }
+    if (/^\/icons\/pt\/[\w.\-]+\.webp$/.test(u.pathname)) { const f = path.join(ROOT, u.pathname); return fs.existsSync(f) ? (res.writeHead(200, { 'Content-Type': 'image/webp' }), res.end(fs.readFileSync(f))) : send(res, 404, { error: '없는 그림' }); }
     if (/^\/infographics\/[\w.\-]+\.png$/.test(u.pathname)) { const f = path.join(ROOT, u.pathname); return fs.existsSync(f) ? (res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' }), res.end(fs.readFileSync(f))) : send(res, 404, { error: 'no' }); } // 미리보기 그림
     if (u.pathname === '/api/tier-est') return send(res, 200, J.tierEstimate(+u.searchParams.get('games') || 2700, +u.searchParams.get('workers') || 5, u.searchParams.get('kind') || 'p'));
     if (u.pathname === '/api/status') return send(res, 200, J.status());

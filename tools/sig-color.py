@@ -32,7 +32,7 @@ HTML = 'index.html'
 def load():
     src = open(HTML, 'rb').read().decode('utf-8')
     a = src.index('const PORTRAITS = {'); b = src.index('\n};', a)
-    P = dict(re.findall(r"^\s+(\w+): 'data:image/\w+;base64,([^']+)'", src[a:b], re.M))
+    P = {k: base64.b64decode(v.split(',')[1]) if v.startswith('data:') else open(v, 'rb').read() for k, v in re.findall(r"^\s+(\w+): '((?:data:image/|icons/pt/)[^']+)'", src[a:b], re.M)}  # R3.11 build 13: 그림은 icons/pt 파일
     chars = []
     for m in re.finditer(r"^  (\w+): \{ name: '([^']+)', rarity: '(\w+)'([^\n]*)", src, re.M):
         cid, name, rar, rest = m.groups()
@@ -42,9 +42,9 @@ def load():
     skins = [(sid, name, sid, col) for sid, name, col in re.findall(r"^  (\w+): \{ c: '\w+', n: '([^']+)', col: '(#[0-9a-fA-F]{6})'", block, re.M)]
     return src, P, chars, skins
 
-def sig(b64):
+def sig(raw):
     from PIL import Image
-    im = Image.open(io.BytesIO(base64.b64decode(b64))).convert('RGBA')
+    im = Image.open(io.BytesIO(raw)).convert('RGBA')
     bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im)
     im = bg.convert('RGB').resize((128, 128), Image.LANCZOS)
     px = list(im.getdata() if not hasattr(im, 'get_flattened_data') else im.get_flattened_data())
@@ -114,7 +114,7 @@ def sheet(path, P, chars, out):
                 f2 = t / T * (len(C) - 1); j = min(int(f2), len(C) - 2); u = f2 - j
                 gd.line([(t, 0), (0, t)], fill=tuple(round(C[j][k] + (C[j + 1][k] - C[j][k]) * u) for k in range(3)), width=2)
             m2 = Image.new('L', g.size, 0); ImageDraw.Draw(m2).rounded_rectangle([0, 0, g.size[0] - 1, g.size[1] - 1], 14, fill=255); img.paste(g, (x + 8, y + 6), m2)
-        im = Image.open(io.BytesIO(base64.b64decode(P[pk]))).convert('RGB').resize((cw - 32, cw - 32))
+        im = Image.open(io.BytesIO(P[pk])).convert('RGB').resize((cw - 32, cw - 32))
         img.paste(im, (x + 16, y + 14))
         if old: d.rectangle([x + cw - 30, y + cw - 14, x + cw - 10, y + cw - 2], fill=old)  # 예전 CHARS.color
         d.text((x + 10, y + cw - 14), name.replace(' 지후', ''), fill='#ffffff', font=f)

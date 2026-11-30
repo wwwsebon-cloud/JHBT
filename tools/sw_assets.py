@@ -5,13 +5,14 @@
 import os, re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-DIRS = ['icons', 'icons/fx', 'icons/art', 'icons/av', 'sfx', 'comic', 'emo/thumb']  # R3.5 build 2: 유물 그림
+DIRS = ['icons', 'icons/fx', 'icons/art', 'icons/av', 'icons/pt', 'sfx', 'comic', 'emo/thumb']  # R3.5 build 2: 유물 그림
 EXT = ('.png', '.jpg', '.webp', '.gif', '.mp3', '.svg')
 
-files = []
+files, html = [], open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 for d in DIRS:
     p = os.path.join(ROOT, d)
     for f in sorted(os.listdir(p)):
+        if d == 'icons/pt' and f not in html: continue  # 안 쓰게 된 예전 그림
         if f.lower().endswith(EXT) and os.path.isfile(os.path.join(p, f)):
             files.append(d + '/' + f)
 size = sum(os.path.getsize(os.path.join(ROOT, f)) for f in files)

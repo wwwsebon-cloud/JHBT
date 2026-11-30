@@ -206,8 +206,8 @@ function charInfo(id) {
   const lineOf = (name, re, label) => { const d = M.defs.get(name); if (!d) return; const seg = src.slice(d.a, d.b), r = re.exec(seg); if (!r) return; const a = d.a + r.index, e = src.indexOf('\n', a); let b = e < 0 ? src.length : e; if (src[b - 1] === '\r') b--; texts.push({ label, start: a, end: b, value: src.slice(a, b), kind: 'line' }); };
   lineOf('CHAR_INFO', new RegExp('^  ' + id + ': \\[\\[', 'm'), '도감 상세 (CHAR_INFO · 한 줄 그대로)');
   lineOf('ENH_SKILL', new RegExp('^  ' + id + ': \\{ 6:', 'm'), '랭크 S 고유능력 (ENH_SKILL · 한 줄 그대로)');
-  const pm = new RegExp("^  " + id + ": '(data:image/[^']+)'", 'm').exec(src);
-  return { sha: M.sha, meta: M.meta, id, name: c.name, rarity: c.rarity, portrait: pm ? pm[1] : '', groups: groups.filter(g => g.items.length), texts };
+  const pm = new RegExp("^  " + id + ": '((?:data:image/|icons/pt/)[^']+)'", 'm').exec(src);
+  return { sha: M.sha, meta: M.meta, id, name: c.name, rarity: c.rarity, portrait: pm ? (pm[1].startsWith('data:') ? pm[1] : '/' + pm[1]) : '', groups: groups.filter(g => g.items.length), texts };
 }
 
 // ── 적용 ──
