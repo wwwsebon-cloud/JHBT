@@ -74,6 +74,22 @@ test('받는 사람이 답장 읽기', 'ALLOW', { method: 'list', p: RP, old: rp
 test('가입한 계정으로 답장 읽기', 'ALLOW', { method: 'get', p: RP, uid: 'u2', old: rp({ to: ['u1', 'u2'] }), mocks: opM('u2') });
 test('남의 답장 읽기', 'DENY', { method: 'get', p: RP, uid: 'u3', old: rp(), mocks: opM('u3') });
 test('운영자가 답장 목록 읽기', 'ALLOW', { method: 'list', p: RP, uid: 'op', old: rp(), mocks: opM('op') });
+
+/* 전투기록 · 관전 (mrp · watch · spec) */
+const mr = extra => ({ by: 'u1', n: 'tester', on: '봇', win: true, kind: 'normal', r: 3, b: 'R3.11.13', d: 'z:x', at: 'x', ...extra });
+test('내 전투기록 올리기', 'ALLOW', { method: 'create', p: '/mrp/u1_7', data: mr(), mocks: opM('u1') });
+test('전투기록 덮어쓰기 (19번)', 'ALLOW', { p: '/mrp/u1_19', data: mr(), old: mr(), mocks: opM('u1') });
+test('전투기록 20번', 'DENY', { method: 'create', p: '/mrp/u1_20', data: mr(), mocks: opM('u1') });
+test('남의 전투기록 쓰기', 'DENY', { method: 'create', p: '/mrp/u1_7', uid: 'u2', data: mr({ by: 'u2' }), mocks: opM('u2') });
+test('유저가 전투기록 읽기', 'DENY', { method: 'get', p: '/mrp/u1_7', old: mr(), mocks: opM('u1') });
+test('운영자가 전투기록 목록', 'ALLOW', { method: 'list', p: '/mrp/u1_7', uid: 'op', old: mr(), mocks: opM('op') });
+test('운영자가 관전 신청', 'ALLOW', { method: 'create', p: '/watch/u1', uid: 'op', data: { until: 1, at: 'x' }, mocks: opM('op') });
+test('유저가 관전 신청', 'DENY', { method: 'create', p: '/watch/u2', data: { until: 1, at: 'x' }, mocks: opM('u1') });
+test('내 관전 신청 읽기', 'ALLOW', { method: 'get', p: '/watch/u1', old: { until: 1 }, mocks: opM('u1') });
+test('남의 관전 신청 읽기', 'DENY', { method: 'get', p: '/watch/u1', uid: 'u2', old: { until: 1 }, mocks: opM('u2') });
+test('내 화면 올리기', 'ALLOW', { method: 'create', p: '/spec/u1', data: { n: 'tester', d: '{}', at: 'x' }, mocks: opM('u1') });
+test('남의 화면 읽기', 'DENY', { method: 'get', p: '/spec/u1', uid: 'u2', old: { n: 't', d: '{}' }, mocks: opM('u2') });
+test('운영자가 화면 읽기', 'ALLOW', { method: 'get', p: '/spec/u1', uid: 'op', old: { n: 't', d: '{}' }, mocks: opM('op') });
 
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
