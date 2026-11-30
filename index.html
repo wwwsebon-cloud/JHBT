@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="9"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="10"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -10072,7 +10072,7 @@ const CHARS = {
   tailwind: { name: '순풍 지후', rarity: 'rare', role: '컨트롤러', hp: 835, atk: 5, /* R2.37 build 3: 15 → 5 · 적 이동속도 −12 → −24% · 공격력 버프 삭제 · 피해 중첩 */ atkSpeed: 1, range: 1, speed: 0, immobile: true, portrait: PORTRAITS.tailwind, sfx: 'shot', color: '#2fd3b0',
     story: '왕궁 풍향계 꼭대기에 사는 지후입니다. 바람개비 하나로 바람 방향을 바꿀 수 있어서, 친구들 등 뒤에는 순풍을, 적 앞에는 역풍을 불어 줘요. 서쪽에서 황사가 몰려오면 바람을 거꾸로 돌려 황사 지후에게 그대로 돌려보내는 게 그의 본업입니다. 황사 지후는 이를 반혁명 행위라며 규탄했어요. 바람이 너무 세면 바람개비가 손에서 날아가 버려서 늘 여분을 세 개씩 들고 다닙니다. 날아간 바람개비는 대부분 회오리 지후가 주워서 돌리고 있어요.',
     passive: '움직이지 않습니다. 살아 있는 동안 아군은 빨라지고 적은 느려집니다. 또 모든 적에게 1초마다 피해를 입힙니다.',
-    tick(u, dt, A) { const k = 'wind' + u.uid, v = 0.12 + 0.01 * (u.lv - 1); S.units.forEach(e => { if (e.alive) A.buff(e, k, e.side === u.side ? { spd: v } : { spd: -(v + 0.12 + (u.galeT > S.time ? 0.04 : 0)) }, 0.25); }); if (!u.alive) return; /* R2.37 build 3: 적 −24% · 공격력 ±5% 삭제 · 순풍마다 피해 (중첩) */ u.wAura = (u.wAura || 0) + dt; if (u.wAura < 1) return; u.wAura -= 1; S.units.forEach(e => { if (e.alive && e.side !== u.side) dealDamage(u, e, u.atk, { skill: true }); }); } }, // R2.10.2: 이동속도 12% (레벨마다 +1%) · 공격력 ±5%
+    tick(u, dt, A) { const k = 'wind' + u.uid, v = TW.SPD + TW.LV * (u.lv - 1), slow = twSlow(u); S.units.forEach(e => { if (!e.alive) return; if (e.side === u.side) A.buff(e, k, { spd: v }, 0.25); else A.buff(e, 'windS' + u.side, { spd: -slow }, 0.25); /* R3.11 build 10: 적 감속은 한 칸 (모든 순풍을 합친 값) */ }); if (!u.alive) return; /* R2.37 build 3: 공격력 ±5% 삭제 · 순풍마다 피해 (중첩) */ u.wAura = (u.wAura || 0) + dt; if (u.wAura < 1) return; u.wAura -= 1; S.units.forEach(e => { if (e.alive && e.side !== u.side) dealDamage(u, e, u.atk, { skill: true }); }); } }, // R2.10.2: 이동속도 12% (레벨마다 +1%) · 공격력 ±5%
   lock: { name: '자물쇠 지후', rarity: 'epic', role: '컨트롤러', hp: 1810, atk: 100, atkSpeed: 1, /* R3.4 build 8: 120 → 100 · 1.2 → 1초 */ /* R2.26: 1.5 → 1.2 */ range: 5, speed: 1.6, portrait: PORTRAITS.lock, sfx: 'shot', color: '#f0a020',
     story: '왕궁 보물 창고의 열쇠 관리인 지후입니다. 금고 안에서 떨고 있던 티타늄 지후를 처음 발견한 것도, 그 옆 칸의 핵미사일 지후를 깨운 것도 그였어요. 그는 무엇이든 잠그는 걸 좋아해서 반란군의 발목에도 슬쩍 자물쇠를 채워 둡니다. 문제는 열쇠를 어디 뒀는지 자주 까먹는다는 거예요. 지난주에는 자기 집 현관을 잠그고 열쇠를 집 안에 둔 채 나와서, 사흘 동안 왕궁 금고에서 잤습니다. 괴도 지후는 그가 채운 자물쇠를 수집하는 게 취미예요.',
     passive: '일반 공격이 <b>27%</b> 확률로 대상을 [잠금]합니다 (<b>2초</b> · 움직일 수 없지만 공격은 할 수 있습니다).',
@@ -10860,6 +10860,8 @@ function ultDoppler(u) { const R = 7 * CFG.CELL, a = effAtk(u), L = friends(u).f
   L.forEach(f => { ultCleanse(f); A.status(f, 'pure', 5); });
   for (let k = 1; k <= 5; k++) A.later(k, () => { L.forEach(f => { if (f.alive) heal(u, f, a * 0.5); }); if (!S.fast && u.alive) fxRing(u.x, u.y, R, 'rgba(56,216,240,.55)', 500, 5); });
   if (!S.fast) { [0, 140, 280].forEach((ms, i) => setTimeout(() => fxRing(u.x, u.y, R * (0.5 + i * 0.25), 'rgba(56,216,240,.9)', 700, 9 - i * 2, true), ms)); L.slice(0, 8).forEach(f => dmgNum(f, '🎵 정화', { heal: true })); } }
+const TW = { SPD: 0.12, SLOW: 0.16, LV: 0.01, GALE: 0.04, MAX: 0.5 }; /* 순풍: 아군 이동속도 · 적 감속 (R3.11 build 10: 24 → 16%) · 레벨마다 · [강풍] 감속 · 감속 상한 */
+function twSlow(u) { let k = 1; S.units.forEach(w => { if (w.alive && w.side === u.side && (w === u || w.id === 'tailwind')) k *= 1 - (TW.SLOW + TW.LV * (w.lv - 1) + (w.galeT > S.time ? TW.GALE : 0)); }); return Math.min(TW.MAX, 1 - k); } /* R3.11 build 10: 순풍마다 곱연산 · 최대 50% */
 function ultGale(u) { foes(u).forEach(e => { if (e.alive) A.knock(u, e, 2); });
   friends(u).forEach(f => { if (!f.alive || f.id !== 'tailwind') return; A.buff(f, 'gale', { atk: 0.5 }, 8); f.galeT = S.time + 8; });
   if (!S.fast) galeFx(u.side); }
@@ -12753,7 +12755,7 @@ const CHAR_INFO = {
   biker: [['시동', '2초 동안 시동을 겁니다. 기절하거나 빙결되면 시동이 멈춥니다.'], ['돌진', '적 진영 쪽 −35° ~ 35° 방향으로 1초에 50칸씩 돌진해 모든 유닛을 관통합니다. 돌진 중에는 [무적]이고 상태이상에 걸리지 않으며, 맵 끝에 닿으면 즉사합니다.'], ['부딪힌 적', '최대 체력의 50% 피해를 입고 3칸 밀려나며, 3초 동안 기절합니다.'], ['공격', '일반 공격은 하지 않습니다.']],
   growth: [['[성장]', '전투가 시작되고 12초 뒤에 [성장]합니다. 그때 기절이나 밴 상태라면 풀린 뒤에 성장합니다.'], ['랭크', '랭크가 오를 때마다 성장까지 걸리는 시간이 1초씩 줄어듭니다. SSS 랭크는 8초 뒤에 성장합니다.'], ['양분', '성장하면 소멸하며 자기 레벨만큼의 양분을 무작위 아군에게 나눠 줍니다. 같은 아군이 여러 번 받을 수 있고, 양분을 받은 아군은 레벨이 1 오릅니다. 오른 레벨은 다음 라운드에도 이어집니다.'], ['소멸', '소멸한 성장 지후는 쓰러진 것으로 치지 않고, 다음 라운드에도 나오지 않습니다.']],
   melody: [['종', '7초마다 반경 4칸에 종을 울립니다.'], ['아군', '범위 안의 아군은 최대 체력의 5%를 회복하고, 2.5초 동안 디버프에 걸리지 않습니다.'], ['적', '범위 안의 적은 공격력의 100% 피해를 입습니다.']],
-  tailwind: [['이동', '움직이지 않습니다.'], ['순풍', '맵 전체에서 아군의 이동속도를 12% 높이고, 적의 이동속도를 24% 낮춥니다. 두 수치는 레벨마다 1%씩 커지며, 순풍 지후가 여럿이면 중첩됩니다.'], ['공격', '모든 적에게 1초마다 공격력의 100% 피해를 줍니다. 순풍 지후가 여럿이면 각자의 피해가 중첩됩니다.']],
+  tailwind: [['이동', '움직이지 않습니다.'], ['순풍', '맵 전체에서 아군의 이동속도를 12% 높이고, 적의 이동속도를 16% 낮춥니다. 두 수치는 레벨마다 1%씩 커집니다.\n순풍 지후가 여럿이면 아군의 이동속도 증가는 서로 더해집니다.\n적의 이동속도 감소는 순풍 지후마다 남은 속도를 곱해서 줄이며, 최대 50%까지만 적용됩니다.'], ['공격', '모든 적에게 1초마다 공격력의 100% 피해를 줍니다. 순풍 지후가 여럿이면 각자의 피해가 중첩됩니다.']],
   lock: [['[잠금]', '일반 공격이 27% 확률로 대상을 2초 동안 [잠금]합니다. 잠긴 적은 움직이지 못하지만 공격은 할 수 있습니다.']],
   bomb: [['이동', '이동속도 3.3으로 가장 가까운 적에게 굴러가며, 공격은 하지 않습니다.'], ['폭발', '적에게 닿으면 폭발해 반경 2.5칸에 자신의 최대 체력만큼 피해를 주고 3칸 밀어냅니다. 최대 체력에는 레벨이 반영됩니다.'], ['쓰러지면', '쓰러지면 1초 뒤 그 자리에서 같은 폭발이 일어납니다.']],
   nuke: [['[핵 발사]', '처음 출전한 라운드가 시작되고 1초 뒤에 발사합니다. 경기에서 한 번만 씁니다.'], ['핵', '30초 뒤 적진에 떨어져 반경 99칸에 공격력의 99999% 피해를 줍니다. 떨어질 자리에는 남은 초가 표시됩니다.'], ['디펜스 모드', '핵은 적마다 최대 체력의 10% 피해를 줍니다. 한철에게는 체력 비례 피해 감소가 적용됩니다. 부활 · 업그레이드 · 10웨이브로 지후가 새로 나오면 다시 발사합니다.'], ['[핵 다씀]', '발사한 뒤에는 레벨업하거나 합체해도 스킬이 없는 근접 전사가 됩니다.'], ['주의', '라운드가 30초가 되기 전에 끝나면 핵은 떨어지지 않습니다.']],
@@ -20655,7 +20657,7 @@ const TIPS_MORE = [ // R2.12.3 build 10: 팁 100종 추가 — 접속 로딩 (BO
   '핵미사일 지후는 처음 출전한 라운드에 단 한 번 핵을 쏴요. 그다음엔 평범한 근접 지후!',
   '신칸센 지후는 신호기를 따라 돌진해요. 선로 위에 서 있지 마세요.',
   '별 지후는 공격력이 가장 높은 적을 <b>[졸음]</b>에 빠뜨려요.',
-  '순풍 지후가 있으면 아군은 빨라지고 적은 느려져요. 여러 기면 효과가 쌓여요.',
+  '순풍 지후가 있으면 아군은 빨라지고 적은 느려져요. 여러 기면 효과가 쌓이고, 적 감속은 50%까지예요.',
   '선율 지후는 7초마다 종을 울려 아군을 치료하고 적을 때려요.',
   'NO U 지후의 [NO U] 동안에는 받은 피해를 그대로 돌려줘요. 그때는 때리지 마세요!',
   '포식 지후는 적을 먹을 때마다 공격력이 오르고, 그 힘은 <b>경기 내내</b> 남아요.',
@@ -21561,6 +21563,11 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
   { v: 'R3.11', date: '2026.11.30', title: '프로필 이미지 · 스킨 6종 · 포식 리워크 · 디펜스 랭킹 · 부스트', sections: [
+    { title: '추가 패치 (build 10)', items: [
+      { id: 'tailwind', name: '순풍 지후', tag: 'nerf', desc: '적 이동속도 감소 <b>24 → 16%</b>' },
+      { id: 'tailwind', name: '순풍 지후', tag: 'nerf', desc: '여러 기의 적 이동속도 감소 <b>합연산 → 곱연산</b>' },
+      { id: 'tailwind', name: '순풍 지후', tag: 'nerf', desc: '적 이동속도 감소 <b>최대 50%</b>' },
+    ] },
     { title: '추가 패치 (build 9)', items: [
       { id: 'bsod', name: '드림스케이프 블루스크린 지후', tag: 'new', desc: '블루스크린 지후 <b>스킨</b> 추가 · 변이된 지후의 모습도 바뀜' },
       { icon: '🪧', name: '새 스킨 알림', tag: 'new', desc: '접속하면 가장 새로운 스킨을 <b>한 번</b> 보여 줌' },
