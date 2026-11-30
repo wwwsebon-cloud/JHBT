@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="5"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="6"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -4624,6 +4624,9 @@ body.u4-dark #ui2.u4m, body.u4-dark #reveal.u4rv { --u4-bg:#0b0b0c; --u4-grid:rg
 .u4 .u4-seg button { position:relative; padding:0 20px; font-size:17px; line-height:44px; color:var(--u4-ink); }
 .u4 .u4-seg button.on { background:var(--u4-ink); color:var(--u4-inv); font-family:'Do Hyeon','Black Han Sans','Noto Sans KR',sans-serif; font-weight:400; }
 .u4 .u4-seg button .u4-dot { right:5px; top:5px; width:8px; height:8px; border:0; }
+.u4 .u4-back .t, .u4 .u4-back .en, .u4 .u4-back .sub, .u4 .u4-seg button { white-space:nowrap; } /* R3.11 build 6: 좁은 화면 · 큰 재화 숫자에서 글자가 세로로 접히던 문제 */
+.u4 .u4-back > * { flex-shrink:0; }
+.u4 .u4-back.tabbed .t { flex-direction:column; align-items:flex-start; gap:3px; font-size:28px; } .u4 .u4-back.tabbed .en { display:none; } .u4 .u4-back.tabbed .sub { font-size:12px; line-height:1; } .u4 .u4-back.tabbed .u4-seg { margin-left:0; } .u4 .u4-back.tabbed .u4-seg button { padding:0 13px; font-size:16px; }
 
 /* 아래 메뉴 (독) */
 .u4 .u4-dockw { position:relative; z-index:5; flex-shrink:0; height:var(--u4-dock); box-sizing:border-box; padding:0 max(24px, env(safe-area-inset-right)) 20px max(24px, env(safe-area-inset-left)); display:flex; align-items:flex-end; gap:24px; }
@@ -7503,7 +7506,7 @@ html body #accModal .a2 .accnew { margin:0 0 14px; padding:18px; background:var(
       </button>
     </sc-if>
     <sc-if value="{{ u3.notMain }}">
-      <div class="u4-back">
+      <div class="u4-back{{ u3.pg.bk }}">
         <button type="button" onClick="{{ u3.back }}" aria-label="뒤로" class="u4-ib" style="width:52px; height:52px; border:2px solid var(--u4-ink);"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
         <span class="t u4-dh">{{ u3.pg.t }}<span class="en">{{ u3.pg.en }}</span><sc-if value="{{ u3.pg.sub }}"><span class="sub">{{ u3.pg.sub }}</span></sc-if></span>
         <sc-if value="{{ u3.pg.tabs }}"><div role="tablist" class="u4-seg">
@@ -18919,8 +18922,10 @@ async function claimSession() {
   ON.sessUnsub = FB.sdk.onSnapshot(ref, snap => { const d = snap.data(); if (d && d.sid && d.sid !== ACC.sid && myUid() === uid && !ACC.kicked) { ACC.kicked = true; renderBlock(); } }, () => {});
   ON.unsubs.push(() => { if (ON.sessUnsub) ON.sessUnsub(); ON.sessUnsub = null; });
 }
+function unbanNews(d) { const t = d ? Number(d.until) || 0 : 0; if (!t || t > tNow() || profile.unbanSeen === t || !d.n || devOn()) return; /* R3.11 build 6: 기간 정지가 끝남 → 한 번만 (rules 가 본인 정지 문서로 확인) */
+  FB.sdk.addDoc(FB.sdk.collection(FB.db, 'events'), { uid: myUid(), nickname: String(profile.nick || d.n).slice(0, 12), type: 'unban', a: String(d.n).slice(0, 12), b: '', at: FB.sdk.serverTimestamp() }).then(() => { profile.unbanSeen = t; save(); }).catch(() => {}); }
 async function checkBan() {
-  try { const snap = await FB.sdk.getDoc(FB.sdk.doc(FB.db, 'bans', myUid())); const d = snap.exists() ? snap.data() : null; ACC.banned = d && (Number(d.until) === 0 || Number(d.until) > Date.now()) ? { r: String(d.r || ''), until: Number(d.until) || 0 } : null; } catch (e) { ACC.banned = null; }
+  try { const snap = await FB.sdk.getDoc(FB.sdk.doc(FB.db, 'bans', myUid())); const d = snap.exists() ? snap.data() : null; ACC.banned = d && (Number(d.until) === 0 || Number(d.until) > Date.now()) ? { r: String(d.r || ''), until: Number(d.until) || 0 } : null; unbanNews(d); } catch (e) { ACC.banned = null; }
   renderBlock();
 }
 function presencePing(where) {
@@ -19766,7 +19771,7 @@ async function opBan(uid, nick, days, reason) {
   FB.sdk.addDoc(FB.sdk.collection(FB.db, 'events'), { uid: myUid(), nickname: '알림', type: 'ban', a: String(nick || '?').slice(0, 12), b: '', at: FB.sdk.serverTimestamp() }).catch(() => {}); /* R3.7 build 8 소식 (운영자만 · rules) */
   return true;
 }
-async function opUnban(uid, nick) { if (!(await dlg({ icon: '✅', title: `${esc(nick)} 정지 해제`, html: '정지를 풀까요?', ok: '해제', cancel: '취소' }))) return false; await FB.sdk.deleteDoc(FB.sdk.doc(FB.db, 'bans', uid)); return true; }
+async function opUnban(uid, nick) { if (!(await dlg({ icon: '✅', title: `${esc(nick)} 정지 해제`, html: '정지를 풀까요?', ok: '해제', cancel: '취소' }))) return false; const was = OP.bans && OP.bans[uid] ? banOn(OP.bans[uid]) : true; await FB.sdk.deleteDoc(FB.sdk.doc(FB.db, 'bans', uid)); if (was) FB.sdk.addDoc(FB.sdk.collection(FB.db, 'events'), { uid: myUid(), nickname: '알림', type: 'unban', a: String(nick || '?').slice(0, 12), b: '', at: FB.sdk.serverTimestamp() }).catch(() => {}); /* R3.11 build 6 소식 (이미 끝난 정지를 지울 때는 본인 접속 때 올라간다) */ return true; }
 // 유저 카드 (유저 탭 위): 정지 상태 · 정지 (사유 · 1 · 7 · 30일 · 영구) · 해제 · 우편 · 기록 이력
 async function opCard(uid, nick, p) {
   const el = $('alCard'); if (!el) return;
@@ -21383,6 +21388,10 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
   { v: 'R3.11', date: '2026.11.30', title: '포식 리워크 · 디펜스 랭킹 · 부스트 · 메인 퀘스트 확장 · 칭호 정리', sections: [
+    { title: '추가 패치 (build 6)', items: [
+      { icon: '📰', name: '소식', tag: 'new', desc: '새로운 소식이 숨어 있어요' },
+      { icon: '📱', name: '지후 탭', tag: 'fix', desc: '좁은 화면에서 탭과 제목이 줄바꿈되던 문제' },
+    ] },
     { title: '추가 패치 (build 5)', items: [
       { icon: '🎒', name: '로비 메뉴', tag: 'system', desc: '아래 메뉴 7번이 <b>인벤토리</b>로 · 친구는 햄버거 메뉴로' },
     ] },
@@ -25426,7 +25435,7 @@ function u4Extra(v) {
   if (mm) u.play = () => mmStart(); else if (co) u.play = () => coOpen(); /* 협동 디펜스 */ else if (df) u.play = () => df2Start();
   if (u.isUnits) u4UnitsFix(u.un);
   const rcGhost = u.isRecruit ? u4RecruitFix(u.rc) : '';
-  if (u.pg && u.pg.tabs) u.pg.tabs.forEach(t => { t.cls = t.on ? 'on' : ''; });
+  if (u.pg && u.pg.tabs) u.pg.tabs.forEach(t => { t.cls = t.on ? 'on' : ''; }); if (u.pg) u.pg.bk = u.pg.tabs && u.pg.tabs.length ? ' tabbed' : ''; /* R3.11 build 6 */
   if (u.isUnitsSub && u.uc.col) u.uc.cols.forEach(c => { c.cls = c.btn === '받기' ? ' rd' : c.btn === '완료' ? ' dn' : ''; c.btnCls = c.btn === '받기' ? ' acc' : ' off'; });
   if (u.isArcade) u4ArcadeFix(u.ac);
   if (u.isRank) u4RankFix(u.rk);
@@ -26034,9 +26043,9 @@ const NEWS = { on: false, list: [] }; // R3.1 build 3 상단 뽑기 소식 (R1 �
 // pres/<uid> { n 닉네임 · lv · fav 대표 지후 · fr 테두리 · dk 덱 · at } 를 1분마다 (nowPulse) · 누구나 읽는다 (firestore.rules pres) · 소식 창 「접속 중」 → presOpen 목록 (최근 150초) · 처음 접속하면 events 에 login 한 번
 function presBeat() { if (NOW.presErr || !profile.nick || liveTest() || !FB.on || !FB.auth || !FB.auth.currentUser) return; const sdk = FB.sdk, dk = (profile.deck || []).filter(id => CID_RE.test(id || '')).slice(0, 5);
   sdk.setDoc(sdk.doc(FB.db, 'pres', FB.auth.currentUser.uid), { n: String(profile.nick).slice(0, 12), lv: profile.level | 0, fav: String(myPhoto() || '').slice(0, 24), fr: String(profile.frame || 'none').slice(0, 24), dk, at: sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.presErr = true; });
-  if (!NOW.loginSent) { NOW.loginSent = true; const last = Number(profile.seenAt) || 0, gap = last ? Math.max(0, Math.round((Date.now() - last) / 60000)) : -1; postEvent('login', '', gap < 0 ? ((profile.wins | 0) + (profile.losses | 0) + (profile.pulls | 0) ? '' : 'new') : 'm' + gap); } /* R3.7: 지난 접속에서 지난 시간 · 처음이면 new */
+  if (!NOW.loginSent) { NOW.loginSent = true; const last = Number(profile.seenAt) || 0, gap = last ? Math.max(0, Math.round((Date.now() - last) / 60000)) : -1; if (profile.quitNews) { delete profile.quitNews; postEvent('back', '', ''); save(); } else postEvent('login', '', gap < 0 ? ((profile.wins | 0) + (profile.losses | 0) + (profile.pulls | 0) ? '' : 'new') : 'm' + gap); } /* R3.7: 지난 접속에서 지난 시간 · 처음이면 new */
   profile.seenAt = Date.now(); }
-function presLeave() { if (NOW.newbie && !NOW.leaveSent && !isMember()) { NOW.leaveSent = true; profile.seenAt = Date.now(); try { writeLocal(); } catch (e) {} if (profile.nick) postEvent('quit', '', ''); else guestPost('gone'); return; } /* R3.7 build 8: 처음 온 접속에서 떠남 */
+function presLeave() { if (NOW.newbie && !NOW.leaveSent && !isMember()) { NOW.leaveSent = true; profile.seenAt = Date.now(); if (profile.nick) profile.quitNews = 1; /* R3.11 build 6: 다시 오면 'back' */ try { writeLocal(); } catch (e) {} if (profile.nick) postEvent('quit', '', ''); else guestPost('gone'); return; } /* R3.7 build 8: 처음 온 접속에서 떠남 */
   if (!NOW.loginSent || NOW.leaveSent) return; NOW.leaveSent = true; profile.seenAt = Date.now(); try { writeLocal(); } catch (e) {} postEvent('leave', '', ''); } // R3.7: 게임을 떠날 때 (창을 닫거나 로그아웃) 한 번
 window.addEventListener('pagehide', presLeave);
 async function presOpen() { let el = $('presOv'); if (!el) { el = document.createElement('div'); el.id = 'presOv'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-px]')) presClose(); if (e.target === el || e.target.closest('[data-px]')) el.remove(); }); }
@@ -26159,6 +26168,8 @@ function newsItem(e) { // events 한 건 → { k 모양, cat 갈래, tile 왼쪽
     case 'gone': return o('gone', 'people', '?', '의문의 게스트 한분이 다시 가셨어요..');
     case 'welcome': return o('new', 'people', 'NEW', '{n} 님이 지후배틀에 처음 왔어요.');
     case 'quit': return o('quit', 'people', 'EXIT', '{n} 님은 지후들과 도저히 한 하늘을 이고 살 수 없었습니다');
+    case 'back': return o('new', 'people', 'BACK', '{n} 님이 지후왕국에 다시 돌아왔어요!'); /* R3.11 build 6: 'quit' 소식을 남기고 나간 사람이 다시 접속 */
+    case 'unban': return o('new', 'people', 'FREE', '{a}님의 밴이 풀렸습니다. 잘 사세요.', { a: nm(a) }); /* R3.11 build 6 */
     case 'first': return o('hot', 'win', '1ST', '{n} 님의 전설이 지금 시작되었습니다.', null, { tag: '첫 승리' });
     case 'vs': return o('ink', 'win', 'VS', NEWS_VS[(Number(b) >>> 0) % NEWS_VS.length], { W: n, L: nm(a) });
     case 'streak': return hasKey(NEWS_STREAK, a) ? o('s' + a, 'win', '×' + a, NEWS_STREAK[a], null, { tag: a + '연승' }) : null;
