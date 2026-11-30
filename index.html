@@ -10701,6 +10701,7 @@ function avRankMine() { const me = myUid(); if (!AVR.top || !me || !FB.on || (is
   if (want) avGive(want); else save(); if (lost) { renderLobby(); lbPush(); presencePing(); } }
 Object.keys(SKINS).forEach(k => { const s = SKINS[k]; s.portrait = PORTRAITS[k]; s.name = s.n; s.rarity = (CHARS[s.c] || {}).rarity; });
 const SKIN_P = { BOX: 500, PICK: 3500, WIN0: 10, WIN1: 30 }; // 랜덤 스킨 상자 · 선택 스킨 상자 (퍼즐 조각) · 일반전 승리 10~30개
+const PZ_ITEM = { icon: '🧩', name: '퍼즐 조각', desc: `랜덤 스킨 상자 ${SKIN_P.BOX.toLocaleString('en-US')}개 · 선택 스킨 상자 ${SKIN_P.PICK.toLocaleString('en-US')}개` }; /* 인벤토리 표시용 (보유 수는 profile.pz) */
 const skinOwn = k => !!SKINS[k] && (profile.skins || []).includes(k);
 const skinOf = id => { const k = (profile.skinEq || {})[id]; return k && SKINS[k] && SKINS[k].c === id && skinOwn(k) ? k : ''; }; // 장착한 스킨 (없으면 '')
 const skinKey = id => skinOf(id) || id; // 내 화면에 보일 그림 id (스킨이면 스킨 id)
@@ -17843,8 +17844,9 @@ const KIT_ALL = ['testKit', 'kitPro']; // R2.36 build 5: 가방에서 임테기 
 function kitRoll(k) { const x = er('kit:' + k) * 100, r = k === 'kitPro' ? ['common', 'rare', 'epic', 'legend'][Math.floor(er('kit:' + k) * 4)] : x < 1 ? 'legend' : x < 15 ? 'epic' : x < 57.5 ? 'rare' : 'common', pool = byRarity(r), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); return { id, isNew, seenBefore: !isNew, r }; }
 function useKitAll(k) { const n = Math.min(100, profile.items[k] | 0); if (!KIT_ALL.includes(k) || n < 1) return; profile.items[k] -= n; const res = []; for (let i = 0; i < n; i++) res.push(kitRoll(k)); const lg = res.filter(o => o.r === 'legend'); if (lg.length) mqEvent('legPull', lg.length); if (k === 'testKit' && lg.length) titleGive('luckyday'); if (k === 'testKit' && lg.length) discordNotify({ type: 'legend', name: CHARS[lg[0].id].name }); res.forEach(o => delete o.r); save(); renderGacha(); renderInv(); gachaLast = res; showReveal(res); }
 function renderInv() { // 가방 (R2.7): 가진 아이템 전부 · 쓸 수 있는 것은 바로 사용
-  const el = $('invGrid'); if (!el) return; const its = Object.keys(ITEMS).filter(k => profile.items[k] > 0);
-  el.innerHTML = its.length ? its.map(k => `<div class="g-card ticket"><span class="ic">${ITEMS[k].icon}</span><span class="tx"><b>${ITEMS[k].name} <em>×${profile.items[k]}</em></b><small>${ITEMS[k].desc}</small></span>${ITEMS[k].use || k === 'resetTicket' ? `${KIT_ALL.includes(k) && profile.items[k] > 1 ? `<button class="k-btn" data-kitall="${k}">모두 사용</button>` : ''}<button class="k-btn" data-item="${k}">사용</button>` : '<small>준비 중</small>'}</div>`).join('') : '<div class="inv-empty">🎒 아직 아이템이 없어요 · 출석부 · 메인 퀘스트 · 업데이트 보상으로 받을 수 있어요</div>';
+  const el = $('invGrid'); if (!el) return; const its = Object.keys(ITEMS).filter(k => profile.items[k] > 0), pz = profile.pz | 0;
+  const pzCard = pz > 0 ? `<div class="g-card ticket"><span class="ic">${PZ_ITEM.icon}</span><span class="tx"><b>${PZ_ITEM.name} <em>×${pz.toLocaleString('en-US')}</em></b><small>${PZ_ITEM.desc}</small></span></div>` : '';
+  el.innerHTML = its.length || pz > 0 ? pzCard + its.map(k => `<div class="g-card ticket"><span class="ic">${ITEMS[k].icon}</span><span class="tx"><b>${ITEMS[k].name} <em>×${profile.items[k]}</em></b><small>${ITEMS[k].desc}</small></span>${ITEMS[k].use || k === 'resetTicket' ? `${KIT_ALL.includes(k) && profile.items[k] > 1 ? `<button class="k-btn" data-kitall="${k}">모두 사용</button>` : ''}<button class="k-btn" data-item="${k}">사용</button>` : '<small>준비 중</small>'}</div>`).join('') : '<div class="inv-empty">🎒 아직 아이템이 없어요 · 출석부 · 메인 퀘스트 · 업데이트 보상으로 받을 수 있어요</div>';
   $('invDot').hidden = !its.some(k => ITEMS[k].use);
 }
 // ═════════ 아케이드 (R2.7.2): 티켓으로 입장 · 승리 5P · 패배 1P · 이벤트 없음 ═════════
@@ -26028,9 +26030,10 @@ function u3OvD(v, tabOf) {
     return { en: 'SETTINGS', t: '환경설정', close: () => u2Set({ u3set: null }), right: verFull(), tabs: [], set: { cats: C.map(([k, t, en]) => { const on = cat === k; return { t, en, on, bg: on ? '#c8102e' : 'rgba(13,12,14,.88)', bd: on ? '#c8102e' : '#2a2723', ec: on ? '#ffd0d6' : '#6f6a62', go: () => u2Set({ u3set: k }) }; }), isSound: cat === 'sound', isBattle: cat === 'battle', isEtc: cat === 'etc', sw, vols, etc } };
   }
   if (s.page === 'inv') {
-    const its = Object.keys(ITEMS).filter(k => profile.items[k] > 0), sel = its.includes(s.u3it) ? s.u3it : its[0], it = sel && ITEMS[sel];
-    return { en: 'INVENTORY', t: '인벤토리', close: () => u2Go(s.tab || 'battle'), right: 'ITEMS ' + its.length, tabs: [], bag: { empty: !its.length, items: its.map(k => ({ icon: ITEMS[k].icon, name: ITEMS[k].name.replace(/ \(.*\)/, ''), n: String(profile.items[k]), bg: k === sel ? 'rgba(200,16,46,.16)' : '#121115', bd: k === sel ? '#c8102e' : '#2a2723', go: () => u2Set({ u3it: k }) })),
-      cur: it ? { icon: it.icon, name: it.name, desc: it.desc, n: String(profile.items[sel]), can: !!(it.use || sel === 'resetTicket'), all: KIT_ALL.includes(sel) && profile.items[sel] > 1, pop: s.u3ip ? (s.u3ip % 2 ? 'sh-pop-a' : 'sh-pop-b') : '', use: () => { useItem(sel); renderInv(); u2Set({ u3ip: (s.u3ip | 0) + 1 }); }, useAll: () => { useKitAll(sel); renderInv(); u2Set({ u3ip: (s.u3ip | 0) + 1 }); } } : null } };
+    const pz = profile.pz | 0, its = [...(pz > 0 ? ['pz'] : []), ...Object.keys(ITEMS).filter(k => profile.items[k] > 0)], sel = its.includes(s.u3it) ? s.u3it : its[0];
+    const of = k => k === 'pz' ? { ...PZ_ITEM, n: fmt(pz) } : { ...ITEMS[k], n: String(profile.items[k]) }, it = sel && of(sel); /* 잠수함: 퍼즐 조각 (profile.pz) 도 보여 준다 */
+    return { en: 'INVENTORY', t: '인벤토리', close: () => u2Go(s.tab || 'battle'), right: 'ITEMS ' + its.length, tabs: [], bag: { empty: !its.length, items: its.map(k => ({ icon: of(k).icon, name: of(k).name.replace(/ \(.*\)/, ''), n: of(k).n, bg: k === sel ? 'rgba(200,16,46,.16)' : '#121115', bd: k === sel ? '#c8102e' : '#2a2723', go: () => u2Set({ u3it: k }) })),
+      cur: it ? { icon: it.icon, name: it.name, desc: it.desc, n: it.n, can: !!(sel === 'pz' || it.use || sel === 'resetTicket'), all: KIT_ALL.includes(sel) && profile.items[sel] > 1, pop: s.u3ip ? (s.u3ip % 2 ? 'sh-pop-a' : 'sh-pop-b') : '', use: () => { if (sel === 'pz') { u2Go('shop'); u2Set({ u3cat: 'skin' }); return; } /* 퍼즐 조각 → 상점 스킨 */ useItem(sel); renderInv(); u2Set({ u3ip: (s.u3ip | 0) + 1 }); }, useAll: () => { useKitAll(sel); renderInv(); u2Set({ u3ip: (s.u3ip | 0) + 1 }); } } : null } };
   }
   if (s.page === 'patch') {
     try { localStorage.setItem(PN_SEEN_KEY, PATCH_NOTES[0].v); } catch (e) {}
