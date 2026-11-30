@@ -44,7 +44,7 @@ function doApply(req) {
 
 const send = (res, code, body, type = 'application/json; charset=utf-8') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
 // 도구 코드의 버전 (파일 수정 시각) — 예전 버전 서버가 켜져 있으면 끄고 새로 켠다 (화면이 안 바뀌는 문제)
-const STAMP = ['core.js', 'server.js', 'jobs.js', 'ui.html', 'labels.json'].map(f => { try { return fs.statSync(path.join(__dirname, f)).mtimeMs | 0; } catch (e) { return 0; } }).join('.');
+const STAMP = ['core.js', 'server.js', 'jobs.js', 'ui.html', 'labels.json', '../reply-push.js'].map(f => { try { return fs.statSync(path.join(__dirname, f)).mtimeMs | 0; } catch (e) { return 0; } }).join('.');
 // R3.8 build 4: 켜 둔 동안 다른 웹페이지가 패치기 (커밋 · 푸시 · 게시) 를 부르지 못하게 — 주소 (Host) 와 보낸 곳 (Origin) 이 이 PC 의 패치기여야 하고, 보내는 요청은 JSON 만
 const LOCAL = [`127.0.0.1:${PORT}`, `localhost:${PORT}`];
 const allowed = (req, p) => LOCAL.includes(String(req.headers.host || '').toLowerCase())
@@ -70,7 +70,14 @@ const srv = http.createServer((req, res) => {
   } catch (e) { send(res, 500, { error: String(e.stack || e) }); }
 });
 const openUrl = () => { const url = `http://127.0.0.1:${PORT}/`; if (!process.env.NO_OPEN) exec(process.platform === 'win32' ? `start "" "${url}"` : `xdg-open ${url}`); };
-srv.once('listening', () => { console.log(`딸깍 패치기: http://127.0.0.1:${PORT}/  (이 창을 닫으면 꺼져요)`); openUrl(); });
+srv.once('listening', () => { console.log(`딸깍 패치기: http://127.0.0.1:${PORT}/  (이 창을 닫으면 꺼져요)`); openUrl(); replyWatch(); });
+// R3.11: 켜 둔 동안 30초마다 새 답장을 찾아 받는 사람에게 푸시 알림 (시험용 포트 · NO_OPEN 에서는 하지 않는다)
+function replyWatch() {
+  if (PORT !== 8790 || process.env.NO_OPEN) return; const RP = require('../reply-push'); let last = '';
+  const tick = async () => { let m = ''; try { const r = await RP.check(); if (r.ok || r.none) console.log(`답장 알림: 보낸 기기 ${r.ok}대 · 알림을 켜지 않은 답장 ${r.none}건`); m = r.why; } catch (e) { m = String(e.message || e); }
+    if (m && m !== last) console.log('답장 알림 실패: ' + m); last = m; setTimeout(tick, 30000); };
+  console.log('답장 알림: 30초마다 확인해요'); tick();
+}
 function listen() { srv.listen(PORT, '127.0.0.1'); }
 srv.on('error', async e => {
   if (e.code !== 'EADDRINUSE') throw e;
