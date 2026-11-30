@@ -225,6 +225,31 @@ service cloud.firestore {
         && (!('rk' in request.resource.data) || rkOk(request.resource.data.rk))
         && request.resource.data.updatedAt == request.time;
     }
+    // R3.11 디펜스 · 협동 디펜스 리더보드: 최고 웨이브 · 그 판의 덱 (협동은 동료 덱 mate 도)
+    match /r2df2/{userId} {
+      allow get, list: if true;
+      allow delete: if owner(userId) || isAdmin();
+      allow create, update: if owner(userId) && !banned()
+        && request.resource.data.keys().hasOnly(['nickname', 'best', 'fav', 'frame', 'deck', 'rk', 'ti', 'updatedAt']) && tiOk()
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12 && cleanName(request.resource.data.nickname) && guestNickOk(request.resource.data.nickname)
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 100000
+        && request.resource.data.fav is string && (request.resource.data.fav == '' || request.resource.data.fav.matches('^[a-z][a-z0-9_]{0,23}$'))
+        && request.resource.data.frame is string && request.resource.data.frame.matches('^[a-z0-9]{1,8}$')
+        && validDeck(request.resource.data.deck) && rkOk(request.resource.data.rk)
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /r2co/{userId} {
+      allow get, list: if true;
+      allow delete: if owner(userId) || isAdmin();
+      allow create, update: if owner(userId) && !banned()
+        && request.resource.data.keys().hasOnly(['nickname', 'best', 'fav', 'frame', 'deck', 'rk', 'mate', 'ti', 'updatedAt']) && tiOk()
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12 && cleanName(request.resource.data.nickname) && guestNickOk(request.resource.data.nickname)
+        && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 100000
+        && request.resource.data.fav is string && (request.resource.data.fav == '' || request.resource.data.fav.matches('^[a-z][a-z0-9_]{0,23}$'))
+        && request.resource.data.frame is string && request.resource.data.frame.matches('^[a-z0-9]{1,8}$')
+        && validDeck(request.resource.data.deck) && rkOk(request.resource.data.rk) && validDeck(request.resource.data.mate)
+        && request.resource.data.updatedAt == request.time;
+    }
     match /r2tower/{userId} {
       allow get, list: if true;
       allow delete: if owner(userId) || isAdmin();
@@ -406,6 +431,7 @@ service cloud.firestore {
     // R3.5 build 3: 접속 중인 유저 목록 (누구나 읽는다) pres/<uid> = { n 닉네임, lv, fav 대표 지후, fr 테두리, dk 덱 (5개 이하), at }
     match /pres/{userId} {
       allow list: if request.auth != null;
+      allow delete: if owner(userId);   // R3.11 접속이 끝나면 바로 지운다
       allow create, update: if owner(userId) && request.resource.data.keys().hasOnly(['n', 'lv', 'fav', 'fr', 'dk', 'at'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
         && request.resource.data.lv is int
@@ -417,6 +443,7 @@ service cloud.firestore {
 
     match /pulse/{userId} {
       allow list: if request.auth != null;
+      allow delete: if owner(userId);   // R3.11
       allow create, update: if owner(userId) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
     }
 
@@ -431,6 +458,7 @@ service cloud.firestore {
     // 잠수함 접속 중인 유저 (운영 도구): 접속자마다 1분마다 닉네임 · 화면 · 레벨 · 회원 여부 · 접속 횟수 · 지난 접속 · 기기 · 유입 · 운영자만 읽는다
     match /live/{userId} {
       allow get, list: if isAdmin();
+      allow delete: if owner(userId) || isAdmin();   // R3.11
       allow create, update: if owner(userId) && request.resource.data.keys().hasOnly(['n', 'w', 'lv', 'm', 'at', 'vn', 'pv', 'gp', 'f', 'old', 'pf', 'ap', 'src', 'tst'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
         && request.resource.data.w is string && request.resource.data.w.size() <= 16
@@ -445,6 +473,7 @@ service cloud.firestore {
     // 접속 상태: 로그인한 사람은 누구나 읽고, 자기 것만 쓴다 (sp = 관전할 수 있는 친선전 번호 · frame 프로필 테두리 · fav 대표 지후)
     match /presence/{userId} {
       allow get: if request.auth != null;
+      allow delete: if owner(userId);   // R3.11
       allow create, update: if owner(userId)
         && request.resource.data.keys().hasOnly(['nickname', 'where', 'at', 'sp', 'frame', 'fav'])
         && (!('sp' in request.resource.data) || (request.resource.data.sp is string && request.resource.data.sp.size() <= 80))
