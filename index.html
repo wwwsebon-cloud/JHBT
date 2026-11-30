@@ -13533,7 +13533,7 @@ function fbInit() {
       await FB.auth.authStateReady();
       if (!FB.auth.currentUser) await authModule.signInAnonymously(FB.auth); // 로그인한 계정이 남아 있으면 그대로
       FB.uid = FB.auth.currentUser.uid; FB.on = true;
-      FB.sdk.onAuthStateChanged(FB.auth, u => { if (u) FB.uid = u.uid; devCheck(); onAccountChanged(); presHold(false); setTimeout(() => { NOW.at = 0; NOW.liveAt = 0; if (NOW.t) nowPulse(); }, 800); /* R3.11: 새 계정을 바로 알린다 */ });
+      FB.sdk.onAuthStateChanged(FB.auth, u => { if (u) FB.uid = u.uid; devCheck(); onAccountChanged(); presHold(false); presTok(); setTimeout(() => { NOW.at = 0; NOW.liveAt = 0; if (NOW.t) nowPulse(); }, 800); /* R3.11: 새 계정을 바로 알린다 */ });
       try { FB.auth.beforeAuthStateChanged(next => { const u = FB.auth.currentUser; if (next && u && next.uid === u.uid) return; return presDrop().catch(() => {}); }); } catch (e) {} /* R3.11: 바뀌기 전 계정의 접속 신호를 지운다 (실패해도 로그인은 막지 않는다) */
     } catch (err) {
       FB.err = String(err && err.code || err && err.message || err || 'unknown');
@@ -26045,8 +26045,15 @@ function presBeat() { if (NOW.presErr || !profile.nick || liveTest() || !FB.on |
   sdk.setDoc(sdk.doc(FB.db, 'pres', FB.auth.currentUser.uid), { n: String(profile.nick).slice(0, 12), lv: profile.level | 0, fav: String(myPhoto() || '').slice(0, 24), fr: String(profile.frame || 'none').slice(0, 24), dk, at: sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.presErr = true; });
   if (!NOW.loginSent) { NOW.loginSent = true; const last = Number(profile.seenAt) || 0, gap = last ? Math.max(0, Math.round((Date.now() - last) / 60000)) : -1; if (profile.quitNews) { delete profile.quitNews; postEvent('back', '', ''); save(); } else postEvent('login', '', gap < 0 ? ((profile.wins | 0) + (profile.losses | 0) + (profile.pulls | 0) ? '' : 'new') : 'm' + gap); } /* R3.7: 지난 접속에서 지난 시간 · 처음이면 new */
   profile.seenAt = Date.now(); }
-function presLeave() { if (NOW.newbie && !NOW.leaveSent && !isMember()) { NOW.leaveSent = true; profile.seenAt = Date.now(); if (profile.nick) profile.quitNews = 1; /* R3.11 build 6: 다시 오면 'back' */ try { writeLocal(); } catch (e) {} if (profile.nick) postEvent('quit', '', ''); else guestPost('gone'); return; } /* R3.7 build 8: 처음 온 접속에서 떠남 */
-  if (!NOW.loginSent || NOW.leaveSent) return; NOW.leaveSent = true; profile.seenAt = Date.now(); try { writeLocal(); } catch (e) {} postEvent('leave', '', ''); } // R3.7: 게임을 떠날 때 (창을 닫거나 로그아웃) 한 번
+/* 잠수함: 닫히는 중에 SDK 로 쓰면 도착하기 전에 창이 사라진다 → 접속 문서 지우기 (presBye) 처럼 keepalive 요청 하나로 · 열쇠가 아직 없으면 false (예전 방식으로) */
+function presTok() { const u = FB.auth && FB.auth.currentUser; if (u && u.getIdToken) u.getIdToken().then(t => { NOW.tok = t; NOW.tokUid = u.uid; }).catch(() => {}); }
+function byePost(type) { const u = FB.auth && FB.auth.currentUser, guest = type === 'gone', nick = guest ? '게스트' : String(profile.nick || '').slice(0, 12);
+  if (!FB.on || !u || !nick || devOn() || ACC.banned || (guest && liveTest()) || !NOW.tok || NOW.tokUid !== u.uid) return false;
+  const base = `projects/${FB_CONFIG.projectId}/databases/(default)/documents`, id = Array.from({ length: 20 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 62)]).join(''), S1 = v => ({ stringValue: v });
+  try { fetch(`https://firestore.googleapis.com/v1/${base}:commit`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + NOW.tok }, body: JSON.stringify({ writes: [{ update: { name: `${base}/events/${id}`, fields: { uid: S1(u.uid), nickname: S1(nick), type: S1(type), a: S1(''), b: S1('') } }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) }).catch(() => {}); } catch (e) { return false; }
+  return true; }
+function presLeave() { if (NOW.newbie && !NOW.leaveSent && !isMember()) { NOW.leaveSent = true; profile.seenAt = Date.now(); if (profile.nick) profile.quitNews = 1; /* R3.11 build 6: 다시 오면 'back' */ try { writeLocal(); } catch (e) {} if (profile.nick) { if (!byePost('quit')) postEvent('quit', '', ''); } else if (!byePost('gone')) guestPost('gone'); return; } /* R3.7 build 8: 처음 온 접속에서 떠남 */
+  if (!NOW.loginSent || NOW.leaveSent) return; NOW.leaveSent = true; profile.seenAt = Date.now(); try { writeLocal(); } catch (e) {} if (!byePost('leave')) postEvent('leave', '', ''); } // R3.7: 게임을 떠날 때 (창을 닫거나 로그아웃) 한 번
 window.addEventListener('pagehide', presLeave);
 async function presOpen() { let el = $('presOv'); if (!el) { el = document.createElement('div'); el.id = 'presOv'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-px]')) presClose(); if (e.target === el || e.target.closest('[data-px]')) el.remove(); }); }
   el.innerHTML = `<div class="ps-box" role="dialog" aria-label="접속 중인 유저"><div class="ps-hd"><div class="ps-tt"><small>ONLINE NOW</small><b>접속 중</b></div><div class="ps-cnt"><i aria-hidden="true"></i><strong>${NOW.n || '–'}</strong><span>명</span></div><button type="button" data-px="1" aria-label="닫기">✕</button></div><div class="ps-ls"><div class="ps-em">불러오는 중…</div></div></div>`;
@@ -26237,7 +26244,7 @@ function newsWatch() { if (NEWS.on || !FB.on || !FB.sdk) return; NEWS.on = true;
   sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'events'), sdk.orderBy('at', 'desc'), sdk.limit(30)), snap => { NEWS.list = snap.docs.map(d => d.data()).filter(e => newsLine(e)); u2Render(); }, () => {}); }
 const NOW = { n: 0, at: 0, err: false, busy: false, t: 0 }; // R3.1 잠수함 실시간 동접: 모든 접속자 (게스트 포함) 가 1분마다 pulse/<uid> { at } · 최근 150초 안의 수 (getCountFromServer · firestore.rules pulse list 필요)
 setInterval(() => { if (document.visibilityState === 'visible' && profile) profile.playM = (profile.playM | 0) + 1; }, 60000); // R3.7 접속 시간 (분 · 리더보드 pt)
-function nowPulse() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.err || NOW.hold || NOW.away) return; { const me = FB.auth.currentUser.uid; FB.auth.currentUser.getIdToken().then(t => { NOW.tok = t; NOW.tokUid = me; }).catch(() => {}); } /* R3.11: 닫을 때 쓸 열쇠 */ if (liveTest()) { liveBeat(); return; } /* R3.4 build 7: 테스트 접속은 수에서 뺀다 (개발자 도구 목록과 같게) */ FB.sdk.setDoc(FB.sdk.doc(FB.db, 'pulse', FB.auth.currentUser.uid), { at: FB.sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }); liveBeat(); presBeat(); }
+function nowPulse() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.err || NOW.hold || NOW.away) return; presTok(); /* R3.11: 닫을 때 쓸 열쇠 */ if (liveTest()) { liveBeat(); return; } /* R3.4 build 7: 테스트 접속은 수에서 뺀다 (개발자 도구 목록과 같게) */ FB.sdk.setDoc(FB.sdk.doc(FB.db, 'pulse', FB.auth.currentUser.uid), { at: FB.sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }); liveBeat(); presBeat(); }
 // 잠수함 접속 중인 유저 (운영자): live/<uid> 에 닉네임 · 화면 · 레벨 · 회원 여부를 1분마다 (그리고 화면이 바뀌면 · 최소 15초 간격) · 운영자만 읽는다 (firestore.rules live · 게시 전이면 거절 → 조용히 끈다)
 const liveTest = () => { try { return !!(DEV_HOST || navigator.webdriver || /[?&](bench|test)=/.test(location.search)); } catch (e) { return false; } }; // 잠수함: 개발 주소 (localhost · 내부망) · 자동화 브라우저 · ?bench= 는 「테스트」로 (실제 유저와 헷갈리지 않게)
 function liveBeat(force) { if (NOW.liveErr || !FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.hold || NOW.away) return; const w = alWhere().slice(0, 16), now = Date.now(); if (!force && w === NOW.liveW && now - (NOW.liveAt || 0) < 50000) return; if (now - (NOW.liveAt || 0) < 15000 && force) return; NOW.liveW = w; NOW.liveAt = now;
@@ -26256,7 +26263,7 @@ function presBye() { const u = FB.auth && FB.auth.currentUser; if (!FB.on || !u 
   try { localStorage.setItem('rejhbt-bye', String(Date.now())); } catch (e) {} }
 function presBack() { NOW.away = false; NOW.at = 0; NOW.liveAt = 0; if (NOW.t) nowPulse(); presencePing(); }
 window.addEventListener('pagehide', presBye);
-window.addEventListener('pageshow', e => { if (e.persisted) presBack(); });
+window.addEventListener('pageshow', e => { if (e.persisted) { NOW.leaveSent = false; presBack(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') presBack(); else if (presMobile()) { NOW.away = true; presBye(); } }); /* 폰은 화면을 내리면 바로 빠진다 */
 window.addEventListener('storage', e => { if (e.key === 'rejhbt-bye') setTimeout(() => { if (NOW.t) nowPulse(); }, 1500); }); /* 같은 계정의 다른 창이 닫히면 남은 창이 다시 알린다 */
 const nowQ = () => FB.sdk.query(FB.sdk.collection(FB.db, 'pulse'), FB.sdk.where('at', '>', FB.sdk.Timestamp.fromMillis(tNow() - PRES.WIN))); // R3.10 build 11 접속자 수 = 닉네임 없는 손님까지 (pulse 는 모든 접속자 · pres 는 닉네임이 있는 사람만)
