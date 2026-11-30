@@ -91,6 +91,18 @@ test('내 화면 올리기', 'ALLOW', { method: 'create', p: '/spec/u1', data: {
 test('남의 화면 읽기', 'DENY', { method: 'get', p: '/spec/u1', uid: 'u2', old: { n: 't', d: '{}' }, mocks: opM('u2') });
 test('운영자가 화면 읽기', 'ALLOW', { method: 'get', p: '/spec/u1', uid: 'op', old: { n: 't', d: '{}' }, mocks: opM('op') });
 
+/* 기기 연결 (devlink) — first 는 고칠 때 그대로여야 한다 (만들 때의 == request.time 은 시험 API 가 시각을 못 만들어 여기서 못 본다) */
+const DID = 'a1b2c3d4e5f6a1b2c3d4e5f6', dk = extra => ({ did: DID, uid: 'u1', n: 'tester', m: true, pf: 'PC', first: 'f', at: 'x', ...extra });
+const dkM = (on, uid = 'u1') => [...opM(uid), mock('get', '/config/devlink', { data: { on } })];
+test('기기 연결 (켜짐)', 'ALLOW', { p: `/devlink/${DID}_u1`, data: dk(), old: dk(), mocks: dkM(true) });
+test('기기 연결 (꺼짐)', 'DENY', { p: `/devlink/${DID}_u1`, data: dk(), old: dk(), mocks: dkM(false) });
+test('기기 연결 처음 시각 바꾸기', 'DENY', { p: `/devlink/${DID}_u1`, data: dk({ first: 'g' }), old: dk(), mocks: dkM(true) });
+test('남의 계정으로 기기 연결', 'DENY', { p: `/devlink/${DID}_u1`, uid: 'u2', data: dk(), old: dk(), mocks: dkM(true, 'u2') });
+test('유저가 기기 연결 읽기', 'DENY', { method: 'get', p: `/devlink/${DID}_u1`, old: dk(), mocks: dkM(true) });
+test('운영자가 기기 연결 목록', 'ALLOW', { method: 'list', p: `/devlink/${DID}_u1`, uid: 'op', old: dk(), mocks: dkM(true, 'op') });
+test('운영자가 기기 연결 켜기', 'ALLOW', { method: 'create', p: '/config/devlink', uid: 'op', data: { on: true, by: 'op', at: 'x' }, mocks: opM('op') });
+test('유저가 기기 연결 켜기', 'DENY', { method: 'create', p: '/config/devlink', data: { on: true, by: 'u1', at: 'x' }, mocks: opM('u1') });
+
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
   const res = await call(tk, 'POST', `https://firebaserules.googleapis.com/v1/projects/${sa.project_id}:test`, { source: { files: [{ name: 'firestore.rules', content: src }] }, testSuite: { testCases: T.map(t => t.c) } });

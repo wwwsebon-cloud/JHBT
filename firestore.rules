@@ -313,8 +313,12 @@ service cloud.firestore {
     // ── 운영: 점검 · 로비 공지 · 운영 우편 ──
     // config/maintenance = { on, msg, until, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
     match /config/{docId} {
-      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast';
+      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'devlink';
       allow list: if false;
+      // 잠수함: config/devlink = 기기 연결 기록 켜기 · 끄기 { on, by, at }
+      allow write: if docId == 'devlink' && isAdmin()
+        && request.resource.data.keys().hasOnly(['on', 'by', 'at'])
+        && request.resource.data.on is bool && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
       allow write: if docId == 'announce' && isAdmin()
         && request.resource.data.keys().hasOnly(['on', 'msg', 'by', 'at'])
         && request.resource.data.on is bool
@@ -446,6 +450,23 @@ service cloud.firestore {
         && request.resource.data.d is string && request.resource.data.d.size() <= 250000
         && request.resource.data.at == request.time;
       allow delete: if owner(userId) || isAdmin();
+    }
+
+    // 기기 연결: devlink/{기기 무작위 번호}_{uid} { did, uid, n, m, pf, first, at } · config/devlink.on 이 참일 때만 쓸 수 있다 · 읽기 · 삭제는 운영자만
+    match /devlink/{id} {
+      allow get, list: if isAdmin();
+      allow create, update: if request.auth != null
+        && get(/databases/$(database)/documents/config/devlink).data.on == true
+        && request.resource.data.keys().hasOnly(['did', 'uid', 'n', 'm', 'pf', 'first', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.did is string && request.resource.data.did.matches('^[0-9a-f]{24}$')
+        && id == request.resource.data.did + '_' + request.auth.uid
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12
+        && request.resource.data.m is bool
+        && request.resource.data.pf is string && request.resource.data.pf.size() <= 24
+        && request.resource.data.first == (resource == null ? request.time : resource.data.first)
+        && request.resource.data.at == request.time;
+      allow delete: if isAdmin();
     }
 
     // ── 전체 채팅 · 공지 이벤트 ──
