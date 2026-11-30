@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="3"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.11"><meta name="jihoo-build" content="4"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -9947,7 +9947,7 @@ const CHARS = {
     skill: { type: 'hit', need: 13, /* R2.21.2: 11 → 13 */ desc: '<b>SP 13</b> · <b>[급속 충전]</b>. 가장 가까운 아군의 SP 를 가득 채웁니다.',
       run(u) { let b = null, bd = Infinity; friends(u).forEach(a => { if (a === u || u.def.chExcl(a) || a.skillDone) return; const d = dist(u, a); if (d < bd) { bd = d; b = a; } }); if (!b) return;
         const sk = b.def.skill; if (!S.fast) { dmgNum(u, '⚡ 급속 충전!', { crit: true }); A.ring(b.x, b.y, 0.8); } spGive(b, sk.type === 'cooldown' ? sk.cd : sk.need || 0, true); } } }, // R2.18 build 8 리워크 (예전: SP 3 · 반경 6칸 SP +1)
-  devour: { name: '포식 지후', rarity: 'legend', role: '딜러', hp: 1550, atk: 500, atkSpeed: 5.5, range: 3.9, speed: 1.6, fixAspd: true, /* R3.11 build 2 리워크: 1750 → 1550 · 200 → 500 · 2.05 → 5.5초 · 사거리 4.1 → 3.9 · 공격속도는 랭크업으로만 */ portrait: PORTRAITS.devour, sfx: 'shot', color: '#e5322d',
+  devour: { name: '포식 지후', rarity: 'legend', role: '딜러', hp: 1550, atk: 500, atkSpeed: 5.5, range: 3.9, speed: 1.6, tok: 3, /* R3.11 build 4: 토큰 2 → 3 */ fixAspd: true, /* R3.11 build 2 리워크: 1750 → 1550 · 200 → 500 · 2.05 → 5.5초 · 사거리 4.1 → 3.9 · 공격속도는 랭크업으로만 */ portrait: PORTRAITS.devour, sfx: 'shot', color: '#e5322d',
     story: '왕궁 급식실에서 남의 반찬을 모두 먹어 치우는 지후입니다. 예언 지후의 전설의 돈가스도, 버서커 지후의 이름 쓴 푸딩도, 구미호 지후의 라면도 모두 그의 배 속으로 들어갔어요. 이상하게도 먹으면 먹을수록 더 배가 고팠습니다. 결국 그는 전장의 기운까지 먹어 치우기 시작했어요. 급식실 아주머니는 그가 줄을 서면 식판 대신 솥을 내줍니다. 배부르다는 말의 뜻은 사전에서 찾아보고 처음 알았대요.',
     passive: '가까운 적을 처치하면 <b>[포식]</b>을 얻어 경기 내내 공격력이 오릅니다. 공격 속도는 랭크업으로만 오릅니다.',
     onStart(u) { const p = u.tile != null && S.place[u.side][u.tile]; u.dv = (p && p.id === 'devour' && p.dv) || 0; u.dvAtk = 0; dvApply(u); },
@@ -15212,7 +15212,7 @@ function df2Steer(u) { // 적 이동: 내 진영 끝으로 곧장 (최소 속도
 }
 DF2_FOES.forEach(f => { DF2_FOE[f.id] = f; f.ccImm = !(f.mut || DF2.CC.includes(f.id)); f.hp0 = f.hp; f.hp = f.hpSet || Math.round(f.hp * DF2.HPA * (!f.boss && f.from >= DF2.HPK_FROM ? DF2.HPK : 1)); SUMMONS[f.id] = { name: f.name, rarity: f.boss ? 'legend' : f.mut ? 'epic' : 'rare', role: '탱커', hp: f.hp, atk: 0, atkSpeed: 1, range: 1, speed: f.sp, noAttack: true, steer: df2Steer, portrait: DF2_PIC[f.id] || (f.pic && CHARS[f.pic] ? CHARS[f.pic].portrait : df2Pic(f)), color: f.col, dfFoe: true }; });
 // 디펜스 전용 토큰 (2026-11-25 측정: Lv1 한 기 · 한철 과녁 20초 · 점수 = 단일 DPS ×0.5 + 다수 (6기) DPS ÷2 ×0.5 · 토큰 = 2 × (점수 ÷ 중앙값 69)^0.75 · 2~16) · 표에 없으면 2 · 전체 점수는 docs/defense-scores.md
-const DF2_TOK = { sniper: 3, /* R3.10 build 12: 2 → 4 · 잠수함: 4 → 3 */ gunq: 670, slot: 777, nuke: 50, /* R3.7 build 2 */ mutant: 8, /* R3.7 */ god: 25, /* R3.6 build 6: 갓지후 디펜스 토큰 25 */ wisp: 4, duelist: 4, farmer: 3, soulsteal: 3, matrix: 2, cyborg: 15, /* R3.10 build 11: 2 → 15 (디펜스만 · 일반전 토큰은 그대로) */ rcj: 4, bee: 3, tank: 3, /* R3.9 build 4 신규 지후 */ satj: 2, blessj: 3, /* R3.9 build 5 */ /* R3.6 build 3 신규 지후 (농부는 사용자가 정함) */ atom: 15, sun: 12, scythe: 10, curse: 10, jason: 10, vampire: 9, lonely: 9, dryice: 9, laser: 8, holy: 8, fisher: 8, magic: 7, lament: 7, biker: 6, deathnote: 6, dealer: 5, dimension: 5, ruin: 5, dragon: 5, arcane: 5, c4: 5, pan: 4, blizzard: 4, assassin: 4, necro: 4, jaws: 4, whirl: 4, emp: 4, bat: 4, lightning: 4, tentacle: 3, burner: 3, phase: 3, berserk: 3, rush: 3, roulette: 3, radiation: 3, star: 3, sword: 3, combo: 3, phoenix: 3, lurker: 3, chicken: 3, engineer: 3, stainless: 3, triage: 3, radar: 3, train: 3, burglar: 3, mercury: 3, lock: 3, metal: 3, melody: 3, skul: 3, levelup: 3, dj: 3, slime: 3, devour: 3, bullet: 3, berserker: 3, clock: 3 };
+const DF2_TOK = { sniper: 3, /* R3.10 build 12: 2 → 4 · 잠수함: 4 → 3 */ gunq: 670, slot: 777, nuke: 50, /* R3.7 build 2 */ mutant: 8, /* R3.7 */ god: 25, /* R3.6 build 6: 갓지후 디펜스 토큰 25 */ wisp: 4, duelist: 4, farmer: 3, soulsteal: 3, matrix: 2, cyborg: 15, /* R3.10 build 11: 2 → 15 (디펜스만 · 일반전 토큰은 그대로) */ rcj: 4, bee: 3, tank: 3, /* R3.9 build 4 신규 지후 */ satj: 2, blessj: 3, /* R3.9 build 5 */ /* R3.6 build 3 신규 지후 (농부는 사용자가 정함) */ atom: 15, sun: 12, scythe: 10, curse: 10, jason: 10, vampire: 9, lonely: 9, dryice: 9, laser: 8, holy: 8, fisher: 8, magic: 7, lament: 7, biker: 6, deathnote: 6, dealer: 5, dimension: 5, ruin: 5, dragon: 5, arcane: 5, c4: 5, pan: 4, blizzard: 4, assassin: 4, necro: 4, jaws: 4, whirl: 4, emp: 4, bat: 4, lightning: 4, tentacle: 3, burner: 3, phase: 3, berserk: 3, rush: 3, roulette: 3, radiation: 3, star: 3, sword: 3, combo: 3, phoenix: 3, lurker: 3, chicken: 3, engineer: 3, stainless: 3, triage: 3, radar: 3, train: 3, burglar: 3, mercury: 3, lock: 3, metal: 3, melody: 3, skul: 3, levelup: 3, dj: 3, slime: 3, devour: 6 /* R3.11 build 4: 3 → 6 */, bullet: 3, berserker: 3, clock: 3 };
 const df2Cost = id => DF2_TOK[id] || 2;
 const df2SumCost = id => df2Cost(id) + (S.cw && S.cw.co && S.cw.sc ? CO.TOKUP * (S.cw.sc[id] | 0) : 0); /* R3.9 build 3: 협동은 소환할 때마다 그 지후 비용 +0.5 */
 const df2R1 = v => Math.round(v * 10) / 10;
@@ -21383,6 +21383,10 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
   { v: 'R3.11', date: '2026.11.30', title: '포식 리워크 · 디펜스 랭킹 · 부스트 · 메인 퀘스트 확장 · 칭호 정리', sections: [
+    { title: '추가 패치 (build 4)', items: [
+      { id: 'devour', name: '포식 지후', tag: 'nerf', desc: '토큰 <b>2 → 3</b>' },
+      { id: 'devour', name: '포식 지후', tag: 'nerf', desc: '디펜스 소환 토큰 <b>3 → 6</b>' },
+    ] },
     { title: '추가 패치 (build 3)', items: [
       { icon: '🎨', name: '효과 아이콘', tag: 'system', desc: '해킹 · 스코프 · 포착 · 최면 · 저주 · 영속 · 침잠 · 부패 새 그림' },
     ] },
