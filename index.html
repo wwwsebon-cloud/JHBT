@@ -11335,8 +11335,8 @@ function bulletFire(u) { // 가장 가까운 적에게 공격력 500% (바로 �
 }
 function bulletFx(u, t) { // 최후의 탄환 연출: 두 겹 빛줄기 (캔버스) · 양쪽 고리 · 화면 붉은 테두리 + LAST BULLET 글자 (transform · opacity 만)
   if (S.fast) return; const now = performance.now();
-  FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 300, c1: 'rgba(233,196,106,.55)', w1: 64, c2: 'rgba(255,255,255,1)', w2: 14 });
-  FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 620, c1: 'rgba(200,16,46,.6)', w1: 30, c2: 'rgba(255,236,190,1)', w2: 6 });
+  if (!gunFx(u, t, 'last')) FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 300, c1: 'rgba(233,196,106,.55)', w1: 64, c2: 'rgba(255,255,255,1)', w2: 14 });
+  if (!CV.on) FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 620, c1: 'rgba(200,16,46,.6)', w1: 30, c2: 'rgba(255,236,190,1)', w2: 6 });
   fxRing(u.x, u.y, 1.6 * CFG.CELL, 'rgba(233,196,106,.95)', 420, 8); fxRing(t.x, t.y, 2.6 * CFG.CELL, 'rgba(200,16,46,.95)', 560, 12, true); hitFx(u, t, true); shake(true);
   const L = bfxLayer && bfxLayer(); if (!L) return; const o = L.querySelector('.bl-flash'); if (o) o.remove();
   const el = document.createElement('div'); el.className = 'bl-flash' + (u.side === ME() ? '' : ' e'); el.innerHTML = '<i></i><b>LAST BULLET</b><u></u>'; L.appendChild(el); setTimeout(() => el.remove(), 900);
@@ -11902,15 +11902,18 @@ function dimAttack(u, t) {
   dimShot(u, t); A.later(0.25, () => { if (u.alive && t.alive && canTarget(u, t)) dimShot(u, t); }); return true;
 }
 function dimOpen(u, t) {
-  const id = S.realmSeq = (S.realmSeq || 0) + 1; u.realm = t.realm = id; u.dm = { t, left: 6, sp: u.speed }; /* R2.25.4: 3 → 6초 */ u.speed = 7.2 * CFG.CELL; u.cd = Math.min(u.cd, 0.4);
+  const id = S.realmSeq = (S.realmSeq || 0) + 1; u.realm = t.realm = id; t.dmBy = u; u.dm = { t, left: 6, sp: u.speed }; /* R2.25.4: 3 → 6초 */ u.speed = 7.2 * CFG.CELL; u.cd = Math.min(u.cd, 0.4);
   A.buff(t, 'realmSlow', { aspd: -0.2, spd: -0.2 }, 6); A.status(t, 'fear', 0.7, { by: u }); A.status(u, 'realm', 6); A.status(t, 'realm', 6); A.status(u, 'silence', 6); A.status(t, 'silence', 6); /* R2.25.4: 감소 30 → 20% · 아공간 안에서 둘 다 [침묵] */ if (u.id === 'dimension') A.portrait(u, u.def.portraitRealm); // R2.29: 주석에 묻혀 있던 초상화 바꾸기를 되살림 (훔친 도둑은 그대로)
   [u, t].forEach(x => { clearTelegraph(x); if (x.el) x.el.classList.add('in-realm'); if (!S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6, true); });
   if (!S.fast) dmgNum(t, '🌌 아공간', { crit: true, stamp: true }); drawUnit(u); drawUnit(t);
 }
 function dimTick(u, dt) { const d = u.dm; d.left -= dt; if (d.left <= 0 || !d.t.alive) dimClose(u); }
+function dimLost(x) { // 끌려간 대상이 확인: 데려간 지후가 사라졌으면 (10웨이브 정리 · 업그레이드 · 합체 · 변신은 onDeath 를 거치지 않는다) 혼자 풀려난다
+  const b = x.dmBy; if (b.alive && b.dm && b.dm.t === x) return; x.dmBy = null; x.realm = 0; x.st.realm = x.st.silence = x.st.fear = 0; delete x.buffs.realmSlow; x._fxT = null; if (x.el) x.el.classList.remove('in-realm'); if (!S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x);
+}
 function dimClose(u) {
   const d = u.dm; if (!d) return; u.dm = null; if (u.id === 'dimension' && u.alive && enh6(u)) heal(u, u, u.maxHp * 0.5); /* R2.36 build 5 랭크 6 [차원 회귀] */ u.speed = d.sp; u.realm = 0; u.st.realm = 0; u.st.silence = 0; d.t.st.silence = 0; /* R2.25.4: 아공간이 끝나면 [침묵]도 */ A.portrait(u, u.def.portrait);
-  [u, d.t].forEach(x => { if (x !== u) { x.realm = 0; x.st.realm = 0; x.st.fear = 0; delete x.buffs.realmSlow; } if (x.el) x.el.classList.remove('in-realm'); if (x.alive && !S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x); });
+  [u, d.t].forEach(x => { if (x !== u) { x.dmBy = null; x.realm = 0; x.st.realm = 0; x.st.fear = 0; delete x.buffs.realmSlow; } if (x.el) x.el.classList.remove('in-realm'); if (x.alive && !S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x); });
 }
 const OC_FINALE = 'icons/pt/OC_FINALE-cdf670d4.webp'; // R3.1 build 5 오케스트라 [피날레] 연출 그림 (사용자 그림)
 // ── R3.1 build 5 신규 지후 도우미 ──
@@ -12435,8 +12438,8 @@ function slShoot(u, t) { const a = u.am; if (!a || u.rl > 0 || a.live + a.dead <
   u.slLast = S.time; u.slN = (u.slN | 0) + 1;
   if (!u.slFun) { if (u.lv >= 2 && u.slN % 2 === 0) u.slSal = Math.min(SL.SAL_MAX, (u.slSal | 0) + 1); if (u.lv >= 3 && (a.live === 0) !== (a.dead === 0)) slFuneral(u); } /* R3.5 build 3: [구원] Lv2 · [장례] Lv3 부터 */
   const o = { w, so, lam, lamK, ds }, ang = Math.atan2(t.y - u.y, t.x - u.x), reach = dist(u, t) + 2.5 * CFG.CELL; let loaded = false; a.fly++;
-  A.line(u, u.x, u.y, ang, { speed: 15.6, hw: 0.5 * CFG.CELL, h: CFG.CELL, len: reach, cls: 'fx-bfly' + (w ? '' : ' dark'), onEnd: () => { a.fly--; },
-    onHit: e => slHit(u, e, o, () => { if (!loaded) { loaded = true; a.dead = Math.min(SL.CAP, a.dead + 1); } }) });
+  const ln = A.line(u, u.x, u.y, ang, { speed: 15.6, hw: 0.5 * CFG.CELL, h: CFG.CELL, len: reach, cls: 'fx-bfly' + (w ? '' : ' dark'), onEnd: () => { a.fly--; },
+    onHit: e => slHit(u, e, o, () => { if (!loaded) { loaded = true; a.dead = Math.min(SL.CAP, a.dead + 1); } }) }); slGunFx(u, t, ln); /* 총격 이펙트 (gunDraw) */
   return true; }
 function slFuneral(u) { const a = u.am; u.slFun = true; u.slSal = 0; for (let i = 0; i < SL.FUN_FILL; i++) { if (a.live <= a.dead) a.live++; else a.dead++; } /* 적은 쪽부터 4개 */
   if (u.el) u.el.classList.add('sl-fun'); if (!S.fast) dmgNum(u, '⚰ 장례', { crit: true, stamp: true }); }
@@ -15022,7 +15025,7 @@ function killUnit(u) {
   botMind.unitDown(u);
   S.lastDeath = { x: u.x, y: u.y }; sfx('death');
   if (!S.replay && !u.leak && u.side === OPP() && S.phase === 'combat' && (S.net ? S.net.ranked && !S.net.spec : !S.arc && !sandboxLike())) ruAdd(1); /* R3.4 build 9 지후 유적: 일반전만 */
-  if (!S.net && !S.replay && !sandboxLike() && !(S.arc && S.arc.kind === 'tutorial') && u.side === OPP() && S.phase === 'combat' && !u.leak) { profile.ach.kills++; questAdd('kills', 1); } // 일일 퀘스트 · 업적: 봇전에서 적 처치
+  if (!S.net && !S.replay && !sandboxLike() && !(S.arc && S.arc.kind === 'tutorial') && u.side === OPP() && S.phase === 'combat' && !u.leak) { if (!isDf()) profile.ach.kills++; /* 업적은 디펜스 · 협동 디펜스 제외 */ questAdd('kills', 1); } // 일일 퀘스트 · 업적: 봇전에서 적 처치
   u.alive = false; u.deadAt = S.time; if (u.dfF && !u.leak) df2Kill(u); if (u.df2A) df2Down(u); /* R3.6 새 디펜스 */ if (S.cw && u.cwU) { const gs = u.side === 'a' ? 'e' : 'a'; S.cw.gold[gs] += CW.KILL * (S.cw.df ? DF.KILL_K : 1) * (S.cw.df && S.cw.evs.bounty && gs === S.cw.me && Math.random() < 0.1 ? 2 : 1); /* build 5: 디펜스 처치 골드 ×0.5 */ } /* R2.33 성뿌수기: 처치 골드 */ u.vx = 0; u.vy = 0; u.desVx = 0; u.desVy = 0; u._engaged = false; S.deaths = (S.deaths || 0) + 1; // S.deaths: 진영 목록 캐시 (sideIx)
   clearTelegraph(u); r3Kill(u); /* R3.0 처치 피드 */
   if (u.el) { u.el.classList.add('dead'); spawnDeathEffect(u); }
@@ -15143,6 +15146,7 @@ function stepUnit(u, dt) {
   if (u.gpu) gpuTick(u, dt); if (u.wp) warpTick(u, dt); if (u.hg) hgTick(u, dt); // R2.22 수은 보호막이 녹는다 // R2.20 엑시노스 [GPU 칩] · 왜곡 [왜곡]
   if (u.cuts.length) { u.cuts.forEach(c => { c.left -= dt; }); const n = u.cuts.length; u.cuts = u.cuts.filter(c => c.left > 0); if (u.cuts.length !== n) recut(u); }
   if (u.hots && u.hots.length) { for (const h of u.hots) { h.left -= dt; h.acc += dt; if (h.acc >= 1 - 1e-6) { h.acc -= 1; heal(h.src, u, h.amt); } } u.hots = u.hots.filter(h => h.left > 1e-6); } // 지속 회복 (주사)
+  if (u.dmBy) dimLost(u); /* 차원 지후 [아공간] */
   if (u.st.ignite > 0) igniteTick(u); // R2.30 [점화]: 불이 꺼지면 사라진다
   if (u.def.tick) try { u.def.tick(u, dt, A); } catch (e) { console.error('[tick]', u.id, e); } // 한 지후의 오류로 전투가 멈추지 않게
   if (!u.alive) return;
@@ -15639,10 +15643,11 @@ function dfStep(dt) { if (S.cw.v2) return df2Step(dt); /* R3.6 새 디펜스 */ 
 // 아래 카드를 누르고 → 전장의 내 3×5칸 (소환 자리) 을 누르면 토큰을 내고 그 자리에 소환 · 지후는 일반전처럼 자유롭게 움직인다 · 최대 15기 (쓰러진 지후 포함)
 // 같은 지후 · 같은 레벨이 둘이 되면 바로 합체 (Lv+1 · 먼저 있던 지후 자리) · 쓰러진 지후는 다음 웨이브에 소환 자리에서 다시
 // 체력만 있는 한철들이 상대 진영 끝에서 내 진영 끝으로 걸어온다
-// 웨이브: 적을 다 잡으면 (2초 뒤) 또는 20초가 지나면 다음 · 10웨이브마다 보스 · 처치당 토큰 0.1
+// 웨이브: 적을 다 잡으면 (2초 뒤) 또는 20초가 지나면 다음 · 10웨이브마다 보스 (50부터 둘 · 80부터 셋) · 처치당 토큰 0.1
 // 적은 아군과 부딪히지만 질량이 무한 (invMass 0) → 아군만 밀려나고 적은 정해진 속도로 간다 · 적끼리는 겹친다
 const DF2 = {
   TOK0: 5, TOK_KILL: 0.1, TOK_CLEAR: 0.5, /* R3.10 build 11: 처치당 토큰 · 웨이브 클리어 토큰 (디펜스 · 협동 같음 · 예전: 처치 체력 비례 0.2 ~ 0.5 · 클리어 1) */ EASY: { to: 21, k0: 0.6 }, /* build 2: 클리어 0.2 → 0.5 · 1 ~ 20웨이브 적 수 줄임 (예산 ×0.6 → 21웨이브 ×1) */ MAX: 15, HPA: 3, HPK: 2.5, HPK_FROM: 7, /* 모든 적 체력 ×3 · 두꺼운한철 (7웨이브) 부터 나오는 적은 거기에 ×2.5 더 (구성 · 처치 보상은 원래 체력 hp0 로) */ WAVE: 20, FIRST: 8, GAP: 2, LIVES: 5, BOSS_LEAK: 5, QK: { CAP: 15, WARN: 3, CD: 5 }, /* 충격파: 내 유닛 (소환체 포함) 이 15 를 넘으면 3초 경고 → 1/3 즉사 · 쿨타임 5초 */ PCT: 0.25, BIG_HP: 3001, PCT_BIG: 0.05, /* R3.7 build 2: 최대 체력 3001 이상인 적은 체력 비례 피해 95% 감소 */ CC: ['hcBasic', 'hcFast', 'hcThick'], /* 이 셋과 준보스만 최면 · 잠금 · 이동속도 감소가 통한다 */ KILL_PCT: 0.2, KILL_BOSS: 0.05, /* 디펜스 규칙: 체력 비례 피해 ×0.25 · 즉사 = 최대 체력 20% (보스 5%) */ FLY_H: 0.9, /* 플라잉한철 높이 (칸) */ FAST: 1.8, /* 이 속도 (빠름) 이상인 적: 이동속도 감소 · 빙결 면역 */ BOSS_EVERY: 10, BOSS_K: 1.25,
+  HARD: [[1, 0.5], [100, 0.5]], /* R3.12 난이도 (솔로 디펜스만): 적 체력 × [웨이브, 배율] (사이는 직선 · 마지막 뒤는 같은 기울기) · 모든 웨이브 절반 · 적은 공격하지 않으니 체력이 곧 난이도 */ LATE: { from: 22, k: 0.6, set: { hcBasic: 400, hcFast: 300, hcThick: 2400, hcZara: 3000 } }, /* 후반 적 (from 웨이브부터 새로 나오는 적) 의 기본 체력 × k · set 은 (나오는 웨이브와 상관없이) 그 값 그대로 — 실제 체력은 여기에 HARD ×0.5 (그냥 200 · 빠른 150 · 두꺼운 1,200 · 자라니 1,500) · 보스 체력은 낮추기 전 값 (hpB) 으로 정한다 */ MOB_UP: { from: 80, k: 1.02 }, /* from 웨이브 뒤로 웨이브마다 잡몹 체력 × k (누적 · 보스 제외 · 솔로만) */ BOSS_MIN: 0.5, /* 보스가 여럿일 때 한 기의 체력 배율 하한 (낮춘 기본값) */ BOSS_N: [[80, 3], [50, 2]], /* 보스 웨이브에 나오는 보스 수 (서로 다른 보스) */
   SPAWN_WIN: 10, SPAWN_MAX: 1, /* 적은 웨이브 처음 10초에 나눠 나온다 (간격 최대 1초) */
   FLY_R: 6, /* 플라잉한철: 사거리 6칸 미만 지후는 노리지도 · 맞히지도 못한다 */
   HP: [[1, 500], [10, 3200], [20, 7500], [30, 12500], [45, 22000], [60, 34000], [80, 57000], [100, 95000]], /* 웨이브 총 체력 (사이는 로그 보간 · 100 뒤는 마지막 구간 증가율) */
@@ -15675,7 +15680,7 @@ const DF2_FOES = [
   { id: 'hcGiant', name: '자이언트한철', hp: 6000, sp: 0.5, from: 48, col: '#55597a', fx: 'brow' },
 ];
 
-// ── 보스 지후 (10웨이브마다 무작위 하나 · 한철 1호가 마력을 들이부은 친철파 엘리트) · 등장 2초 뒤 스킬 → 쿨타임마다 다시 · pic = 그림이 오기 전 임시 초상화 (원래 지후) ──
+// ── 보스 지후 (10웨이브마다 무작위 · 50부터 둘 · 80부터 셋 · 한철 1호가 마력을 들이부은 친철파 엘리트) · 등장 2초 뒤 스킬 → 쿨타임마다 다시 · pic = 그림이 오기 전 임시 초상화 (원래 지후) ──
 const DF2_BOSS = [
   { id: 'dfbReaper', name: '타락한 사신 지후', pic: 'reaper', cd: 24, sk: '대숙청', desc: '24초마다 지후 절반 즉사' },
   { id: 'dfbCoin', name: '타락한 코인 지후', pic: 'coin', cd: 20, sk: '강제 청산', desc: '20초마다 토큰 절반 갈취 (최소 1)' },
@@ -15747,10 +15752,10 @@ function df2CodexClose() { const el = $('df2Codex'); if (el) el.classList.remove
 function df2CodexDraw() {
   const el = $('df2Codex'), G = df2CodexGroups(), tabs = [['story', '이야기'], ['foe', '한철', G.foe.length], ['mid', '준보스', G.mid.length], ['boss', '보스', G.boss.length]];
   let body;
-  if (D2C.tab === 'story') body = `<article class="dc-story"><h3>한철 마을의 역습</h3><p>${DF2_STORY.main}</p><p class="dc-hint">10웨이브마다 보스 지후 하나가 무작위로 나와요.</p></article>`;
+  if (D2C.tab === 'story') body = `<article class="dc-story"><h3>한철 마을의 역습</h3><p>${DF2_STORY.main}</p><p class="dc-hint">10웨이브마다 보스 지후가 무작위로 나와요. 50웨이브부터는 둘, 디펜스는 80웨이브부터 셋이 나와요. 디펜스의 보스 웨이브에는 보스만 나와요.</p></article>`;
   else {
     const L = G[D2C.tab], f = L.find(x => x.id === D2C.sel) || L[0], seen = id => DEV.op || !!(profile.dfSeen || {})[id], /* 운영자는 전부 공개 */ img = id => (seen(id) || !DF2_SIL[id] ? pic(id) : `<img src="${DF2_SIL[id]}" alt="">`), nm = x => (seen(x.id) ? esc(x.name) : '???'), boss = !!f.boss, sn = seen(f.id);
-    const meta = sn ? [['처음 등장', boss ? '10웨이브마다' : `${f.from}웨이브`], ['체력', boss ? '웨이브 총 체력 ×1.25' : f.hp.toLocaleString()], ['속도', DF2_SPD(f.sp)]] : [['처음 등장', '???'], ['체력', '???'], ['속도', '???']];
+    const meta = sn ? [['처음 등장', boss ? '10웨이브마다' : `${f.from}웨이브`], ['체력', boss ? '웨이브마다 다름' : Math.round(f.hp * df2Hard(f.from)).toLocaleString()], ['속도', DF2_SPD(f.sp)]] : [['처음 등장', '???'], ['체력', '???'], ['속도', '???']];
     const base = boss ? f.desc : f.mut ? DF2_MUTD[f.mut] : f.fly ? '공중 · 사거리 6칸 미만 지후는 맞히지 못한다' : f.imm ? '디버프 면역' : f.sp >= DF2.FAST ? '이동속도 감소 · 빙결 면역' : '', cc = f.imm || !f.ccImm ? '' : f.sp >= DF2.FAST ? '최면 · 잠금 면역' : '최면 · 잠금 · 이동속도 감소 면역', abil = !sn ? '' : [base, cc].filter(Boolean).join(' · ');
     body = `<div class="dc-grid">${L.map(x => `<button type="button" class="dc-it${x === f ? ' on' : ''}" data-dcs="${x.id}" aria-pressed="${x === f}"><span class="dc-p">${img(x.id)}</span><b>${nm(x)}</b></button>`).join('')}</div>`
       + `<article class="dc-page"><div class="dc-head"><span class="dc-big">${img(f.id)}</span><div><small>${boss ? '보스' : f.mut ? '준보스' : '한철'}</small><h3>${nm(f)}</h3>${abil ? `<p class="dc-ab">${abil}</p>` : ''}</div></div>`
@@ -15779,7 +15784,7 @@ function df2Steer(u) { // 적 이동: 내 진영 끝으로 곧장 (최소 속도
   if (bd.x) { u.desVx = bd.x * sp; u.desVy = (u.lane - u.y) * 1.5; } else { u.desVy = bd.y * sp; u.desVx = (u.lane - u.x) * 1.5; }
   return true;
 }
-DF2_FOES.forEach(f => { DF2_FOE[f.id] = f; f.ccImm = !(f.mut || DF2.CC.includes(f.id)); f.hp0 = f.hp; f.hp = f.hpSet || Math.round(f.hp * DF2.HPA * (!f.boss && f.from >= DF2.HPK_FROM ? DF2.HPK : 1)); SUMMONS[f.id] = { name: f.name, rarity: f.boss ? 'legend' : f.mut ? 'epic' : 'rare', role: '탱커', hp: f.hp, atk: 0, atkSpeed: 1, range: 1, speed: f.sp, noAttack: true, steer: df2Steer, portrait: DF2_PIC[f.id] || (f.pic && CHARS[f.pic] ? CHARS[f.pic].portrait : df2Pic(f)), color: f.col, dfFoe: true }; });
+DF2_FOES.forEach(f => { DF2_FOE[f.id] = f; f.ccImm = !(f.mut || DF2.CC.includes(f.id)); f.hp0 = f.hp; f.hp = f.hpSet || Math.round(f.hp * DF2.HPA * (!f.boss && f.from >= DF2.HPK_FROM ? DF2.HPK : 1)); f.hpB = f.hp; if (!f.boss) f.hp = DF2.LATE.set[f.id] || (f.from >= DF2.LATE.from ? Math.round(f.hp * DF2.LATE.k) : f.hp); /* R3.12 적 체력 (hpB 는 바꾸기 전 값 · 보스 체력 기준) */ SUMMONS[f.id] = { name: f.name, rarity: f.boss ? 'legend' : f.mut ? 'epic' : 'rare', role: '탱커', hp: f.hp, atk: 0, atkSpeed: 1, range: 1, speed: f.sp, noAttack: true, steer: df2Steer, portrait: DF2_PIC[f.id] || (f.pic && CHARS[f.pic] ? CHARS[f.pic].portrait : df2Pic(f)), color: f.col, dfFoe: true }; });
 // 디펜스 전용 토큰 (2026-11-25 측정: Lv1 한 기 · 한철 과녁 20초 · 점수 = 단일 DPS ×0.5 + 다수 (6기) DPS ÷2 ×0.5 · 토큰 = 2 × (점수 ÷ 중앙값 69)^0.75 · 2~16) · 표에 없으면 2 · 전체 점수는 docs/defense-scores.md
 const DF2_TOK = { snowball: 6, /* R3.12 */ sniper: 3, /* R3.10 build 12: 2 → 4 · 잠수함: 4 → 3 */ gunq: 670, slot: 777, nuke: 50, /* R3.7 build 2 */ mutant: 8, /* R3.7 */ god: 25, /* R3.6 build 6: 갓지후 디펜스 토큰 25 */ wisp: 4, duelist: 4, farmer: 7, /* R3.12 build 7: 3 → 7 */ soulsteal: 3, matrix: 2, cyborg: 15, /* R3.10 build 11: 2 → 15 (디펜스만 · 일반전 토큰은 그대로) */ rcj: 4, bee: 3, tank: 3, /* R3.9 build 4 신규 지후 */ satj: 2, blessj: 2, /* R3.12 build 7: 3 → 2 */ /* R3.9 build 5 */ /* R3.6 build 3 신규 지후 (농부는 사용자가 정함) */ atom: 15, sun: 12, scythe: 10, curse: 10, jason: 10, vampire: 9, lonely: 9, dryice: 9, laser: 8, holy: 8, fisher: 8, magic: 7, lament: 7, biker: 6, deathnote: 6, dealer: 5, dimension: 5, ruin: 5, dragon: 5, arcane: 5, c4: 5, pan: 4, blizzard: 4, assassin: 4, necro: 4, jaws: 4, whirl: 4, emp: 4, bat: 4, lightning: 4, tentacle: 3, burner: 3, phase: 3, berserk: 3, rush: 3, roulette: 3, radiation: 3, star: 3, sword: 3, combo: 3, phoenix: 3, lurker: 3, chicken: 3, engineer: 3, stainless: 3, triage: 3, radar: 3, train: 3, burglar: 3, mercury: 3, lock: 3, metal: 3, melody: 3, skul: 3, levelup: 3, dj: 3, slime: 3, devour: 6 /* R3.11 build 4: 3 → 6 */, bullet: 3, berserker: 3, clock: 3 };
 const df2Cost = id => DF2_TOK[id] || 2;
@@ -15790,6 +15795,13 @@ function df2Hp(w) { // 웨이브 총 체력: 기준점 사이를 매 웨이브 �
   for (let i = 1; i < P.length; i++) { const [w1, h1] = P[i], [w0, h0] = P[i - 1]; if (w <= w1) return h0 * Math.pow(h1 / h0, (w - w0) / (w1 - w0)); }
   const [wa, ha] = P[P.length - 2], [wb, hb] = P[P.length - 1]; return hb * Math.pow(hb / ha, (w - wb) / (wb - wa));
 }
+function df2Hard(w) { // 솔로 디펜스 난이도 배율 (적 체력)
+  const P = DF2.HARD; for (let i = 1; i < P.length; i++) { const [w1, k1] = P[i], [w0, k0] = P[i - 1]; if (w <= w1) return k0 + (k1 - k0) * (Math.max(w, w0) - w0) / (w1 - w0); }
+  const [wa, ka] = P[P.length - 2], [wb, kb] = P[P.length - 1]; return kb + (kb - ka) / (wb - wa) * (w - wb); /* 마지막 구간 기울기로 이어서 */
+}
+const df2MobK = w => df2Hard(w) * Math.pow(DF2.MOB_UP.k, Math.max(0, w - DF2.MOB_UP.from)); // 잡몹 체력 배율
+const df2BossN = w => { const q = DF2.BOSS_N.find(x => w >= x[0]); return q ? q[1] : 1; }; // 보스 수
+const df2BossK = w => { const n = df2BossN(w), k = df2Hard(w); return n > 1 ? Math.max(DF2.BOSS_MIN, k / n) : k; }; // 보스 한 기의 체력 배율: 여럿이면 배율을 나눠 갖는다 (하한 DF2.BOSS_MIN) → 웨이브 전체 체력도 배율만큼만 오른다
 function df2Plan(w) { // 웨이브 구성: 총 체력 예산을 도감 적으로 채운다 (웨이브 번호가 시드 · 목표 평균 체력에 가까울수록 · 느릴수록 잘 뽑힌다)
   const r = mulberry32(w * 7919 + 13), B = df2Hp(w) * (w < DF2.EASY.to ? DF2.EASY.k0 + (1 - DF2.EASY.k0) * (w - 1) / (DF2.EASY.to - 1) : 1), pool = DF2_FOES.filter(f => !f.boss && f.from <= w), avg = B / Math.min(40, 10 + Math.floor(w / 2)), cnt = {}, out = []; let rem = B;
   const wt = f => 1 / (1 + Math.pow(Math.log(f.hp0 / avg), 2)) / Math.max(1, f.sp) * (f.mut ? 0.6 : 1);
@@ -15812,9 +15824,13 @@ function df2SpawnXY() { // 상대 진영 끝 · 줄은 무작위
   if (bd.x) return { x: bd.x < 0 ? W - m : m, y: lane + rng() * (H - lane * 2) };
   return { x: lane + rng() * (W - lane * 2), y: bd.y < 0 ? H - m : m };
 }
+function df2BossXY() { // 보스가 여럿이면 겹치지 않게 줄을 고르게 나눈다
+  const c = S.cw, q = df2SpawnXY(); if (!(c.bsN > 1)) return q; const f = ((c.bsI++ % c.bsN) + 0.5) / c.bsN; if (backDir(c.me).x) q.y = FH() * f; else q.x = FW() * f; return q;
+}
 function df2Spawn(id, at) {
-  const c = S.cw, f = DF2_FOE[id], q = at || df2SpawnXY(), u = makeUnit(OPP(), id, 1, q.x, q.y), el = S.fast ? null : $('field');
-  if (f.boss) { u.baseMaxHp = u.maxHp = u.hp = Math.round((c.bossHp || df2Hp(c.wave)) * DF2.BOSS_K * (c.wave <= 20 ? 0.5 : 1)); /* build 3: 10 · 20웨이브 보스 체력 절반 */ u.big = true; u.bt = S.time + 2; if (f.shield75) u.maxShield = u.shield = Math.round(u.maxHp * 0.75); } /* 그 웨이브 실제 총 체력 × 1.25 · 스킬은 2초 뒤 */
+  const c = S.cw, f = DF2_FOE[id], q = at || (f.boss ? df2BossXY() : df2SpawnXY()), u = makeUnit(OPP(), id, 1, q.x, q.y), el = S.fast ? null : $('field');
+  if (f.boss) { u.baseMaxHp = u.maxHp = u.hp = Math.round((c.bossHp || df2Hp(c.wave)) * DF2.BOSS_K * (c.wave <= 20 ? 0.5 : 1) * (c.co ? 1 : df2BossK(c.wave))); /* build 3: 10 · 20웨이브 보스 체력 절반 */ u.big = true; u.bt = S.time + 2; if (f.shield75) u.maxShield = u.shield = Math.round(u.maxHp * 0.75); } /* 그 웨이브 기본 총 체력 × 1.25 × 난이도 · 스킬은 2초 뒤 */
+  else if (!c.co) u.baseMaxHp = u.maxHp = u.hp = Math.max(1, Math.round(u.maxHp * df2MobK(c.wave))); /* R3.12 난이도 (협동은 coSpawn 이 정한다) */
   if (!S.fast) df2Seen(id); u.dfF = true; u.slowImm = !!f.ccImm; u.invMass = 0; u.mass = 1e9; /* 무한 질량: 앞을 막아도 밀고 간다 */ u.lane = backDir(c.me).x ? u.y : u.x; if (f.fly) u.dfFly = true;
   u.mt = f.mut ? DF2.MUB[0] : 0; u.mtN = 0; /* R3.7 준보스: 3초 뒤 · 20초 뒤 한 번 더 */
   if (el) { u.el = unitEl(u); if (u.big) u.el.classList.add('big'); el.appendChild(u.el); drawUnit(u); deployFx(u, 'drop'); }
@@ -15826,7 +15842,7 @@ function df2Next() { // 다음 웨이브: 쓰러진 지후 다시 · 유물 초�
   for (const u of S.units) if (u.id === 'combo') { u.comboN = 0; cmbSet(u); } /* R3.7 build 3: 콤보 누적만은 웨이브마다 초기화 */
   c.ros.forEach(r => { const u = df2Unit(r); if (u && u.id === 'sommelier' && !u.ovl) smPour(u); }); /* 웨이브 = 라운드: 와인 */
   c.sq = df2Plan(c.wave); c.sqI = Math.min(DF2.SPAWN_MAX, DF2.SPAWN_WIN / Math.max(1, c.sq.length)); c.sqT = 0;
-  const boss = c.wave % DF2.BOSS_EVERY === 0; if (boss) { c.bossHp = c.sq.reduce((a, id) => a + DF2_FOE[id].hp, 0); c.sq.push(DF2_BOSS[Math.floor(rng() * DF2_BOSS.length)].id); } /* 보스 지후 무작위 */
+  const boss = c.wave % DF2.BOSS_EVERY === 0; if (boss) { c.bossHp = c.sq.reduce((a, id) => a + DF2_FOE[id].hpB, 0); c.sq = []; c.sqI = DF2.SPAWN_MAX; /* R3.12 보스 웨이브에는 보스만 (잡몹 구성은 보스 체력을 정하는 데만 쓴다) */ const L = DF2_BOSS.slice(); c.bsN = df2BossN(c.wave); c.bsI = 0; for (let i = 0; i < c.bsN; i++) c.sq.push(L.splice(Math.floor(rng() * L.length), 1)[0].id); } /* 서로 다른 보스 지후 무작위 · 50웨이브부터 둘 · 80웨이브부터 셋 */
   if (!S.fast) { banner(boss ? `👑 보스 웨이브 · WAVE ${c.wave}` : `WAVE ${c.wave}`); sfx('battle_start'); cwRender(); }
 }
 function df2Mut(u, dt) { // 흑화 능력 (기절 · 명중률 · 가속 · 힐 · 소환)
@@ -16837,12 +16853,67 @@ function cvFxDraw(c2d, layer, now, W, g) { // W: 월드 → 그리기 좌표 { x
     else if (e.k === 'sans') { const a = W.a(e.a), L2 = Math.max(W.hw, W.hh) * 2.2; c.globalAlpha = (1 - p) * 0.8; c.save(); c.translate(W.hw, W.hh); c.rotate(a); c.fillStyle = 'rgba(61,214,255,.5)'; c.beginPath(); c.moveTo(-L2 / 2, -26); c.lineTo(L2 * 0.28, -26); c.lineTo(L2 * 0.28, -64); c.lineTo(L2 / 2, 0); c.lineTo(L2 * 0.28, 64); c.lineTo(L2 * 0.28, 26); c.lineTo(-L2 / 2, 26); c.closePath(); c.fill(); c.restore(); } // R2.30 샌즈: 화면을 가로지르는 화살표
     else if (e.k.charCodeAt(0) === 100 && e.k.charCodeAt(1) === 100) ddDrawFx(c2d, e, p, now, W); /* R3.3 더블딜러 (dd…) */
     else if (e.k.charCodeAt(0) === 110 && e.k.charCodeAt(1) === 106) njDrawFx(c2d, e, p, now, W); /* R3.6 build 3 신규 지후 (nj…) */
+    else if (e.k === 'gun') gunDraw(c2d, e, now, W); /* 총격 이펙트 */
     else if (e.k === 'num') { let a = 1 - p, dy = -30 * p, s = 1; if (e.stamp) { s = p < 0.12 ? 1.6 - 0.6 * (p / 0.12) : 1; dy = -18 * p; a = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3; }
       const r3 = isEW() && !r3Light(); c.globalAlpha = Math.max(0, a); c.font = r3 ? `400 ${Math.round(e.fs * s * 1.15)}px ${R3_FONT}` : `900 ${Math.round(e.fs * s)}px ${CV_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = e.sw; c.strokeStyle = r3 ? 'rgba(0,0,0,.85)' : '#fff'; /* R3.0 다크: 검은 테두리 · 아래 cvNum 색 */ c.strokeText(e.txt, X, Y + dy); c.fillStyle = e.col; c.fillText(e.txt, X, Y + dy);
       if (e.stamp) { c.font = `900 10px ${CV_FONT}`; c.lineWidth = 3; c.strokeText('CRITICAL', X, Y + dy - e.fs * s * 0.62); c.fillStyle = r3 ? '#f06a5c' : '#111318'; c.fillText('CRITICAL', X, Y + dy - e.fs * s * 0.62); } }
   }
   L.length = n; c2d.globalAlpha = 1; if (g) g.globalAlpha = 1;
 }
+// ═════════ 총격 이펙트 (솔렘라멘트 총 · 탄환 [최후의 탄환]) ═════════
+// 전장 캔버스 위층 CVF.over 의 k 'gun' 한 종류: 총구 화염 조각 · 굵은 띠 · 끝이 갈라지는 가시 · 파티클 (그림만 · 무작위는 Math.random)
+// { x0, y0 총구 쪽 지후, x1, y1 대상, r0, r1 반지름 (월드), ln 따라가는 관통탄 (없으면 바로 닿는다), st 모양, hit 닿은 시각, M 총구 · T 끝 가시 [각도, 길이, 반폭] (길이는 지후 반지름 배수), P 파티클 }
+// GUN.ST: a 위쪽 · b 아래쪽 색 [안, 테두리] (같으면 한 색) · w 띠 반폭 (지후 반지름 배수) · k 가시 크기 배수 · pt 파티클 · n 마릿수 · core 가운데 심 · bar 빛줄기가 남는 시간 ms
+const GUN = { MAX: 20, LIFE: 1000, WAIT: 2500, INK: ['#0b0b10', 'rgba(245,247,255,.92)'], SNOW: ['#ffffff', 'rgba(14,14,22,.88)'] };
+GUN.ST = {
+  w: { a: GUN.SNOW, b: GUN.SNOW, glow: 'rgba(255,255,255,.3)', w: 0.25, k: 1.2, pt: 'fly', n: 7, bar: 360 },
+  b: { a: GUN.INK, b: GUN.INK, glow: 'rgba(8,8,14,.32)', w: 0.25, k: 1.2, pt: 'fly', n: 7, bar: 360 },
+  s: { a: GUN.SNOW, b: GUN.INK, glow: 'rgba(150,150,165,.28)', w: 0.25, k: 1.2, pt: 'fly', n: 7, bar: 360 },
+  last: { a: ['#737782', 'rgba(8,8,12,.92)'], b: ['#737782', 'rgba(8,8,12,.92)'], glow: 'rgba(200,16,46,.3)', core: '#ffffff', w: 0.5, k: 1.75, pt: 'case', n: 12, bar: 620 },
+};
+const GUN_M = [[-55, 1.5, 0.13], [-40, 1.15, 0.12], [-16, 0.8, 0.13], [42, 1.35, 0.14], [66, 0.75, 0.1], [20, 0.75, 0.12]], /* 총구: 위 두 갈래가 길다 · 아래 하나 */
+  GUN_T = [[-5, 1.9, 0.12], [6, 1.45, 0.12], [-27, 1.1, 0.12], [31, 1, 0.12], [-62, 0.6, 0.1], [70, 0.55, 0.1], [172, 1.8, 0.1], [-171, 1.45, 0.1], [150, 0.8, 0.09], [-147, 0.75, 0.09]]; /* 끝: 앞으로 갈라지고 뒤로도 되돌아온다 */
+function gunFx(u, t, st, ln) { // 쏘는 순간 · false 면 캔버스가 꺼져 있다 (예전 이펙트를 쓴다)
+  if (S.fast || !CV.on) return false; const o = GUN.ST[st]; let n = 0; for (const e of CVF.over) if (e.k === 'gun') n++;
+  const R = () => Math.random(), jit = L => L.map(a => [(a[0] + (R() - 0.5) * 9) * Math.PI / 180, a[1] * (0.85 + R() * 0.3), a[2]]);
+  if (n >= GUN.MAX && !o.core) return true; const lo = !o.core && n >= 8, P = []; /* 한꺼번에 많으면 (lo) 파티클 · 바깥 빛 · 얇은 선 없이 짧게 */ if (!lo) for (let i = 0, m = n >= 4 && !o.core ? 3 : o.n; i < m; i++) { const sd = i & 1 ? 1 : -1; P.push(o.pt === 'fly'
+    ? { f: (i + 0.3 + R() * 0.6) / m, y: sd * (0.45 + R() * 0.5), vx: (R() - 0.3) * 0.9, vy: sd * (0.35 + R() * 0.55), a: (R() - 0.5) * 1.4, s: 0.5 + R() * 0.28, h: R() * 6, sd }
+    : { f: i < 5 ? 0 : (i - 4 + R()) / (m - 4), y: -0.3 - R() * 0.3, vx: i < 5 ? -0.6 - R() * 1.3 : (R() - 0.5) * 1.2, vy: -2.1 - R() * 1.2, g: 4.4, a: R() * 6, va: 6 + R() * 12, s: 0.34 + R() * 0.12, sd }); }
+  const now = performance.now(); CVF.over.push({ k: 'gun', t0: now, ms: ln ? GUN.WAIT : GUN.LIFE, lo, x: u.x, y: u.y, x0: u.x, y0: u.y, x1: t.x, y1: t.y, r0: unitRadius(u), r1: unitRadius(t), f0: !!u.dfFly, f1: !!t.dfFly, st: o, ln: ln || null, hit: ln ? 0 : now, M: jit(GUN_M), T: jit(GUN_T), P });
+  return true; }
+function slGunFx(u, t, ln) { if (gunFx(u, t, u.bm === 1 ? 'b' : u.bm === 2 ? 's' : 'w', ln)) { ln.el.remove(); ln.el = CV_STUB; } } // 솔렘라멘트: 모드 색 (흰 · 검 · 슬픔 반반) · 예전 나비 탄 (DOM) 대신
+function gunFly(half) { // 나비 그림 (half: 0 흰 · 1 검)
+  return cvSprite('gunfly' + half, 48, 44, 2, g => { const q = half ? GUN.INK : GUN.SNOW; g.translate(24, 21); g.fillStyle = q[0]; g.strokeStyle = q[1]; g.lineWidth = 2.4; g.lineJoin = 'round';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 2); g.bezierCurveTo(s * 3, -13, s * 14, -21, s * 20, -15); g.bezierCurveTo(s * 23, -8, s * 15, 1, s * 7, 3); g.bezierCurveTo(s * 18, 4, s * 18, 14, s * 11, 17); g.bezierCurveTo(s * 6, 19, s * 2, 11, 0, 5); g.closePath(); g.stroke(); g.fill(); }
+    g.beginPath(); g.ellipse(0, 2, 1.7, 8, 0, 0, Math.PI * 2); g.fillStyle = q[1]; g.fill(); g.lineWidth = 1.3; g.beginPath(); g.moveTo(-5, -13); g.lineTo(0, -5); g.lineTo(5, -13); g.stroke(); return true; }); }
+function gunCase() { return cvSprite('guncase', 34, 16, 2, g => { g.fillStyle = '#c9a24a'; g.strokeStyle = '#191510'; g.lineWidth = 2; g.beginPath(); g.rect(6, 3, 24, 10); g.fill(); g.stroke(); g.beginPath(); g.rect(2, 2, 4, 12); g.fill(); g.stroke(); g.fillStyle = '#fff0b8'; g.fillRect(8, 5, 20, 2); g.fillStyle = '#3a2d12'; g.fillRect(27, 4, 2.5, 8); return true; }); }
+function gunDraw(c, e, now, W) { const o = e.st, ln = e.ln, z = TILT() !== 1 ? CFG.LIFT : 0;
+  const pt = (x, y, r, fly) => { const X = W.x(x, y), q = Math.abs(W.x(x + r, y) - X) / r; return [X, W.y(x, y) - r * q * z - (fly ? CFG.CELL * DF2.FLY_H * q : 0), r * q]; }; /* 몸 가운데 (지후가 그려지는 만큼 위로) · 원근 크기 */
+  const A0 = pt(e.x0, e.y0, e.r0, e.f0), A1 = pt(e.x1, e.y1, e.r1, e.f1), D0 = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) || 1;
+  if (!e.hit) { const live = S.lines.includes(ln), far = ln.went >= D0 - e.r1; if (far || !live) { e.hit = now; e.end = far ? 1 : clamp(ln.went / D0, 0, 1); /* 중간에 막혔으면 거기서 터진다 */ e.ms = now - e.t0 + (e.lo ? 260 : GUN.LIFE); e.ln = null; } }
+  const cut = e.hit ? (e.end || 1) : clamp(ln.went / D0, 0, 1), dx = A1[0] - A0[0], dy = A1[1] - A0[1], full = Math.hypot(dx, dy), L = Math.max(1, full * cut - A0[2]), ang = Math.atan2(dy, dx), flip = Math.cos(ang) < 0 ? -1 : 1;
+  const rs = A0[2], r1 = A0[2] + (A1[2] - A0[2]) * cut, th = e.hit ? now - e.hit : -1, t0 = now - e.t0, bar = e.lo ? 200 : o.bar, bq = th < 0 ? 0 : clamp(th / bar, 0, 1), thin = 1 - bq * bq, out = q => 1 - (1 - q) * (1 - q);
+  const mq = clamp(t0 / (bar + 60), 0, 1), mS = (0.35 + 0.65 * out(Math.min(1, t0 / 70))) * o.k * rs, mW = 1 - mq * mq, tS = th < 0 ? 0 : (0.4 + 0.6 * out(Math.min(1, th / 110))) * o.k * r1, tq = clamp(th / (bar + (e.lo ? 60 : 130)), 0, 1), tW = th < 0 ? 0 : 1 - tq * tq;
+  c.save(); c.translate(A0[0], A0[1]); c.rotate(ang); c.scale(1, flip); c.translate(rs, 0); c.lineJoin = 'miter'; c.miterLimit = 3; // 여기부터 x = 총알이 가는 쪽 · y 는 늘 화면 아래쪽 (슬픔: 위 흰 · 아래 검)
+  const w0 = o.w * rs * thin, w1 = o.w * r1 * thin, tip = th < 0 ? Math.min(L, w1 * 3) : 0, split = o.a !== o.b;
+  if (w0 > 0.3 && !e.lo) { c.globalAlpha = thin; c.fillStyle = o.glow; const g0 = Math.min(L * 0.3, rs), g1 = L - Math.min(L * 0.3, r1); c.beginPath(); c.moveTo(-rs * 0.2, 0); c.lineTo(g0, -w0 * 1.7); c.lineTo(g1, -w1 * 1.7); c.lineTo(L + r1 * 0.3, 0); c.lineTo(g1, w1 * 1.7); c.lineTo(g0, w0 * 1.7); c.closePath(); c.fill(); }
+  const spikes = (sd, X, list, s, wk) => { if (wk <= 0.02) return; for (const a of list) { const up = Math.sin(a[0]) < 0 ? -1 : 1; if (sd && up !== sd) continue; const cx = Math.cos(a[0]), sy = Math.sin(a[0]), l = a[1] * s, w = a[2] * s * wk; c.moveTo(X + sy * w, -cx * w); c.lineTo(X + cx * l, sy * l); c.lineTo(X - sy * w, cx * w); c.closePath(); } };
+  const shape = sd => { c.beginPath(); // sd: -1 위 절반 · 1 아래 절반 · 0 전체
+    if (w0 > 0.3) { if (sd) { c.moveTo(0, 0); c.lineTo(0, sd * w0); c.lineTo(L - tip, sd * w1); c.lineTo(L, 0); } else { c.moveTo(0, -w0); c.lineTo(L - tip, -w1); c.lineTo(L, 0); c.lineTo(L - tip, w1); c.lineTo(0, w0); } c.closePath(); }
+    spikes(sd, 0, e.M, mS, mW); if (th >= 0) spikes(sd, L, e.T, tS, tW); };
+  c.globalAlpha = 1; c.lineWidth = Math.max(2.4, rs * 0.07) * (o.core ? 1.5 : 1) * Math.max(0.2, Math.max(mW, tW));
+  if (Math.max(mW, tW, thin) > 0.02) { const H = split ? [[-1, o.a], [1, o.b]] : [[0, o.a]];
+    for (const h of H) { shape(h[0]); c.strokeStyle = h[1][1]; c.stroke(); } for (const h of H) { shape(h[0]); c.fillStyle = h[1][0]; c.fill(); } }
+  if (o.core) { c.fillStyle = o.core; if (w0 > 0.3) { c.beginPath(); c.moveTo(0, -w0 * 0.5); c.lineTo(L, -w1 * 0.5); c.lineTo(L, w1 * 0.5); c.lineTo(0, w0 * 0.5); c.closePath(); c.fill(); } c.beginPath(); spikes(0, 0, e.M, mS * 0.72, mW * 0.6); if (th >= 0) spikes(0, L, e.T, tS * 0.72, tW * 0.6); c.fill(); } // 하얗게 달아오른 심
+  if (th >= 0 && tW > 0.02 && !e.lo) { const s = r1 * o.k, x0 = L + s * 0.3, x1 = L + s * (1.5 + 1.5 * out(Math.min(1, th / 180))); // 뒤로 뻗는 얇은 선 셋
+    c.globalAlpha = tW; for (let i = -1; i < 2; i++) { const q = i > 0 ? o.b : o.a, y = i * s * 0.2, xe = x0 + (x1 - x0) * (i ? 0.72 : 1), hw = Math.max(1, s * 0.035); c.fillStyle = q[1]; c.fillRect(x0, y - hw - 1, xe - x0, hw * 2 + 2); c.fillStyle = o.core || q[0]; c.fillRect(x0, y - hw, xe - x0, hw * 2); } }
+  for (const p of e.P) { const sx = p.f * full, t = (t0 - (o.pt === 'fly' ? p.f * 120 : 0)) / 1000; if (t < 0 || sx > L + r1) continue; // 파티클: 빛줄기가 지나간 자리부터
+    const a = Math.min(1, t * 12) * (th < 0 ? 1 : clamp((GUN.LIFE - th) / 400, 0, 1)); if (a <= 0) continue; const s = p.s * rs;
+    c.save(); c.globalAlpha = a; c.translate(sx + p.vx * t * rs, (p.y + p.vy * t) * rs + (p.g ? 0 : Math.sin(t * 7 + p.h) * rs * 0.1));
+    if (o.pt === 'fly') { const im = gunFly(split ? (p.sd > 0 ? 1 : 0) : o.a === GUN.INK ? 1 : 0); c.rotate(p.a + Math.sin(t * 5 + p.h) * 0.25); c.scale(0.35 + 0.65 * Math.abs(Math.cos(t * 13 + p.h)), 1); if (im) c.drawImage(im, -s / 2 * 1.09, -s / 2, s * 1.09, s); } /* 날갯짓 */
+    else { const im = gunCase(); const gy = p.g * t * t * rs * 0.5; c.translate(gy * Math.sin(ang), gy * Math.cos(ang) * flip); /* 떨어지는 쪽은 늘 화면 아래 */ c.rotate(p.a + p.va * t); if (im) c.drawImage(im, -s, -s * 0.47, s * 2, s * 0.94); } /* 탄피: 튀어 올랐다가 떨어진다 */
+    c.restore(); }
+  c.restore(); }
 // R3.3 더블딜러 연출 (전장 캔버스 위층 CVF.over · 2D · S.fast · CV 꺼짐이면 없음 · 실제 시간 ms): ddc 머리 위 카드 · ddthrow 던진 카드 + 베기 · ddlink ♣ 아군 연결 · ddheal ♥ 하트 · dddia ♦ 쉴드 · ddjack 잭팟 · ddbj 블랙잭 숫자 카드 · 위치는 e.fu (더블딜러) · e.tu (대상) 를 그릴 때마다 따라간다
 const DD_RED = '#e0262b', DD_INK = '#16131a', DD_GOLD = '#ffd23f';
 function ddFx(o) { if (S.fast || !CV.on) return null; o.t0 = o.t0 || performance.now(); o.x = o.x || 0; o.y = o.y || 0; CVF.over.push(o); return o; }
