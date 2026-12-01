@@ -11281,8 +11281,8 @@ function bulletFire(u) { // 가장 가까운 적에게 공격력 500% (바로 �
 }
 function bulletFx(u, t) { // 최후의 탄환 연출: 두 겹 빛줄기 (캔버스) · 양쪽 고리 · 화면 붉은 테두리 + LAST BULLET 글자 (transform · opacity 만)
   if (S.fast) return; const now = performance.now();
-  FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 300, c1: 'rgba(233,196,106,.55)', w1: 64, c2: 'rgba(255,255,255,1)', w2: 14 });
-  FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 620, c1: 'rgba(200,16,46,.6)', w1: 30, c2: 'rgba(255,236,190,1)', w2: 6 });
+  if (!gunFx(u, t, 'last')) FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 300, c1: 'rgba(233,196,106,.55)', w1: 64, c2: 'rgba(255,255,255,1)', w2: 14 });
+  if (!CV.on) FXC.beams.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t0: now, ms: 620, c1: 'rgba(200,16,46,.6)', w1: 30, c2: 'rgba(255,236,190,1)', w2: 6 });
   fxRing(u.x, u.y, 1.6 * CFG.CELL, 'rgba(233,196,106,.95)', 420, 8); fxRing(t.x, t.y, 2.6 * CFG.CELL, 'rgba(200,16,46,.95)', 560, 12, true); hitFx(u, t, true); shake(true);
   const L = bfxLayer && bfxLayer(); if (!L) return; const o = L.querySelector('.bl-flash'); if (o) o.remove();
   const el = document.createElement('div'); el.className = 'bl-flash' + (u.side === ME() ? '' : ' e'); el.innerHTML = '<i></i><b>LAST BULLET</b><u></u>'; L.appendChild(el); setTimeout(() => el.remove(), 900);
@@ -12390,8 +12390,8 @@ function slShoot(u, t) { const a = u.am; if (!a || u.rl > 0 || a.live + a.dead <
   u.slLast = S.time; u.slN = (u.slN | 0) + 1;
   if (!u.slFun) { if (u.lv >= 2 && u.slN % 2 === 0) u.slSal = Math.min(SL.SAL_MAX, (u.slSal | 0) + 1); if (u.lv >= 3 && (a.live === 0) !== (a.dead === 0)) slFuneral(u); } /* R3.5 build 3: [구원] Lv2 · [장례] Lv3 부터 */
   const o = { w, so, lam, lamK, ds }, ang = Math.atan2(t.y - u.y, t.x - u.x), reach = dist(u, t) + 2.5 * CFG.CELL; let loaded = false; a.fly++;
-  A.line(u, u.x, u.y, ang, { speed: 15.6, hw: 0.5 * CFG.CELL, h: CFG.CELL, len: reach, cls: 'fx-bfly' + (w ? '' : ' dark'), onEnd: () => { a.fly--; },
-    onHit: e => slHit(u, e, o, () => { if (!loaded) { loaded = true; a.dead = Math.min(SL.CAP, a.dead + 1); } }) });
+  const ln = A.line(u, u.x, u.y, ang, { speed: 15.6, hw: 0.5 * CFG.CELL, h: CFG.CELL, len: reach, cls: 'fx-bfly' + (w ? '' : ' dark'), onEnd: () => { a.fly--; },
+    onHit: e => slHit(u, e, o, () => { if (!loaded) { loaded = true; a.dead = Math.min(SL.CAP, a.dead + 1); } }) }); slGunFx(u, t, ln); /* 총격 이펙트 (gunDraw) */
   return true; }
 function slFuneral(u) { const a = u.am; u.slFun = true; u.slSal = 0; for (let i = 0; i < SL.FUN_FILL; i++) { if (a.live <= a.dead) a.live++; else a.dead++; } /* 적은 쪽부터 4개 */
   if (u.el) u.el.classList.add('sl-fun'); if (!S.fast) dmgNum(u, '⚰ 장례', { crit: true, stamp: true }); }
@@ -16731,12 +16731,67 @@ function cvFxDraw(c2d, layer, now, W, g) { // W: 월드 → 그리기 좌표 { x
     else if (e.k === 'sans') { const a = W.a(e.a), L2 = Math.max(W.hw, W.hh) * 2.2; c.globalAlpha = (1 - p) * 0.8; c.save(); c.translate(W.hw, W.hh); c.rotate(a); c.fillStyle = 'rgba(61,214,255,.5)'; c.beginPath(); c.moveTo(-L2 / 2, -26); c.lineTo(L2 * 0.28, -26); c.lineTo(L2 * 0.28, -64); c.lineTo(L2 / 2, 0); c.lineTo(L2 * 0.28, 64); c.lineTo(L2 * 0.28, 26); c.lineTo(-L2 / 2, 26); c.closePath(); c.fill(); c.restore(); } // R2.30 샌즈: 화면을 가로지르는 화살표
     else if (e.k.charCodeAt(0) === 100 && e.k.charCodeAt(1) === 100) ddDrawFx(c2d, e, p, now, W); /* R3.3 더블딜러 (dd…) */
     else if (e.k.charCodeAt(0) === 110 && e.k.charCodeAt(1) === 106) njDrawFx(c2d, e, p, now, W); /* R3.6 build 3 신규 지후 (nj…) */
+    else if (e.k === 'gun') gunDraw(c2d, e, now, W); /* 총격 이펙트 */
     else if (e.k === 'num') { let a = 1 - p, dy = -30 * p, s = 1; if (e.stamp) { s = p < 0.12 ? 1.6 - 0.6 * (p / 0.12) : 1; dy = -18 * p; a = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3; }
       const r3 = isEW() && !r3Light(); c.globalAlpha = Math.max(0, a); c.font = r3 ? `400 ${Math.round(e.fs * s * 1.15)}px ${R3_FONT}` : `900 ${Math.round(e.fs * s)}px ${CV_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = e.sw; c.strokeStyle = r3 ? 'rgba(0,0,0,.85)' : '#fff'; /* R3.0 다크: 검은 테두리 · 아래 cvNum 색 */ c.strokeText(e.txt, X, Y + dy); c.fillStyle = e.col; c.fillText(e.txt, X, Y + dy);
       if (e.stamp) { c.font = `900 10px ${CV_FONT}`; c.lineWidth = 3; c.strokeText('CRITICAL', X, Y + dy - e.fs * s * 0.62); c.fillStyle = r3 ? '#f06a5c' : '#111318'; c.fillText('CRITICAL', X, Y + dy - e.fs * s * 0.62); } }
   }
   L.length = n; c2d.globalAlpha = 1; if (g) g.globalAlpha = 1;
 }
+// ═════════ 총격 이펙트 (솔렘라멘트 총 · 탄환 [최후의 탄환]) ═════════
+// 전장 캔버스 위층 CVF.over 의 k 'gun' 한 종류: 총구 화염 조각 · 굵은 띠 · 끝이 갈라지는 가시 · 파티클 (그림만 · 무작위는 Math.random)
+// { x0, y0 총구 쪽 지후, x1, y1 대상, r0, r1 반지름 (월드), ln 따라가는 관통탄 (없으면 바로 닿는다), st 모양, hit 닿은 시각, M 총구 · T 끝 가시 [각도, 길이, 반폭] (길이는 지후 반지름 배수), P 파티클 }
+// GUN.ST: a 위쪽 · b 아래쪽 색 [안, 테두리] (같으면 한 색) · w 띠 반폭 (지후 반지름 배수) · k 가시 크기 배수 · pt 파티클 · n 마릿수 · core 가운데 심 · bar 빛줄기가 남는 시간 ms
+const GUN = { MAX: 20, LIFE: 1000, WAIT: 2500, INK: ['#0b0b10', 'rgba(245,247,255,.92)'], SNOW: ['#ffffff', 'rgba(14,14,22,.88)'] };
+GUN.ST = {
+  w: { a: GUN.SNOW, b: GUN.SNOW, glow: 'rgba(255,255,255,.3)', w: 0.25, k: 1.2, pt: 'fly', n: 7, bar: 360 },
+  b: { a: GUN.INK, b: GUN.INK, glow: 'rgba(8,8,14,.32)', w: 0.25, k: 1.2, pt: 'fly', n: 7, bar: 360 },
+  s: { a: GUN.SNOW, b: GUN.INK, glow: 'rgba(150,150,165,.28)', w: 0.25, k: 1.2, pt: 'fly', n: 7, bar: 360 },
+  last: { a: ['#737782', 'rgba(8,8,12,.92)'], b: ['#737782', 'rgba(8,8,12,.92)'], glow: 'rgba(200,16,46,.3)', core: '#ffffff', w: 0.5, k: 1.75, pt: 'case', n: 12, bar: 620 },
+};
+const GUN_M = [[-55, 1.5, 0.13], [-40, 1.15, 0.12], [-16, 0.8, 0.13], [42, 1.35, 0.14], [66, 0.75, 0.1], [20, 0.75, 0.12]], /* 총구: 위 두 갈래가 길다 · 아래 하나 */
+  GUN_T = [[-5, 1.9, 0.12], [6, 1.45, 0.12], [-27, 1.1, 0.12], [31, 1, 0.12], [-62, 0.6, 0.1], [70, 0.55, 0.1], [172, 1.8, 0.1], [-171, 1.45, 0.1], [150, 0.8, 0.09], [-147, 0.75, 0.09]]; /* 끝: 앞으로 갈라지고 뒤로도 되돌아온다 */
+function gunFx(u, t, st, ln) { // 쏘는 순간 · false 면 캔버스가 꺼져 있다 (예전 이펙트를 쓴다)
+  if (S.fast || !CV.on) return false; const o = GUN.ST[st]; let n = 0; for (const e of CVF.over) if (e.k === 'gun') n++;
+  const R = () => Math.random(), jit = L => L.map(a => [(a[0] + (R() - 0.5) * 9) * Math.PI / 180, a[1] * (0.85 + R() * 0.3), a[2]]);
+  if (n >= GUN.MAX && !o.core) return true; const lo = !o.core && n >= 8, P = []; /* 한꺼번에 많으면 (lo) 파티클 · 바깥 빛 · 얇은 선 없이 짧게 */ if (!lo) for (let i = 0, m = n >= 4 && !o.core ? 3 : o.n; i < m; i++) { const sd = i & 1 ? 1 : -1; P.push(o.pt === 'fly'
+    ? { f: (i + 0.3 + R() * 0.6) / m, y: sd * (0.45 + R() * 0.5), vx: (R() - 0.3) * 0.9, vy: sd * (0.35 + R() * 0.55), a: (R() - 0.5) * 1.4, s: 0.5 + R() * 0.28, h: R() * 6, sd }
+    : { f: i < 5 ? 0 : (i - 4 + R()) / (m - 4), y: -0.3 - R() * 0.3, vx: i < 5 ? -0.6 - R() * 1.3 : (R() - 0.5) * 1.2, vy: -2.1 - R() * 1.2, g: 4.4, a: R() * 6, va: 6 + R() * 12, s: 0.34 + R() * 0.12, sd }); }
+  const now = performance.now(); CVF.over.push({ k: 'gun', t0: now, ms: ln ? GUN.WAIT : GUN.LIFE, lo, x: u.x, y: u.y, x0: u.x, y0: u.y, x1: t.x, y1: t.y, r0: unitRadius(u), r1: unitRadius(t), f0: !!u.dfFly, f1: !!t.dfFly, st: o, ln: ln || null, hit: ln ? 0 : now, M: jit(GUN_M), T: jit(GUN_T), P });
+  return true; }
+function slGunFx(u, t, ln) { if (gunFx(u, t, u.bm === 1 ? 'b' : u.bm === 2 ? 's' : 'w', ln)) { ln.el.remove(); ln.el = CV_STUB; } } // 솔렘라멘트: 모드 색 (흰 · 검 · 슬픔 반반) · 예전 나비 탄 (DOM) 대신
+function gunFly(half) { // 나비 그림 (half: 0 흰 · 1 검)
+  return cvSprite('gunfly' + half, 48, 44, 2, g => { const q = half ? GUN.INK : GUN.SNOW; g.translate(24, 21); g.fillStyle = q[0]; g.strokeStyle = q[1]; g.lineWidth = 2.4; g.lineJoin = 'round';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 2); g.bezierCurveTo(s * 3, -13, s * 14, -21, s * 20, -15); g.bezierCurveTo(s * 23, -8, s * 15, 1, s * 7, 3); g.bezierCurveTo(s * 18, 4, s * 18, 14, s * 11, 17); g.bezierCurveTo(s * 6, 19, s * 2, 11, 0, 5); g.closePath(); g.stroke(); g.fill(); }
+    g.beginPath(); g.ellipse(0, 2, 1.7, 8, 0, 0, Math.PI * 2); g.fillStyle = q[1]; g.fill(); g.lineWidth = 1.3; g.beginPath(); g.moveTo(-5, -13); g.lineTo(0, -5); g.lineTo(5, -13); g.stroke(); return true; }); }
+function gunCase() { return cvSprite('guncase', 34, 16, 2, g => { g.fillStyle = '#c9a24a'; g.strokeStyle = '#191510'; g.lineWidth = 2; g.beginPath(); g.rect(6, 3, 24, 10); g.fill(); g.stroke(); g.beginPath(); g.rect(2, 2, 4, 12); g.fill(); g.stroke(); g.fillStyle = '#fff0b8'; g.fillRect(8, 5, 20, 2); g.fillStyle = '#3a2d12'; g.fillRect(27, 4, 2.5, 8); return true; }); }
+function gunDraw(c, e, now, W) { const o = e.st, ln = e.ln, z = TILT() !== 1 ? CFG.LIFT : 0;
+  const pt = (x, y, r, fly) => { const X = W.x(x, y), q = Math.abs(W.x(x + r, y) - X) / r; return [X, W.y(x, y) - r * q * z - (fly ? CFG.CELL * DF2.FLY_H * q : 0), r * q]; }; /* 몸 가운데 (지후가 그려지는 만큼 위로) · 원근 크기 */
+  const A0 = pt(e.x0, e.y0, e.r0, e.f0), A1 = pt(e.x1, e.y1, e.r1, e.f1), D0 = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) || 1;
+  if (!e.hit) { const live = S.lines.includes(ln), far = ln.went >= D0 - e.r1; if (far || !live) { e.hit = now; e.end = far ? 1 : clamp(ln.went / D0, 0, 1); /* 중간에 막혔으면 거기서 터진다 */ e.ms = now - e.t0 + (e.lo ? 260 : GUN.LIFE); e.ln = null; } }
+  const cut = e.hit ? (e.end || 1) : clamp(ln.went / D0, 0, 1), dx = A1[0] - A0[0], dy = A1[1] - A0[1], full = Math.hypot(dx, dy), L = Math.max(1, full * cut - A0[2]), ang = Math.atan2(dy, dx), flip = Math.cos(ang) < 0 ? -1 : 1;
+  const rs = A0[2], r1 = A0[2] + (A1[2] - A0[2]) * cut, th = e.hit ? now - e.hit : -1, t0 = now - e.t0, bar = e.lo ? 200 : o.bar, bq = th < 0 ? 0 : clamp(th / bar, 0, 1), thin = 1 - bq * bq, out = q => 1 - (1 - q) * (1 - q);
+  const mq = clamp(t0 / (bar + 60), 0, 1), mS = (0.35 + 0.65 * out(Math.min(1, t0 / 70))) * o.k * rs, mW = 1 - mq * mq, tS = th < 0 ? 0 : (0.4 + 0.6 * out(Math.min(1, th / 110))) * o.k * r1, tq = clamp(th / (bar + (e.lo ? 60 : 130)), 0, 1), tW = th < 0 ? 0 : 1 - tq * tq;
+  c.save(); c.translate(A0[0], A0[1]); c.rotate(ang); c.scale(1, flip); c.translate(rs, 0); c.lineJoin = 'miter'; c.miterLimit = 3; // 여기부터 x = 총알이 가는 쪽 · y 는 늘 화면 아래쪽 (슬픔: 위 흰 · 아래 검)
+  const w0 = o.w * rs * thin, w1 = o.w * r1 * thin, tip = th < 0 ? Math.min(L, w1 * 3) : 0, split = o.a !== o.b;
+  if (w0 > 0.3 && !e.lo) { c.globalAlpha = thin; c.fillStyle = o.glow; const g0 = Math.min(L * 0.3, rs), g1 = L - Math.min(L * 0.3, r1); c.beginPath(); c.moveTo(-rs * 0.2, 0); c.lineTo(g0, -w0 * 1.7); c.lineTo(g1, -w1 * 1.7); c.lineTo(L + r1 * 0.3, 0); c.lineTo(g1, w1 * 1.7); c.lineTo(g0, w0 * 1.7); c.closePath(); c.fill(); }
+  const spikes = (sd, X, list, s, wk) => { if (wk <= 0.02) return; for (const a of list) { const up = Math.sin(a[0]) < 0 ? -1 : 1; if (sd && up !== sd) continue; const cx = Math.cos(a[0]), sy = Math.sin(a[0]), l = a[1] * s, w = a[2] * s * wk; c.moveTo(X + sy * w, -cx * w); c.lineTo(X + cx * l, sy * l); c.lineTo(X - sy * w, cx * w); c.closePath(); } };
+  const shape = sd => { c.beginPath(); // sd: -1 위 절반 · 1 아래 절반 · 0 전체
+    if (w0 > 0.3) { if (sd) { c.moveTo(0, 0); c.lineTo(0, sd * w0); c.lineTo(L - tip, sd * w1); c.lineTo(L, 0); } else { c.moveTo(0, -w0); c.lineTo(L - tip, -w1); c.lineTo(L, 0); c.lineTo(L - tip, w1); c.lineTo(0, w0); } c.closePath(); }
+    spikes(sd, 0, e.M, mS, mW); if (th >= 0) spikes(sd, L, e.T, tS, tW); };
+  c.globalAlpha = 1; c.lineWidth = Math.max(2.4, rs * 0.07) * (o.core ? 1.5 : 1) * Math.max(0.2, Math.max(mW, tW));
+  if (Math.max(mW, tW, thin) > 0.02) { const H = split ? [[-1, o.a], [1, o.b]] : [[0, o.a]];
+    for (const h of H) { shape(h[0]); c.strokeStyle = h[1][1]; c.stroke(); } for (const h of H) { shape(h[0]); c.fillStyle = h[1][0]; c.fill(); } }
+  if (o.core) { c.fillStyle = o.core; if (w0 > 0.3) { c.beginPath(); c.moveTo(0, -w0 * 0.5); c.lineTo(L, -w1 * 0.5); c.lineTo(L, w1 * 0.5); c.lineTo(0, w0 * 0.5); c.closePath(); c.fill(); } c.beginPath(); spikes(0, 0, e.M, mS * 0.72, mW * 0.6); if (th >= 0) spikes(0, L, e.T, tS * 0.72, tW * 0.6); c.fill(); } // 하얗게 달아오른 심
+  if (th >= 0 && tW > 0.02 && !e.lo) { const s = r1 * o.k, x0 = L + s * 0.3, x1 = L + s * (1.5 + 1.5 * out(Math.min(1, th / 180))); // 뒤로 뻗는 얇은 선 셋
+    c.globalAlpha = tW; for (let i = -1; i < 2; i++) { const q = i > 0 ? o.b : o.a, y = i * s * 0.2, xe = x0 + (x1 - x0) * (i ? 0.72 : 1), hw = Math.max(1, s * 0.035); c.fillStyle = q[1]; c.fillRect(x0, y - hw - 1, xe - x0, hw * 2 + 2); c.fillStyle = o.core || q[0]; c.fillRect(x0, y - hw, xe - x0, hw * 2); } }
+  for (const p of e.P) { const sx = p.f * full, t = (t0 - (o.pt === 'fly' ? p.f * 120 : 0)) / 1000; if (t < 0 || sx > L + r1) continue; // 파티클: 빛줄기가 지나간 자리부터
+    const a = Math.min(1, t * 12) * (th < 0 ? 1 : clamp((GUN.LIFE - th) / 400, 0, 1)); if (a <= 0) continue; const s = p.s * rs;
+    c.save(); c.globalAlpha = a; c.translate(sx + p.vx * t * rs, (p.y + p.vy * t) * rs + (p.g ? 0 : Math.sin(t * 7 + p.h) * rs * 0.1));
+    if (o.pt === 'fly') { const im = gunFly(split ? (p.sd > 0 ? 1 : 0) : o.a === GUN.INK ? 1 : 0); c.rotate(p.a + Math.sin(t * 5 + p.h) * 0.25); c.scale(0.35 + 0.65 * Math.abs(Math.cos(t * 13 + p.h)), 1); if (im) c.drawImage(im, -s / 2 * 1.09, -s / 2, s * 1.09, s); } /* 날갯짓 */
+    else { const im = gunCase(); const gy = p.g * t * t * rs * 0.5; c.translate(gy * Math.sin(ang), gy * Math.cos(ang) * flip); /* 떨어지는 쪽은 늘 화면 아래 */ c.rotate(p.a + p.va * t); if (im) c.drawImage(im, -s, -s * 0.47, s * 2, s * 0.94); } /* 탄피: 튀어 올랐다가 떨어진다 */
+    c.restore(); }
+  c.restore(); }
 // R3.3 더블딜러 연출 (전장 캔버스 위층 CVF.over · 2D · S.fast · CV 꺼짐이면 없음 · 실제 시간 ms): ddc 머리 위 카드 · ddthrow 던진 카드 + 베기 · ddlink ♣ 아군 연결 · ddheal ♥ 하트 · dddia ♦ 쉴드 · ddjack 잭팟 · ddbj 블랙잭 숫자 카드 · 위치는 e.fu (더블딜러) · e.tu (대상) 를 그릴 때마다 따라간다
 const DD_RED = '#e0262b', DD_INK = '#16131a', DD_GOLD = '#ffd23f';
 function ddFx(o) { if (S.fast || !CV.on) return null; o.t0 = o.t0 || performance.now(); o.x = o.x || 0; o.y = o.y || 0; CVF.over.push(o); return o; }
