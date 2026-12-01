@@ -125,6 +125,13 @@ test('채팅 61자', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm(
 test('친선전 선수 채팅', 'ALLOW', { method: 'create', p: '/sroom/m_M1/m/a', data: sm(), mocks: mM('u1') });
 test('친선전 방 관전자 목록 읽기 (선수)', 'ALLOW', { method: 'list', p: '/sroom/m_M1/v/u3', uid: 'u2', old: sv(), mocks: mM('u2') });
 
+/* R3.12 build 3 서버 점검 (config/maintenance) */
+const mt = extra => ({ on: true, msg: '업데이트', until: 2, st: 1, lk: 10, by: 'op', at: 'x', ...extra });
+test('운영자 점검 예약', 'ALLOW', { method: 'create', p: '/config/maintenance', uid: 'op', data: mt(), mocks: opM('op') });
+test('운영자 점검 고치기 (있는 문서)', 'ALLOW', { p: '/config/maintenance', uid: 'op', data: mt({ lk: 5 }), old: mt(), mocks: opM('op') });
+test('점검 잠금 181분', 'DENY', { method: 'create', p: '/config/maintenance', uid: 'op', data: mt({ lk: 181 }), mocks: opM('op') });
+test('유저가 점검 쓰기', 'DENY', { method: 'create', p: '/config/maintenance', data: mt({ by: 'u1' }), mocks: opM('u1') });
+
 /* 봇 통계 (botstats) — 있는 문서를 고칠 때 식 1,000개 한도를 넘겨 다 버려졌었다 (표본 9판) */
 const bsFull = {}; for (let i = 1; i <= 10; i++) { bsFull['g' + i] = 5; bsFull['w' + i] = 2; }
 const bs = (name, want, data, old) => test('봇 통계 ' + name, want, { p: '/botstats/fire', data, old, mocks: opM('u1') });
