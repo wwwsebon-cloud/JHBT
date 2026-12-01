@@ -311,7 +311,7 @@ service cloud.firestore {
     }
 
     // ── 운영: 점검 · 로비 공지 · 운영 우편 ──
-    // config/maintenance = { on, msg, until, st 예약 시작 (ms · 0 = 바로), lk 시작 몇 분 전부터 게임 막기, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
+    // config/maintenance = { on, msg, until, st 예약 시작 (ms · 0 = 바로), ae 자동 종료 (ms · 0 = 직접), lk 시작 몇 분 전부터 게임 막기, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
     match /config/{docId} {
       allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect';
       allow list: if false;
@@ -343,9 +343,10 @@ service cloud.firestore {
         && request.resource.data.by == request.auth.uid
         && request.resource.data.at == request.time;
       allow write: if docId == 'maintenance' && isAdmin()
-        && request.resource.data.keys().hasOnly(['on', 'msg', 'until', 'st', 'lk', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['on', 'msg', 'until', 'st', 'ae', 'lk', 'by', 'at'])
         && (!('until' in request.resource.data) || request.resource.data.until is int)
         && (!('st' in request.resource.data) || request.resource.data.st is int)
+        && (!('ae' in request.resource.data) || (request.resource.data.ae is int && request.resource.data.ae >= 0))
         && (!('lk' in request.resource.data) || (request.resource.data.lk is int && request.resource.data.lk >= 0 && request.resource.data.lk <= 180))
         && request.resource.data.on is bool
         && request.resource.data.msg is string && request.resource.data.msg.size() <= 200
@@ -405,6 +406,19 @@ service cloud.firestore {
 
     // 개발자의 답장 (R3.11 build 12): supReplies/{l_편지 id | r_리뷰 uid} · 쓰기는 운영자만 · 읽기는 받는 사람 (to · 게스트였다가 가입한 계정까지 2개) 과 운영자
     // 편지 · 리뷰 문서를 바꾸지 않으니 예전에 온 것에도 답장할 수 있다 · q = 받은 글 (받는 사람이 무엇에 대한 답인지 본다)
+    // 잠수함 푸시 알림: 운영자가 쓰면 운영자 PC (tools/push-jobs.js · 서비스 계정) 가 보낸다 · 화면에서는 기다리는 것만 취소할 수 있다 (보냄 표시는 서비스 계정만)
+    match /pushJobs/{id} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'body', 'to', 'st', 'by', 'at']) && request.resource.data.keys().hasAll(['title', 'body', 'to', 'st', 'by', 'at'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 40
+        && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 120
+        && request.resource.data.to in ['all', 'me'] && request.resource.data.st == 'wait'
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      allow update: if isAdmin() && resource.data.st == 'wait' && request.resource.data.st == 'cancel'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st']);
+      allow delete: if false;
+    }
     match /supReplies/{id} {
       allow get, list: if request.auth != null && (isAdmin() || request.auth.uid in resource.data.to);
       allow create, update: if isAdmin()

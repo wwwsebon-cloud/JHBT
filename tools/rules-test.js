@@ -131,6 +131,20 @@ test('운영자 점검 예약', 'ALLOW', { method: 'create', p: '/config/mainten
 test('운영자 점검 고치기 (있는 문서)', 'ALLOW', { p: '/config/maintenance', uid: 'op', data: mt({ lk: 5 }), old: mt(), mocks: opM('op') });
 test('점검 잠금 181분', 'DENY', { method: 'create', p: '/config/maintenance', uid: 'op', data: mt({ lk: 181 }), mocks: opM('op') });
 test('유저가 점검 쓰기', 'DENY', { method: 'create', p: '/config/maintenance', data: mt({ by: 'u1' }), mocks: opM('u1') });
+test('점검 자동 종료', 'ALLOW', { p: '/config/maintenance', uid: 'op', data: mt({ ae: 5 }), old: mt(), mocks: opM('op') });
+test('점검 자동 종료가 글자', 'DENY', { p: '/config/maintenance', uid: 'op', data: mt({ ae: '5' }), old: mt(), mocks: opM('op') });
+
+/* 잠수함 푸시 알림 (pushJobs) */
+const pj = extra => ({ title: '제목', body: '내용', to: 'all', st: 'wait', by: 'op', at: 'x', ...extra }), PJ = '/pushJobs/j1';
+test('운영자가 푸시 쓰기', 'ALLOW', { method: 'create', p: PJ, uid: 'op', data: pj(), mocks: opM('op') });
+test('유저가 푸시 쓰기', 'DENY', { method: 'create', p: PJ, data: pj({ by: 'u1' }), mocks: opM('u1') });
+test('푸시 제목 41자', 'DENY', { method: 'create', p: PJ, uid: 'op', data: pj({ title: '가'.repeat(41) }), mocks: opM('op') });
+test('보낸 것처럼 푸시 쓰기', 'DENY', { method: 'create', p: PJ, uid: 'op', data: pj({ st: 'done' }), mocks: opM('op') });
+test('기다리는 푸시 취소', 'ALLOW', { p: PJ, uid: 'op', data: pj({ st: 'cancel' }), old: pj(), mocks: opM('op') });
+test('취소하며 내용 바꾸기', 'DENY', { p: PJ, uid: 'op', data: pj({ st: 'cancel', body: '다른 내용' }), old: pj(), mocks: opM('op') });
+test('보내는 중인 푸시 취소', 'DENY', { p: PJ, uid: 'op', data: pj({ st: 'cancel' }), old: pj({ st: 'send' }), mocks: opM('op') });
+test('취소한 푸시 다시 보내기', 'DENY', { p: PJ, uid: 'op', data: pj(), old: pj({ st: 'cancel' }), mocks: opM('op') });
+test('유저가 푸시 읽기', 'DENY', { method: 'get', p: PJ, old: pj(), mocks: opM('u1') });
 
 /* 봇 통계 (botstats) — 있는 문서를 고칠 때 식 1,000개 한도를 넘겨 다 버려졌었다 (표본 9판) */
 const bsFull = {}; for (let i = 1; i <= 10; i++) { bsFull['g' + i] = 5; bsFull['w' + i] = 2; }
