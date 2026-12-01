@@ -25,7 +25,7 @@
 14. **⚠️ 브라우저 테스팅 등의 검증 작업을 절대로 오랫동안 하지 말 것** (사용자 · 2026-11-26). 불가피하게 하는 게 좋다고 판단되면 **아주 간편하게, 최대한 압축해서 초고속으로** 테스트한다. 다만 작업 범위가 매우 방대하고 코드 자체에서 문제가 생겼을 때는 제대로 해도 된다. **브라우저 테스트가 어떤 이유로든 실패하면 재시도는 최대 1번만** — 2번 실패하면 검증하지 말고 생략한다 (「확인 못 한 것」에 적는다). (아래 「브라우저 시험」·「작업별 가이드」의 검사 목록보다 이 규칙이 먼저.)
 
 ## 이름 · 버전 · 구조
-- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R3.12** (build 1 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
+- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R3.12** (build 3 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
 - **버전은 하루에 한 번만** 둘째 자리 +1 (R3.6 → R3.7). 「하루」는 달력이 아니라 **사용자가 잠들기 전까지** (밤샘은 같은 버전 · 애매하면 묻는다). 같은 날 이어지는 패치는 `<meta name="jihoo-build">` +1 · 패치노트는 그날 항목 하나에 `추가 패치 (build N)` 칸을 맨 위에 더하고 title 을 그날 내용으로 고친다 (셋째 자리 R3.5.1 은 특별한 경우만).
 - 버전 메타 `<meta name="jihoo-version">` (이름은 R1 과 같아야 한다 · 예전 화면이 새로고침 안내를 띄움).
 - **같은 build 번호로 두 번 올리면 열려 있던 앱은 업데이트를 모른다** → 이미 푸시한 것을 고쳐 다시 올릴 때는 build 를 올린다.
@@ -164,6 +164,7 @@
 - **프로필 이미지** (R3.11 build 7 · `// ═════════ R3.11 build 7 프로필 이미지`): 표 `AVATARS` (그림 `icons/av/<id>.png` 256 · 원본 `지후초상화/아바타/` · id 는 영문 소문자 · 밑줄만) · `title` 이 있으면 칭호와 함께 보유 · `rank` 1~3 = 전투력 순위 (`avRankWatch` 가 `r2lb` 를 지켜봄 · 뺏기면 `profile.fav` 비움 · 남의 화면은 `avRankOk`) · 나머지는 `need` · `v` (`avCheck`) 또는 `avGive` · `avCount` · 보유 `profile.avs` · 장착 `profile.fav` · **사진 id 를 확인할 때는 `picDef`** · 캐릭터가 필요한 곳은 `favChar()` (아바타가 아님) · 새 아바타 = 그림 + 표 한 줄 + `sw_assets.py`.
 - **스킨** (R3.10 build 9 · `// ═════════ R3.10 build 9 스킨`): **새 스킨은 `SKINS` 맨 아래에** (접속 알림 창 `skinAd` 가 맨 아래 것을 계정마다 한 번 · `profile.skinAd` · R3.11 build 9) · 랭킹 덱 스킨은 순위 문서 `sk` (쉼표 글자 · `lbPic` · r2lb 규칙은 식 1,000개 한도에 가까우니 칸을 더하면 `node tools/rules-test.js`) · **새 스킨은 `python tools/sig-color.py` 로 시그니처 색도 뽑는다** (SIG_C 에 스킨 id · 여러 색 가능 · 어긋나면 `SIG_FIX` · `--skins --sheet` 확인표 · `col` 은 설치 이펙트 색) · 표 `SKINS` (id = `지후id_줄임` · 리더보드 `fav` 규칙에 맞아 남의 화면에도 보인다 · `c` 지후 · `col` 시그니처 · `fx` 설치 이펙트 burst/rise/fall/orb/glitch · `sh` 조각 모양 · `story`) · 그림 `PORTRAITS[스킨 id]` (흰 배경 256 · 원본 `지후초상화/스킨/`) · 기록 `profile.pz` (퍼즐 조각 · 일반전 승리 `er('pz')` 10~30) · `profile.skins` · `profile.skinEq` · 경기 `S.skin` (`newMatch` 가 내 진영만 · `makeUnit` 이 `u.skin` · `u.picSrc` · 스킨이면 `A.portrait` 무시) · 내 화면 그림은 `skinKey(id)` / 경기 안은 `skinS(진영, id)` · 서버 대표 사진은 `favPic()` · 창 `skinOpen` (지후 → 스킨 탭) · 상점 `u3Shop` 의 `skin` 분류 (`skinShopItems` · 랜덤 `skinRandom` 500 · 선택 `skinBuy` 3,500) · 상자 연출 `skinReveal` · 해커 C4 투사체 `c4hk` (`PORTRAITS.c4_hk_shot`) · **새 스킨은 `SKINS` 한 줄 + 그림 + (특수 투사체면) 공격 코드** · 변하는 모습은 `forms` · 소환수 그림은 `sub` · 결과 보상 칸 `S.resDrops` (`u3Res` 가 아이콘 · 개수 · 이름 칸으로).
 - **관전 채팅 · 관전자 수** (R3.12 · `// ═════════ R3.12 관전 개편`): 방 `sroom/<rid>` (`m_` 친선전 · `o_` 온라인 · `u_<uid>` 운영자 관전 · 운영자가 보는 유저가 친선전 중이면 `spxState` 의 `rm` 으로 그 판의 방) · 관전자 `v/<uid>` (25초마다 `until` · 나가면 지움) · 채팅 `m/` (`k` c 채팅 · e 이모티콘 · `p` 선수 · `op` 운영자 = GM 딱지) · `svcTick` 이 1초마다 `svcWant` 로 들어갈 방을 고른다 (혼자 하는 판은 `SPX.until` 동안만 = 평소 읽기 0) · 칩 `#svcChip` (HUD 아래 · 운영자는 `#specV` 바의 `.svc-chip[data-svc]`) · 창 · 알림 `#svcL` (이모티콘 창 `.emp` 과 하나만 열린다) · **규칙 게시 필요** (`sroom`).
+- **서버 점검** (R3.12 build 3 · `// ═════════ R3.12 build 3 서버 점검 개편`): `config/maintenance { on, msg, st 예약 시작, until 예상 끝, lk 시작 몇 분 전부터 게임 막기 }` · 상태 `mtNow()` (soon · lock · live · 운영자 · 다른 기기 접속 · 정지는 `mtOff`) · **새 게임을 시작하는 함수 맨 앞에 `if (mtGuard()) return;`** (`newMatch` · `df2Start` · `coGo` · `mmStart` · `fmInvite` · `compStart` · 아케이드 입장 · 돈 · 티켓 · ⚡ 를 쓰기 전에) · live 가 되면 `mtKick` (저장 → 새로고침 = 타이틀 · 2분 안에 또 하지 않음 `sessionStorage rejhbt-mtk`) · 알림창 `#mtOv` · 예약 띠 `#mtBar` · 타이틀 「터치하여 시작」 은 `window.__mtBlock` · 예상 시각이 지나도 운영자가 끝낼 때까지 막힌다 · 운영자 칸 `opMtHtml` · `opMtBind` · **규칙 게시 필요** (`st` · `lk`).
 - 업데이트 보상은 **우편함** (`updMail` · 안 받은 지난 `upd-` 우편은 새것으로 덮음).
 - **업데이트 보상은 build 마다** (R3.8 build 10 · `updDue` · `profile.updB` = 버전#build · `updRw` 는 옛 화면 중복 지급 방지용). `u2DarkRules` (옛 어두운 테마를 모든 CSS 에 자동으로 덧씌움) 가 밝은 ui4 창을 남색으로 바꾼다 → 새 창이 이상한 색이면 `SKIP` 에 그 id 를 더한다.
 - **복귀 유저** (R3.8 build 8 · `// ═════════ R3.8 build 8 복귀 유저`): 서버 시각 5일 이상 미접속 → 7일 · **계정당 3번** (`RTB.MAX` · `profile.rtbN`) (`profile.rtb` · `profile.seen` · 판정 `rtbCheck` 는 `attend()` 앞) · 상수 `RTB` · 출석부 `RTB_ATT` · 모집 비용은 `pCost` (5 · 10회만 할인) · 확률 `rtbGacha` · 보상은 일반전만 · 복귀 퀘스트 `evhRtb` (이벤트 탭 `rtbq` · 진행은 `e7Add` → `rtbqAdd` · 7개 중 `RTBQ_NEED` 5개 · 보상 `RTBQ_RW`) · 배지는 `pfHtml` 옵션 `me` · `uid` · `rtb` (다른 유저는 `r2lb.rtb` 를 30분마다 읽은 `RTB_SET` · 규칙 게시 필요).
@@ -360,6 +361,8 @@
 - build 12: 편지 · 리뷰에 개발자 답장 · 리뷰 부탁 창 (위 「게임 규칙 요약」의 고객지원 줄) · **규칙 게시 필요** (`supReplies`).
 - build 13: 느린 인터넷 첫 로딩 (그림 266장을 `icons/pt` 로 · 400kbps 191 → 32초 · 1Mbps 78 → 14초 · 로그인 · 글꼴 빼고 잰 값 · 위 「성능 규칙」) · 안드로이드 APK 는 새로 만들어야 들어간다.
 
-## 최근 변경 (R3.12 · 2026-12-01 · build 1)
+## 최근 변경 (R3.12 · 2026-12-01 · build 1~3)
 - 관전 개편: 전투 화면 HUD 아래 관전자 수 칩 · 관전 채팅 (관전자는 채팅 · 이모티콘 · 선수는 채팅) · 개발자 도구 관전도 관전자로 센다 (GM 딱지) · 위 「게임 규칙 요약」의 관전 채팅 줄 · **규칙 게시 필요**.
 - 상단 가운데 칸 (라운드 · 단계 · 타이머) 은 1280 폭에서 상대 닉네임이 길면 상대 덱과 이미 겹친다 → 새 칩 · 버튼을 거기 넣지 않는다.
+- build 2: 운영자 관전은 선수 창이 가려져도 (`document.hidden`) 올린다 (같은 PC 에서 운영자 창이 덮으면 멈췄다).
+- build 3: 서버 점검 개편 (예약 · 이유 · 예상 시간 · 시작 전 게임 막기 · 시작되면 타이틀로 · 새 알림창 · 위 「게임 규칙 요약」의 서버 점검 줄) · **규칙 게시 필요**.

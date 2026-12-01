@@ -311,7 +311,7 @@ service cloud.firestore {
     }
 
     // ── 운영: 점검 · 로비 공지 · 운영 우편 ──
-    // config/maintenance = { on, msg, until, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
+    // config/maintenance = { on, msg, until, st 예약 시작 (ms · 0 = 바로), lk 시작 몇 분 전부터 게임 막기, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
     match /config/{docId} {
       allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect';
       allow list: if false;
@@ -343,8 +343,10 @@ service cloud.firestore {
         && request.resource.data.by == request.auth.uid
         && request.resource.data.at == request.time;
       allow write: if docId == 'maintenance' && isAdmin()
-        && request.resource.data.keys().hasOnly(['on', 'msg', 'until', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['on', 'msg', 'until', 'st', 'lk', 'by', 'at'])
         && (!('until' in request.resource.data) || request.resource.data.until is int)
+        && (!('st' in request.resource.data) || request.resource.data.st is int)
+        && (!('lk' in request.resource.data) || (request.resource.data.lk is int && request.resource.data.lk >= 0 && request.resource.data.lk <= 180))
         && request.resource.data.on is bool
         && request.resource.data.msg is string && request.resource.data.msg.size() <= 200
         && request.resource.data.by == request.auth.uid
