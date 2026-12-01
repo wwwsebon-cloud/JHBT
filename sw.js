@@ -384,6 +384,7 @@ const CORE = [
   'icons/pt/slot_lucky-9112c91b.webp',
   'icons/pt/sniper-2976b46d.webp',
   'icons/pt/sniper_fr-9a194792.webp',
+  'icons/pt/snowball-658a7e6a.webp',
   'icons/pt/sommelier-28f45fcd.webp',
   'icons/pt/soulcaller-36b29052.webp',
   'icons/pt/soulsteal-51e438e5.webp',
