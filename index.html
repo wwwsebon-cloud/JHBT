@@ -14721,7 +14721,7 @@ function makeUnit(side, id, lv, x, y) {
   if (side === 'e' && S.arc && S.arc.kind === 'tutorial' && TUT_EBUFF[S.round]) { const k = TUT_EBUFF[S.round]; u.maxHp = Math.round(u.maxHp * k); u.atk = Math.round(u.atk * k); } // 튜토리얼: 져야 하는 라운드의 봇 (밸런스가 바뀌어도 각본대로)
   if (side === 'e' && S.weak) { if (!c.metal) u.maxHp = Math.max(1, Math.round(u.maxHp * CFG.EASY_MULT)); /* R3.10 build 2: 메탈 지후 체력은 레벨 · 랭크로만 */ u.atk = Math.round(u.atk * CFG.EASY_MULT); } // 초보자 보호 중 봇 약화 (소환체 포함)
   if (side === 'e' && S.arc && S.arc.kind === 'tower' && (S.arc.floor | 0) >= 15) { const k = 1 + 0.1 * ((S.arc.floor | 0) - 14); if (!c.metal) u.maxHp = Math.max(1, Math.round(u.maxHp * k)); u.atk = Math.round(u.atk * k); } // R2.26 지후의 탑 15층부터 봇 체력 · 공격력 ×1.1 · ×1.2 · ×1.3 …
-  if (S.art && side === S.artSide && !c.castle) artUnit(u); /* R3.4 build 6 유물: 프로틴 · 나노카메라 · 서포트 부적 */
+  if (S.art && (side === S.artSide || S.artB) && !c.castle) artUnit(u); /* R3.4 build 6 유물: 프로틴 · 나노카메라 · 서포트 부적 */
   u.baseMaxHp = u.maxHp; u.hp = u.maxHp; u.shield = u.maxShield; u.mass = physMass(u); u.invMass = c.immobile || c.speed === 0 ? 0 : 1 / u.mass; // 움직이지 않는 지후는 밀리지도 않는다 (R3.2 build 2: 이동속도 0 인 낚시 지후도 · 넉백은 받는다)
   if (c.air) { u.dfFly = true; S.airN = true; } /* R3.9 build 4 공중 유닛 */ if (S.bls) blsMake(u); /* R3.9 build 5 축복 */ if (c !== c0) u.picSrc = c.portrait; else if (S.skin && S.skin[side] && hasKey(SKINS, S.skin[side][id]) && SKINS[S.skin[side][id]].c === id) { u.skin = S.skin[side][id]; u.picSrc = SKINS[u.skin].portrait; } /* R3.10 build 9 스킨 */
   else if (SUMMONS[id] && S.skin && S.skin[side]) { const own = Object.values(S.skin[side]).find(k => hasKey(SKINS, k) && SKINS[k].sub && SKINS[k].sub[id]); if (own) u.picSrc = PORTRAITS[SKINS[own].sub[id]]; } /* R3.11 build 7: 스킨의 소환수 그림 (RC 드론) */
@@ -17069,7 +17069,7 @@ function matchBase(extra) { // 봇전 · 친선전 공통 경기 상태
   if (!(extra && extra.replay)) { RP.rounds = []; S.replay = null; document.body.classList.remove('replaying'); }
   Object.assign(S, { phase: 'intro', round: 1, rk: 0, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES }, place: { a: emptyPlace(), e: emptyPlace() },
     units: [], shots: [], lines: [], zones: [], time: 0, pool: [], pick: null, moveSel: null, ops: [], speed: 1, speedManual: false, hist: [], stats: [], net: null, coinSlot: Math.floor(Date.now() / 600000) /* R2.29: 봇전도 경기 시작 시세로 고정 (리플레이가 다시 볼 때 시세로 바뀌던 것) */, dmShown: false, fast: false, specWinner: null,
-    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
+    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
 }
 let EV_NEXT = false; // R2.26: 아케이드 「이벤트 모드」를 누르면 다음 일반전 한 판만 이벤트 모드 (보상 그대로 · 입장료 없음)
 const deckNeedMsg = () => `덱에 지후 5기를 채워야 시작할 수 있어요 (지금 ${profile.deck.filter(owned).length} / 5)`;
@@ -17186,7 +17186,7 @@ function mergeTile(side, id) { let best = null; S.place[side].forEach((p, i) => 
 // 라운드마다 토큰 S.inc (기본 5 · 업그레이드 4 · 6 · 8토큰에 +1 · 최대 8 · 내 레벨 5부터 봇은 7) 이 쌓이고 (남으면 다음 라운드로) 지후를 놓거나 겹칠 때 그 지후 값 (tokCost) 만큼 쓴다 · 리롤 판마다 2번 1토큰 · 「전투 시작」 = 남은 배치 건너뛰기
 // 친선전: 행동 act 에 up (업그레이드 수) · rr (리롤 수) · end (배치 끝) 를 같이 보내 두 화면이 같은 토큰을 센다 · 디펜스 · 성뿌수기 · 샌드박스는 쓰지 않는다
 // 새 지후는 CHARS 에 tok (1~4) 를 적는다 · 없으면 TOK_COST · 그것도 없으면 2
-const TOK = { BASE: [6, 5, 5, 6, 6, 7, 7], /* R3.5 build 3: 1라운드 6 · 2·3 5 · 4·5 6 · 6·7 7 · 그 뒤 7 · R3.5: 1~3라운드 6 · 4·5 8 · 6·7 10 · 그 뒤 10 · R3.4 build 7: 라운드 지급 (1라운드 6 · 2·3 3 · 4·5 4 · 6·7 5 · 그 뒤 2라운드마다 +1 · 최대 8) · 업그레이드 단계마다 +1 */ BOT_ADD: 2, INC: 5, /* R3.1 잠수함: 4 → 5 (다시) · build 4: 5 → 4 */ MAX_INC: 5, UPS: [2, 3, 5, 8, 11], /* R3.5 build 3 */ /* R3.4 build 7: 업그레이드 단계 (0 → 5) 값 2 · 4 · 6 · 8 · 10 · S.inc = 단계 */ UPS_OLD: [4, 6, 8], /* R3.3 build 3: 4토큰 고정 → 단계마다 3 · 6 · 8 · 잠수함: 4 · 6 · 8 */ BOT_INC: 7, BOT_LV: 5, /* 잠수함: 내 레벨 5부터 봇은 라운드마다 토큰 7 (업그레이드로 더 오르면 그 값) */ RR: 2, RR_COST: 1, DM: 0 /* R3.5 build 3: 데스매치 추가 토큰 삭제 */ };
+const TOK = { BASE: [6, 5, 5, 6, 6, 7, 7], /* R3.5 build 3: 1라운드 6 · 2·3 5 · 4·5 6 · 6·7 7 · 그 뒤 7 · R3.5: 1~3라운드 6 · 4·5 8 · 6·7 10 · 그 뒤 10 · R3.4 build 7: 라운드 지급 (1라운드 6 · 2·3 3 · 4·5 4 · 6·7 5 · 그 뒤 2라운드마다 +1 · 최대 8) · 업그레이드 단계마다 +1 */ BOT_ADD: 3, /* R3.12 build 7: 2 → 3 · 모든 봇 */ INC: 5, /* R3.1 잠수함: 4 → 5 (다시) · build 4: 5 → 4 */ MAX_INC: 5, UPS: [2, 3, 5, 8, 11], /* R3.5 build 3 */ /* R3.4 build 7: 업그레이드 단계 (0 → 5) 값 2 · 4 · 6 · 8 · 10 · S.inc = 단계 */ UPS_OLD: [4, 6, 8], /* R3.3 build 3: 4토큰 고정 → 단계마다 3 · 6 · 8 · 잠수함: 4 · 6 · 8 */ BOT_INC: 7, BOT_LV: 5, /* 잠수함: 내 레벨 5부터 봇은 라운드마다 토큰 7 (업그레이드로 더 오르면 그 값) */ RR: 2, RR_COST: 1, DM: 0 /* R3.5 build 3: 데스매치 추가 토큰 삭제 */ };
 const upCost = side => TOK.UPS[clamp(S.inc[side], 0, TOK.UPS.length - 1)]; // 다음 업그레이드 값 (R3.4 build 7: S.inc = 업그레이드 단계)
 const tokBase = r => r <= 1 ? TOK.BASE[0] : r <= 7 ? TOK.BASE[r - 1] : TOK.BASE[6]; // R3.5 라운드 지급 (8라운드부터 10)
 const tokInc = side => tokBase((S.round | 0) + 1) + (S.inc[side] | 0); // 다음 라운드 수입
@@ -17204,11 +17204,10 @@ function tokAct(side, up, rr) { // 상대 (친선전 · 관전) 행동의 업그
   for (let i = 0; i < Math.min(4, up | 0); i++) if (canUp(side)) { S.tok[side] -= upCost(side); S.inc[side]++; }
   for (let i = 0; i < Math.min(TOK.RR, rr | 0); i++) if (canRr(side)) { S.rr[side]--; S.tok[side] -= TOK.RR_COST; }
 }
-const botTokUp = () => !S.net && !TUT.on && !(S.arc && S.arc.kind === 'tutorial') && (profile.level | 0) >= TOK.BOT_LV; // 잠수함: 봇 토큰 상향 (봇전 · 튜토리얼 제외)
 function tokRound() { // 라운드 시작: 토큰 지급 (50:50 재경기면 그 라운드 시작 때로 되돌린다)
   S.end = { a: false, e: false }; S.pendUp = S.pendRr = 0; if (!tokOn()) return;
   if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.reTok = null; }
-  else { S.tokPrev = { a: S.tok.a, e: S.tok.e }; /* R3.10 build 7 적금통장: 이전 라운드에 남은 토큰 */ ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (s === 'e' ? botTokAdd() : 0) + (isDeathmatch() ? TOK.DM : 0) + (S.bls ? blsV(s, 'tokR') : 0) + ((S.round | 0) <= 1 && S.art && s === S.artSide ? av('wallet') : 0) /* 지후의 지갑 */); }); artRoundTok(); } /* R3.4 build 6 적금통장 */
+  else { S.tokPrev = { a: S.tok.a, e: S.tok.e }; /* R3.10 build 7 적금통장: 이전 라운드에 남은 토큰 */ ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (s === 'e' ? botTokAdd() : 0) + (isDeathmatch() ? TOK.DM : 0) + (S.bls ? blsV(s, 'tokR') : 0) + ((S.round | 0) <= 1 && S.art ? av('wallet', s) : 0) /* 지후의 지갑 */); }); artRoundTok(); } /* R3.4 build 6 적금통장 */
   S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr });
 }
 function tokUp() { // 업그레이드: 4 · 6 · 8토큰 → 라운드당 토큰 +1 (최대 8)
@@ -17232,7 +17231,7 @@ function botTok() { // 봇 한 번: (가끔) 업그레이드 → 배치 하나 �
   if (!Pp.noob && S.round <= 4 && S.tok.e >= upCost('e') + 2 && canUp('e') && rng() < (S.botD ? BOT_D[S.botD].up : Pp.pro ? 0.7 : 0.4)) { S.tok.e -= upCost('e'); S.inc.e++; }
   S._bp = 0; botDeployOne(); if (!S._bp && !(Pp.noob && S.deck.e.some(id => canPay('e', id)) && rng() < 0.85)) S.end.e = true; return !!S._bp || !S.end.e; /* 왕초보는 멍때려도 바로 끝내지 않는다 */
 }
-const botPay = (id, nw) => { tokPay('e', id, nw); S._bp = 1; };
+const botPay = (id, nw) => { const t0 = tokOn() ? S.tok.e : 0; tokPay('e', id, nw); S._bp = 1; S._bpV = tokOn() ? Math.max(0, r1(t0 - S.tok.e)) : 0; };
 // ── R3.4 build 7 인게임 HUD (시안 확정): 프로필 · 라이프 · 덱을 위로 · 버튼을 오른쪽 세로로 (DOM 을 옮겨도 ID 그대로) ──
 const H4 = { home: null }, H4_COIN = '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20" fill="#f04a14"/><circle cx="23" cy="23" r="14" fill="none" stroke="#fff" stroke-width="2.5"/></svg>';
 const h4On = () => { const s = $('screen-battle'); return !!(s && s.classList.contains('h4')) && !(isCw() && !isDf()) && !reelsOn(); }; /* R3.6: 새 디펜스도 h4 */
@@ -17601,7 +17600,7 @@ function botStylePick(d) { const D = BOT_D[d]; if (D.base === 'noob' || D.base =
   if (Math.random() >= pt) return D.base; const w = OTHERS.map(k => (k === botStylePick.last ? 0.15 : 1)), tot = w.reduce((x, y) => x + y, 0); let r = Math.random() * tot, i = 0; while (i < w.length - 1 && r >= w[i]) r -= w[i++]; return (botStylePick.last = OTHERS[i]); }
 function botEff() { const d = S.botD | 0, P = BOT_P[S.persona] || BOT_P.std; if (!d || P.noob || S.persona === 'rookie') return P; /* 난이도가 없으면 (아케이드 · 탑 …) 예전 성격 그대로 */
   const k = d + S.persona; if (S._pe && S._pe.k === k) return S._pe.v; const D = BOT_D[d], v = { ...P, miss: D.miss, pro: D.pro }; if (S.persona === 'std') { v.mf = D.mf; v.fuse = D.fuse; } else if (v.mf == null) v.mf = D.mf; S._pe = { k, v }; return v; }
-const botTokAdd = () => (S.botD ? BOT_D[S.botD].tok : botTokUp() ? TOK.BOT_ADD : 0); // 봇 라운드 추가 토큰 (난이도마다)
+const botTokAdd = () => (!S.net && !TUT.on && !(S.arc && S.arc.kind === 'tutorial') ? TOK.BOT_ADD : 0); // R3.12 build 7: 모든 봇은 라운드마다 유저 보상 + 3 (예전: 난이도마다 0 ~ 2.5)
 function botDeckRamp(key) { // R2.17.2: Lv.10 전에는 봇 덱 세기를 레벨에 맞춰 천천히 올린다 — 후보 16개를 티어 점수 합으로 줄 세워 분위 q (Lv.5 이하 10% → Lv.10 50% = 무작위와 같음) · 초고수(연승)는 그대로
   const L = profile.level | 0; if (L >= 10 || key === 'pro') return botPersonaDeck(key, false);
   const q = 0.1 + 0.4 * clamp((L - 5) / 5, 0, 1), sc = d => d.reduce((s, id) => s + (TIER_SC[id] ?? 50), 0);
@@ -17642,16 +17641,16 @@ function botTile(side, id, row) { // 빈 칸마다: 인접 가치가 얼마나 �
 function botDeployOne() { // R2.12.2: 페르소나대로 (예전 규칙 = std)
   const Pp = botEff(), pool = botPool(); if (!pool.length) return; /* R3.1 build 2: 토큰 */
   if (Pp.mv && rng() < Pp.mv) { const own = S.place.e.map((p, t) => p ? t : -1).filter(t => t >= 0); if (own.length) { const a = botRand(own), b = Math.floor(rng() * TILES), L = S.place.e, T = L.slice(); T[a] = L[b]; T[b] = L[a]; if (a !== b && (Pp.noob || adjScore(T) >= adjScore(L))) moveTile('e', a, b); } } // 자리 바꾸기 (R2.21: 왕초보가 아니면 인접 가치를 깨는 자리 바꾸기는 하지 않는다)
-  { const jt = pool.includes('joker') ? mergeTile('e', 'joker') : null; if (jt != null) { botPay('joker'); levelUp('e', jt); return; } } // R2.21.1: 조커는 (왕초보 포함) 무조건 합친다 — 변신은 전투 직전 botJoker
-  if (Pp.noob) { if (rng() < Pp.noob) return; const pl = pool.filter(id => botPlace('e', id)); if (!pl.length) return; const id = Pp.pick(pl), t = pickTile('e', Pp.row(id)); if (t != null) { botPay(id, true); placeAt('e', t, id); } return; } // 왕초보: 놓기만 (합체 · 레벨업 안 함)
+  { const jt = pool.includes('joker') ? mergeTile('e', 'joker') : null; if (jt != null) { botPay('joker'); levelUp('e', jt); artPlaced('e', jt, 'joker', S._bpV, false); return; } } // R2.21.1: 조커는 (왕초보 포함) 무조건 합친다 — 변신은 전투 직전 botJoker
+  if (Pp.noob) { if (rng() < Pp.noob) return; const pl = pool.filter(id => botPlace('e', id)); if (!pl.length) return; const id = Pp.pick(pl), t = pickTile('e', Pp.row(id)); if (t != null) { botPay(id, true); placeAt('e', t, id); artPlaced('e', t, id, S._bpV, true); } return; } // 왕초보: 놓기만 (합체 · 레벨업 안 함)
   let placeable = pool.filter(id => botPlace('e', id)); const merges = pool.filter(id => mergeTile('e', id) != null);
   if (!placeable.length && !merges.length) { botFuse(1); placeable = pool.filter(id => botPlace('e', id)); if (!placeable.length) return; } // R2.13.1: 둘 곳이 없으면 같은 지후를 합쳐 자리를 만든 뒤 둔다 (건너뛰지 않게)
   const mf = Pp.mf ?? 0.5; // R2.19: 합체 성향(mf)이 따로 없는 페르소나는 50% 로 레벨업 · 50% 로 새로 놓기 (왕초보 · 물량 0 · 합체 0.9 · 초고수 · 방어적 · 초보는 그대로)
   const wantMerge = merges.length && (!placeable.length || (mf && rng() < mf) || (Pp.pro && merges.some(id => (TIER_SC[id] ?? 50) >= 65 && S.place.e[mergeTile('e', id)].lv < 3)));
-  if (!wantMerge && placeable.length) { const id = Pp.miss && rng() < Pp.miss ? botRand(placeable) : Pp.pick(placeable), row = Pp.row(id), t = botTile('e', id, row == null ? null : row); if (t != null) { botPay(id, true); placeAt('e', t, id); return; } } // R2.21: 칸은 botTile (인접)
+  if (!wantMerge && placeable.length) { const id = Pp.miss && rng() < Pp.miss ? botRand(placeable) : Pp.pick(placeable), row = Pp.row(id), t = botTile('e', id, row == null ? null : row); if (t != null) { botPay(id, true); placeAt('e', t, id); artPlaced('e', t, id, S._bpV, true); return; } } // R2.21: 칸은 botTile (인접)
   if (!merges.length) return;
   const mid = Pp.pro ? merges.map(id => ({ id, k: (TIER_SC[id] ?? 50) + S.place.e[mergeTile('e', id)].lv * 10 })).sort((x, y) => y.k - x.k)[0].id : Pp.pick(merges);
-  botPay(mid); levelUp('e', mergeTile('e', mid));
+  { const bt = mergeTile('e', mid); botPay(mid); levelUp('e', bt); artPlaced('e', bt, mid, S._bpV, false); }
   if (countSide('e') >= CFG.MAX_UNITS ? rng() < (Pp.fuse ?? 0.6) : Pp.fuseAny && rng() < Pp.fuseAny) botFuse(1);
 }
 function botJoker() { const L = S.place.e, j = L.findIndex(p => p && p.id === 'joker'); if (j < 0) return; const ts = L.map((p, t) => p && p.id !== 'joker' ? t : -1).filter(t => t >= 0); if (!ts.length) return; const k = t => RARITY_ORDER[CHARS[L[t].id].rarity] * 1000 + L[t].lv * 100 + (TIER_SC[L[t].id] ?? 50); ts.sort((x, y) => k(y) - k(x)); moveTile('e', j, ts[0]); } // 봇 조커 (R2.21.1 · 모든 봇): 전투 직전에 무조건 변신 — 가장 등급 · 레벨 · 티어 높은 지후로 (배치 중엔 합치기만)
@@ -19462,7 +19461,7 @@ function presenceOf(uid) {
 /* 잠수함: 획득 소식 (칭호 · 프로필 이미지 · 업적 · 스킨) — events 'gacha' 의 b = <갈래><더 있는 개수> (규칙 · 예전 화면 그대로 · 예전 화면은 모르는 b 라 건너뛴다)
    2.5초 안에 이어진 같은 갈래는 하나로 모아 「외 n개」 */
 const NB = {};
-function newsBatch(kind, a) { const q = NB[kind] || (NB[kind] = { L: [], t: 0 }); if (!q.L.includes(a)) q.L.push(a); clearTimeout(q.t); q.t = setTimeout(() => { const L = q.L.splice(0); if (L.length) postEvent('gacha', L[0], kind + (L.length > 1 ? Math.min(999, L.length - 1) : '')); }, 2500); }
+function newsBatch(kind, a) { if (kind === 'ach') return; /* R3.12 build 7: 업적은 올리지 않는다 */ const q = NB[kind] || (NB[kind] = { L: [], t: 0 }); if (!q.L.includes(a)) q.L.push(a); clearTimeout(q.t); q.t = setTimeout(() => { const L = q.L.splice(0); if (L.length) postEvent('gacha', L[0], kind + (L.length > 1 ? Math.min(999, L.length - 1) : '')); }, 2500); }
 function newsRank(id, lv) { clearTimeout(NB['rk:' + id]); NB['rk:' + id] = setTimeout(() => postEvent('gacha', id, 'grade' + lv), 2500); } /* 잇달아 올리면 마지막 랭크 하나만 */
 function postEvent(type, a, b) {
   if (!FB.on || !FB.auth || !FB.auth.currentUser || !profile.nick || devOn() || ACC.banned) return; /* R3.1 build 3: 게스트도 */
@@ -21952,112 +21951,119 @@ function artLv(id) { const c = artMap()[id] | 0; let L = 0; while (L < ART_MAX &
 function artProg(id) { const c = artMap()[id] | 0, L = artLv(id); return L >= ART_MAX ? { have: 1, need: 1 } : { have: c - artCum(L), need: L + 1 }; } // 다음 레벨까지
 function artVal(id, lv) { const a = ART_BY[id]; return a && lv > 0 ? a[3] + a[4] * (lv - 1) : 0; }
 function artPV(id) { return artVal(id, artLv(id)); } // 내 계정 값 (전투 밖: 보상 · 모집)
-function av(id) { const lv = S.art && S.art[id]; return lv ? artVal(id, lv) : 0; } // 이번 판 값 (전투)
+function av(id, side = S.artSide) { const m = !S.art ? null : side === S.artSide ? S.art : S.artB, lv = m && m[id]; return lv ? artVal(id, lv) : 0; } // 이번 판 값 (전투) · side: 어느 진영 (R3.12 build 7: 봇도 유물 S.artB)
+const ART_OUT = new Set(['xp', 'clover', 'dice', 'whet', 'bag']); /* 경기 밖에서만 쓰는 유물 (봇은 나머지를 먼저 든다) */
+function artBot(my) { /* 봇 유물: 내 유물과 같은 개수를 무작위로 · 레벨은 내 유물 레벨을 섞어 나눠 주고 +0 ~ 3 (경기마다 한 번 정해 리플레이 기록에 남는다) */
+  const sh = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }, lv = sh(Object.values(my)), ids = ART.map(a => a[0]), o = {};
+  sh(ids.filter(id => !ART_OUT.has(id))).concat(sh(ids.filter(id => ART_OUT.has(id)))).slice(0, lv.length).forEach((id, i) => { o[id] = lv[i] + Math.floor(Math.random() * 4); });
+  return o; }
 function artNow() { // 이번 판에 쓸 유물 (null = 적용 안 함)
   if (S.net || S.replay || S.fast || TUT.on || sandboxLike() || isDf() /* R3.10 build 11: 디펜스 · 협동 디펜스는 유물 없음 */ || (S.arc && S.arc.kind === 'tutorial')) return null;
   const m = {}; let n = 0; for (const id in artMap()) { const lv = artLv(id); if (lv > 0 && ART_BY[id]) { m[id] = lv; n++; } }
   return n ? m : null;
 }
-function artRoundSet() { if (S.replay) return; S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; }
+function artRoundSet() { if (S.replay) return; S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = !S.art ? null : S.artB && Object.keys(S.artB).length === Object.keys(S.art).length ? S.artB : artBot(S.art); }
 // ── 전투 효과 ──
-const artMine = u => !!S.art && u.side === S.artSide && !u.def.castle;
+const artMine = u => !!S.art && (u.side === S.artSide || !!S.artB) && !u.def.castle; /* R3.12 build 7: 유물이 있는 진영 (봇도) */
 const artWin = side => !!(S.lives && S.lives[side] >= (S.maxLives || CFG.LIVES) && S.lives[side === 'a' ? 'e' : 'a'] === 1);
 const artLast = side => !isDf() && !!(S.lives && S.lives[side] === 1); /* R3.7: 디펜스 (라이프 1 로 시작) 에서는 안 켜진다 */
 function artDebuffs(u) { let n = 0; for (const k of STATUS_KEYS()) if (u.st[k] > 0 && !STATUS[k].buff) n++; return n; }
 function artCtlN(u) { let n = 0; for (const k in u.artCtl) if (u.st[k] > 0) n++; return n; }
 function artAtkM(u) { // effAtk 에 곱한다
   if (!S.art) return 1;
-  if (u.side !== S.artSide) return u.artCtl ? Math.max(0.5, 1 - av('cCtl') * artCtlN(u)) : 1;
-  if (u.def.castle) return 1;
-  let a = av('mk1') * (S.artLv || 0);
-  if (artLast(u.side)) a += av('jumadeung');
-  if (artWin(u.side)) a += av('victory');
-  if (u.artRow) a += av('tanghulu');
-  if (av('capital') && tokOn()) a += av('capital') * Math.floor(S.tok[u.side] || 0);
-  return (1 + a) * (u.hp <= u.maxHp * 0.35 ? 1 + av('sword') : 1);
+  const sd = u.side, ctl = u.artCtl ? Math.max(0.5, 1 - av('cCtl', sd === 'a' ? 'e' : 'a') * artCtlN(u)) : 1;
+  if (!artMine(u)) return u.def.castle && sd === S.artSide ? 1 : ctl;
+  let a = av('mk1', sd) * artLvOf(sd);
+  if (artLast(sd)) a += av('jumadeung', sd);
+  if (artWin(sd)) a += av('victory', sd);
+  if (u.artRow) a += av('tanghulu', sd);
+  if (tokOn() && av('capital', sd)) a += av('capital', sd) * Math.floor(S.tok[sd] || 0);
+  return (1 + a) * (u.hp <= u.maxHp * 0.35 ? 1 + av('sword', sd) : 1) * ctl;
 }
 function artAspd(u) { // aspdRate 에 더한다
   if (!artMine(u)) return 0;
-  let a = av('mk2') * (S.artLv || 0);
-  if (artLast(u.side)) a += av('jumadeung');
-  if (artWin(u.side)) a += av('victory');
-  if (S.time >= 30) a += av('clock');
-  if (u.artHot) a += av('mat');
-  if (av('gaegi') && artDebuffs(u) >= 2) a += av('gaegi');
+  const sd = u.side; let a = av('mk2', sd) * artLvOf(sd);
+  if (artLast(sd)) a += av('jumadeung', sd);
+  if (artWin(sd)) a += av('victory', sd);
+  if (S.time >= 30) a += av('clock', sd);
+  if (u.artHot) a += av('mat', sd);
+  if (av('gaegi', sd) && artDebuffs(u) >= 2) a += av('gaegi', sd);
   return a;
 }
-const artSpd = u => artMine(u) && u.hp <= u.maxHp * 0.4 ? 1 + av('slipper') : 1;
-const artCrit = u => artMine(u) ? av('glasses') : 0;
+const artSpd = u => artMine(u) && u.hp <= u.maxHp * 0.4 ? 1 + av('slipper', u.side) : 1;
+const artCrit = u => artMine(u) ? av('glasses', u.side) : 0;
 function artTaken(src, t, d, crit, opts) { // dealDamage: 받는 피해 계산 뒤
   if (src && src !== t && !opts.dot) { src.artAct = S.time; t.artAct = S.time; }
   if (src && src !== t && artMine(src)) {
-    if (opts.skill) d *= 1 + av('ring');
-    if (t.shield > 0 || (t.hg && t.hg.v > 0) || (t.phx && t.phx.v > 0)) d *= 1 + av('sbreak');
-    if (crit && src.def.role === '딜러') d *= 1 + av('cDeal') / 2; /* 치명타 ×2 기준 +50% → 피해 ×1.25 */
+    if (opts.skill) d *= 1 + av('ring', src.side);
+    if (t.shield > 0 || (t.hg && t.hg.v > 0) || (t.phx && t.phx.v > 0)) d *= 1 + av('sbreak', src.side);
+    if (crit && src.def.role === '딜러') d *= 1 + av('cDeal', src.side) / 2; /* 치명타 ×2 기준 +50% → 피해 ×1.25 */
   }
-  if (artMine(t) && d >= 600) d *= 1 - av('knee');
+  if (artMine(t) && d >= 600) d *= 1 - av('knee', t.side);
   return d;
 }
-function artKill(src) { if (src && src.alive && artMine(src) && src.def.role === '탱커' && av('cTank')) heal(src, src, src.maxHp * av('cTank')); }
-const artHealM = t => artMine(t) && t.hp <= t.maxHp * 0.3 ? 1 + av('bible') : 1;
-const artSpM = u => artMine(u) ? 1 + av('battery') : 1;
+function artKill(src) { if (src && src.alive && artMine(src) && src.def.role === '탱커' && av('cTank', src.side)) heal(src, src, src.maxHp * av('cTank', src.side)); }
+const artHealM = t => artMine(t) && t.hp <= t.maxHp * 0.3 ? 1 + av('bible', t.side) : 1;
+const artSpM = u => artMine(u) ? 1 + av('battery', u.side) : 1;
 let artCur = null; // 지금 움직이는 지후 (컨트롤 부적: 그 지후가 건 디버프)
-function artStatus(t, key) { const c = artCur; if (c && S.art && c.side === S.artSide && c.side !== t.side && c.def.role === '컨트롤러' && av('cCtl') && STATUS[key] && !STATUS[key].buff) (t.artCtl || (t.artCtl = {}))[key] = 1; }
+function artStatus(t, key) { const c = artCur; if (c && S.art && c.side !== t.side && c.def.role === '컨트롤러' && av('cCtl', c.side) && STATUS[key] && !STATUS[key].buff) (t.artCtl || (t.artCtl = {}))[key] = 1; }
 function artUnit(u) { // makeUnit (내 진영)
   u.artAct = S.time || 0;
-  const pr = av('protein'); if (pr && !u.def.metal) u.maxHp = Math.round(u.maxHp + pr);
-  if (!u.melee && u.range >= 6 * CFG.CELL && av('nanocam')) { u.range += av('nanocam') * CFG.CELL; u.artCam = true; }
-  if (u.def.role === '서포터' && av('cSup')) u.maxShield = Math.round((u.maxShield || 0) + av('cSup'));
+  const sd = u.side, pr = av('protein', sd); if (pr && !u.def.metal) u.maxHp = Math.round(u.maxHp + pr);
+  if (!u.melee && u.range >= 6 * CFG.CELL && av('nanocam', sd)) { u.range += av('nanocam', sd) * CFG.CELL; u.artCam = true; }
+  if (u.def.role === '서포터' && av('cSup', sd)) u.maxShield = Math.round((u.maxShield || 0) + av('cSup', sd));
 }
 function artCombat() { // beginCombat: 줄 (탕후루) · 전기장판 칸 · 레벨 합
-  const side = S.artSide, M = {}; S.artAcc = 0;
+  S.artAcc = 0; artCombatS(S.artSide); if (S.artB) artCombatS(S.artSide === 'a' ? 'e' : 'a'); artLvSum();
+}
+function artCombatS(side) { const M = {};
   S.place[side].forEach((p, t) => { if (p) M[t] = p.id; });
-  const rowT = new Set(); if (av('tanghulu')) tgLines(M).same.forEach(o => o.q.forEach(t => rowT.add(t)));
+  const rowT = new Set(); if (av('tanghulu', side)) tgLines(M).same.forEach(o => o.q.forEach(t => rowT.add(t)));
   const mine = S.units.filter(u => u.side === side && u.tile != null);
   mine.forEach(u => { if (rowT.has(u.tile)) u.artRow = true; });
-  if (av('mat') && mine.length) { const u = mine[Math.floor(rng() * mine.length)]; u.artHot = true; if (!S.fast) setTimeout(() => { if (u.alive) dmgNum(u, '🔌 전기장판', { crit: true }); }, 900); }
-  artLvSum();
+  if (av('mat', side) && mine.length) { const u = mine[Math.floor(rng() * mine.length)]; u.artHot = true; if (!S.fast) setTimeout(() => { if (u.alive) dmgNum(u, '🔌 전기장판', { crit: true }); }, 900); }
 }
-function artLvSum() { let n = 0; for (const u of S.units) if (u.alive && u.side === S.artSide && CHARS[u.id] && !u.def.castle) n += u.lv | 0; S.artLv = n; }
+const artLvOf = side => (side === S.artSide ? S.artLv : S.artLvB) || 0;
+function artLvSum() { let n = 0, b = 0; for (const u of S.units) if (u.alive && CHARS[u.id] && !u.def.castle) { if (u.side === S.artSide) n += u.lv | 0; else b += u.lv | 0; } S.artLv = n; S.artLvB = b; }
 function artStep(dt) { // stepCombat: 0.25초마다 (고기 · 레벨 합 · 오라)
   S.artAcc = (S.artAcc || 0) + dt; if (S.artAcc < 0.25) return; S.artAcc = 0; artLvSum();
-  const meat = av('meat');
-  for (const u of S.units) { if (!u.alive || u.side !== S.artSide || u.def.castle) continue;
+  for (const u of S.units) { if (!u.alive || !artMine(u)) continue; const meat = av('meat', u.side);
     if (meat && !u.artMeat && S.time - (u.artAct || 0) >= 8) { u.artMeat = true; heal(u, u, u.maxHp * meat); }
     const on = artList(u).length > 0; if (on !== !!u._art) { u._art = on; if (u.el) u.el.classList.toggle('art-on', on); }
   }
 }
 function artList(u) { // 이 지후에게 지금 적용 중인 유물 [아이콘, 이름]
-  const L = [], add = (id, ok) => { if (ok && av(id)) L.push(ART_BY[id]); };
+  const L = [], add = (id, ok, sd = u.side) => { if (ok && av(id, sd)) L.push(ART_BY[id]); };
   if (!S.art) return L;
-  if (u.side !== S.artSide) { add('cCtl', u.artCtl && artCtlN(u) > 0); return L; }
-  if (u.def.castle) return L;
+  if (u.artCtl && artCtlN(u) > 0) add('cCtl', true, u.side === 'a' ? 'e' : 'a');
+  if (!artMine(u)) return L;
   const r = u.def.role;
   add('sword', u.hp <= u.maxHp * 0.35); add('glasses', 1); add('gaegi', artDebuffs(u) >= 2); add('slipper', u.hp <= u.maxHp * 0.4); add('nanocam', u.artCam);
   add('jumadeung', artLast(u.side)); add('meat', !u.artMeat); add('ring', 1); add('battery', 1); add('clock', S.time >= 30); add('bible', u.hp <= u.maxHp * 0.3);
   add('protein', 1); add('tanghulu', u.artRow); add('knee', 1); add('sbreak', 1); add('capital', tokOn() && S.tok[u.side] >= 1); add('victory', artWin(u.side));
-  add('mk1', S.artLv > 0); add('mk2', S.artLv > 0); add('mat', u.artHot); add('cDeal', r === '딜러'); add('cSup', r === '서포터'); add('cTank', r === '탱커'); add('cCtl', r === '컨트롤러');
+  add('mk1', artLvOf(u.side) > 0); add('mk2', artLvOf(u.side) > 0); add('mat', u.artHot); add('cDeal', r === '딜러'); add('cSup', r === '서포터'); add('cTank', r === '탱커'); add('cCtl', r === '컨트롤러');
   return L;
 }
 function artInfoHtml(u) { const L = artList(u); return L.length ? `<div class="uw ua">${L.map(a => `<span>${a[1]} ${esc(a[2])}</span>`).join('')}</div>` : ''; }
 // ── 배치 · 토큰 ──
 function artTok(side, n) { if (!tokOn() || !(n > 0)) return; S.tok[side] = r1(S.tok[side] + n); } // R3.4 build 7: 토큰은 소수 첫째 자리까지
 function artRoundTok() { // tokRound: 적금 (이전 라운드에 남은 토큰 4개 이상 · R3.10 build 7)
-  const s = S.artSide; if (!S.art || !tokOn() || !s) return;
+  const s = S.artSide, b1 = s === 'a' ? 'e' : 'a'; if (!S.art || !tokOn() || !s) return;
+  if (av('saving', b1) && S.tokPrev && S.tokPrev[b1] >= 4) artTok(b1, av('saving', b1)); /* 봇 */
   if (av('saving') && S.tokPrev && S.tokPrev[s] >= 4) { const b = S.tok[s]; artTok(s, av('saving')); if (!S.fast && S.tok[s] > b) setTimeout(() => banner(`🏦 적금 이자 · 토큰 +${tokF(S.tok[s] - b)}`), 600); }
 }
 function artLoss(w) { // roundResult: 상해보험 (목숨을 2번 연속 잃음)
   const s = S.artSide; if (!S.art || !s) return;
-  if (w === 'draw') return; if (w === s) { S.artLs = 0; return; }
+  if (w === 'draw') return; const b1 = s === 'a' ? 'e' : 'a'; if (w === s) { S.artLsB = (S.artLsB | 0) + 1; if (S.artLsB >= 2 && av('insure', b1)) { S.artLsB = 0; artTok(b1, av('insure', b1)); } S.artLs = 0; return; } S.artLsB = 0; /* 봇 */
   S.artLs = (S.artLs | 0) + 1; if (S.artLs >= 2 && av('insure')) { S.artLs = 0; const b = S.tok ? S.tok[s] : 0; artTok(s, av('insure')); if (!S.fast && S.tok && S.tok[s] > b) setTimeout(() => banner(`📄 상해보험 · 토큰 +${tokF(S.tok[s] - b)}`), 2900); }
 }
 function artPlaced(side, t, id, paid, nw) { // applyAct: 배치 · 합체 뒤 (수능수험표 · 카드게임 · 마법진)
-  if (!S.art || side !== S.artSide) return;
-  if (paid > 0 && av('ticket') && Math.random() < av('ticket')) { S.tok[side] = r1(S.tok[side] + paid); if (!S.fast) banner(`🎫 수능수험표 · 토큰 +${paid} 환급`); }
+  if (!S.art || (side !== S.artSide && !S.artB)) return; const quiet = S.fast || side !== ME();
+  if (paid > 0 && av('ticket', side) && Math.random() < av('ticket', side)) { S.tok[side] = r1(S.tok[side] + paid); if (!quiet) banner(`🎫 수능수험표 · 토큰 +${paid} 환급`); }
   if (!nw) return; const p = S.place[side][t]; if (!p) return;
-  if (av('card') && p.lv < maxLv(p.id) && Math.random() < av('card')) { p.lv = 2; if (!S.fast) banner(`🃏 카드게임 · ${CHARS[p.id].name} Lv.2`); }
-  if (av('magic') && Math.random() < av('magic')) { const L = S.deck[side].filter(x => CHARS[x]), x = L[Math.floor(Math.random() * L.length)], e = x ? pickTile(side, roleRow(x), Math.random) : null;
-    if (e != null) { S.place[side][e] = { id: x, lv: 1, f: 'b' }; (S.fx || (S.fx = [])).push({ side, t: e, kind: 'drop' }); if (!S.fast) banner(`🔯 마법진 · ${CHARS[x].name} 소환`); } }
+  if (av('card', side) && p.lv < maxLv(p.id) && Math.random() < av('card', side)) { p.lv = 2; if (!quiet) banner(`🃏 카드게임 · ${CHARS[p.id].name} Lv.2`); }
+  if (av('magic', side) && Math.random() < av('magic', side)) { const L = S.deck[side].filter(x => CHARS[x]), x = L[Math.floor(Math.random() * L.length)], e = x ? pickTile(side, roleRow(x), Math.random) : null;
+    if (e != null) { S.place[side][e] = { id: x, lv: 1, f: 'b' }; (S.fx || (S.fx = [])).push({ side, t: e, kind: 'drop' }); if (!quiet) banner(`🔯 마법진 · ${CHARS[x].name} 소환`); } }
 }
 function artGacha() { const d = artPV('dice') * 100; if (!d) return CFG.GACHA; return CFG.GACHA.map(([r, p]) => [r, r === 'legend' ? p + d : r === 'common' ? Math.max(0, p - d) : p]); } // 일반 모집 표 (주사위)
 // ── 발굴 (뽑기) · 화면 ──
@@ -22643,7 +22649,7 @@ const CREDITS = [ // R1 아카이브 그대로
   { role: 'TESTER', ko: '테스트', names: ['월1수'] },
   { role: 'CONTRIBUTOR', ko: '도움', names: ['Juwon', 'Joy_Rider', 'Knight', 'Tsukasa'] },
   { role: 'MARKETING', ko: '마케팅', names: ['건담 마르코시아스'] }, /* R3.8 build 11 */
-  { role: 'SPECIAL THANKS', ko: '고마운 분', names: ['김민준'] },
+  { role: 'SPECIAL THANKS', ko: '고마운 분', names: ['김민준', '광폭화좀믿어줘'] }, /* R3.12 build 7 */
 ];
 const R1_CAST = [["rewind","시간역행 지후","mythic"],["exorcist","엑소시스트 지후","legend"],["mercenary","용병 지후","epic"],["dicej","주사위 지후","rare"],["stock","주식 지후","rare"],["jibak","지박령 지후","legend"],["mace","철퇴 지후","rare"],["chain","체인 지후","epic"],["coffee","커피 지후","epic"],["fall","하락 지후","legend"],["blackknight","흑기사 지후","mythic"],["whirl","회오리 지후","mythic"],["heat","히트 지후","mythic"],["accel","가속 지후","legend"],["venom","맹독 지후","epic"],["antigrav","반중력 지후","mythic"],["surf","서핑 지후","legend"],["teemo","티모지후","rare"],["paintball","페인트볼 지후","epic"],["waterspout","용오름 지후","epic"],["inferno","인페르노 지후","hidden"],["bully","일진 지후","legend"],["wine","와인 지후","mythic"],["cult","사이비 지후","legend"],["cotton","솜 지후","legend"],["skulking","스껄킹 지후","mythic"],["streamer","스트리머 지후","mythic"],["cowboy","카우보이 지후","epic"],["noir","느와르 지후","legend"],["rain","비 지후","rare"],["finedust","미세먼지 지후","mythic"],["medusa","메두사 지후","mythic"],["metamorph","메타모르포제 지후","mythic"],["mortis","모티 지후","mythic"],["remote","무선조종 지후","legend"],["radiation","방사능 지후","epic"],["whiteknight","백기사 지후","mythic"],["seal","봉인 지후","mythic"],["bluelight","블루라이트 지후","mythic"],["snowball","눈덩이 지후","rare"],["wolf","늑대 지후","epic"],["dreamscape","드림스케이프 지후","mythic"],["rockstar","락 지후","mythic"],["recall","리콜 지후","legend"],["witch","마녀 지후","legend"],["gt","GT 지후","legend"],["thorn","가시 지후","rare"],["fishing","낚시 지후","legend"],["scythe","낫 지후","epic"],["solemn","솔렘라멘트 지후","hidden"],["blackflame","흑염룡 지후","hidden"],["growth","성장 지후","legend"],["hypno","최면 지후","legend"],["edgy","에드게이 지후","epic"],["egg","알 지후","epic"],["sixseven","67 지후","legend"],["gambler","도박 지후","legend"],["mushroom","버섯 지후","epic"],["phantom","괴도 지후","legend"],["hacker","해커 지후","legend"],["roulette","러시안룰렛 지후","legend"],["dimension","차원 지후","legend"],["syringe","주사 지후","epic"],["glutton","포식 지후","legend"],["dosa","도사 지후","legend"],["biker","폭주족 지후","legend"],["tentacle","촉수 지후","epic"],["engineer","엔지니어 지후","epic"],["frog","개구리 지후","epic"],["mafia","마피아 지후","legend"],["hollow","공허 지후","legend"],["star","별 지후","legend"],["demonblade","마검 지후","legend"],["cactus","선인장 지후","epic"],["moon","달 지후","legend"],["duet","듀엣 지후","epic"],["bomber","새털라이트 전술폭격 지후","legend"],["paladin","팔라딘 지후","legend"],["func","지후함수","legend"],["zombie","좀비 지후","epic"],["skul","스껄 지후","rare"],["farmer","농부 지후","epic"],["jaws","죠스 지후","epic"],["rock","암석 지후","epic"],["ruins","유적 지후","mythic"],["vampire","흡혈 지후","epic"],["unicorn","유니콘 지후","epic"],["matrix","매트릭스 지후","legend"],["supply","보급병 지후","epic"],["maestro","마에스트로 지후","epic"],["bsod","블루스크린 지후","legend"],["contractor","청부업자 지후","legend"],["slot","슬롯머신 지후","rare"],["guardian","수호자 지후","legend"],["broker","브로커 지후","legend"],["hitman","자객 지후","legend"],["sun","태양 지후","legend"],["curse","저주 지후","legend"],["taeguk","태극 지후","legend"],["fire","화염 지후","common"],["ice","얼음 지후","common"],["lonely","고독한 지후","epic"],["shield","쉴드 지후","common"],["assassin","암살 지후","epic"],["combo","콤보 지후","epic"],["sniper","스나이퍼 지후","rare"],["medic","힐 지후","common"],["awaken","각성 지후","legend"],["berserk","광폭화 지후","epic"],["poison","독 지후","common"],["charge","돌격 지후","epic"],["stop","멈춰 지후","rare"],["mutant","변이 지후","rare"],["revive","부활 지후","legend"],["burning","불타는 지후","rare"],["bat","빠따 지후","legend"],["clock","시계 지후","legend"],["hmg","헤비머신건 지후","rare"],["mega","확성기 지후","rare"],["rank","계급 지후","legend"],["arcade","오락기 지후","epic"],["gumiho","구미호 지후","legend"],["ninja","닌자 지후","epic"],["mini","미니 지후","rare"],["metal","메탈 지후","legend"],["necro","네크로맨서 지후","epic"],["lasso","올가미 지후","epic"],["mine","지뢰 지후","epic"],["dj","DJ 지후","legend"],["lightning","번개 지후","epic"],["slime","슬라임 지후","rare"],["god","갓지후","legend"],["instinct","본능 지후","epic"],["arcane","아케인 지후","legend"],["satellite","인공위성 지후","epic"],["portal","포탈 지후","epic"],["no_u","NO U 지후","legend"],["tyrant","폭군 지후","legend"],["telescope","망원경 지후","epic"],["levelup","레벨업 지후","epic"],["reaper","사신 지후","legend"],["smoke","연막 지후","rare"],["battery","충전지후","rare"],["impeachment","탄핵지후","legend"],["bomb","폭탄 지후","epic"],["dragon","드래곤지후","legend"],["meteor","메테오 지후","rare"],["blizzard","블리자드 지후","legend"],["beam","빔 지후","epic"],["mutation","돌연변이 지후","legend"],["mimic","미믹 지후","hidden"],["planet","행성 지후","legend"],["lock","자물쇠 지후","epic"],["genesis","제네시스 지후","hidden"],["dust","황사 지후","epic"],["train","신칸센 지후","legend"],["berserker","버서커 지후","rare"],["titanium","티타늄 지후","legend"],["typhoon","태풍 지후","legend"],["cloud","먹구름 지후","legend"],["enhance","강화 지후","legend"],["parasite","기생충 지후","epic"],["flower","꽃 지후","epic"],["lantern","랜턴 지후","epic"],["rocket","로켓병 지후","epic"],["beatmania","비트마니아 지후","mythic"],["gun","총 지후","legend"],["taxi","택시 지후","mythic"],["shanghai","상하이 지후","legend"],["rccar","RC카 지후","legend"],["ravage","래비지 지후","mythic"],["stone","돌 지후","epic"],["purify","정화 지후","rare"],["blackhole","블랙홀 지후","legend"],["ufc","UFC 지후","epic"],["dubstep","덥스텝 지후","legend"],["laser","레이저 지후","legend"],["quickfreeze","쾌속냉각 지후","legend"],["water","물 지후","epic"],["mercury","수은 지후","legend"],["electric","전기 지후","rare"],["blessing","축복 지후","legend"],["tesla","테슬라코일 지후","mythic"],["soulstealer","소울스틸러 지후","mythic"],["moai","🗿 지후","legend"],["nuke","핵미사일 지후","legend"],["golf","골프 지후","legend"],["archer","아처 지후","rare"],["mortar","박격포 지후","rare"],["meatshield","고기방패 지후","rare"]]; // R2.13.2 build 2: 지후배틀 1 에서 얻을 수 있던 지후 190종 [id, 이름, 등급] · 그림은 r1jihoo/<id>.webp (R1 아카이브에서 뽑아 128px 흰 바탕 · 크레딧을 열 때만 받는다)
 const R1_RC = { common: '#c9d0e6', rare: '#5fb4ff', epic: '#b07cff', legend: '#ffc94a', mythic: '#ff5d6c', hidden: '#53d3c0' }, r1Img = id => `<img src="r1jihoo/${id}.webp" alt="" loading="lazy" decoding="async">`;
@@ -26802,8 +26808,13 @@ function u2Morph(from, to) { // 바뀐 곳만 (화면 이름 data-screen-label �
   for (let i = tc.length; i < fc.length; i++) fc[i].remove();
 }
 const U2_GRID_TAG = [['[style*="grid-template-columns:repeat("]', 'u2-gr'], ['[style*="grid-template-columns:76px"]', 'u2-g76'], ['[style*="grid-template-columns:72px"]', 'u2-g72']];
-function u2Render(tick) { // tick: 1초 타이머 (R2.29: 바뀐 게 없으면 DOM 을 건드리지 않는다)
-  if (!UI2.on) return;
+function u2Render(tick) { /* R3.12 build 7: 계산이 실패하면 예전에는 버튼 기능 목록 (UI2.h) 만 비워진 채 화면이 그대로라 모든 버튼이 먹통이 됐다 → 목록을 되돌리고 탈이 난 창 · 순위 기록을 치운 뒤 한 번 더 그린다 */
+  if (!UI2.on) return; const h0 = UI2.h;
+  try { u2RenderGo(tick); UI2.bad = 0; } catch (e) { UI2.h = h0; console.error('[ui2 render]', e); UI2.bad = (UI2.bad | 0) + 1; const s = UI2.st;
+    if (UI2.bad === 1) { s.uinfo = null; s.lbSel = null; if (s.lb && s.lb.rows) s.lb = { tab: s.lb.tab, msg: '기록을 보여 주지 못했어요. 다시 들어와 주세요.' }; UI2.lastHtml = null; return u2Render(); }
+    if (UI2.bad === 2) { UI2.st = Object.assign({ menuOpen: false, detail: null, story: false, equipId: null, confirm: null, toast: null, lb: null }, { tab: 'battle' }); UI2.lastHtml = null; return u2Render(); } }
+}
+function u2RenderGo(tick) { // tick: 1초 타이머 (R2.29: 바뀐 게 없으면 DOM 을 건드리지 않는다)
   { const host = $('ui2').querySelector('[data-u2host]'), cur = host && host.firstElementChild; if (cur && cur.id !== 'screen-' + UI2.st.page) u2Home(cur.id.replace('screen-', '')); } // 페이지가 바뀌면 담긴 화면을 먼저 제자리로 (통째로 바뀌는 칸과 함께 사라지지 않게)
   UI2.h = []; const u3 = u3Use(), out = [], sc = u3 ? u3Vals() : u2Vals(); let u4 = u3 && u4Use(); if (u4) { try { sc.u4 = u4Extra(sc); } catch (e) { u4 = false; console.error('ui4', e); u4Fail(e); } } /* R3.4: ui4 값이 틀리면 이번 차례는 ui3 */ const tpl = $(u4 ? 'ui4Tpl' : u3 ? 'ui3Tpl' : 'ui2Tpl').content; $('ui2').classList.toggle('u3m', u3); $('ui2').classList.toggle('u4m', u4); document.body.classList.toggle('u4-on', u4); if (u3) u3Fit(); /* R3.1 새 로비 ui3 · R3.4 ui4 */
   for (const c of tpl.childNodes) u2Walk(c, sc, out);
@@ -27624,7 +27635,8 @@ const NEWS_LINE = { // 전설 획득 문구 ({n} = 닉네임) · 새 전설 지�
 };
 const NEWS_VS = ['{W} 님이 {L} 님에게 정의가 뭔지 알려주었습니다', '{W} 님이 {L} 님을 두들겨 팼습니다', '{W} 님이 {L} 님을 서열정리 했습니다.', '{W} 님이 {L} 님을 완벽하게 발랐습니다.', '{L} 님은 {W} 님을 도저히 이길 수 없었습니다.']; /* 온라인 · 친선전에서 이긴 쪽이 올린다 */
 const NEWS_STREAK = { 5: '{n} 님이 5연승 중입니다.', 10: '{n} 님이 10연승으로 지후들을 다 후려갈기고 있습니다.', 15: '{n} 님은 15번의 게임으로는 도저히 막을 수 없습니다!', 20: '{n} 님은 20번째 전설을 세우고야 말았습니다.' };
-const NEWS_CAT = { all: '전체', jihoo: '지후', win: '승부', record: '기록', people: '사람' };
+const NEWS_CAT = { all: '전체', jihoo: '지후', win: '승부', record: '기록', level: '레벨업', people: '사람' }; /* R3.12 build 7: 레벨업은 전체에 나오지 않고 자기 탭에만 */
+const newsIn = (it, cat) => (cat === 'all' ? it.cat !== 'level' : it.cat === cat);
 function newsJosa(w, a, b) { const ch = String(w).slice(-1), c = ch.charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? a : b) : /[013678lmnr]/i.test(ch) ? a : b; } // 받침이 있으면 a (과 · 이)
 function newsFmt(t, v) { return t.replace(/\{(\w)(?:\|([^/}]+)\/([^}]+))?\}/g, (m, k, a, b) => `<b>${esc(String(v[k]))}</b>${a ? newsJosa(v[k], a, b) : ''}`); } // {a|과/와} = 이름 + 알맞은 조사
 function newsItem(e) { // events 한 건 → { k 모양, cat 갈래, tile 왼쪽 글자, pic 지후 id, tag, html } (모르는 것은 null)
@@ -27647,7 +27659,7 @@ function newsItem(e) { // events 한 건 → { k 모양, cat 갈래, tile 왼쪽
     case 'almost': return a ? o('almost', 'record', 'UP?', '{n} 님이 경쟁전 {a}' + ro(a) + ' 승급... 할 뻔 했습니다', { a }, { tag: '경쟁전' }) : null;
     case 'friend': return o('friend', 'people', '&', '{a|과/와} {n|이/가} 친구가 되었습니다! 축하해주세요!', { a: nm(a) });
     case 'ban': return o('ban', 'people', 'BAN', '{a|이/가} 개발자 양반에게 딱걸려서 정지당했습니다. 잘 가요!', { a: nm(a) });
-    case 'level': return Number(a) > 1 ? o('small', 'record', 'LV', `{n} 님 Lv.${Number(a)} 달성`) : null;
+    case 'level': return Number(a) > 1 ? o('small', 'level', 'LV', `{n} 님 Lv.${Number(a)} 달성`) : null;
     case 'login': { if (b === 'new') return o('new', 'people', 'NEW', '{n} 님이 지후배틀에 처음 왔어요.'); const m = /^m(\d+)$/.exec(b), g = m ? +m[1] : 0; return o('small', 'people', 'IN', `{n} 님이 ${g >= 1440 ? Math.floor(g / 1440) + '일 만에 ' : g >= 60 ? Math.floor(g / 60) + '시간 만에 ' : ''}접속했어요`); } /* R3.5 build 3 · R3.7 몇 시간 · 며칠 만에 */
     case 'leave': return o('small', 'people', 'OUT', '{n} 님이 게임을 떠났어요');
   }
@@ -27655,7 +27667,7 @@ function newsItem(e) { // events 한 건 → { k 모양, cat 갈래, tile 왼쪽
     if (m[1] === 'tt') return hasKey(TITLE, a) ? o('small', 'record', 'TTL', `{n} 님 칭호 「{t}」${more} 획득`, { t: TITLE[a].n }) : null;
     if (m[1] === 'av') return hasKey(AVATARS, a) ? o('small', 'record', 'PF', `{n} 님 프로필 이미지 「{t}」${more} 획득`, { t: AVATARS[a].n }, { pic: a }) : null;
     if (m[1] === 'skin') return hasKey(SKINS, a) ? o('small', 'jihoo', 'SKIN', `{n} 님 「{t}」 스킨${more} 획득`, { t: SKINS[a].n }, { pic: a }) : null;
-    const [key, v] = a.split(':'), q = ACH.find(x => x.key === key); return q ? o('small', 'record', 'ACH', `{n} 님 업적 「{t}」${more} 달성`, { t: `${q.label} ${(+v || 0).toLocaleString('ko-KR')}` }) : null; } }
+    return null; /* R3.12 build 7: 업적 달성은 소식에 나오지 않는다 (예전에 올라온 것도) */ } }
   if (e.type !== 'gacha' || !c) return null;
   if (b === 'legend') return o('leg', 'jihoo', '', hasKey(NEWS_LINE, a) ? NEWS_LINE[a] : '{n} 님이 {c}를 뽑았습니다', { c: c.name }, { pic: a, tag: '전설 · ' + c.name }); /* 전설만 특수 문구 */
   if (['epic', 'rare', 'common'].includes(b)) return o('small', 'jihoo', '', '{n} 님이 {c}를 뽑았습니다', { c: c.name }, { pic: a });
@@ -27676,12 +27688,12 @@ const newsTime = at => { const t = ts(at); if (!t) return ''; const d = new Date
 const newsPic = id => `<span class="nwpc"><img src="${u2Img(id)}" alt="${esc((picDef(id) || {}).name || '')}"></span>`;
 const newsRowBody = (it, time) => `<span class="nwtl u4-cp">${it.pic ? newsPic(it.pic) : it.tile}</span><span class="nwbd"><span class="nwtx u4-dh"><span>${it.html}</span></span><span class="nwmt">${it.tag ? `<i>${esc(it.tag)}</i>` : ''}<em class="u4-cp">${time}</em></span></span>`;
 function newsCard(o) { // 오른쪽 HEADLINE 카드
-  const it = o.it, ghost = it.k === 'leg' ? 'GET' : { jihoo: 'GET', win: 'WIN', record: 'REC', people: 'NEWS' }[it.cat];
+  const it = o.it, ghost = it.k === 'leg' ? 'GET' : { jihoo: 'GET', win: 'WIN', record: 'REC', level: 'LV', people: 'NEWS' }[it.cat];
   return `<div class="u4-nw-card nwk-${it.k}"${it.pic ? ` style="${newsSig(it.pic)}"` : ''}><span class="nwgh u4-cp" aria-hidden="true">${ghost}</span><div class="nwhd"><span class="u4-cp">HEADLINE</span><em class="u4-cp">${newsTime(o.e.at)}</em></div><div class="nwvis">${it.pic ? `<span class="nwfr">${newsPic(it.pic)}</span>` : `<span class="nwbig u4-cp">${it.tile}</span>`}</div><div class="nwtx u4-dh"><span>${it.html}</span></div><div class="nwft"><span class="u4-dh">${NEWS_CAT[it.cat]}</span><i>${esc(it.tag)}</i></div></div>`;
 }
 const newsKey = e => `${e.uid}:${e.type}:${ts(e.at)}`;
 function newsTicker() { // 로비 줄: 앞쪽 8건 중 가장 새로운 큰 소식 (없으면 맨 위)
-  const l = NEWS.list.slice(0, 8).map(newsItem).filter(Boolean), it = l.find(x => x.k !== 'small') || l[0];
+  const l = NEWS.list.map(newsItem).filter(x => x && newsIn(x, 'all')).slice(0, 8), it = l.find(x => x.k !== 'small') || l[0];
   if (!it) return { cls: '', sty: '', k: '소식', body: '' };
   const k = it.k === 'leg' ? newsPic(it.pic) : it.k === 'ban' || /^s\d/.test(it.k) ? it.tile : '소식';
   return { cls: 'nwk-' + it.k, sty: it.k === 'leg' ? newsSig(it.pic) : '', k: { html: k }, body: { html: `<span>${it.html}</span>` } };
@@ -27707,7 +27719,7 @@ function newsComp(win, tp0, before, after, diff) { // 경쟁전: 승급 · 이�
   if (next < COMP_TIER_NAMES.length && tp0 + Math.round(compWinTp(before.index) * compDiff(diff)) >= COMP_TIER_POINTS[next]) postEvent('almost', COMP_TIER_NAMES[next], '');
 }
 function newsWatch() { if (NEWS.on || !FB.on || !FB.sdk) return; NEWS.on = true; const sdk = FB.sdk;
-  sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'events'), sdk.orderBy('at', 'desc'), sdk.limit(30)), snap => { NEWS.list = snap.docs.map(d => d.data()).filter(e => newsLine(e)); u2Render(); }, () => {}); }
+  sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'events'), sdk.orderBy('at', 'desc'), sdk.limit(50 /* R3.12 build 7: 30 → 50 (레벨업이 전체 탭에서 빠진 만큼) */)), snap => { NEWS.list = snap.docs.map(d => d.data()).filter(e => newsLine(e)); u2Render(); }, () => {}); }
 const NOW = { n: 0, at: 0, err: false, busy: false, t: 0 }; // R3.1 잠수함 실시간 동접: 모든 접속자 (게스트 포함) 가 1분마다 pulse/<uid> { at } · 최근 150초 안의 수 (getCountFromServer · firestore.rules pulse list 필요)
 setInterval(() => { if (document.visibilityState === 'visible' && profile) profile.playM = (profile.playM | 0) + 1; }, 60000); // R3.7 접속 시간 (분 · 리더보드 pt)
 function nowPulse() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.err || NOW.hold || NOW.away) return; presTok(); /* R3.11: 닫을 때 쓸 열쇠 */ if (liveTest()) { liveBeat(); return; } /* R3.4 build 7: 테스트 접속은 수에서 뺀다 (개발자 도구 목록과 같게) */ FB.sdk.setDoc(FB.sdk.doc(FB.db, 'pulse', FB.auth.currentUser.uid), { at: FB.sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }); liveBeat(); presBeat(); }
@@ -27735,10 +27747,10 @@ window.addEventListener('storage', e => { if (e.key === 'rejhbt-bye') setTimeout
 const nowQ = () => FB.sdk.query(FB.sdk.collection(FB.db, 'pulse'), FB.sdk.where('at', '>', FB.sdk.Timestamp.fromMillis(tNow() - PRES.WIN))); // R3.10 build 11 접속자 수 = 닉네임 없는 손님까지 (pulse 는 모든 접속자 · pres 는 닉네임이 있는 사람만)
 function nowCount() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser /* 로그인 전에 세면 거절돼 수와 신호가 꺼진다 */ || NOW.err || NOW.busy) return; if (!NOW.t) { NOW.t = setInterval(nowPulse, PRES.BEAT); nowPulse(); } avRankWatch(); if (Date.now() - NOW.at < PRES.POLL) return; NOW.busy = true; NOW.at = Date.now(); const sdk = FB.sdk, t0 = performance.now(); /* R3.4 build 7: 핑 · R3.11: 10초마다 */
   sdk.getCountFromServer(nowQ()).then(r => { NOW.ping = Math.round(performance.now() - t0); NOW.n = r.data().count | 0; u2Render(); }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }).finally(() => { NOW.busy = false; }); }
-function newsHtml() { newsWatch(); nowCount(); return NEWS.list.slice(0, 8).map(newsLine).join('　·　'); }
+function newsHtml() { newsWatch(); nowCount(); return NEWS.list.map(newsItem).filter(x => x && newsIn(x, 'all')).slice(0, 8).map(x => x.html).join('　·　'); }
 function u3NewsOv() { // 소식 창: 갈래 탭 · 목록 · HEADLINE 카드 (ui3 는 rows 의 t · h 만 쓴다)
   const cat = hasKey(NEWS_CAT, UI2.st.u3newsCat || '') ? UI2.st.u3newsCat : 'all';
-  const all = NEWS.list.map(e => ({ e, it: newsItem(e), key: newsKey(e) })).filter(o => o.it), list = all.filter(o => cat === 'all' || o.it.cat === cat);
+  const all = NEWS.list.map(e => ({ e, it: newsItem(e), key: newsKey(e) })).filter(o => o.it), list = all.filter(o => newsIn(o.it, cat));
   const sel = list.find(o => o.key === UI2.st.u3newsSel) || list.find(o => o.it.k !== 'small') || list[0];
   return { en: 'NEWS', t: '소식', close: () => u2Set({ u3news: null, u3newsSel: null, u3newsCat: null }), right: '최근 ' + NEWS.list.length + '개', tabs: [{ t: '소식', on: true, dot: false, bg: '#c8102e', c: '#fff', go: () => {} }, { t: '접속 중' + (NOW.n ? ' ' + NOW.n + '명' : ''), on: false, dot: false, bg: 'transparent', c: '#9b958a', go: () => presOpen() }], /* R3.5 build 3 */
     news: { empty: !list.length, cats: Object.keys(NEWS_CAT).map(k => ({ t: NEWS_CAT[k], on: k === cat, cls: 'u4-lb-tab u4-dh' + (k === cat ? ' on' : ''), go: () => u2Set({ u3newsCat: k, u3newsSel: null }) })),
