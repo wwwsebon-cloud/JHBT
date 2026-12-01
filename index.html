@@ -17162,7 +17162,7 @@ function matchBase(extra) { // 봇전 · 친선전 공통 경기 상태
   if (!(extra && extra.replay)) { RP.rounds = []; S.replay = null; document.body.classList.remove('replaying'); }
   Object.assign(S, { phase: 'intro', round: 1, rk: 0, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES }, place: { a: emptyPlace(), e: emptyPlace() },
     units: [], shots: [], lines: [], zones: [], time: 0, pool: [], pick: null, moveSel: null, ops: [], speed: 1, speedManual: false, hist: [], stats: [], net: null, coinSlot: Math.floor(Date.now() / 600000) /* R2.29: 봇전도 경기 시작 시세로 고정 (리플레이가 다시 볼 때 시세로 바뀌던 것) */, dmShown: false, fast: false, specWinner: null,
-    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
+    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, botPlus: false, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
 }
 let EV_NEXT = false; // R2.26: 아케이드 「이벤트 모드」를 누르면 다음 일반전 한 판만 이벤트 모드 (보상 그대로 · 입장료 없음)
 const deckNeedMsg = () => `덱에 지후 5기를 채워야 시작할 수 있어요 (지금 ${profile.deck.filter(owned).length} / 5)`;
@@ -17298,9 +17298,9 @@ function tokAct(side, up, rr) { // 상대 (친선전 · 관전) 행동의 업그
   for (let i = 0; i < Math.min(TOK.RR, rr | 0); i++) if (canRr(side)) { S.rr[side]--; S.tok[side] -= TOK.RR_COST; }
 }
 function tokRound() { // 라운드 시작: 토큰 지급 (50:50 재경기면 그 라운드 시작 때로 되돌린다)
-  S.end = { a: false, e: false }; S.pendUp = S.pendRr = 0; if (!tokOn()) return;
+  S.end = { a: false, e: false }; S.pendUp = S.pendRr = 0; S.botPlus = botTokAdd() > 0; if (!tokOn()) return; /* botPlus: 봇 수입 = 유저 수입 + 3 (봇은 업그레이드를 사지 않는다 · 티어표 시뮬은 tokRound 를 안 거쳐 예전대로) */
   if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.reTok = null; }
-  else { S.tokPrev = { a: S.tok.a, e: S.tok.e }; /* R3.10 build 7 적금통장: 이전 라운드에 남은 토큰 */ ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (s === 'e' ? botTokAdd() : 0) + (isDeathmatch() ? TOK.DM : 0) + (S.bls ? blsV(s, 'tokR') : 0) + ((S.round | 0) <= 1 && S.art ? av('wallet', s) : 0) /* 지후의 지갑 */); }); artRoundTok(); } /* R3.4 build 6 적금통장 */
+  else { S.tokPrev = { a: S.tok.a, e: S.tok.e }; /* R3.10 build 7 적금통장: 이전 라운드에 남은 토큰 */ ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s === 'e' && S.botPlus ? 'a' : s] | 0) /* 봇은 유저의 업그레이드 단계를 따른다 */ + (s === 'e' ? botTokAdd() : 0) + (isDeathmatch() ? TOK.DM : 0) + (S.bls ? blsV(s, 'tokR') : 0) + ((S.round | 0) <= 1 && S.art ? av('wallet', s) : 0) /* 지후의 지갑 */); }); artRoundTok(); } /* R3.4 build 6 적금통장 */
   S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr });
 }
 function tokUp() { // 업그레이드: 4 · 6 · 8토큰 → 라운드당 토큰 +1 (최대 8)
@@ -17321,7 +17321,7 @@ function tokSkip() { // 전투 시작: 이번 라운드 배치를 끝낸다 (남
 function botTok() { // 봇 한 번: (가끔) 업그레이드 → 배치 하나 · 토큰을 썼으면 true · 못 쓰면 이번 라운드 끝
   if (!tokOn()) { botDeployOne(); return false; }
   if (S.end.e) return false; const Pp = botEff();
-  if (!Pp.noob && S.round <= 4 && S.tok.e >= upCost('e') + 2 && canUp('e') && rng() < (S.botD ? BOT_D[S.botD].up : Pp.pro ? 0.7 : 0.4)) { S.tok.e -= upCost('e'); S.inc.e++; }
+  if (!S.botPlus && !Pp.noob && S.round <= 4 && S.tok.e >= upCost('e') + 2 && canUp('e') && rng() < (S.botD ? BOT_D[S.botD].up : Pp.pro ? 0.7 : 0.4)) { S.tok.e -= upCost('e'); S.inc.e++; }
   S._bp = 0; botDeployOne(); if (!S._bp && !(Pp.noob && S.deck.e.some(id => canPay('e', id)) && rng() < 0.85)) S.end.e = true; return !!S._bp || !S.end.e; /* 왕초보는 멍때려도 바로 끝내지 않는다 */
 }
 const botPay = (id, nw) => { const t0 = tokOn() ? S.tok.e : 0; tokPay('e', id, nw); S._bp = 1; S._bpV = tokOn() ? Math.max(0, r1(t0 - S.tok.e)) : 0; };
@@ -22847,7 +22847,7 @@ const PATCH_NOTES = [
       { icon: '📰', name: '소식', tag: 'adjust', desc: '업적 달성은 나오지 않아요' },
       { icon: '📰', name: '레벨업 소식', tag: 'adjust', desc: '전체 탭 대신 <b>레벨업</b> 탭에 따로 나와요' },
       { icon: '🤖', name: '봇 유물', tag: 'adjust', desc: '모든 봇이 나와 <b>같은 개수</b>의 무작위 유물을 들어요 · 레벨은 내 유물보다 <b>0 ~ 3</b> 높아요' },
-      { icon: '🤖', name: '봇 토큰', tag: 'adjust', desc: '모든 봇은 라운드마다 내 보상보다 <b>3</b>토큰 더 받아요' },
+      { icon: '🤖', name: '봇 토큰', tag: 'adjust', desc: '모든 봇은 라운드마다 <b>내 토큰 수입 + 3</b>을 받아요 · 내가 업그레이드하면 봇의 수입도 늘어요' },
       { icon: '🏆', name: '랭킹', tag: 'fix', desc: '가끔 아무 버튼도 눌리지 않던 문제에 대비해, 오류가 나도 버튼이 멈추지 않아요' },
       { icon: '🌊', name: '해일', tag: 'adjust', desc: '진짜 파도 같은 새 이펙트' },
       { icon: '💛', name: '크레딧', tag: 'new', desc: 'Special Thanks에 <b>광폭화좀믿어줘</b>' },
