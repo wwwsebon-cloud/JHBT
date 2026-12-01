@@ -15543,7 +15543,7 @@ function dfStep(dt) { if (S.cw.v2) return df2Step(dt); /* R3.6 새 디펜스 */ 
 // 적은 아군과 부딪히지만 질량이 무한 (invMass 0) → 아군만 밀려나고 적은 정해진 속도로 간다 · 적끼리는 겹친다
 const DF2 = {
   TOK0: 5, TOK_KILL: 0.1, TOK_CLEAR: 0.5, /* R3.10 build 11: 처치당 토큰 · 웨이브 클리어 토큰 (디펜스 · 협동 같음 · 예전: 처치 체력 비례 0.2 ~ 0.5 · 클리어 1) */ EASY: { to: 21, k0: 0.6 }, /* build 2: 클리어 0.2 → 0.5 · 1 ~ 20웨이브 적 수 줄임 (예산 ×0.6 → 21웨이브 ×1) */ MAX: 15, HPA: 3, HPK: 2.5, HPK_FROM: 7, /* 모든 적 체력 ×3 · 두꺼운한철 (7웨이브) 부터 나오는 적은 거기에 ×2.5 더 (구성 · 처치 보상은 원래 체력 hp0 로) */ WAVE: 20, FIRST: 8, GAP: 2, LIVES: 5, BOSS_LEAK: 5, QK: { CAP: 15, WARN: 3, CD: 5 }, /* 충격파: 내 유닛 (소환체 포함) 이 15 를 넘으면 3초 경고 → 1/3 즉사 · 쿨타임 5초 */ PCT: 0.25, BIG_HP: 3001, PCT_BIG: 0.05, /* R3.7 build 2: 최대 체력 3001 이상인 적은 체력 비례 피해 95% 감소 */ CC: ['hcBasic', 'hcFast', 'hcThick'], /* 이 셋과 준보스만 최면 · 잠금 · 이동속도 감소가 통한다 */ KILL_PCT: 0.2, KILL_BOSS: 0.05, /* 디펜스 규칙: 체력 비례 피해 ×0.25 · 즉사 = 최대 체력 20% (보스 5%) */ FLY_H: 0.9, /* 플라잉한철 높이 (칸) */ FAST: 1.8, /* 이 속도 (빠름) 이상인 적: 이동속도 감소 · 빙결 면역 */ BOSS_EVERY: 10, BOSS_K: 1.25,
-  HARD: [[1, 0.5], [100, 0.5]], /* R3.12 난이도 (솔로 디펜스만): 적 체력 × [웨이브, 배율] (사이는 직선 · 마지막 뒤는 같은 기울기) · 모든 웨이브 절반 · 적은 공격하지 않으니 체력이 곧 난이도 */ LATE: { from: 22, k: 0.6, set: { hcBasic: 400, hcFast: 300, hcThick: 2400, hcZara: 3000 } }, /* 후반 적 (from 웨이브부터 새로 나오는 적) 의 기본 체력 × k · set 은 (나오는 웨이브와 상관없이) 그 값 그대로 — 실제 체력은 여기에 HARD ×0.5 (그냥 200 · 빠른 150 · 두꺼운 1,200 · 자라니 1,500) · 보스 체력은 낮추기 전 값 (hpB) 으로 정한다 */ BOSS_MIN: 0.5, /* 보스가 여럿일 때 한 기의 체력 배율 하한 (낮춘 기본값) */ BOSS_N: [[80, 3], [50, 2]], /* 보스 웨이브에 나오는 보스 수 (서로 다른 보스) */
+  HARD: [[1, 0.5], [100, 0.5]], /* R3.12 난이도 (솔로 디펜스만): 적 체력 × [웨이브, 배율] (사이는 직선 · 마지막 뒤는 같은 기울기) · 모든 웨이브 절반 · 적은 공격하지 않으니 체력이 곧 난이도 */ LATE: { from: 22, k: 0.6, set: { hcBasic: 400, hcFast: 300, hcThick: 2400, hcZara: 3000 } }, /* 후반 적 (from 웨이브부터 새로 나오는 적) 의 기본 체력 × k · set 은 (나오는 웨이브와 상관없이) 그 값 그대로 — 실제 체력은 여기에 HARD ×0.5 (그냥 200 · 빠른 150 · 두꺼운 1,200 · 자라니 1,500) · 보스 체력은 낮추기 전 값 (hpB) 으로 정한다 */ MOB_UP: { from: 80, k: 1.02 }, /* from 웨이브 뒤로 웨이브마다 잡몹 체력 × k (누적 · 보스 제외 · 솔로만) */ BOSS_MIN: 0.5, /* 보스가 여럿일 때 한 기의 체력 배율 하한 (낮춘 기본값) */ BOSS_N: [[80, 3], [50, 2]], /* 보스 웨이브에 나오는 보스 수 (서로 다른 보스) */
   SPAWN_WIN: 10, SPAWN_MAX: 1, /* 적은 웨이브 처음 10초에 나눠 나온다 (간격 최대 1초) */
   FLY_R: 6, /* 플라잉한철: 사거리 6칸 미만 지후는 노리지도 · 맞히지도 못한다 */
   HP: [[1, 500], [10, 3200], [20, 7500], [30, 12500], [45, 22000], [60, 34000], [80, 57000], [100, 95000]], /* 웨이브 총 체력 (사이는 로그 보간 · 100 뒤는 마지막 구간 증가율) */
@@ -15695,6 +15695,7 @@ function df2Hard(w) { // 솔로 디펜스 난이도 배율 (적 체력)
   const P = DF2.HARD; for (let i = 1; i < P.length; i++) { const [w1, k1] = P[i], [w0, k0] = P[i - 1]; if (w <= w1) return k0 + (k1 - k0) * (Math.max(w, w0) - w0) / (w1 - w0); }
   const [wa, ka] = P[P.length - 2], [wb, kb] = P[P.length - 1]; return kb + (kb - ka) / (wb - wa) * (w - wb); /* 마지막 구간 기울기로 이어서 */
 }
+const df2MobK = w => df2Hard(w) * Math.pow(DF2.MOB_UP.k, Math.max(0, w - DF2.MOB_UP.from)); // 잡몹 체력 배율
 const df2BossN = w => { const q = DF2.BOSS_N.find(x => w >= x[0]); return q ? q[1] : 1; }; // 보스 수
 const df2BossK = w => { const n = df2BossN(w), k = df2Hard(w); return n > 1 ? Math.max(DF2.BOSS_MIN, k / n) : k; }; // 보스 한 기의 체력 배율: 여럿이면 배율을 나눠 갖는다 (하한 DF2.BOSS_MIN) → 웨이브 전체 체력도 배율만큼만 오른다
 function df2Plan(w) { // 웨이브 구성: 총 체력 예산을 도감 적으로 채운다 (웨이브 번호가 시드 · 목표 평균 체력에 가까울수록 · 느릴수록 잘 뽑힌다)
@@ -15725,7 +15726,7 @@ function df2BossXY() { // 보스가 여럿이면 겹치지 않게 줄을 고르�
 function df2Spawn(id, at) {
   const c = S.cw, f = DF2_FOE[id], q = at || (f.boss ? df2BossXY() : df2SpawnXY()), u = makeUnit(OPP(), id, 1, q.x, q.y), el = S.fast ? null : $('field');
   if (f.boss) { u.baseMaxHp = u.maxHp = u.hp = Math.round((c.bossHp || df2Hp(c.wave)) * DF2.BOSS_K * (c.wave <= 20 ? 0.5 : 1) * (c.co ? 1 : df2BossK(c.wave))); /* build 3: 10 · 20웨이브 보스 체력 절반 */ u.big = true; u.bt = S.time + 2; if (f.shield75) u.maxShield = u.shield = Math.round(u.maxHp * 0.75); } /* 그 웨이브 기본 총 체력 × 1.25 × 난이도 · 스킬은 2초 뒤 */
-  else if (!c.co) u.baseMaxHp = u.maxHp = u.hp = Math.max(1, Math.round(u.maxHp * df2Hard(c.wave))); /* R3.12 난이도 (협동은 coSpawn 이 정한다) */
+  else if (!c.co) u.baseMaxHp = u.maxHp = u.hp = Math.max(1, Math.round(u.maxHp * df2MobK(c.wave))); /* R3.12 난이도 (협동은 coSpawn 이 정한다) */
   if (!S.fast) df2Seen(id); u.dfF = true; u.slowImm = !!f.ccImm; u.invMass = 0; u.mass = 1e9; /* 무한 질량: 앞을 막아도 밀고 간다 */ u.lane = backDir(c.me).x ? u.y : u.x; if (f.fly) u.dfFly = true;
   u.mt = f.mut ? DF2.MUB[0] : 0; u.mtN = 0; /* R3.7 준보스: 3초 뒤 · 20초 뒤 한 번 더 */
   if (el) { u.el = unitEl(u); if (u.big) u.el.classList.add('big'); el.appendChild(u.el); drawUnit(u); deployFx(u, 'drop'); }
