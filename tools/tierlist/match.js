@@ -16,9 +16,9 @@
   const IDS = Object.keys(CHARS), info = {}; IDS.forEach(id => { info[id] = { name: CHARS[id].name, rarity: CHARS[id].rarity, tok: tokCost(id) }; });
   function deploy() {
     S.rk++; S.phase = 'deploy'; S.units = []; S.shots = []; S.lines = []; S.zones = []; S.deployN = 0; S.end = { a: false, e: false };
-    if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.bls = o.bls; S.reTok = null; }
+    if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.reTok = null; }
     else ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (S.bls ? blsV(s, 'tokR') : 0)); }); // tokRound 와 같다 (봇 추가 토큰 · 유물 없음)
-    S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr, bls: S.bls });
+    S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr });
     ['a', 'e'].forEach(side => { S.place[side] = S.place[side].map(p => p && p.jk ? { id: 'joker', lv: p.lv, f: p.f } : p); });
     S.roundStart = { a: clone(S.place.a), e: clone(S.place.e) };
     const ord = S.round & 1 ? ['a', 'e'] : ['e', 'a'];
