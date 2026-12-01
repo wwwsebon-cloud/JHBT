@@ -11857,15 +11857,18 @@ function dimAttack(u, t) {
   dimShot(u, t); A.later(0.25, () => { if (u.alive && t.alive && canTarget(u, t)) dimShot(u, t); }); return true;
 }
 function dimOpen(u, t) {
-  const id = S.realmSeq = (S.realmSeq || 0) + 1; u.realm = t.realm = id; u.dm = { t, left: 6, sp: u.speed }; /* R2.25.4: 3 → 6초 */ u.speed = 7.2 * CFG.CELL; u.cd = Math.min(u.cd, 0.4);
+  const id = S.realmSeq = (S.realmSeq || 0) + 1; u.realm = t.realm = id; t.dmBy = u; u.dm = { t, left: 6, sp: u.speed }; /* R2.25.4: 3 → 6초 */ u.speed = 7.2 * CFG.CELL; u.cd = Math.min(u.cd, 0.4);
   A.buff(t, 'realmSlow', { aspd: -0.2, spd: -0.2 }, 6); A.status(t, 'fear', 0.7, { by: u }); A.status(u, 'realm', 6); A.status(t, 'realm', 6); A.status(u, 'silence', 6); A.status(t, 'silence', 6); /* R2.25.4: 감소 30 → 20% · 아공간 안에서 둘 다 [침묵] */ if (u.id === 'dimension') A.portrait(u, u.def.portraitRealm); // R2.29: 주석에 묻혀 있던 초상화 바꾸기를 되살림 (훔친 도둑은 그대로)
   [u, t].forEach(x => { clearTelegraph(x); if (x.el) x.el.classList.add('in-realm'); if (!S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6, true); });
   if (!S.fast) dmgNum(t, '🌌 아공간', { crit: true, stamp: true }); drawUnit(u); drawUnit(t);
 }
 function dimTick(u, dt) { const d = u.dm; d.left -= dt; if (d.left <= 0 || !d.t.alive) dimClose(u); }
+function dimLost(x) { // 끌려간 대상이 확인: 데려간 지후가 사라졌으면 (10웨이브 정리 · 업그레이드 · 합체 · 변신은 onDeath 를 거치지 않는다) 혼자 풀려난다
+  const b = x.dmBy; if (b.alive && b.dm && b.dm.t === x) return; x.dmBy = null; x.realm = 0; x.st.realm = x.st.silence = x.st.fear = 0; delete x.buffs.realmSlow; x._fxT = null; if (x.el) x.el.classList.remove('in-realm'); if (!S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x);
+}
 function dimClose(u) {
   const d = u.dm; if (!d) return; u.dm = null; if (u.id === 'dimension' && u.alive && enh6(u)) heal(u, u, u.maxHp * 0.5); /* R2.36 build 5 랭크 6 [차원 회귀] */ u.speed = d.sp; u.realm = 0; u.st.realm = 0; u.st.silence = 0; d.t.st.silence = 0; /* R2.25.4: 아공간이 끝나면 [침묵]도 */ A.portrait(u, u.def.portrait);
-  [u, d.t].forEach(x => { if (x !== u) { x.realm = 0; x.st.realm = 0; x.st.fear = 0; delete x.buffs.realmSlow; } if (x.el) x.el.classList.remove('in-realm'); if (x.alive && !S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x); });
+  [u, d.t].forEach(x => { if (x !== u) { x.dmBy = null; x.realm = 0; x.st.realm = 0; x.st.fear = 0; delete x.buffs.realmSlow; } if (x.el) x.el.classList.remove('in-realm'); if (x.alive && !S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x); });
 }
 const OC_FINALE = 'icons/pt/OC_FINALE-cdf670d4.webp'; // R3.1 build 5 오케스트라 [피날레] 연출 그림 (사용자 그림)
 // ── R3.1 build 5 신규 지후 도우미 ──
@@ -14918,7 +14921,7 @@ function killUnit(u) {
   botMind.unitDown(u);
   S.lastDeath = { x: u.x, y: u.y }; sfx('death');
   if (!S.replay && !u.leak && u.side === OPP() && S.phase === 'combat' && (S.net ? S.net.ranked && !S.net.spec : !S.arc && !sandboxLike())) ruAdd(1); /* R3.4 build 9 지후 유적: 일반전만 */
-  if (!S.net && !S.replay && !sandboxLike() && !(S.arc && S.arc.kind === 'tutorial') && u.side === OPP() && S.phase === 'combat' && !u.leak) { profile.ach.kills++; questAdd('kills', 1); } // 일일 퀘스트 · 업적: 봇전에서 적 처치
+  if (!S.net && !S.replay && !sandboxLike() && !(S.arc && S.arc.kind === 'tutorial') && u.side === OPP() && S.phase === 'combat' && !u.leak) { if (!isDf()) profile.ach.kills++; /* 업적은 디펜스 · 협동 디펜스 제외 */ questAdd('kills', 1); } // 일일 퀘스트 · 업적: 봇전에서 적 처치
   u.alive = false; u.deadAt = S.time; if (u.dfF && !u.leak) df2Kill(u); if (u.df2A) df2Down(u); /* R3.6 새 디펜스 */ if (S.cw && u.cwU) { const gs = u.side === 'a' ? 'e' : 'a'; S.cw.gold[gs] += CW.KILL * (S.cw.df ? DF.KILL_K : 1) * (S.cw.df && S.cw.evs.bounty && gs === S.cw.me && Math.random() < 0.1 ? 2 : 1); /* build 5: 디펜스 처치 골드 ×0.5 */ } /* R2.33 성뿌수기: 처치 골드 */ u.vx = 0; u.vy = 0; u.desVx = 0; u.desVy = 0; u._engaged = false; S.deaths = (S.deaths || 0) + 1; // S.deaths: 진영 목록 캐시 (sideIx)
   clearTelegraph(u); r3Kill(u); /* R3.0 처치 피드 */
   if (u.el) { u.el.classList.add('dead'); spawnDeathEffect(u); }
@@ -15039,6 +15042,7 @@ function stepUnit(u, dt) {
   if (u.gpu) gpuTick(u, dt); if (u.wp) warpTick(u, dt); if (u.hg) hgTick(u, dt); if (u.tdecay && u.alive) { u.hp -= u.tdecay * dt; if (u.hp <= 0) { u.hp = 1; instaKill(null, u, '🔧 수명 끝'); } else drawUnit(u); } // R2.26 포탑 수명 · R2.22 수은 보호막이 녹는다 // R2.20 엑시노스 [GPU 칩] · 왜곡 [왜곡]
   if (u.cuts.length) { u.cuts.forEach(c => { c.left -= dt; }); const n = u.cuts.length; u.cuts = u.cuts.filter(c => c.left > 0); if (u.cuts.length !== n) recut(u); }
   if (u.hots && u.hots.length) { for (const h of u.hots) { h.left -= dt; h.acc += dt; if (h.acc >= 1 - 1e-6) { h.acc -= 1; heal(h.src, u, h.amt); } } u.hots = u.hots.filter(h => h.left > 1e-6); } // 지속 회복 (주사)
+  if (u.dmBy) dimLost(u); /* 차원 지후 [아공간] */
   if (u.st.ignite > 0) igniteTick(u); // R2.30 [점화]: 불이 꺼지면 사라진다
   if (u.def.tick) try { u.def.tick(u, dt, A); } catch (e) { console.error('[tick]', u.id, e); } // 한 지후의 오류로 전투가 멈추지 않게
   if (!u.alive) return;
