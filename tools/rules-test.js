@@ -113,6 +113,18 @@ test('전투기록 (켜짐)', 'ALLOW', { method: 'create', p: '/mrp/u1_7', data:
 test('관전 신청 (꺼짐)', 'DENY', { method: 'create', p: '/watch/u1', uid: 'op', data: { until: 1, at: 'x' }, mocks: opM('op', OFF) });
 test('화면 올리기 (꺼짐)', 'DENY', { method: 'create', p: '/spec/u1', data: { n: 'tester', d: '{}', at: 'x' }, mocks: opM('u1', OFF) });
 
+/* R3.12 관전 채팅 (sroom) */
+const sv = extra => ({ n: 'tester', op: false, until: 1, at: 'x', ...extra }), sm = extra => ({ by: 'u1', n: 'tester', k: 'c', x: '안녕', t: 1, p: true, op: false, at: 'x', ...extra });
+const mM = uid => [...opM(uid), mock('exists', '/matches/M1', true), mock('get', '/matches/M1', { data: { host: 'u1', guest: 'u2', status: 'playing' } })];
+test('운영자가 유저 방에 관전자로', 'ALLOW', { method: 'create', p: '/sroom/u_u1/v/op', uid: 'op', data: sv({ op: true }), mocks: opM('op') });
+test('운영자 관전자 갱신 (있는 문서)', 'ALLOW', { p: '/sroom/u_u1/v/op', uid: 'op', data: sv({ op: true, until: 2 }), old: sv({ op: true }), mocks: opM('op') });
+test('남의 유저 방에 관전자로', 'DENY', { method: 'create', p: '/sroom/u_u1/v/u2', uid: 'u2', data: sv(), mocks: opM('u2') });
+test('내 방 채팅 (선수)', 'ALLOW', { method: 'create', p: '/sroom/u_u1/m/a', data: sm(), mocks: opM('u1') });
+test('운영자 딱지 사칭', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm({ op: true }), mocks: opM('u1') });
+test('채팅 61자', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm({ x: 'ㅋ'.repeat(61) }), mocks: opM('u1') });
+test('친선전 선수 채팅', 'ALLOW', { method: 'create', p: '/sroom/m_M1/m/a', data: sm(), mocks: mM('u1') });
+test('친선전 방 관전자 목록 읽기 (선수)', 'ALLOW', { method: 'list', p: '/sroom/m_M1/v/u3', uid: 'u2', old: sv(), mocks: mM('u2') });
+
 /* 봇 통계 (botstats) — 있는 문서를 고칠 때 식 1,000개 한도를 넘겨 다 버려졌었다 (표본 9판) */
 const bsFull = {}; for (let i = 1; i <= 10; i++) { bsFull['g' + i] = 5; bsFull['w' + i] = 2; }
 const bs = (name, want, data, old) => test('봇 통계 ' + name, want, { p: '/botstats/fire', data, old, mocks: opM('u1') });

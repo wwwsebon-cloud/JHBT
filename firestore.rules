@@ -445,6 +445,34 @@ service cloud.firestore {
         && request.resource.data.until is int && request.resource.data.at == request.time;
       allow delete: if isAdmin();
     }
+    // R3.12 관전 채팅: sroom/{rid} · rid = m_<친선전 id> (두 선수 · 관전하는 친구) · o_<온라인 id> (두 선수) · u_<uid> (그 유저 · 운영자 관전) · 운영자는 모두
+    function sroomOk(rid) {
+      let k = rid.split('_')[0];
+      let id = rid.split('_')[1];
+      return request.auth != null && rid.matches('^[mou]_[A-Za-z0-9]{1,40}$') && (isAdmin()
+        || (k == 'u' && request.auth.uid == id)
+        || (k == 'm' && exists(/databases/$(database)/documents/matches/$(id)) && (matchMember(id) || matchSpectator(id)))
+        || (k == 'o' && exists(/databases/$(database)/documents/omatch/$(id)) && omMember(id)));
+    }
+    match /sroom/{rid}/v/{uid} {
+      allow read: if sroomOk(rid);
+      allow create, update: if owner(uid) && sroomOk(rid) && request.resource.data.keys().hasOnly(['n', 'op', 'until', 'at'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12
+        && request.resource.data.op is bool && (request.resource.data.op == false || isAdmin())
+        && request.resource.data.until is int && request.resource.data.at == request.time;
+      allow delete: if owner(uid) || isAdmin();
+    }
+    match /sroom/{rid}/m/{mid} {
+      allow read: if sroomOk(rid);
+      allow create: if sroomOk(rid) && !banned() && request.resource.data.keys().hasOnly(['by', 'n', 'k', 'x', 't', 'p', 'op', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12
+        && request.resource.data.k in ['c', 'e'] && request.resource.data.x is string && request.resource.data.x.size() >= 1 && request.resource.data.x.size() <= 60
+        && request.resource.data.t is int && request.resource.data.p is bool
+        && request.resource.data.op is bool && (request.resource.data.op == false || isAdmin())
+        && request.resource.data.at == request.time;
+      allow delete: if isAdmin();
+    }
     // 관전 화면: spec/{uid} { n, d, at } 본인이 쓰고 운영자만 읽는다
     match /spec/{userId} {
       allow get, list: if isAdmin();
