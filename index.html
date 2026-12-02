@@ -4914,6 +4914,9 @@ body.u4-dark .u4 .u4-evc img { mix-blend-mode:multiply; filter:none; }
 #gpFx .gp-minus { right:auto; }
 #gpOv .gp-st i { font-style:normal; }
 #gpOv .gp-vfl { animation:gp_vfl .5s ease-out; }
+#gpOv .gp-spk { position:absolute; width:var(--s); height:var(--s); margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius:1px; opacity:0; pointer-events:none; z-index:3; animation:gp_spk .4s cubic-bezier(.15,.7,.3,1) both; }
+#gpOv .gp-spk.gp-st8 { width:calc(var(--s) * 1.8); height:calc(var(--s) * 1.8); border-radius:0; clip-path:polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+@keyframes gp_spk { 0% { opacity:0; transform:rotate(var(--a)) translateX(0) scale(1); } 15% { opacity:.95; } 100% { opacity:0; transform:rotate(var(--a)) translateX(var(--d)) scale(.3); } }
 @keyframes gp_vfl { 0% { color:inherit; text-shadow:none; } 25% { color:#d9a300; text-shadow:0 0 6px rgba(255,204,0,.6); } 100% { color:inherit; text-shadow:none; } }
 #gpOv .gp-pad.gp-inked .gp-gs, #gpOv .gp-pad.gp-inked .gp-nib { display:none; }
 #gpOv .gp-poster.gp-go .gp-flag { display:none; }
@@ -18982,7 +18985,18 @@ function gpUp() {
   pad.classList.add('gp-armed'); po.classList.add('gp-go');
   pad.insertAdjacentHTML('beforeend', '<span class="snapf"></span><span class="snapr"></span><span class="snapr b"></span>'.replace(/class="([^"]*)"/g, (m, c) => `class="${c.split(' ').map(k => 'gp-' + k).join(' ')}"`));
   gpSgSt(`<span class="gp-sgok">${GP_CHK(14, 'currentColor', 3)}서명 완료</span>`);
-  sfx('place'); GP.armT = setTimeout(() => { GP.armT = 0; gpGo(); }, 380);
+  gpSpark(pad, gpSigEval(GP.sk).lv);
+  sfx('place'); GP.armT = setTimeout(() => { GP.armT = 0; gpGo(); }, 420);
+}
+const GP_SPK = [ /* 잠수함: 서명 단계별 딱! 파티클 [개수, 크기, 거리, 색, 별 비율] */
+  [3, [2, 3], [10, 18], ['#9aa1b5']], [4, [2, 3], [12, 22], ['#9aa1b5', '#1d3a9e']], [6, [2, 4], [14, 26], ['#1d3a9e', '#9aa1b5']], [8, [3, 4], [16, 30], ['#1d3a9e', '#f04a14']],
+  [10, [3, 5], [18, 34], ['#f04a14', '#1d3a9e']], [13, [3, 5], [20, 40], ['#f04a14', '#ffb02e'], 0.15], [16, [3, 6], [22, 46], ['#f04a14', '#ffc94a', '#ffe9a8'], 0.3], [20, [4, 7], [26, 54], ['#ffc94a', '#fff1b8', '#f04a14'], 0.45]];
+function gpSpark(pad, lv) { // 방금 쓴 획 위 여기저기서 작은 조각이 튄다 (미세하게)
+  const [cnt, sz, ds, cols, star = 0] = GP_SPK[Math.max(1, Math.min(8, lv)) - 1], p = (GP.sk[0] || []); if (!p.length) return;
+  const rn = (a, b) => a + Math.random() * (b - a); let h = '';
+  for (let i = 0; i < cnt; i++) { const q = p[Math.floor(Math.random() * p.length)], s = rn(sz[0], sz[1]).toFixed(1);
+    h += `<span class="gp-spk${Math.random() < star ? ' gp-st8' : ''}" style="left:${q[0]}px;top:${q[1]}px;--s:${s}px;--a:${rn(0, 360).toFixed(0)}deg;--d:${rn(ds[0], ds[1]).toFixed(0)}px;background:${cols[i % cols.length]};animation-delay:${(lv >= 8 && i % 2 ? 70 : Math.round(rn(0, 40)))}ms"></span>`; }
+  pad.insertAdjacentHTML('beforeend', h);
 }
 function gpFail(msg) { // 서명칸이 빨갛게 흔들리고 방금 획이 빨갛게 사라진다
   clearTimeout(GP.armT); clearTimeout(GP.errT); GP.drawing = false;
@@ -18994,15 +19008,16 @@ function gpFail(msg) { // 서명칸이 빨갛게 흔들리고 방금 획이 빨�
   sfx('bash');
   GP.errT = setTimeout(() => { GP.errT = 0; pad.classList.remove('gp-err'); pad.querySelectorAll('.gp-bad').forEach(x => x.remove()); gpSgSt(`<em>${gpD()}</em>`); }, 750);
 }
-function gpSigQ(sk) { // 잠수함: 서명다움 → 전설 확률 보정 (-0.1 대충 · 낙서 / +0.1 서명다운 모양 / 0 그 밖) · 화면에는 안 알린다
+const gpSigQ = sk => gpSigEval(sk).adj; /* 잠수함: 전설 확률 보정 (−0.1 · 0 · +0.1) */
+function gpSigEval(sk) { // 잠수함: 서명다움 → { adj: 전설 확률 보정, lv: 1~8 (딱! 파티클 단계) } (-0.1 대충 · 낙서 / +0.1 서명다운 모양 / 0 그 밖) · 화면에는 안 알린다
   // 획 수 · 그린 시간은 보지 않는다 → 모양만: 크기 · 비율 · 곧음 · 왼→오 진행 · 위아래 굴곡 · 뾰족한 꺾임 · 자기 교차 · 굴곡의 들쭉날쭉함
-  const raw = (sk[0] || []).map(p => [p[0], p[1]]); if (raw.length < 4) return -0.1;
+  const raw = (sk[0] || []).map(p => [p[0], p[1]]); if (raw.length < 4) return { adj: -0.1, lv: 1 };
   const STEP = 6, P = [raw[0].slice()]; /* 6px 간격으로 다시 찍는다 (그리는 속도 · 기기 이벤트 간격과 상관없게) */
   { let prev = raw[0].slice(), D = 0;
     for (let i = 1; i < raw.length; i++) { const cur = raw[i]; let d = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
       while (d > 0 && D + d >= STEP) { const t = (STEP - D) / d, q = [prev[0] + t * (cur[0] - prev[0]), prev[1] + t * (cur[1] - prev[1])]; P.push(q); prev = q; D = 0; d = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]); }
       D += d; prev = cur.slice(); } }
-  const n = P.length; if (n < 8) return -0.1;
+  const n = P.length; if (n < 8) return { adj: -0.1, lv: 1 };
   const L = (n - 1) * STEP; let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
   P.forEach(([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
   const W = maxX - minX, H = maxY - minY, straight = Math.hypot(P[n - 1][0] - P[0][0], P[n - 1][1] - P[0][1]) / L;
@@ -19022,13 +19037,15 @@ function gpSigQ(sk) { // 잠수함: 서명다움 → 전설 확률 보정 (-0.1 
   const gaps = [], amps = []; for (let k = 1; k < ext.length; k++) { gaps.push(Math.abs(ext[k][0] - ext[k - 1][0])); amps.push(Math.abs(ext[k][1] - ext[k - 1][1])); }
   const vary = Math.max(cv(gaps), cv(amps)); /* 사람 글씨는 굴곡 간격 · 높이가 들쭉날쭉 (기계적인 물결 · 지그재그는 0 에 가깝다) */
   // 대충: 짧음 · 너무 좁음 · 납작한 한 줄 · 거의 직선 · 굴곡이 거의 없음
-  if (L < 200 || W < 110 || H < 14 || straight > 0.85 || osc < 2) return -0.1;
+  if (L < 200 || W < 110 || H < 14 || straight > 0.85 || osc < 2) return { adj: -0.1, lv: L < 120 || W < 60 ? 1 : 2 }; /* 1 아주 짧음 · 2 대충 */
   // 낙서: 같은 자리를 박박 · 교차 투성이 · 앞으로 안 나감 · 너무 촘촘한 굴곡
-  if (L / W > 11 || cross > 24 || prog < 0.52 || oscD > 11) return -0.1;
+  if (L / W > 11 || cross > 24 || prog < 0.52 || oscD > 11) return { adj: -0.1, lv: 2 };
   // 서명다운 모양: 넉넉한 너비 · 가로로 긴 비율 · 적당한 획 밀도 · 왼→오 진행 (되돌아가는 고리 허용) · 적당한 굴곡 · 곡선 위주 · 적당한 고리 · 들쭉날쭉
   const asp = W / Math.max(1, H), dens = L / W, sharpR = sharp / Math.max(1, osc);
-  const sig = W >= 160 && H >= 20 && asp >= 1.8 && asp <= 12 && dens >= 2.2 && dens <= 9 && prog >= 0.56 && prog <= 0.93 && oscD >= 1.5 && oscD <= 9 && sharpR <= 0.75 && cross <= 18 && vary >= 0.18;
-  return sig ? 0.1 : 0;
+  const C = [W >= 160, H >= 20, asp >= 1.8 && asp <= 12, dens >= 2.2 && dens <= 9, prog >= 0.56 && prog <= 0.93, oscD >= 1.5 && oscD <= 9, sharpR <= 0.75, cross <= 18, vary >= 0.18], ok = C.filter(Boolean).length;
+  if (ok < C.length) return { adj: 0, lv: 3 + Math.min(2, Math.floor((ok / C.length) * 3)) }; /* 3 ~ 5: 서명 기준을 몇 개나 채웠나 */
+  const rich = (vary >= 0.28 ? 1 : 0) + (W >= 250 ? 1 : 0) + (cross >= 2 && cross <= 14 ? 1 : 0); /* 6 ~ 8: 들쭉날쭉 · 넉넉한 너비 · 고리 */
+  return { adj: 0.1, lv: 6 + [0, 0, 1, 2][rich] };
 }
 function gpGo() { // 서명 끝 → 이때 다이아를 쓰고 뽑는다 (pull 이 gpShow 를 부른다)
   if (GP.ph !== 'sign') return; const a = GP.a;
