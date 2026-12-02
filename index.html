@@ -18905,7 +18905,7 @@ const GP_NOFIRST = '넌 나가라'; /* 맨 처음 댓글에는 나오지 않는�
 const GP_RN = { common: '일반', rare: '희귀', epic: '영웅', legend: '전설' };
 const GP_BADGE = { common: '', rare: '반고정', epic: '고정닉', legend: '왕실 인증' };
 const GP_HT = { common: 74, rare: 74, epic: 160, legend: 204 }; /* 댓글 높이 (새 댓글이 위 · 아래로 밀린다) */
-const GP_DUR = { common: 900, rare: 1100, epic: 2000, legend: 4300 };
+const GP_DUR = { common: 780, rare: 960, epic: 1740, legend: 4300 }; /* 잠수함: 일반 · 희귀 · 영웅 댓글 15% 빠르게 (900 · 1100 · 2000 →) · 전설은 맞서명 연출 길이 그대로 */
 const GP_VW = { common: 40, rare: 130, epic: 900, legend: 12000 };
 const GP_UP = { common: 1, rare: 4, epic: 42, legend: 2400 };
 const GP_DIA = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></path></svg>';
@@ -19051,10 +19051,11 @@ function gpShow(res, a) {
   gpPfx(st);
   $('gpTap').onclick = gpNext; $('gpSkip').onclick = gpSkip;
   GP.v0 = 0; GP.u0 = 0; /* 잠수함: 조회 · 추천 바탕 (게시 완료부터 오른다) */
-  { const top = GP.res.reduce((m, r) => Math.max(m, RARITY_ORDER[CHARS[r.id].rarity]), 0), w = { common: 0, rare: 0.1, epic: 0.35, legend: 1 }, sc = GP.res.reduce((x, r) => x + (w[CHARS[r.id].rarity] || 0), 0), m = 1 + 2 * Math.min(1, sc / 1.5);
-    const tick = () => { if (GP.ph !== 'post') return; GP.v0 += Math.round((1 + Math.random() * 3) * m); if (Math.random() < 0.1 * m) GP.u0++; gpCnt(); gpLater(tick, 120); }; gpLater(tick, 1300);
+  { const top = GP.res.reduce((m, r) => Math.max(m, RARITY_ORDER[CHARS[r.id].rarity]), 0), w = { common: 0, rare: 0.1, epic: 0.35, legend: 1 }, sc = GP.res.reduce((x, r) => x + (w[CHARS[r.id].rarity] || 0), 0), cm = GP.res.filter(r => CHARS[r.id].rarity === 'common').length / Math.max(1, GP.res.length);
+    const m = top >= 2 ? 1 + 2 * Math.min(1, sc / 1.5) : 1 - 0.5 * cm; /* 잠수함: 오를 때 증가량 · 영웅 · 전설이 많을수록 최대 +200% · 일반 · 희귀만이면 일반이 많을수록 최대 -50% (간격은 그대로) */
+    const tick = () => { if (GP.ph !== 'post') return; GP.v0 += Math.max(1, Math.round((1 + Math.random() * 3) * m)); if (Math.random() < 0.1) GP.u0 += Math.max(1, Math.round((1 + Math.random()) * m)); gpCnt(); gpLater(tick, 120); }; gpLater(tick, 1300);
     const k = top >= 3 ? 4 + (Math.random() < 0.5 ? 1 : 0) : top === 2 ? 3 : Math.floor(Math.random() * 3), span = 2050 / Math.max(1, k);
-    for (let j = 0; j < k; j++) gpLater(() => { if (GP.ph !== 'post') return; GP.u0 += 1 + (Math.random() < 0.4 ? 1 : 0); gpCnt(); gpFlash(); }, 1250 + 250 + Math.round(j * span + Math.random() * Math.max(0, span - 320))); }
+    for (let j = 0; j < k; j++) gpLater(() => { if (GP.ph !== 'post') return; GP.u0 += Math.max(1, Math.round((1 + (Math.random() < 0.4 ? 1 : 0)) * m)); gpCnt(); gpFlash(); }, 1250 + 250 + Math.round(j * span + Math.random() * Math.max(0, span - 320))); }
   gpLater(() => { GP.ph = 'post'; GP.vs = 1; const L = $('gpUpL'); if (L) L.remove(); st.insertAdjacentHTML('beforeend', gpCls(`<div id="gpOkL"><span class="okring"></span><div class="okbar"><span class="ui">${GP_CHK(24, '#ffffff', 3.2)}</span><span class="ut">게시 완료!</span><span class="us">GALLERY</span></div></div>`)); gpCnt(); sfx('buy'); }, 1250);
   gpLater(() => { GP.vs = 2; gpCnt(); }, 2450); /* 잠수함: 게시 완료 뒤 오른쪽 위 알림은 뺐다 (추천 번쩍임이 힌트) */
   gpLater(() => { GP.vs = 3; gpCnt(); }, 2950);
@@ -19081,7 +19082,6 @@ function gpOne(i) {
   if (i >= GP.res.length) return gpDone();
   GP.ph = 'pages'; GP.idx = i; const r = GP.res[i], rr = CHARS[r.id].rarity;
   gpCm(i); gpCnt(); sfx('gacha_' + rr);
-  if (rr === 'epic') gpToast(['t-gn', '개념글 등극']);
   if (rr === 'legend') gpLater(() => gpLegend(i), 60);
   gpLater(() => gpOne(i + 1), GP_DUR[rr]);
 }
