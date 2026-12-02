@@ -19926,6 +19926,7 @@ const PNX_ORDER = ['event', 'char', 'rework', 'ult', 'rank', 'defense', 'system'
 const PNX_TAG = { new: '신규', chg: '변경', up: '▲', dn: '▼', rw: '리워크', fix: '수정' };
 const PNX_OLD = { new: 'new', system: 'chg', rework: 'rw', buff: 'up', nerf: 'dn', adjust: 'chg', fix: 'fix' };
 const pnxPlain = h => String(h == null ? '' : h).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const pnxV = v => String(v).replace(/^R/, 'v'); /* 패치노트에 보이는 버전: R3.13 → v3.13 (데이터 · 비교는 그대로) */
 const pnxNm = id => (CHARS[id] ? CHARS[id].name.replace(/ 지후$/, '') : id);
 function pnxNorm(n) { // 예전 형식 → 새 화면 (갈래 제목은 그대로 · 설명은 흐린 글씨)
   if (n.hl) return n;
@@ -19957,20 +19958,20 @@ function pnxBody(n0) { // 버전 하나 (게임 화면과 인포그래픽이 같
   const n = pnxNorm(n0), b = n.build && n.build[1] > 1 ? ` · BUILD ${n.build[0]} – ${n.build[1]}` : '';
   const secs = n.old ? n.sections : PNX_ORDER.map(k => n.sections.find(s => s.k === k)).filter(s => s && s.items && s.items.length);
   const hl = (n.hl || []).slice(0, 4);
-  return `<header class="px-hd"><b class="px-v">${esc(n.v)}</b><div class="px-ht"><span class="px-kick">UPDATE · ${esc(n.date)}${b}</span><b class="px-title">${esc(n.title)}</b></div></header>
+  return `<header class="px-hd"><b class="px-v">${esc(pnxV(n.v))}</b><div class="px-ht"><span class="px-kick">UPDATE · ${esc(n.date)}${b}</span><b class="px-title">${esc(n.title)}</b></div></header>
     <div class="px-cnt">${pnxCount(n)}</div>
     ${hl.length ? `<div class="px-hlw"><div class="px-lab">HIGHLIGHT · 핵심</div><div class="px-hls px-c${hl.length}">${hl.map((h, i) => `<div class="px-hl${i ? '' : ' first'}"><span class="px-no">${String(i + 1).padStart(2, '0')}</span><b class="px-hlt">${esc(h.t)}</b>${h.s ? `<span class="px-f">${esc(h.s)}</span>` : ''}</div>`).join('')}</div></div>` : ''}
     ${secs.map(pnxSec).join('')}`;
 }
 function pnxPage(cur) { // ui4 패치노트 페이지 (u3Ov 의 page 'patch'): 왼쪽 버전 · 오른쪽 본문
   const n = PATCH_NOTES.find(x => x.v === cur) || PATCH_NOTES[0];
-  return `<div class="pnx"><nav class="px-rail u2-scroll"><div class="px-lab">VERSION</div>${PATCH_NOTES.slice(0, 60).map(x => `<button type="button" class="px-ver${x === n ? ' on' : ''}" data-pnxv="${esc(x.v)}"><b>${esc(x.v)}</b><span>${esc(pnxPlain(x.title))}</span></button>`).join('')}</nav><div class="px-main u2-scroll">${pnxBody(n)}</div></div>`;
+  return `<div class="pnx"><nav class="px-rail u2-scroll"><div class="px-lab">VERSION</div>${PATCH_NOTES.slice(0, 60).map(x => `<button type="button" class="px-ver${x === n ? ' on' : ''}" data-pnxv="${esc(x.v)}"><b>${esc(pnxV(x.v))}</b><span>${esc(pnxPlain(x.title))}</span></button>`).join('')}</nav><div class="px-main u2-scroll">${pnxBody(n)}</div></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pnxv]'); if (b && window.__u2 && UI2.on) u2Set({ u3pv: b.dataset.pnxv }); });
 function pnxPop(n0) { // 업데이트 창 왼쪽 (핵심 + 그 밖 한 줄)
   const n = pnxNorm(n0), hl = (n.hl || []).slice(0, 3), rest = [];
   PNX_ORDER.forEach(k => { const s = n.sections.find(x => x.k === k); if (!s) return; s.items.forEach(it => rest.push(k === 'balance' ? { tag: (it.ch || []).some(c => c[0] === '+') ? 'up' : 'dn', t: pnxNm(it.id) + ' ' + (it.ch || []).map(c => c[1]).join(' · ') } : k === 'fix' ? { tag: 'fix', t: it.t } : ['rework', 'char', 'ult', 'rank'].includes(k) ? { tag: k === 'rework' ? 'rw' : 'new', t: pnxNm(it.id) + ' ' + it.t } : it)); });
-  return `<div class="pxm"><header class="px-hd"><b class="px-v">${esc(n.v)}</b><div class="px-ht"><span class="px-kick">UPDATE · ${esc(n.date)}</span><b class="px-title">${esc(n.title)}</b></div></header><div class="px-cnt">${pnxCount(n)}</div>
+  return `<div class="pxm"><header class="px-hd"><b class="px-v">${esc(pnxV(n.v))}</b><div class="px-ht"><span class="px-kick">UPDATE · ${esc(n.date)}</span><b class="px-title">${esc(n.title)}</b></div></header><div class="px-cnt">${pnxCount(n)}</div>
     ${hl.length ? `<div><div class="px-lab">HIGHLIGHT · 핵심</div><div class="px-hls px-c${hl.length}">${hl.map((h, i) => `<div class="px-hl${i ? '' : ' first'}"><span class="px-no">${String(i + 1).padStart(2, '0')}</span><b class="px-hlt">${esc(h.t)}</b>${h.s ? `<span class="px-f">${esc(h.s)}</span>` : ''}</div>`).join('')}</div></div>` : ''}
     ${rest.length ? `<div class="px-rest"><div class="px-lab">CHANGES · 그 밖</div>${rest.slice(0, 12).map(it => `<div class="px-pr"><span class="px-tag px-t-${it.tag || 'chg'}">${PNX_TAG[it.tag] || '변경'}</span><b class="px-tx">${esc(it.t)}</b></div>`).join('')}${rest.length > 12 ? `<div class="px-f" style="padding-top:8px">그 밖 ${rest.length - 12}개 · 전체 패치노트</div>` : ''}</div>` : ''}</div>`;
 }
