@@ -4913,6 +4913,8 @@ body.u4-dark .u4 .u4-evc img { mix-blend-mode:multiply; filter:none; }
 #gpFx { position:absolute; inset:0; pointer-events:none; z-index:3; }
 #gpFx .gp-minus { right:auto; }
 #gpOv .gp-st i { font-style:normal; }
+#gpOv .gp-vfl { animation:gp_vfl .5s ease-out; }
+@keyframes gp_vfl { 0% { color:inherit; text-shadow:none; } 25% { color:#d9a300; text-shadow:0 0 6px rgba(255,204,0,.6); } 100% { color:inherit; text-shadow:none; } }
 #gpOv .gp-pad.gp-inked .gp-gs, #gpOv .gp-pad.gp-inked .gp-nib { display:none; }
 #gpOv .gp-poster.gp-go .gp-flag { display:none; }
 #gpOv .gp-cm.gp-q .gp-typing, #gpOv .gp-cm.gp-q .gp-wave, #gpOv .gp-cm.gp-q .gp-ap { display:none; }
@@ -18820,7 +18822,8 @@ function grantChar(id) {
   profile.owned[id] = 1; const r = CHARS[id].rarity; if (r === 'epic') profile.ach.epic++; if (r === 'legend') profile.ach.legend++;
   return true;
 }
-function rollRarity(T = CFG.GACHA, rnd = Math.random) { let x = rnd() * 100; for (const [r, p] of T) { x -= p; if (x < 0) return r; } return 'common'; }
+let GP_ADJ = 0; /* 잠수함: 모집 공고 서명다움 (전설 ±0.1%p · gpGo 가 그 모집 동안만 켠다) */
+function rollRarity(T = CFG.GACHA, rnd = Math.random) { if (GP_ADJ) T = T.map(([r, p]) => [r, r === 'legend' ? Math.max(0, p + GP_ADJ) : r === 'common' ? Math.max(0, p - GP_ADJ) : p]); let x = rnd() * 100; for (const [r, p] of T) { x -= p; if (x < 0) return r; } return 'common'; }
 const rollLegend = (rnd = Math.random) => { const pool = byRarity('legend'); return pool[Math.floor(rnd() * pool.length)]; };
 function rollOne(T, rnd = Math.random) { let r = rollRarity(T, rnd), pool = byRarity(r); while (!pool.length) { r = ({ legend: 'epic', epic: 'rare', rare: 'common' })[r]; pool = byRarity(r); } return pool[Math.floor(rnd() * pool.length)]; }
 const nbLeft = () => Math.max(0, CFG.NB_PULLS - (profile.nbPulls | 0)); // 초보자 뽑기 남은 횟수 (0 이면 사라진다)
@@ -18933,7 +18936,6 @@ function gpOpen(a) {
   const cost = a.free ? 0 : pCost(a.n, a.nb, a.pu);
   gpSt().innerHTML = `<div id="gpSign"><div class="sov"></div>${gpPoster('sign', `<div class="psign"><div class="sgrow"><span>모집관 서명</span><span id="gpSgSt"><em>${gpD()}</em></span></div><div class="pad idle" id="gpPad"><span class="glow"></span><span class="base"></span><svg class="xm" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#f04a14" stroke-width="3" stroke-linecap="square"></path></svg><svg class="gs" viewBox="0 0 404 104" aria-hidden="true"><path d="M40 78 C 52 28, 74 22, 76 62 S 92 92, 112 54 S 140 22, 150 64 S 180 84, 198 48 C 206 30, 224 34, 218 62 S 250 80, 272 52 L 330 50" fill="none" stroke="#f04a14" stroke-width="3" stroke-linecap="round"></path></svg><svg class="nib" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l3.5-1 11-11-2.5-2.5-11 11zM14 5.5l2.5 2.5M17 3l4 4-2 2-4-4z" fill="#151515" stroke="#151515" stroke-width="1.2" stroke-linejoin="round"></path></svg><svg class="ink" viewBox="0 0 404 104" aria-hidden="true"><path id="gpInk" d="" fill="none" stroke="#1d3a9e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></div></div><div class="flag">여기에 서명</div>`)}
     <div class="shint"><div class="shk">STEP · 서명</div><h2 class="shh">서명하면<br>모집이 시작됩니다</h2><p class="shp">서명은 한 획으로 이어서 씁니다.<br>펜을 떼면 공고가 지후 갤러리에 올라갑니다.</p><span class="paid"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="none" stroke="#5fb4ff" stroke-width="2.4" stroke-linejoin="round"></path></svg>${cost ? gpFmt(cost) : '무료'} · ${gpBan(a)} ${a.n}회</span></div>
-    <button class="redo" type="button" id="gpRedo" hidden><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 6M5 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"></path></svg>다시 쓰기</button>
     <button class="backb" type="button" id="gpBack"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"></path></svg>뒤로</button>
     <span class="wipe o"></span><span class="wipe k"></span></div>`;
   gpPfx(gpSt());
@@ -18945,7 +18947,7 @@ function gpOpen(a) {
   fx.innerHTML = gpCls(h); gpLater(() => { fx.innerHTML = ''; }, 1000);
   const pad = $('gpPad');
   pad.addEventListener('pointerdown', gpDown); pad.addEventListener('pointermove', gpMove); ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => pad.addEventListener(k, gpUp));
-  $('gpBack').onclick = gpBack; $('gpRedo').onclick = () => { clearTimeout(GP.armT); GP.sk = []; gpInk(); };
+  $('gpBack').onclick = gpBack;
   sfx('place'); gpLater(() => sfx('place'), 760);
 }
 function gpBack() { // 서명 전 뒤로: 아무것도 쓰지 않았다 (무료 10회는 횟수를 되돌린다)
@@ -18956,7 +18958,7 @@ function gpBack() { // 서명 전 뒤로: 아무것도 쓰지 않았다 (무료 
 function gpPt(e) { const r = e.currentTarget.getBoundingClientRect(), x = Math.round((e.clientX - r.left) * 4040 / r.width) / 10, y = Math.round((e.clientY - r.top) * 1040 / r.height) / 10; return [Math.min(400, Math.max(4, x)), Math.min(98, Math.max(4, y)), y]; }
 function gpInk() { // 지금 획을 그리고 서명칸 상태 (빈칸 안내 · 다시 쓰기)
   const p = $('gpInk'); if (!p) return; p.setAttribute('d', gpPath(GP.sk)); const n = gpInkN();
-  $('gpPad').classList.toggle('gp-idle', n === 0); $('gpPad').classList.toggle('gp-inked', n > 0); $('gpRedo').hidden = n === 0;
+  $('gpPad').classList.toggle('gp-idle', n === 0); $('gpPad').classList.toggle('gp-inked', n > 0);
 }
 function gpSgSt(html) { const el = $('gpSgSt'); if (el) el.innerHTML = html; }
 function gpDown(e) {
@@ -18992,9 +18994,45 @@ function gpFail(msg) { // 서명칸이 빨갛게 흔들리고 방금 획이 빨�
   sfx('bash');
   GP.errT = setTimeout(() => { GP.errT = 0; pad.classList.remove('gp-err'); pad.querySelectorAll('.gp-bad').forEach(x => x.remove()); gpSgSt(`<em>${gpD()}</em>`); }, 750);
 }
+function gpSigQ(sk) { // 잠수함: 서명다움 → 전설 확률 보정 (-0.1 대충 · 낙서 / +0.1 서명다운 모양 / 0 그 밖) · 화면에는 안 알린다
+  // 획 수 · 그린 시간은 보지 않는다 → 모양만: 크기 · 비율 · 곧음 · 왼→오 진행 · 위아래 굴곡 · 뾰족한 꺾임 · 자기 교차 · 굴곡의 들쭉날쭉함
+  const raw = (sk[0] || []).map(p => [p[0], p[1]]); if (raw.length < 4) return -0.1;
+  const STEP = 6, P = [raw[0].slice()]; /* 6px 간격으로 다시 찍는다 (그리는 속도 · 기기 이벤트 간격과 상관없게) */
+  { let prev = raw[0].slice(), D = 0;
+    for (let i = 1; i < raw.length; i++) { const cur = raw[i]; let d = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
+      while (d > 0 && D + d >= STEP) { const t = (STEP - D) / d, q = [prev[0] + t * (cur[0] - prev[0]), prev[1] + t * (cur[1] - prev[1])]; P.push(q); prev = q; D = 0; d = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]); }
+      D += d; prev = cur.slice(); } }
+  const n = P.length; if (n < 8) return -0.1;
+  const L = (n - 1) * STEP; let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  P.forEach(([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
+  const W = maxX - minX, H = maxY - minY, straight = Math.hypot(P[n - 1][0] - P[0][0], P[n - 1][1] - P[0][1]) / L;
+  let pos = 0, abs = 0; for (let i = 1; i < n; i++) { const dx = P[i][0] - P[i - 1][0]; abs += Math.abs(dx); if (dx > 0) pos += dx; }
+  const prog = abs ? pos / abs : 0; /* 1 = 한 방향 직진 · 0.5 = 제자리 왕복 */
+  let sharp = 0; for (let i = 2; i < n; i++) { const a = Math.atan2(P[i - 1][1] - P[i - 2][1], P[i - 1][0] - P[i - 2][0]), b = Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]); let d = Math.abs(b - a); if (d > Math.PI) d = 2 * Math.PI - d; if (d > 100 * Math.PI / 180) sharp++; } /* 한 점에서 100° 넘게 꺾임 = 뾰족 */
+  const ext = []; { let dir = 0, ex = P[0]; /* 위아래 굴곡 (6px 이상 되돌아온 곳만) */
+    for (let i = 1; i < n; i++) { const y = P[i][1];
+      if (dir === 0) { if (Math.abs(y - P[0][1]) >= 6) { dir = y > P[0][1] ? 1 : -1; ex = P[i]; } continue; }
+      if (dir === 1) { if (y >= ex[1]) ex = P[i]; else if (ex[1] - y >= 6) { ext.push(ex); dir = -1; ex = P[i]; } }
+      else { if (y <= ex[1]) ex = P[i]; else if (y - ex[1] >= 6) { ext.push(ex); dir = 1; ex = P[i]; } } } }
+  const osc = ext.length, oscD = W > 0 ? osc / (W / 100) : 99;
+  let cross = 0; for (let i = 0; i < n - 1; i++) for (let j = i + 2; j < n - 1; j++) { /* 자기 교차 (고리 · 덧칠) */
+    const [a, b] = [P[i], P[i + 1]], [c, d] = [P[j], P[j + 1]], o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) cross++; }
+  const cv = a => { if (a.length < 3) return 0; const m = a.reduce((s, v) => s + v, 0) / a.length; return m ? Math.sqrt(a.reduce((s, v) => s + (v - m) * (v - m), 0) / a.length) / m : 0; };
+  const gaps = [], amps = []; for (let k = 1; k < ext.length; k++) { gaps.push(Math.abs(ext[k][0] - ext[k - 1][0])); amps.push(Math.abs(ext[k][1] - ext[k - 1][1])); }
+  const vary = Math.max(cv(gaps), cv(amps)); /* 사람 글씨는 굴곡 간격 · 높이가 들쭉날쭉 (기계적인 물결 · 지그재그는 0 에 가깝다) */
+  // 대충: 짧음 · 너무 좁음 · 납작한 한 줄 · 거의 직선 · 굴곡이 거의 없음
+  if (L < 200 || W < 110 || H < 14 || straight > 0.85 || osc < 2) return -0.1;
+  // 낙서: 같은 자리를 박박 · 교차 투성이 · 앞으로 안 나감 · 너무 촘촘한 굴곡
+  if (L / W > 11 || cross > 24 || prog < 0.52 || oscD > 11) return -0.1;
+  // 서명다운 모양: 넉넉한 너비 · 가로로 긴 비율 · 적당한 획 밀도 · 왼→오 진행 (되돌아가는 고리 허용) · 적당한 굴곡 · 곡선 위주 · 적당한 고리 · 들쭉날쭉
+  const asp = W / Math.max(1, H), dens = L / W, sharpR = sharp / Math.max(1, osc);
+  const sig = W >= 160 && H >= 20 && asp >= 1.8 && asp <= 12 && dens >= 2.2 && dens <= 9 && prog >= 0.56 && prog <= 0.93 && oscD >= 1.5 && oscD <= 9 && sharpR <= 0.75 && cross <= 18 && vary >= 0.18;
+  return sig ? 0.1 : 0;
+}
 function gpGo() { // 서명 끝 → 이때 다이아를 쓰고 뽑는다 (pull 이 gpShow 를 부른다)
   if (GP.ph !== 'sign') return; const a = GP.a;
-  pull(a.n, a.free, a.nb, a.pu, true);
+  GP_ADJ = gpSigQ(GP.sk); try { pull(a.n, a.free, a.nb, a.pu, true); } finally { GP_ADJ = 0; }
   if (GP.ph === 'sign') { gpClose(); u2Toast('모집하지 못했어요'); }
 }
 
@@ -19005,29 +19043,35 @@ function gpShow(res, a) {
   GP.tx = GP.res.map((r, i) => { let t; do { t = GP_TX[Math.floor(Math.random() * GP_TX.length)]; } while (i === 0 && t === GP_NOFIRST); return t; });
   const st = gpSt(), n = a.n;
   st.innerHTML = `<div class="site" id="gpSite"><header class="top"><span class="logo">지갤</span><span class="gname">지후 갤러리</span><nav class="tabs"><b>전체글</b><span>개념글</span><span>공지</span></nav><span class="online">접속 <i id="gpOnl">1,284</i>명</span></header>
-    <div class="ptl"><div class="ptt">[모집] 지후 ${n}명 구합니다 (서명 있음) <span class="cc">[<i id="gpCc1">0</i>]</span></div><div class="pmeta"><span><b>모집관</b> (지후.왕국)</span><span>${gpD()} ${gpHM()}</span><span>조회 <b id="gpVw">0</b></span><span>추천 <b id="gpUp1">0</b></span></div></div>
+    <div class="ptl"><div class="ptt">[모집] 지후 ${n}명 구합니다 (급구) <span class="cc">[<i id="gpCc1">0</i>]</span></div><div class="pmeta"><span><b>모집관</b> (지후.왕국)</span><span>${gpD()} ${gpHM()}</span><span>조회 <b id="gpVw">0</b></span><span>추천 <b id="gpUp1">0</b></span></div></div>
     <div class="body"><div class="thumbw">${gpPoster('thumb', gpSigDone())}</div><div class="votes"><div class="vote up"><span class="vn" id="gpUp2">0</span><span class="vl">추천</span></div><div class="vote"><span class="vn">0</span><span class="vl">비추천</span></div></div>
     <div class="cmh"><b>전체 댓글 <i id="gpCc2">0</i>개</b><span>등록순</span></div><div class="cml" id="gpCml"></div></div></div>
     <div id="gpUpL"><div class="upfade"></div>${gpPoster('up', gpSigDone())}<div class="upbar"><span class="ui"><span class="spin"></span></span><span class="ut">게시 중<i></i><i></i><i></i></span><span class="us">GALLERY</span><span class="tr"><b></b></span></div></div>
     <div id="gpRun"><button class="tap" type="button" id="gpTap" aria-label="다음 댓글"></button><button class="skip" type="button" id="gpSkip">건너뛰기</button></div>`;
   gpPfx(st);
   $('gpTap').onclick = gpNext; $('gpSkip').onclick = gpSkip;
+  GP.v0 = 0; GP.u0 = 0; /* 잠수함: 조회 · 추천 바탕 (게시 완료부터 오른다) */
+  { const top = GP.res.reduce((m, r) => Math.max(m, RARITY_ORDER[CHARS[r.id].rarity]), 0), w = { common: 0, rare: 0.1, epic: 0.35, legend: 1 }, sc = GP.res.reduce((x, r) => x + (w[CHARS[r.id].rarity] || 0), 0), m = 1 + 2 * Math.min(1, sc / 1.5);
+    const tick = () => { if (GP.ph !== 'post') return; GP.v0 += Math.round((1 + Math.random() * 3) * m); if (Math.random() < 0.1 * m) GP.u0++; gpCnt(); gpLater(tick, 120); }; gpLater(tick, 1300);
+    const k = top >= 3 ? 4 + (Math.random() < 0.5 ? 1 : 0) : top === 2 ? 3 : Math.floor(Math.random() * 3), span = 2050 / Math.max(1, k);
+    for (let j = 0; j < k; j++) gpLater(() => { if (GP.ph !== 'post') return; GP.u0 += 1 + (Math.random() < 0.4 ? 1 : 0); gpCnt(); gpFlash(); }, 1250 + 250 + Math.round(j * span + Math.random() * Math.max(0, span - 320))); }
   gpLater(() => { GP.ph = 'post'; GP.vs = 1; const L = $('gpUpL'); if (L) L.remove(); st.insertAdjacentHTML('beforeend', gpCls(`<div id="gpOkL"><span class="okring"></span><div class="okbar"><span class="ui">${GP_CHK(24, '#ffffff', 3.2)}</span><span class="ut">게시 완료!</span><span class="us">GALLERY</span></div></div>`)); gpCnt(); sfx('buy'); }, 1250);
-  gpLater(() => { GP.vs = 2; gpCnt(); const top = GP.res.reduce((m, r) => Math.max(m, RARITY_ORDER[CHARS[r.id].rarity]), 0); gpToast(top >= 3 ? ['t-hot', '조회수 급상승 중'] : top === 2 ? ['t-gn', '추천이 몰리고 있어요'] : ['t-new', '새 댓글 알림']); }, 2450);
+  gpLater(() => { GP.vs = 2; gpCnt(); }, 2450); /* 잠수함: 게시 완료 뒤 오른쪽 위 알림은 뺐다 (추천 번쩍임이 힌트) */
   gpLater(() => { GP.vs = 3; gpCnt(); }, 2950);
   gpLater(() => gpOne(0), 3750);
 }
 const gpCls = h => h.replace(/class="([^"]*)"/g, (m, c) => `class="${c.split(' ').filter(Boolean).map(k => 'gp-' + k).join(' ')}"`);
 function gpPfx(el) { el.innerHTML = gpCls(el.innerHTML); } /* 시안 클래스 이름 → gp- (게임 CSS 와 겹치지 않게) */
 function gpCnt() { // 조회 · 추천 · 댓글 · 접속 숫자
-  const sh = GP.res.slice(0, GP.idx + 1), views = ([0, 3, 58, 214][GP.vs] || 0) + sh.reduce((s, r) => s + GP_VW[CHARS[r.id].rarity], 0), ups = (GP.vs >= 2 ? 2 : 0) + sh.reduce((s, r) => s + GP_UP[CHARS[r.id].rarity], 0);
+  const sh = GP.res.slice(0, GP.idx + 1), views = (GP.v0 | 0) + sh.reduce((s, r) => s + GP_VW[CHARS[r.id].rarity], 0), ups = (GP.u0 | 0) + sh.reduce((s, r) => s + GP_UP[CHARS[r.id].rarity], 0);
   const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
   set('gpVw', gpFmt(views)); set('gpUp1', gpFmt(ups)); set('gpUp2', gpFmt(ups)); set('gpCc1', sh.length); set('gpCc2', sh.length); set('gpOnl', gpFmt(1284 + sh.length * 37 + (GP.lg ? 3200 : 0)));
 }
+function gpFlash() { ['gpUp1', 'gpUp2'].forEach(id => { const e = $(id); if (!e) return; e.classList.remove('gp-vfl'); void e.offsetWidth; e.classList.add('gp-vfl'); }); } /* 잠수함: 추천 숫자가 살짝 노랗게 */
 function gpToast([c, t]) { const st = gpSt(); st.insertAdjacentHTML('beforeend', gpCls(`<div class="toast ${c}">`) + GP_FIRE + esc(t) + '</div>'); const el = st.lastElementChild; gpLater(() => el.remove(), 2300); }
 function gpCm(i, quiet) { // 댓글 하나 (새 댓글이 맨 위 · 아래 댓글은 밀려 내려간다)
   const r = GP.res[i], c = CHARS[r.id], rr = c.rarity, img = u2Img(r.id), nm = esc(c.name), ep = rr === 'epic';
-  const h = `<div class="cm r-${rr}${quiet ? ' q' : ''}" data-i="${i}">${ep ? `<span class="wave"></span><span class="wave b"></span><div class="typing"><img src="${img}" alt="">고정닉 ${nm} 님이 댓글 다는 중<span><i></i><i></i><i></i></span></div>` : ''}<div class="cmi"><span class="sw"></span><img class="av" src="${img}" alt=""><div class="cb"><div class="cn"><span class="nk">${nm}</span>${GP_BADGE[rr] ? `<span class="bdg">${GP_BADGE[rr]}</span>` : ''}<span class="tm">방금</span></div><div class="ct">${esc(GP.tx[i])}</div>${RARITY_ORDER[rr] >= 2 ? `<img class="att" src="${img}" alt="">` : ''}</div><span class="rchip">${GP_RN[rr]}</span></div>${rr !== 'legend' ? '<span class="ap"></span>' : ''}</div>`;
+  const h = `<div class="cm r-${rr}${quiet ? ' q' : ''}" data-i="${i}">${ep ? `<span class="wave"></span><span class="wave b"></span><div class="typing"><img src="${img}" alt="">고정닉 ${nm} 님이 댓글 다는 중<span><i></i><i></i><i></i></span></div>` : ''}<div class="cmi"><span class="sw"></span><img class="av" src="${img}" alt=""><div class="cb"><div class="cn"><span class="nk">${nm}</span>${!r.isNew ? '<span class="bdg">중복</span>' : GP_BADGE[rr] ? `<span class="bdg">${GP_BADGE[rr]}</span>` : ''}<span class="tm">방금</span></div><div class="ct">${esc(GP.tx[i])}</div>${RARITY_ORDER[rr] >= 2 ? `<img class="att" src="${img}" alt="">` : ''}</div><span class="rchip">${GP_RN[rr]}</span></div>${rr !== 'legend' ? '<span class="ap"></span>' : ''}</div>`;
   const L = $('gpCml'); L.insertAdjacentHTML('beforeend', gpCls(h));
   let y = 0; const els = [...L.children]; for (let k = els.length - 1; k >= 0; k--) { els[k].style.transform = `translateY(${y}px)`; y += GP_HT[CHARS[GP.res[+els[k].dataset.i].id].rarity]; }
   if (!quiet) gpSt().insertAdjacentHTML('beforeend', gpCls(`<span class="upf r-${rr}">+${GP_UP[rr]}</span>`)), (el => gpLater(() => el.remove(), 2200))(gpSt().lastElementChild);
@@ -19046,7 +19090,7 @@ function gpSkip() { gpClear(); const L = $('gpUpL'); if (L) L.remove(); const O 
 function gpLegend(i) { // 전설: 내가 서명한 공고에 전설 지후가 맞서명 → 봉인
   const r = GP.res[i], nm = esc(CHARS[r.id].name), img = u2Img(r.id); GP.lg = true; gpCnt();
   const sig = `<div class="psign two"><div><div class="sgrow"><span>모집관 서명</span></div><div class="mini"><span class="base"></span><svg viewBox="0 0 404 104" aria-hidden="true"><path d="${gpPath(GP.sk)}" fill="none" stroke="#1d3a9e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg></div></div><div><div class="sgrow"><span class="sgnew">지원자 서명</span></div><div class="mini gold"><span class="base"></span><svg class="gsig" viewBox="0 0 190 70" aria-hidden="true"><path d="M8 50 C 18 12, 32 8, 34 40 S 48 64, 62 34 S 82 12, 90 44 C 94 58, 108 58, 114 36 S 132 18, 138 44 S 158 54, 184 26" fill="none" stroke="#b8860b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></div><span class="gnm">${nm}</span></div></div><div class="sring"></div><div class="lseal"><svg width="26" height="18" viewBox="44 76 32 22" aria-hidden="true"><path d="M46 96h28M48 90l-3-11 9 5 6-8 6 8 9-5-3 11z" fill="none" stroke="#5e3a02" stroke-width="2.2" stroke-linejoin="round"></path></svg><b>전설</b><span>SEALED</span></div>`;
-  const h = `<div class="lg"><div class="lgbg"></div><div class="lgst">${gpPoster('lgp', sig)}<div class="linfo"><div class="lk">LEGEND · 지원 확정</div><div class="lrow"><div class="lpic"><img src="${img}" alt=""><i></i></div><div><div class="lnm">${nm}</div><div class="lchips"><span class="g">전설</span><span class="o">왕실 인증</span></div></div></div><div class="lq">${esc(GP.tx[i])}</div><div class="lmeta">지원 댓글 · 방금</div></div></div><div class="lsweep"></div></div>`;
+  const h = `<div class="lg"><div class="lgbg"></div><div class="lgst">${gpPoster('lgp', sig)}<div class="linfo"><div class="lk">LEGEND · 지원 확정</div><div class="lrow"><div class="lpic"><img src="${img}" alt=""><i></i></div><div><div class="lnm">${nm}</div><div class="lchips"><span class="g">전설</span><span class="o">${r.isNew ? '왕실 인증' : '중복'}</span></div></div></div><div class="lq">${esc(GP.tx[i])}</div><div class="lmeta">지원 댓글 · 방금</div></div></div><div class="lsweep"></div></div>`;
   gpSt().insertAdjacentHTML('beforeend', gpCls(h)); GP.lgEl = gpSt().lastElementChild;
   gpLater(() => sfx('gacha_legend'), 2150);
 }
