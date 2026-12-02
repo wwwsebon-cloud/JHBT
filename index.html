@@ -28831,7 +28831,12 @@ async function lbLoad() {
     }
     if (lbRk(tab)) { /* R3.13 build 11 랭크 시즌 (r2rank · 이번 시즌 rank · 지난 시즌 ss<번호>) */
       const se = tab === 'rank' ? compSeason().number : Number(tab.slice(2)); if (tab === 'rank') { await rtPush(); if (FB.noRk) throw new Error('랭크 리더보드 규칙을 아직 게시하지 않았어요'); }
-      const rows = await rkSeasonRows(se); if (lbTab !== tab) return; lbShow(rows.slice(0, LB_TOP), myUid()); return;
+      const rows = await rkSeasonRows(se);
+      if (tab === 'rank') { /* R3.14 build 7: 아직 접속 안 한 사람도 보이게 · r2rank 문서가 없는 사람은 r2lb 의 레벨로 랭크 · 트로피 (= 이번 시즌 시작 트로피) 를 채운다 */
+        try { const have = new Set(rows.map(r => r.uid)), snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2lb'), FB.sdk.orderBy('level', 'desc'), FB.sdk.limit(LB_TOP)));
+          snap.forEach(d => { const x = d.data(); if (have.has(d.id) || !x || !x.nickname || !(Number(x.level) >= 1)) return; const rk = rankOf(x.level); rows.push({ uid: d.id, data: { nickname: x.nickname, tr: rkTro(rk), rk, season: se, wins: 0, losses: 0, fav: x.fav, frame: x.frame, ti: x.ti, deck: x.deck, dr: x.dr } }); });
+          rows.sort((a, b) => ((b.data.tr || 0) - (a.data.tr || 0)) || ((b.data.rk || 0) - (a.data.rk || 0)) || ((b.data.wins || 0) - (a.data.wins || 0))); } catch (e) { console.warn('[rejhbt] 랭크 탭 미접속자 채우기 실패', e); } }
+      if (lbTab !== tab) return; lbShow(rows.slice(0, LB_TOP), myUid()); return;
     }
     if (tab === 'comp') { // 경쟁전 (R2.7.2 · r2comp · 이번 시즌만)
       await compPush(); if (FB.noComp) throw new Error('경쟁전 리더보드 규칙을 아직 게시하지 않았어요');
