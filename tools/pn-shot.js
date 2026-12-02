@@ -10,13 +10,13 @@ const { aiOpen } = require('./aitest/ai.js');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : undefined; };
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'infographics');
 (async () => {
-  const W = +(opt('w') || 1080), H = +(opt('h') || 1350), want = args.find(a => /^R\d/.test(a)) || '';
+  const W = +(opt('w') || 1080), H = +(opt('h') || 1350), want = (args.find(a => /^R\d/.test(a)) || '').split(',').filter(Boolean); /* R3.13,R3.12 = 여러 버전 한 벌 (post-all) */
   const g = await aiOpen({ size: '1280x720' });
   try {
-    const info = await g.js(`(() => { const n = ${JSON.stringify(want)} ? PATCH_NOTES.find(x => x.v === ${JSON.stringify(want)}) : PATCH_NOTES[0]; return n ? JSON.stringify({ v: n.v, date: n.date }) : ''; })()`);
-    if (!info) throw new Error('그런 버전이 없어요: ' + want);
-    const { v, date } = JSON.parse(info), name = opt('name') || 'today-' + String(date).replace(/\./g, '-');
-    const pages = await g.js(`pnxShot(${JSON.stringify(v)}, ${W}, ${H})`);
+    const info = await g.js(`(() => { const W = ${JSON.stringify(want)}, L = W.length ? W.map(v => PATCH_NOTES.find(x => x.v === v)) : [PATCH_NOTES[0]]; return L.every(Boolean) ? JSON.stringify(L.map(n => ({ v: n.v, date: n.date }))) : ''; })()`);
+    if (!info) throw new Error('그런 버전이 없어요: ' + want.join(','));
+    const L = JSON.parse(info), v = L.map(x => x.v).join(' · '), name = opt('name') || 'today-' + String(L[0].date).replace(/\./g, '-');
+    const pages = await g.js(`pnxShot(${JSON.stringify(L.map(x => x.v))}, ${W}, ${H})`);
     fs.readdirSync(OUT).filter(f => new RegExp('^' + name.replace(/\./g, '\\.') + '(-\\d+)?\\.png$').test(f)).forEach(f => fs.unlinkSync(path.join(OUT, f)));
     const files = [];
     for (let i = 0; i < pages; i++) { const f = path.join(OUT, name + (i ? '-' + (i + 1) : '') + '.png'); await g.clip(f, 0, i * H, W, H); files.push(path.relative(ROOT, f)); }

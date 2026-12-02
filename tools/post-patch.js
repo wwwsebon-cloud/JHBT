@@ -340,7 +340,8 @@ async function setIgToken(cfg) { // --ig-token <토큰> [--secret <인스타 앱
   cfg.instagram = { userId: String(id), username: me.username, token, savedAt: new Date().toISOString() }; saveCfg(cfg);
   console.log(`✅ 인스타그램 @${me.username} (${id}) 저장 → ${CFG_PATH}`);
 }
-module.exports = { channels, pending, rangeText, rangeKey, mergeDeck, pendingImages, checkUrl };
+const isNewVer = v => { const e = patchNotes().find(x => x.v === v); return !!(e && e.hl); }; // R3.13 새 형식 (그림은 tools/pn-shot.js)
+module.exports = { channels, pending, rangeText, rangeKey, mergeDeck, pendingImages, checkUrl, isNewVer };
 if (require.main === module) (async () => {
   if (flag('init')) { if (loadCfg()) console.log('이미 있어요: ' + CFG_PATH); else { saveCfg(TEMPLATE); console.log('✅ 만들었어요: ' + CFG_PATH + ' (discord.webhook 을 채우고, Threads 는 --threads-token)'); } return; }
   if (opt('threads-token')) return setThreadsToken(loadCfg() || { ...TEMPLATE });

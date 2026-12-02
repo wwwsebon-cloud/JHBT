@@ -25,8 +25,10 @@ const die = m => { console.error('✖ ' + m); process.exit(1); };
   const groups = new Map(); todo.forEach(k => { const key = P.rangeKey(pend[k].units); (groups.get(key) || groups.set(key, { units: pend[k].units, to: [] }).get(key)).to.push(k); });
   for (const [name, g] of groups) {
     console.log(`\n── 합친 인포그래픽 ${name} (${g.to.join(' · ')})`);
-    const made = P.mergeDeck(g.units, name);
-    if (made.deck) {
+    const nw = g.units.some(u => P.isNewVer(u.ver)); /* R3.13 새 형식이 섞이면: 게임 안 패치노트 화면 그대로 (최신 버전이 위) */
+    const made = nw ? { deck: true } : P.mergeDeck(g.units, name);
+    if (nw) { if (!run('node', ['tools/pn-shot.js', g.units.map(u => u.ver).filter((v, i, a) => a.indexOf(v) === i).reverse().join(','), '--name', name])) die('그림 찍기 실패'); }
+    else if (made.deck) {
       if (!run('python', ['infographics/make.py', `infographics/${name}.json`])) die('그림 만들기 실패');
       if (!run('python', ['infographics/shot.py', `infographics/${name}*.html`])) die('그림 찍기 실패');
     } else console.log('합칠 덱이 없어요 → build 별 그림을 그대로 씁니다');

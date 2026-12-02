@@ -5298,7 +5298,7 @@ body.u4-dark .u4 .u4-evc img { mix-blend-mode:multiply; filter:none; }
 .px-ch.up i { background:#e6f4ea; color:#17703a; } .px-ch.dn i { background:#fdeae6; color:#b3261e; }
 .px-k-fix { opacity:.85; } .px-k-fix .px-sl b { font-size:20px; color:#55554f; }
 .px-fx { font-size:14px; color:#8f8f88; padding:3px 0; }
-.px-row > i { display:block; }
+.px-row > i { display:block; } .px-gap { height:64px; border-bottom:4px solid #151515; margin-bottom:48px; }
 /* ui4 패치노트 페이지 (u3 창 안) */
 .pnx { position:absolute; left:24px; right:24px; top:16px; bottom:20px; display:flex; gap:24px; }
 .pnx .px-rail { width:240px; flex-shrink:0; overflow-y:auto; display:flex; flex-direction:column; gap:4px; padding-right:4px; }
@@ -19975,10 +19975,10 @@ function pnxPop(n0) { // 업데이트 창 왼쪽 (핵심 + 그 밖 한 줄)
     ${hl.length ? `<div><div class="px-lab">HIGHLIGHT · 핵심</div><div class="px-hls px-c${hl.length}">${hl.map((h, i) => `<div class="px-hl${i ? '' : ' first'}"><span class="px-no">${String(i + 1).padStart(2, '0')}</span><b class="px-hlt">${esc(h.t)}</b>${h.s ? `<span class="px-f">${esc(h.s)}</span>` : ''}</div>`).join('')}</div></div>` : ''}
     ${rest.length ? `<div class="px-rest"><div class="px-lab">CHANGES · 그 밖</div>${rest.slice(0, 12).map(it => `<div class="px-pr"><span class="px-tag px-t-${it.tag || 'chg'}">${PNX_TAG[it.tag] || '변경'}</span><b class="px-tx">${esc(it.t)}</b></div>`).join('')}${rest.length > 12 ? `<div class="px-f" style="padding-top:8px">그 밖 ${rest.length - 12}개 · 전체 패치노트</div>` : ''}</div>` : ''}</div>`;
 }
-async function pnxShot(v, W = 1080, H = 1350) { // 인포그래픽: 게임 화면과 같은 본문을 W 폭으로 그리고 H 높이 장마다 칸이 잘리지 않게 밀어 둔다 → 장 수
-  const n = PATCH_NOTES.find(x => x.v === v) || PATCH_NOTES[0]; let el = $('pnxShot'); if (el) el.remove();
+async function pnxShot(v, W = 1080, H = 1350) { // 인포그래픽: 게임 화면과 같은 본문을 W 폭으로 그리고 H 높이 장마다 칸이 잘리지 않게 밀어 둔다 → 장 수 · v 는 버전 하나 또는 여러 개 (모아 올리기)
+  const NS = [].concat(v).map(x => PATCH_NOTES.find(n => n.v === x)).filter(Boolean); if (!NS.length) NS.push(PATCH_NOTES[0]); let el = $('pnxShot'); if (el) el.remove();
   el = document.createElement('div'); el.id = 'pnxShot'; el.className = 'pnx-shot'; el.style.width = W + 'px';
-  el.innerHTML = `<div class="px-main">${pnxBody(n)}<footer class="px-foot"><b>RE : 지후배틀</b><span>jihoobattle.kr</span></footer></div>`;
+  el.innerHTML = `<div class="px-main">${NS.map(pnxBody).join('<div class="px-gap"></div>')}<footer class="px-foot"><b>RE : 지후배틀</b><span>jihoobattle.kr</span></footer></div>`;
   document.body.appendChild(el);
   try { await document.fonts.ready; } catch (e) {}
   await Promise.all([...el.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
