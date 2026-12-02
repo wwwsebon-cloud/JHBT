@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.13"><meta name="jihoo-build" content="9"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.13"><meta name="jihoo-build" content="10"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀</title>
 <script>
@@ -18548,7 +18548,7 @@ const BOT_D = [null,
   { base: 'std',    k: 3.3,  sk: 0.87, wild: 0.1,  ss: 3, miss: 0.01, mf: 0.45, fuse: 0.9,  tok: 2.5, up: 0.7,  pro: true, add: 2 },
   { base: 'pro',    k: 4.6,  sk: 1,    wild: 0.08, ss: 3, miss: 0,    mf: 0.25, fuse: 1,    tok: 2.5, up: 0.8,  pro: true, add: 2 }
 ];
-const BOT_LV_C = [1.0, 1.2, 1.5, 1.8, 2.1, 2.5, 2.9, 3.3, 3.7, 4.1, 4.6, 5.1, 5.6, 6.1, 6.6, 7.1, 7.6, 8.1, 8.6]; /* 레벨 1~19 의 난이도 중심 (Lv5 까지는 D1~4 · 천천히 오른다) · 허용 범위 = 중심 −3 ~ +2 (아래 botDPick) */
+const BOT_LV_C = [1.0, 1.2, 1.5, 1.8, 2.1, 2.7, 3.4, 4.1, 4.8, 5.5, 6.2, 6.9, 7.6, 8.1, 8.5, 8.8, 9.1, 9.4, 9.6]; /* R3.13 build 10: Lv6~19 를 가파르게 (Lv15 에서 D8~9 · 예전 2.5 · 2.9 · 3.3 · 3.7 · 4.1 · 4.6 · 5.1 · 5.6 · 6.1 · 6.6 · 7.1 · 7.6 · 8.1 · 8.6) · 레벨 1~19 의 난이도 중심 (Lv5 까지는 D1~4 · 천천히 오른다) · 허용 범위 = 중심 −3 ~ +2 (아래 botDPick) */
 // 유저 MMR (R3.5 build 8 · 암묵적 · 화면에 안 보인다 · profile.mmr { r 레이팅 · n 판 수 · ls 연패 }): 봇 난이도마다 고정 레이팅 (D1 1000 · 한 단계 +100) 과 Elo 로 겨뤄 이기면 오르고 지면 내려간다
 // 다음 봇 난이도 = 기대 승률이 목표 (65%) 가 되는 난이도 근처를 가우시안으로 뽑되 레벨이 정한 범위 (중심 −3 ~ +2) 안에서만 · 연패 3 이면 한 단계 · 5 이면 두 단계 쉽게 · 초보자 보호 (S.weak) · 친선전 · 아케이드는 갱신하지 않는다
 const MMR = { BASE: 1000, STEP: 100, TARGET: 0.65, MIN: 600, MAX: 2300, K1: 32, K2: 16, NEW: 20, SD: 1.0 };
@@ -18558,7 +18558,7 @@ const mmrLead = Math.round(400 * Math.log10(MMR.TARGET / (1 - MMR.TARGET))); // 
 const mmrInit = L => mmrOfD(1) + MMR.STEP * (BOT_LV_C[clamp(L, 1, BOT_LV_C.length) - 1] - 1) + mmrLead; // 처음 · 기록이 없으면 레벨 곡선 그대로 (업데이트 직후 난이도가 달라지지 않는다)
 function mmr() { const m = profile.mmr; if (!m || typeof m.r !== 'number') profile.mmr = { r: mmrInit(profile.level | 0), n: 0, ls: 0 }; return profile.mmr; }
 function botDPick() { const L = clamp(profile.level | 0, 1, BOT_LV_C.length), c = BOT_LV_C[L - 1], lo = Math.max(1, Math.floor(c - 3)), hi = Math.min(10, Math.floor(c + 2)), m = mmr();
-  const ds = (m.r - mmrLead - MMR.BASE) / MMR.STEP + 1 - (m.n < MMR.NEW ? (m.ls >= 4 ? 2 : m.ls >= 2 ? 1 : 0) : (m.ls >= 5 ? 2 : m.ls >= 3 ? 1 : 0)), /* R3.13 build 9: 처음 20판은 2연패부터 한 단계 낮춘다 */ w = []; let tot = 0; /* 목표 승률이 되는 난이도 (연패 구제) */
+  const ds = Math.max((m.r - mmrLead - MMR.BASE) / MMR.STEP + 1, c - 0.5) /* R3.13 build 10: 레이팅이 늦게 올라도 레벨 곡선 − 0.5 아래로는 안 내려간다 (연패 구제는 그 아래로 내림) */ - (m.n < MMR.NEW ? (m.ls >= 4 ? 2 : m.ls >= 2 ? 1 : 0) : (m.ls >= 5 ? 2 : m.ls >= 3 ? 1 : 0)), /* R3.13 build 9: 처음 20판은 2연패부터 한 단계 낮춘다 */ w = []; let tot = 0; /* 목표 승률이 되는 난이도 (연패 구제) */
   for (let d = lo; d <= hi; d++) { const x = Math.exp(-Math.pow(d - ds, 2) / (2 * MMR.SD * MMR.SD)) + 1e-6; w.push(x); tot += x; }
   let r = Math.random() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return lo + i; } return hi; }
 function mmrUpdate(win) { if (!S.botD || S.weak || S.net) return; const m = mmr(), d = S.botD, p = mmrExpect(m.r, d), k = m.n < MMR.NEW ? MMR.K1 : MMR.K2, r0 = m.r;
@@ -24051,7 +24051,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.13', date: '2026.12.02', title: '성검 리워크 · 필살기 4종 · 디펜스 밸런스', build: [1, 9], hl: [{ t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' }, { t: '필살기 4종 · S랭크 3종' }, { t: '디펜스 준보스 · 보스 조정' }, { t: '모집에 서명 추가', s: '5 · 10회 모집' }], sections: [
+  { v: 'R3.13', date: '2026.12.02', title: '성검 리워크 · 필살기 4종 · 디펜스 밸런스', build: [1, 10], hl: [{ t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' }, { t: '필살기 4종 · S랭크 3종' }, { t: '디펜스 준보스 · 보스 조정' }, { t: '모집에 서명 추가', s: '5 · 10회 모집' }], sections: [
     { k: 'rework', items: [
       { id: 'holy', t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' },
       { id: 'holy', t: '성검 이펙트 새 디자인', s: '빛 · 깃털 · 박히는 검' },
@@ -24110,6 +24110,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '튜토리얼 모집도 서명 연출' },
       { tag: 'up', t: '낮은 난이도 봇 토큰 수입', s: '+2 → 0 ~ 1.5' },
       { tag: 'up', t: '신규 유저 연패 구제', s: '3연패 → 2연패' },
+      { tag: 'dn', t: '중간 레벨 봇 난이도', s: 'Lv15 D6~8 → D8~9' },
     ] },
     { k: 'balance', items: [
       { id: 'soulcaller', ch: [['+', '영혼 피해', '80 → 110'], ['-', '영혼당 받는 피해 감소', '5% → 삭제'], ['-', '검은 영혼 최대', '4 → 2 (레벨마다 +1)']] },
