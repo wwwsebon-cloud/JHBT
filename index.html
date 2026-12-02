@@ -15332,7 +15332,7 @@ function importR1(raw) { // R1 기록 → R2 프로필 (처음 한 번)
   p.legacy = { level: r1Level(raw.totalXp), wins: nat(raw.wins), losses: nat(raw.losses) };
   p.imported = Date.now(); p.r22 = 1; // R2.2 규칙으로 가져왔다 (지후 없음 · 명예의 전당 우편 · 출석부)
   p.mail = [{ id: 'r2-welcome', icon: '🎉', title: 'RE : 지후배틀에 오신 걸 환영해요', at: Date.now(), rewards: [],
-    body: `지후배틀 기록을 가져왔어요. ● ${p.gold.toLocaleString()} · ◆ ${p.dia.toLocaleString()}${tix ? ` (모집권 ◆ ${tix.toLocaleString()} 환산 포함)` : ''}. 지후는 모두 처음부터 (기본 지후만) 시작해요. 지난 레벨 Lv.${p.legacy.level} · ${p.legacy.wins}승은 리더보드 명예의 전당에 남아 있어요.` }, hofMail(p.legacy.level)];
+    body: `지후배틀 기록을 가져왔어요. ● ${p.gold.toLocaleString()} · ◆ ${p.dia.toLocaleString()}${tix ? ` (모집권 ◆ ${tix.toLocaleString()} 환산 포함)` : ''}. 지후는 모두 처음부터 (기본 지후만) 시작해요. R1 기록 Lv.${p.legacy.level} · ${p.legacy.wins}승은 리더보드 명예의 전당에 남아 있어요.` }, hofMail(p.legacy.level)];
   return p;
 }
 let profile = loadProfile(); if (AI_TEST) aiSeed(profile); /* 잠수함: AI 시험 모드 */
@@ -15415,7 +15415,7 @@ function cpParts(p = profile) {
 }
 const cpTotal = () => Math.min(99999999, cpParts().total);
 function cpHtml() { const c = cpParts(), f = n => Math.round(n).toLocaleString('ko-KR'); // 프로필 '전적' 탭 맨 위
-  return `<div class="u2-cp"><div class="u2-cp-top"><span>⚔ 전투력</span><b>${f(c.total)}</b></div><div class="u2-cp-rows">${[['지후', `${c.n}기 · 등급 × 랭크`, c.ch], ['계정 레벨', `Lv.${c.lv}`, c.lvP], ['승리', `${f(c.wins)}승 (일반 · 친선 · 경쟁)`, c.winP], ['경쟁전 티어', c.tierName, c.tierP], ['지후의 탑', `최고 ${f(c.floor)}층`, c.floorP]].map(([k, s, v]) => `<div><span>${k}<small>${esc(s)}</small></span><b>+${f(v)}</b></div>`).join('')}</div></div>`; }
+  return `<div class="u2-cp"><div class="u2-cp-top"><span>⚔ 전투력</span><b>${f(c.total)}</b></div><div class="u2-cp-rows">${[['지후', `${c.n}기 · 등급 × 랭크`, c.ch], ['트로피', f(profile.tro), c.lvP], ['승리', `${f(c.wins)}승 (일반 · 친선 · 경쟁)`, c.winP], ['경쟁전 티어', c.tierName, c.tierP], ['지후의 탑', `최고 ${f(c.floor)}층`, c.floorP]].map(([k, s, v]) => `<div><span>${k}<small>${esc(s)}</small></span><b>+${f(v)}</b></div>`).join('')}</div></div>`; }
 const CID_RE = /^[a-z][a-z0-9_]{0,23}$/; // R2.24 build 2: 서버로 보내는 지후 id (예전 ^[a-z_] 는 c4 를 빼서 리더보드 · 친선전 덱에서 사라졌다 · firestore.rules 와 같게)
 const accLost = () => !isMember() && !!profile.ownerUid && profile.ownerUid !== FB.uid; // R3.4 build 3: 로그인이 풀려 게스트 (익명 uid) 로 돌고 있는 계정 기록 — 이대로 올리면 리더보드에 같은 사람이 둘
 const ACC_LOST_MSG = '이 기기 기록은 로그인이 풀린 계정의 것이에요. 로그인 탭에서 다시 로그인해 주세요.';
@@ -15777,7 +15777,7 @@ async function logOut() {
   obReset(); location.reload(); // 로그아웃 후 메모리 · UI 상태 초기화 → 신규 게스트 · 언어 선택 · 인트로 만화부터
 }
 // ── 계정 창 ──
-function renderAccPill() { const t = $('lobbyAcc'); if (t) t.textContent = `LV.${profile.level} · ${isMember() ? 'UID ' + accCode() : '게스트'}`; }
+function renderAccPill() { const t = $('lobbyAcc'); if (t) t.textContent = `RANK ${rankOf(profile.level)} · ${isMember() ? 'UID ' + accCode() : '게스트'}`; }
 function renderSetAcc() { // 환경설정 맨 위: 계정 요약 한 줄 → JHBT 계정 창 (R2.20 build 3)
   const el = $('setAcc'); if (!el) return; const st = bkState();
   el.innerHTML = `<button class="u2-ac-sum ${st.k}" id="setAccGo" type="button">${pfHtml(profile.frame, 40, myPhoto(), { me: true })}<span class="t"><b>JHBT 계정 · ${isMember() ? 'UID ' + accCode() : '게스트'}</b><small>${st.ic} ${st.title}</small></span><span class="go">›</span></button>`;
@@ -15801,7 +15801,7 @@ function renderAccount() { // R2.20 build 3: JHBT 계정 창 (#accModal · 햄�
         <div class="a2-row"><span class="k">비밀번호</span><span class="v">${profile.noPw ? '없음 (Google 로만)' : '설정됨'}</span><button type="button" class="a2-t" id="accPwT">${ACC.pwOpen ? '닫기' : profile.noPw ? '정하기' : '바꾸기'}</button></div>
         ${ACC.pwOpen ? `<div class="a2-pw"><input class="accin" id="accNewPw" type="password" placeholder="새 비밀번호 (${PW_MIN}~${PW_MAX}자)" aria-label="새 비밀번호" autocomplete="new-password"><input class="accin" id="accNewPw2" type="password" placeholder="새 비밀번호 확인" aria-label="새 비밀번호 확인" autocomplete="new-password"><button type="button" class="a2-p" id="accPwGo">비밀번호 ${profile.noPw ? '정하기' : '바꾸기'}</button></div>` : ''}
         ${g || IS_APP ? '' : '<p class="a2-note">Google을 연결해 두면 비밀번호를 잊어도 찾을 수 있어요.</p>'}
-        ${profile.legacy ? `<div class="a2-row"><span class="k">지난 기록</span><span class="v">Lv.${profile.legacy.level}, ${profile.legacy.wins.toLocaleString()}승 ${profile.legacy.losses.toLocaleString()}패</span></div>` : ''}
+        ${profile.legacy ? `<div class="a2-row"><span class="k">R1 기록</span><span class="v">Lv.${profile.legacy.level}, ${profile.legacy.wins.toLocaleString()}승 ${profile.legacy.losses.toLocaleString()}패</span></div>` : ''}
       </section>
       <h4>이 기기의 계정</h4>
       <section class="a2-card"><div class="accsw">${accRows(accList(), accCode())}<button type="button" class="a2-t a2-add" id="accAdd">다른 계정 추가</button></div></section>
@@ -17622,7 +17622,7 @@ function coClose() { clearTimeout(COL.t); COL.mate = null; if (COL.el) COL.el.cl
 function coGo() { if (mtGuard()) return; /* R3.12 build 3 점검 */ const m = COL.mate; if (!m) return; if (!enUse()) { coClose(); return enTap(true); } /* R3.10 build 11 협동도 ⚡1 */ coClose(); sfx('battle_start');
   newMatch({ arc: { kind: 'defense', co: true, mate: { nick: m.nick, lv: m.lv } }, lives: 1, nick: m.nick, lvl: m.lv, decks: () => ({ a: profile.deck.filter(owned).slice(0, 5), e: m.deck }) }); }
 function dfEnd(win, note) { if (S.cw && S.cw.v2) return df2End(note); /* R3.6 새 디펜스 (베타) */ alWhy('디펜스 끝 · ' + (S.cw ? S.cw.wave : 0) + '웨이브'); // R2.34 디펜스 결과: 지난 웨이브 수만큼 열쇠
-  const c = S.cw, w = c ? c.wave : 0, keys = dfKeys(Math.max(0, w - 1)), best = w > (profile.dfBest | 0); profile.keys = (profile.keys | 0) + keys; if (best) profile.dfBest = w; if (best || !profile.dfDeck.length) { const dk = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length) { profile.dfDeck = dk; profile.dfRk = dk.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)); } } /* R2.35 build 11: 리더보드에 그 덱 */ e7Add('dfWave', w, true); postEvent('gacha', (((S.deck && S.deck[c ? c.me : ME()]) || []).find(id => CHARS[id]) || 'fire'), 'df' + w); /* R3.1 build 4 소식 */ discordNotify({ type: 'defense', wave: w, best: !!best, level: profile.level, myDeck: ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).map(id => CHARS[id].name) }); /* R3.1 build 3 */ /* R2.35 build 6: 한 판 최고 웨이브 */ save(); sfx('match_win'); if (best) dfPush(); /* R2.34 디펜스 리더보드 */
+  const c = S.cw, w = c ? c.wave : 0, keys = dfKeys(Math.max(0, w - 1)), best = w > (profile.dfBest | 0); profile.keys = (profile.keys | 0) + keys; if (best) profile.dfBest = w; if (best || !profile.dfDeck.length) { const dk = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length) { profile.dfDeck = dk; profile.dfRk = dk.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)); } } /* R2.35 build 11: 리더보드에 그 덱 */ e7Add('dfWave', w, true); postEvent('gacha', (((S.deck && S.deck[c ? c.me : ME()]) || []).find(id => CHARS[id]) || 'fire'), 'df' + w); /* R3.1 build 4 소식 */ discordNotify({ type: 'defense', wave: w, best: !!best, /* R3.14 build 5: 디스코드에 레벨을 안 보낸다 */ myDeck: ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).map(id => CHARS[id].name) }); /* R3.1 build 3 */ /* R2.35 build 6: 한 판 최고 웨이브 */ save(); sfx('match_win'); if (best) dfPush(); /* R2.34 디펜스 리더보드 */
   $('dfPick').classList.remove('show'); $('screen-result').classList.add('win'); $('resTitle').textContent = `WAVE ${w}`; $('resMeta').textContent = `DEFENSE · 디펜스`; $('resSub').textContent = `웨이브 ${w} 도달 · 라이프 ${Math.max(0, c ? c.lives : 0)} / ${DF.LIVES}`;
   $('resBody').innerHTML = `${note ? `<div class="r"><span>${esc(note)}</span></div>` : ''}<div class="rchips"><span>🔑 +${keys}</span><span>보유 🔑 ${profile.keys}</span><span>${best ? '🏆 최고 기록!' : `최고 WAVE ${profile.dfBest | 0}`}</span><span>열쇠 상자 🔑 ${DF.BOX}</span>${dfRwReady() ? `<span>🎁 디펜스 보상 ${dfRwReady()}개</span>` : ''}</div>`;
   show('result');
@@ -21346,7 +21346,7 @@ function discordMatch(win, hist, xp, up) { // 일반전 결과 · 연승 (3 · 5
   const me = ME(), rows = new Map();
   (S.stats || []).forEach(r => r.rows.forEach(x => { const k = x.side + ':' + x.id, v = rows.get(k) || { id: x.id, side: x.side, dealt: 0, kills: 0 }; v.dealt += x.dealt; v.kills += x.kills; rows.set(k, v); }));
   const mvp = side => { const m = [...rows.values()].filter(r => r.side === side).sort((a, b) => b.dealt - a.dealt)[0]; return m && m.dealt > 0 ? { name: CHARS[m.id].name, dealt: Math.round(m.dealt), kills: m.kills } : null; };
-  discordNotify({ type: 'match', mode: 'ranked', result: win ? 'win' : 'lose', surrendered: false, level: profile.level, score: `${hist.filter(h => h === 'W').length}:${hist.filter(h => h === 'L').length}`,
+  discordNotify({ type: 'match', mode: 'ranked', result: win ? 'win' : 'lose', surrendered: false, /* R3.14 build 5: 디스코드에 레벨을 안 보낸다 */ score: `${hist.filter(h => h === 'W').length}:${hist.filter(h => h === 'L').length}`,
     myDeck: S.deck[me].map(id => CHARS[id].name), enemyName: S.nick[OPP()], enemyDeck: S.deck[OPP()].map(id => CHARS[id].name), mvp: mvp(me), enemyMvp: mvp(OPP()), extra: `트로피 ${xp < 0 ? '−' : '+'}${Math.abs(Math.round(xp / 10))}${up ? ` · 랭크 ${rankOf(profile.level)} 달성!` : ''}` });
   const n = profile.streak || 0; if (win && (n === 3 || n === 5 || n === 7 || n === 10 || (n > 10 && n % 5 === 0))) discordNotify({ type: 'streak', streak: n, mode: '일반전' });
 }
@@ -21400,7 +21400,7 @@ function watchChat() {
 function eventLine(e) { // R1 기록의 이벤트(랭크 · 승급 등)는 보여 주지 않는다
   const n = esc(String(safeNick(e.nickname) || '?'));
   if (e.type === 'join') return `🎉 <b>${n}</b>님이 처음 왔어요`;
-  if (e.type === 'level' && Number(e.a) > 0) return `⬆ <b>${n}</b>님 Lv.${Number(e.a)} 달성`;
+  if (e.type === 'level') return ''; /* R3.14 build 5: 레벨 소식은 안 보인다 (레벨 없앰) */
   if (e.type === 'gacha' && e.b === 'legend' && CHARS[e.a]) return `🌟 <b>${n}</b>님이 전설 지후 <b>${CHARS[e.a].name}</b> 획득!`;
   return '';
 }
@@ -21778,7 +21778,7 @@ function renderRewards(msg = '') {
   renderMoney(); $('rwMsg').textContent = msg;
   const nb = profile.newbie;
   $('rwBody').innerHTML = mqRow() + (nb && false ? '' : '') /* R2.12.1: 출석부는 로비 오른쪽 📅 버튼 */
-    + `<div class="rw-sec"><span class="eyebrow">ATTENDANCE · 출석 ${profile.ach.days}일</span>${profile.legacy ? `<div class="note">지난 시즌 기록 · 지후배틀 Lv.${profile.legacy.level} · ${profile.legacy.wins.toLocaleString()}승 ${profile.legacy.losses.toLocaleString()}패</div>` : ''}</div>`
+    + `<div class="rw-sec"><span class="eyebrow">ATTENDANCE · 출석 ${profile.ach.days}일</span>${profile.legacy ? `<div class="note">R1 기록 · Lv.${profile.legacy.level} · ${profile.legacy.wins.toLocaleString()}승 ${profile.legacy.losses.toLocaleString()}패</div>` : ''}</div>`
     + `<div class="rw-sec"><span class="eyebrow">ACHIEVEMENTS · 업적</span>${ACH.map((a, i) => { const cur = profile.ach[a.key] || 0, n = achReady(a), next = ((profile.ach.claimed[a.key] || 0) + 1) * a.step, done = Math.min(cur, next) - (next - a.step);
       return `<div class="rw-row" style="animation-delay:${(i * 0.04).toFixed(2)}s"><span><b>${a.label}</b> <small>${a.step > 1 ? `${a.step}${a.u || (a.key === 'wins' ? '승' : '번')}마다 ` : ''}◆ ${a.dia}</small></span>${n > 0 ? `<button class="btn ready" data-ach="${a.key}">◆ ${(a.dia * n).toLocaleString()} 받기</button>` : `<small>${Math.max(0, done)} / ${a.step}</small>`}<span class="pb"><i style="width:${n > 0 ? 100 : clamp(done / a.step * 100, 0, 100)}%"></i></span></div>`; }).join('')}</div>`
     + `<div class="rw-sec"><span class="eyebrow">FRAMES · 테두리 업적</span>${FRAMES.filter(f => f.kind !== 'free' && f.kind !== 'wn').map((f, i) => { const st = frameState(f), h = frameHave(f);
@@ -21813,7 +21813,7 @@ function qsHtml(tab) {
     return `<div class="qs-sum"><div><span>출석</span><b>${fmt(profile.ach.days)}일</b></div><div><span>받은 업적</span><b>${fmt(ACH.reduce((s, a) => s + (profile.ach.claimed[a.key] || 0), 0))}</b></div><div><span>테두리</span><b>${profile.frames.length - 1} / ${FRAMES.length - 1}</b></div></div>`
       + (all ? `<button class="qs-all" data-qall>🎁 받을 보상 ${all}개 · 모두 받기</button>` : '')
       + `<div class="qs-h">🏅 업적</div>${rows}<div class="qs-h">🖼️ 테두리 업적</div>${frames}`
-      + (profile.legacy ? `<div class="qs-note">지난 시즌 기록 · 지후배틀 Lv.${profile.legacy.level} · ${fmt(profile.legacy.wins)}승 ${fmt(profile.legacy.losses)}패</div>` : '');
+      + (profile.legacy ? `<div class="qs-note">R1 기록 · Lv.${profile.legacy.level} · ${fmt(profile.legacy.wins)}승 ${fmt(profile.legacy.losses)}패</div>` : '');
   }
   const m = profile.mq, q = MQ[m.i], mqOk = mqReady(), d = dq(), now = new Date(), left = Math.max(0, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 60000));
   const main = `<div class="qs-main${mqOk ? ' ready' : ''}"><div class="qs-main-t"><span>메인 퀘스트</span><em>${Math.min(m.i + 1, MQ.length)} / ${MQ.length}</em></div>`
@@ -21902,11 +21902,11 @@ function renderCustom() {
   const tag = (g, s) => { const h = frameHave(g), [txt, bg, c] = s === 'lock' ? [frameProg(g), 'rgba(60,60,67,.06)', 'rgba(60,60,67,.6)'] : { eq: ['장착 중', '#111318', '#fff'], own: ['보유', 'rgba(60,60,67,.1)', '#3c3e44'], claim: ['보상 받기', '#ffc21a', '#3d2b00'] }[s]; return `<span class="cus-tag" style="background:${bg};color:${c}">${txt}</span>`; };
   const btn = { eq: '장착 중', own: '장착하기', claim: '업적 보상 받기', lock: f.kind === 'wn' ? '잠김 · 이벤트 보상' : '잠김 · 업적을 달성하세요' }[st];
   $('cusOwned').textContent = `보유 ${profile.frames.length} / ${FRAMES.length} · 테두리는 업적과 이벤트로 얻어요`;
-  $('cusPv').innerHTML = `${pfHtml(f.id, 200, ph)}<div class="cus-who"><b>${nick}</b><small>LV.${lv} · 최고 ${profile.bestStreak || 0}연승</small></div>
+  $('cusPv').innerHTML = `${pfHtml(f.id, 200, ph)}<div class="cus-who"><b>${nick}</b><small>RANK ${rankOf(lv)} · 최고 ${profile.bestStreak || 0}연승</small></div>
     <div class="cus-info"><div class="cus-ih"><b>${f.name}</b>${tag(f, st)}<span class="sp"></span><small>${f.kind === 'free' ? '기본' : FRAME_K[f.kind][2] + ' 테두리'}</small></div><span class="cus-cond">${frameCond(f)}</span>${st === 'lock' ? `<div class="cus-bar"><span><i style="width:${clamp(have / f.need * 100, 0, 100)}%"></i></span><small>${frameProg(f)}</small></div>` : ''}</div>
     <button class="cus-btn ${{ eq: 'eq', own: 'k', claim: 'gold', lock: 'lock' }[st]}" id="cusAct"${st === 'eq' ? ' disabled' : ''}>${btn}</button>`;
-  $('cusSee').innerHTML = `<span class="eyebrow">이렇게 보여요</span><div class="cus-s1">${pfHtml(f.id, 44, ph)}<span class="t"><b>${nick}</b><small>LV.${lv} · 로비 프로필</small></span></div>
-    <div class="cus-s2"><span class="rk">4</span>${pfHtml(f.id, 40, ph)}<span class="n">${nick} (나)</span><span class="sp"></span><span class="n">Lv.${lv}</span></div>
+  $('cusSee').innerHTML = `<span class="eyebrow">이렇게 보여요</span><div class="cus-s1">${pfHtml(f.id, 44, ph)}<span class="t"><b>${nick}</b><small>RANK ${rankOf(lv)} · 로비 프로필</small></span></div>
+    <div class="cus-s2"><span class="rk">4</span>${pfHtml(f.id, 40, ph)}<span class="n">${nick} (나)</span><span class="sp"></span><span class="n">RANK ${rankOf(lv)}</span></div>
     <div class="cus-s3">${pfHtml(f.id, 72, ph)}<span class="t"><span class="eyebrow">VS · 매치 로딩</span><b>${nick}</b></span></div>`;
   const card = g => { const s = frameState(g); return `<button class="cus-card${g.id === f.id ? ' on' : ''}" data-frame="${g.id}">${pfHtml(g.id, 96, ph, { lock: s === 'lock' })}<span class="cn"><b>${g.name}</b><small>${g.kind === 'free' ? '기본 제공' : frameTxt(g)}</small></span>${tag(g, s)}${s === 'lock' ? '<span class="lk">🔒</span>' : s === 'claim' ? '<span class="rd"></span>' : ''}</button>`; };
   $('cusList').innerHTML = [['트로피 테두리', `트로피 ${lvTro(5)} ~ ${lvTro(50).toLocaleString()} 달성 업적`, FRAMES.filter(g => g.kind === 'free' || g.kind === 'lv')], ['경쟁전 테두리', '이번 시즌 최고 티어', FRAMES.filter(g => g.kind === 'cp')], ['디펜스 테두리', '10 ~ 100웨이브 클리어', FRAMES.filter(g => g.kind === 'dfc')], ['연승 테두리', '일반전 5 · 12 · 20연승 업적 · 최고 기록 기준', FRAMES.filter(g => g.kind === 'st')], ['도전 테두리', '승리 · 출석 · 탑 · 디펜스 · 도감 업적', FRAMES.filter(g => FRAME_K[g.kind] && FRAME_K[g.kind][2] === '도전')], ['이벤트 테두리', '이벤트에서만 얻어요', FRAMES.filter(g => g.kind === 'wn')]]
@@ -22196,7 +22196,7 @@ async function opCard(uid, nick, p) {
 }
 async function opHist(uid, p) { const el = $('opHist'); if (!el) return; el.innerHTML = '<div class="note">이력 불러오는 중…</div>';
   try { const hs = await FB.sdk.getDocs(FB.sdk.collection(FB.db, 'r2_backups', uid, 'hist')), H = []; hs.forEach(x => { try { H.push([x.id, Number(x.data().savedAt) || 0, JSON.parse(x.data().payload)]); } catch (e) {} }); H.sort((a, b) => b[1] - a[1]);
-    el.innerHTML = H.length ? '<div class="op-sub">기록 이력 · t = 3시간마다 · x = 기록을 고를 때 버린 쪽 · 지금 없는 지후는 우편 「지후」 칸으로 돌려준다</div>' + H.map(([id, at, q]) => { const gone = Object.keys(q.owned || {}).filter(k => !(p.owned || {})[k] && CHARS[k]); return `<div class="op-hr"><b>${esc(id)}</b><span>${at ? new Date(at).toLocaleString() : '?'}</span><span>Lv.${q.level | 0} · ◆${nat(q.dia).toLocaleString()} · 🪙${nat(q.gold).toLocaleString()} · 모집 ${q.pulls | 0} · 지후 ${Object.keys(q.owned || {}).length}</span>${gone.length ? `<span class="bad">지금 없는 지후: ${gone.map(k => esc(shortName(k))).join(' · ')}</span>` : ''}</div>`; }).join('') : '<div class="note">이력이 없어요</div>'; }
+    el.innerHTML = H.length ? '<div class="op-sub">기록 이력 · t = 3시간마다 · x = 기록을 고를 때 버린 쪽 · 지금 없는 지후는 우편 「지후」 칸으로 돌려준다</div>' + H.map(([id, at, q]) => { const gone = Object.keys(q.owned || {}).filter(k => !(p.owned || {})[k] && CHARS[k]); return `<div class="op-hr"><b>${esc(id)}</b><span>${at ? new Date(at).toLocaleString() : '?'}</span><span>랭크 ${rankOf(q.level)} · ◆${nat(q.dia).toLocaleString()} · 🪙${nat(q.gold).toLocaleString()} · 모집 ${q.pulls | 0} · 지후 ${Object.keys(q.owned || {}).length}</span>${gone.length ? `<span class="bad">지금 없는 지후: ${gone.map(k => esc(shortName(k))).join(' · ')}</span>` : ''}</div>`; }).join('') : '<div class="note">이력이 없어요</div>'; }
   catch (e) { el.innerHTML = `<div class="op-msg bad">이력을 읽지 못했어요: ${esc(opErr(e))}</div>`; } }
 // 봇 통계 (R3.5 build 8): botstats/<지후> · b_<덱 평균 티어 구간> 문서의 g<난이도> · w<난이도> 를 읽어 난이도 효과를 뺀 지후별 봇 초과 승률을 계산한다 (초과 = (봇이 이긴 판 − 그 난이도의 평균 봇 승률 × 판 수) / 판 수 · 판 수가 적은 지후는 흐리게)
 async function opBotLoad() { const el = $('opBot'); if (!el) return; el.innerHTML = '<div class="note">불러오는 중…</div>';
@@ -22213,7 +22213,7 @@ async function opBotLoad() { const el = $('opBot'); if (!el) return; el.innerHTM
 async function opSusLoad() { const el = $('opSus'); el.innerHTML = '<div class="note">불러오는 중…</div>';
   try { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2lb'), FB.sdk.orderBy('dia', 'desc'), FB.sdk.limit(60))), L = []; snap.forEach(d => L.push([d.id, d.data()])); L.sort((a, b) => susScore(b[1]) - susScore(a[1]));
     el.innerHTML = `<div class="op-head"><b>의심 계정</b><span>재화가 많은 ${L.length}명 · 의심 점수 순 (레벨 · 모집으로 설명되지 않는 재화 + 핵 흔적) · 이름을 누르면 유저 탭</span><button class="btn" id="opSusRe">새로고침</button></div><div class="op-list">`
-      + L.map(([u, d]) => { const sc = susScore(d); return `<div><b class="op-sc ${sc >= 60 ? 'bad' : sc >= 20 ? 'mid' : ''}">${sc}</b><button class="op-link" data-opu="${esc(String(d.nickname || ''))}">${esc(String(d.nickname || '?'))}</button><span>Lv.${d.level | 0} · ◆${(Number(d.dia) || 0).toLocaleString()} · 🪙${(Number(d.gold) || 0).toLocaleString()} · 모집 ${d.pulls | 0} · 지후 ${d.own | 0} · 흔적 ${d.cheat | 0}</span>${banBadge(OP.bans && OP.bans[u])}</div>`; }).join('') + '</div>';
+      + L.map(([u, d]) => { const sc = susScore(d); return `<div><b class="op-sc ${sc >= 60 ? 'bad' : sc >= 20 ? 'mid' : ''}">${sc}</b><button class="op-link" data-opu="${esc(String(d.nickname || ''))}">${esc(String(d.nickname || '?'))}</button><span>랭크 ${rankOf(d.level)} · ◆${(Number(d.dia) || 0).toLocaleString()} · 🪙${(Number(d.gold) || 0).toLocaleString()} · 모집 ${d.pulls | 0} · 지후 ${d.own | 0} · 흔적 ${d.cheat | 0}</span>${banBadge(OP.bans && OP.bans[u])}</div>`; }).join('') + '</div>';
     $('opSusRe').onclick = opSusLoad; }
   catch (e) { el.innerHTML = `<div class="op-msg bad">불러오지 못했어요: ${esc(opErr(e))}</div>`; } }
 function opBanDraw(reload) {
@@ -22339,7 +22339,7 @@ function liveDraw() {
   const nNew = R.filter(isNew).length, nApp = R.filter(x => x.pf.startsWith('APK')).length, nHome = R.filter(x => x.pf.startsWith('홈')).length;
   const rows = L.map(x => { const sec = Math.max(0, Math.round((now - x.at) / 1000)), nw = isNew(x) && !x.tst;
     const sub = [banOn(OP.bans && OP.bans[x.uid]) ? '<b class="bad">⛔ 정지 중</b>' : '', x.vn ? `${x.vn}번째 접속${x.old ? '*' : ''}` : '', x.gp ? `${visitGap(x.gp)} 만에 (지난 접속 ${new Date(x.pv).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})` : x.vn === 1 && !x.old ? '처음' : '', x.pf, x.ap && !x.pf.startsWith('APK') ? 'APK 설치함' : '', nw ? `<b class="nw">★ 신규 · ${visitGap(now - x.f)} 전 시작 · 유입 ${esc(x.src || '?')}</b>` : x.src ? '유입 ' + esc(x.src) : ''].filter(Boolean).join(' · ');
-    return `<div class="lv-r${nw ? ' nw' : ''}${x.tst ? ' tst' : ''}"><button class="lv-n" data-lvn="${esc(x.n)}">${x.tst ? '<i class="lv-tb">테스트</i>' : ''}${esc(x.n || '(닉네임 없음)')}</button><span class="lv-m${x.m ? '' : ' g'}">${x.m ? '회원' : '게스트'}</span><span>Lv.${x.lv}</span><span class="lv-w">${esc(x.w)}</span><span class="lv-t">${sec < 60 ? sec + '초 전' : Math.floor(sec / 60) + '분 전'}</span><span class="lv-s">${sub}</span><span class="lv-s"><button class="btn" data-lvs="${esc(x.uid)}" data-n="${esc(x.n)}">👁 관전</button> <button class="btn" data-lvr="${esc(x.uid)}" data-n="${esc(x.n)}">🎬 전투기록</button> <button class="btn" data-lvd="${esc(x.uid)}" data-n="${esc(x.n)}">🔗</button></span></div>`; }).join('');
+    return `<div class="lv-r${nw ? ' nw' : ''}${x.tst ? ' tst' : ''}"><button class="lv-n" data-lvn="${esc(x.n)}">${x.tst ? '<i class="lv-tb">테스트</i>' : ''}${esc(x.n || '(닉네임 없음)')}</button><span class="lv-m${x.m ? '' : ' g'}">${x.m ? '회원' : '게스트'}</span><span>랭크 ${rankOf(x.lv)}</span><span class="lv-w">${esc(x.w)}</span><span class="lv-t">${sec < 60 ? sec + '초 전' : Math.floor(sec / 60) + '분 전'}</span><span class="lv-s">${sub}</span><span class="lv-s"><button class="btn" data-lvs="${esc(x.uid)}" data-n="${esc(x.n)}">👁 관전</button> <button class="btn" data-lvr="${esc(x.uid)}" data-n="${esc(x.n)}">🎬 전투기록</button> <button class="btn" data-lvd="${esc(x.uid)}" data-n="${esc(x.n)}">🔗</button></span></div>`; }).join('');
   b.innerHTML = `<div class="lv-hd"><b>${R.length}명 접속 중${nTest ? ` <small class="lv-tc">+ 테스트 ${nTest}</small>` : ''}</b><span>${LIVE.at ? new Date(LIVE.at).toLocaleTimeString() + ' 기준 · 10초마다' : ''}</span><button class="btn" id="liveRe">새로고침</button></div>`
     + (LIVE.err ? `<div class="note" style="color:#e04a4a">${esc(LIVE.err)}</div>` : '')
     + `<div class="lv-g">${nNew ? `<span class="nw">★ 신규 ${nNew}</span>` : ''}<span>APK ${nApp}</span><span>홈 화면 앱 ${nHome}</span>${Object.entries(grp).sort((a, c) => c[1] - a[1]).map(([k, n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div>`
@@ -22643,7 +22643,7 @@ function alDraw() {
     h += `<div class="al-r${r.sus ? ' s' + r.sus : ''}"><span class="al-t">${[d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':')}</span><span class="al-w">${esc(r.e[1] || '')}</span><span class="al-y${r.e[2] ? '' : ' no'}">${r.bad ? '⚠ 고리 끊김 · ' : ''}${esc(r.e[2] || '이유 없음')}</span><span class="al-c">${chips}</span></div>`; });
   const kinds = ch.kinds ? Object.entries(ch.kinds).map(([k, n]) => `${k} ${n}`).join(' · ') : '';
   out.innerHTML = `<div class="al-hd"><b>${esc(String(p.nick || '?'))}</b> <span class="mono" style="font-size:11px;opacity:.7">${esc(V.uid.slice(0, 12))}</span> · <span style="font-size:12px;opacity:.75">${esc(V.src)}</span></div>
-    <div class="al-st">Lv.${p.level | 0} · ◆ ${nat(p.dia).toLocaleString()} · 🪙 ${nat(p.gold).toLocaleString()} · 🔑 ${p.keys | 0} · 모집 ${p.pulls | 0}회 · 지후 ${Object.keys(p.owned || {}).length}종 · 디펜스 최고 ${p.dfBest | 0}웨이브 · <span class="${ch.n ? 'al-bad' : ''}">핵 흔적 ${ch.n | 0}${kinds ? ' (' + esc(kinds) + ')' : ''}</span></div>
+    <div class="al-st">랭크 ${rankOf(p.level)} · 🏆 ${nat(p.tro).toLocaleString()} · ◆ ${nat(p.dia).toLocaleString()} · 🪙 ${nat(p.gold).toLocaleString()} · 🔑 ${p.keys | 0} · 모집 ${p.pulls | 0}회 · 지후 ${Object.keys(p.owned || {}).length}종 · 디펜스 최고 ${p.dfBest | 0}웨이브 · <span class="${ch.n ? 'al-bad' : ''}">핵 흔적 ${ch.n | 0}${kinds ? ' (' + esc(kinds) + ')' : ''}</span></div>
     ${(() => { const v = p.visit, pl = p.plat || {}, ago = t => t ? `${new Date(t).toLocaleString()} (${visitGap(Date.now() - t)} 전)` : '—'; if (!v) return '<div class="al-st">접속 기록 없음</div>'; return `<div class="al-st">접속 ${v.n | 0}번${v.old ? ' (기록 시작 뒤)' : ''} · 처음 본 날 ${ago(v.f)} · 마지막 접속 ${ago(v.last)}${v.prev ? ` · 그 전 접속에서 ${visitGap(v.last - v.prev)} 만` : ''}</div><div class="al-st">기기: ${[['a', 'APK'], ['h', '홈 화면 앱'], ['w', '웹']].filter(([k]) => pl[k]).map(([k, t]) => `${t} (${visitGap(Date.now() - pl[k])} 전)`).join(' · ') || '—'} · 유입: ${esc(p.src || (v.old ? '기록 전 가입' : '?'))}</div>`; })()}
     <div class="al-st">활동 기록 ${lg.length}개${p.alog && p.alog.n > lg.length ? ` · 오래된 ${(p.alog.n - lg.length).toLocaleString()}개는 지워짐` : ''}${lg.length ? ` · ${new Date(lg[0][0]).toLocaleString()} ~` : ''} · ${brk ? `<b class="al-bad">고리 끊김 ${brk}곳 (변조 의심)</b>` : '<span class="al-ok">고리 정상</span>'} · <span class="${s2 ? 'al-bad' : ''}">큰 변화 ${s2}</span> · 이유 없는 증가 ${s1}</div>
     ${SL.length ? `<div class="al-sum"><b>얻은 곳</b>${SL.map(([k, o]) => `<span>${esc(k)}: ${o.d > 0 ? '◆ ' + o.d.toLocaleString() : ''}${o.d > 0 && o.g > 0 ? ' · ' : ''}${o.g > 0 ? '🪙 ' + o.g.toLocaleString() : ''}</span>`).join('')}</div>` : ''}
@@ -29596,7 +29596,7 @@ function u4Ach() { /* R3.8 build 3 업적 탭 ui4: 왼쪽 받을 보상 · 오�
     (G[g] = G[g] || []).push({ name: f.name, cond: frameTxt(f), pf: { html: pfHtml(f.id, 64, myPhoto(), { badge: false, lock: st === 'lock' }) }, cls: ' ' + st, lock: st === 'lock', claim: st === 'claim', state: st === 'eq' ? '장착 중' : st === 'own' ? '보유' : '', prog: st === 'lock' ? frameProg(f) : '', w: clamp(frameHave(f) / f.need * 100, 0, 100).toFixed(1) + '%',
       go: () => { if (claimFrame(f.id)) { u2Toast(`「${f.name}」 테두리를 얻었어요`); u2Render(); } } }); });
   const has = dia > 0 || frN > 0, L = profile.legacy;
-  return { dia: fmt(dia), art: u2Img(CHARS.sword ? 'sword' : 'fire'), hotCls: has ? ' hot' : '', sub: has ? [achN ? `업적 ${fmt(achN)}개` : '', frN ? `테두리 ${frN}개` : ''].filter(Boolean).join(', ') : '지금 받을 보상이 없어요', all: () => { if (!has) return; achClaimAll(); u2Render(); }, got: fmt(got), own: `${own} / ${frAll}`, days: `${fmt(profile.ach.days)}일`, old: L ? `지난 시즌 Lv.${L.level}, ${fmt(L.wins)}승 ${fmt(L.losses)}패` : '',
+  return { dia: fmt(dia), art: u2Img(CHARS.sword ? 'sword' : 'fire'), hotCls: has ? ' hot' : '', sub: has ? [achN ? `업적 ${fmt(achN)}개` : '', frN ? `테두리 ${frN}개` : ''].filter(Boolean).join(', ') : '지금 받을 보상이 없어요', all: () => { if (!has) return; achClaimAll(); u2Render(); }, got: fmt(got), own: `${own} / ${frAll}`, days: `${fmt(profile.ach.days)}일`, old: L ? `R1 기록 Lv.${L.level}, ${fmt(L.wins)}승 ${fmt(L.losses)}패` : '',
     tabs: [['ac', '업적', achN], ['fr', '테두리', frN]].map(([k, t, n]) => ({ t, n: n ? String(n) : '', on: String(tab === k), cls: tab === k ? ' on' : '', go: () => u2Set({ u4ac: k }) })), isAc: tab === 'ac', isFr: tab === 'fr', rows, groups: Object.keys(G).map(t => ({ t, items: G[t] })) };
 }
 function u3Ov(v) {
@@ -29977,7 +29977,7 @@ function newsItem(e) { // events 한 건 → { k 모양, cat 갈래, tile 왼쪽
     case 'almost': return a ? o('almost', 'record', 'UP?', '{n} 님이 경쟁전 {a}' + ro(a) + ' 승급... 할 뻔 했습니다', { a }, { tag: '경쟁전' }) : null;
     case 'friend': return o('friend', 'people', '&', '{a|과/와} {n|이/가} 친구가 되었습니다! 축하해주세요!', { a: nm(a) });
     case 'ban': return o('ban', 'people', 'BAN', '{a|이/가} 개발자 양반에게 딱걸려서 정지당했습니다. 잘 가요!', { a: nm(a) });
-    case 'level': return Number(a) > 1 ? o('small', 'level', 'LV', `{n} 님 Lv.${Number(a)} 달성`) : null;
+    case 'level': return null; /* R3.14 build 5: 레벨 없앰 */
     case 'login': { if (b === 'new') return o('new', 'people', 'NEW', '{n} 님이 지후배틀에 처음 왔어요.'); const m = /^m(\d+)$/.exec(b), g = m ? +m[1] : 0; return o('small', 'people', 'IN', `{n} 님이 ${g >= 1440 ? Math.floor(g / 1440) + '일 만에 ' : g >= 60 ? Math.floor(g / 60) + '시간 만에 ' : ''}접속했어요`); } /* R3.5 build 3 · R3.7 몇 시간 · 며칠 만에 */
     case 'leave': return o('small', 'people', 'OUT', '{n} 님이 게임을 떠났어요');
   }
@@ -30615,7 +30615,7 @@ function nickStep() { // R2.13 첫 실행 마지막 단계 (build 3 새 화면):
   const pv = `<div class="ns-pv"><label${pc ? '' : ' hidden'}><input type="checkbox" id="nsPush"${pc ? ' checked' : ''}><i></i>업데이트 알림 받기 <b>◆ ${CFG.PUSH_DIA.toLocaleString()}</b></label><p>입국하면 <a href="https://jihoobattle.kr/terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="https://jihoobattle.kr/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>에 동의하고 만 14세 이상 (또는 보호자 동의) 임을 확인한 것으로 봅니다.</p></div>`;
   box.innerHTML = `<div class="u2-ns">
     <div class="u2-ns-step"><i class="on"></i><i class="on"></i><i class="cur"></i><span>STEP 3 · 지휘관 등록</span></div>
-    <div class="u2-ns-hero"><div class="u2-ns-ring">${pfHtml(profile.frame, 104, myPhoto())}</div><div class="u2-ns-name ph" id="nsPrev">지휘관</div><div class="u2-ns-lv">Lv.${profile.level} · 신입 지휘관</div></div>
+    <div class="u2-ns-hero"><div class="u2-ns-ring">${pfHtml(profile.frame, 104, myPhoto())}</div><div class="u2-ns-name ph" id="nsPrev">지휘관</div><div class="u2-ns-lv">RANK ${rankOf(profile.level)} · 신입 지휘관</div></div>
     <div class="u2-ns-bub"><span class="pt">${pic('fire')}</span><p><b>화염 지후</b>${done ? '수고했다! 마지막으로 하나만… 지휘관의 이름은?' : '좋아, 시작하기 전에 하나만… 지휘관의 이름은?'}</p></div>
     <div class="gt-card">
       <div class="u2-ns-row"><input class="gt-in" id="nsNick" maxlength="12" placeholder="닉네임 (2~12자)" autocomplete="off" spellcheck="false" enterkeyhint="go"></div>
