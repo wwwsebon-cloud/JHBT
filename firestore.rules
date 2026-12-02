@@ -137,11 +137,30 @@ service cloud.firestore {
     // 시즌 R2: r2lb/{uid} = { nickname, level(0~), wins, losses, deck, fav, xp, frame(프로필 테두리 · 없어도 됨), cp(전투력 · R2.21 · 없어도 됨), updatedAt } · 게스트(익명)도 자기 문서만
     // R2.7.2 경쟁전 리더보드: r2comp/{시즌}_{uid} = { nickname, tp, season, wins, losses, fav, frame(없어도 됨), updatedAt } · 시즌마다 따로 남는다 (지난 시즌 순위 보상)
     // R3.8 build 4: 지난 시즌 · 앞 시즌에는 쓸 수 없다 (index.html 의 COMP.SEASON0 · SEASON_DAYS 와 같게)
-    function compSeasonAt(ms) { return int((ms - 1792767600000) / 1209600000) + 1; }
+    function compSeasonAt(ms) { return int((ms - 1792508400000) / 1209600000) + 1; } // R3.13 build 11: 랭크 · 경쟁전 · 시즌 패스 시즌 통일 (2026-10-21 00:00 KST 기준 · 시즌 4 = 12-02 부터 · 예전 1792767600000)
     function compSeasonNow(s) { return s == compSeasonAt(request.time.toMillis() - 600000) || s == compSeasonAt(request.time.toMillis() + 600000); }
     // R3.8 build 12 칭호 (표시용 · GM 은 운영자만)
     function tiOk() { return !('ti' in request.resource.data) || (request.resource.data.ti is string && request.resource.data.ti.matches('^[a-z0-9]{1,12}$') && (request.resource.data.ti != 'gm' || isAdmin())); }
     function tlOk() { return !('tl' in request.resource.data) || (request.resource.data.tl is list && request.resource.data.tl.size() <= 100 && (!request.resource.data.tl.hasAny(['gm']) || isAdmin())); }
+    // R3.13 build 11 랭크 시즌 리더보드: r2rank/{시즌}_{uid} = { nickname, tr 트로피, rk 랭크, season, wins, losses (이번 시즌), fav, frame, ti, deck, dr (덱 랭크), updatedAt } · 시즌마다 따로 남는다 (지난 시즌 순위 · 우편) · 지난 시즌에는 쓸 수 없다
+    match /r2rank/{docId} {
+      allow get, list: if true;
+      allow delete: if isAdmin();
+      allow create, update: if request.auth != null && !banned()
+        && request.resource.data.season is int && request.resource.data.season >= 1 && request.resource.data.season <= 100000
+        && docId == string(request.resource.data.season) + '_' + request.auth.uid
+        && compSeasonNow(request.resource.data.season)
+        && request.resource.data.keys().hasOnly(['nickname', 'tr', 'rk', 'season', 'wins', 'losses', 'fav', 'frame', 'ti', 'deck', 'dr', 'updatedAt']) && tiOk()
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12 && cleanName(request.resource.data.nickname) && guestNickOk(request.resource.data.nickname)
+        && request.resource.data.tr is int && request.resource.data.tr >= 0 && request.resource.data.tr <= 1000000
+        && request.resource.data.rk is int && request.resource.data.rk >= 1 && request.resource.data.rk <= 10000
+        && request.resource.data.wins is int && request.resource.data.wins >= 0 && request.resource.data.wins <= 99999
+        && request.resource.data.losses is int && request.resource.data.losses >= 0 && request.resource.data.losses <= 99999
+        && request.resource.data.fav is string && (request.resource.data.fav == '' || request.resource.data.fav.matches('^[a-z][a-z0-9_]{0,23}$'))
+        && (!('frame' in request.resource.data) || (request.resource.data.frame is string && request.resource.data.frame.matches('^[a-z0-9]{1,8}$')))
+        && validDeck(request.resource.data.deck) && rkOk(request.resource.data.dr)
+        && request.resource.data.updatedAt == request.time;
+    }
     match /r2comp/{docId} {
       allow get, list: if true;
       allow delete: if isAdmin();
