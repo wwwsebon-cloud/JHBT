@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.13"><meta name="jihoo-build" content="7"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.13"><meta name="jihoo-build" content="8"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀</title>
 <script>
@@ -19196,6 +19196,7 @@ function gpOpen(a) {
 }
 function gpBack() { // 서명 전 뒤로: 아무것도 쓰지 않았다 (무료 10회는 횟수를 되돌린다)
   if (GP.ph !== 'sign') return; const a = GP.a;
+  if (a && a.tut) { GP.a = null; gpClose(); TUT.rehint(); return; } /* 튜토리얼: 아무것도 쓰지 않고 돌아간다 */
   if (a && a.free && profile.p10f && typeof profile.p10f === 'object') { profile.p10f.n = Math.max(0, (profile.p10f.n | 0) - 1); save(); }
   gpClose();
 }
@@ -19290,7 +19291,7 @@ function gpSigEval(sk) { // 잠수함: 서명다움 → { adj: 전설 확률 보
 }
 function gpGo() { // 서명 끝 → 이때 다이아를 쓰고 뽑는다 (pull 이 gpShow 를 부른다)
   if (GP.ph !== 'sign') return; const a = GP.a;
-  GP_ADJ = gpSigQ(GP.sk); try { if (a.it) useItem(a.it, true); else pull(a.n, a.free, a.nb, a.pu, true); } finally { GP_ADJ = 0; }
+  GP_ADJ = gpSigQ(GP.sk); try { if (a.tut) TUT.pull(true); else if (a.it) useItem(a.it, true); else pull(a.n, a.free, a.nb, a.pu, true); } finally { GP_ADJ = 0; }
   if (GP.ph === 'sign') { gpClose(); u2Toast('모집하지 못했어요'); }
 }
 
@@ -19354,7 +19355,7 @@ function gpLegend(i) { // 전설: 내가 서명한 공고에 전설 지후가 �
 }
 function gpDone() { // 모집 마감 도장 · 결과판 · 확인 / 다시 모집
   gpClear(); GP.ph = 'done'; const a = GP.a; const run = $('gpRun'); if (run) run.remove();
-  const cost = a.it ? 0 : a.nb ? (nbLeft() >= 10 ? pCost(10, true) : 0) : a.n === 10 ? pCost(10) : pCost(a.n, false, a.pu), n = GP.res.length, itN = a.it ? profile.items[a.it] | 0 : 0; /* 아이템 모집: 남아 있으면 다시 모집 = 아이템 하나 더 */
+  const cost = a.it || a.tut ? 0 : a.nb ? (nbLeft() >= 10 ? pCost(10, true) : 0) : a.n === 10 ? pCost(10) : pCost(a.n, false, a.pu), n = GP.res.length, itN = a.it ? profile.items[a.it] | 0 : 0; /* 아이템 모집: 남아 있으면 다시 모집 = 아이템 하나 더 */
   const rows = GP.res.slice().reverse().map((r, i) => { const c = CHARS[r.id]; return `<div class="sc r-${c.rarity}" style="animation-delay:${(0.5 + i * 0.06).toFixed(2)}s"><img src="${u2Img(r.id)}" alt=""><span class="snm">${esc(c.name)}</span><span class="srn">${GP_RN[c.rarity]}</span></div>`; }).join('');
   gpSt().insertAdjacentHTML('beforeend', gpCls(`<div class="done"><div class="dstamp">모집 마감</div><div class="sheet"><div class="shd"><div class="sht">모집 완료<span>${n}/${n}</span></div><div class="shb"><button class="btn btn-line" type="button" id="gpOk">확인</button>${cost ? `<button class="btn btn-pri" type="button" id="gpAgain">다시 모집 <span class="cost">${GP_DIA}${gpFmt(cost)}</span></button>` : itN ? `<button class="btn btn-pri" type="button" id="gpAgain">다시 모집 <span class="cost">${esc(ITEMS[a.it].name)} ${itN}</span></button>` : ''}</div></div><div class="shg">${rows}</div></div></div>`));
   $('gpOk').onclick = () => gpClose();
@@ -19363,9 +19364,10 @@ function gpDone() { // 모집 마감 도장 · 결과판 · 확인 / 다시 모�
   sfx('buy');
 }
 function gpClose() {
-  gpClear(); if (GP.lgEl) { GP.lgEl.remove(); GP.lgEl = null; }
+  const tutEnd = !!(GP.a && GP.a.tut); gpClear(); if (GP.lgEl) { GP.lgEl.remove(); GP.lgEl = null; }
   GP.on = false; GP.ph = ''; GP.drawing = false; GP.lg = false; $('gpOv').className = ''; gpSt().innerHTML = ''; $('gpFx').innerHTML = '';
   renderGacha(); renderInv(); renderMoney(); if (window.__u2 && UI2.on) u2Render();
+  if (tutEnd && TUT.on) TUT.ev('revealClosed'); /* 튜토리얼: 서명 모집이 끝나면 다음 단계 */
   if (GR.q.length) { const r = GR.q.shift(); setTimeout(() => showReveal(r), 120); }
 }
 const grMotes = () => Array.from({ length: 26 }, (_, k) => { const sz = 4 + Math.round(Math.random() * 6); return `<i class="gc-mote" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(40 + Math.random() * 60).toFixed(1)}%;width:${sz}px;height:${sz}px;background:${k % 3 ? '#ffc21a' : '#ffffff'};animation-duration:${(3.5 + Math.random() * 3).toFixed(1)}s;animation-delay:${(Math.random() * 4).toFixed(1)}s"></i>`; }).join('');
@@ -24048,7 +24050,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.13', date: '2026.12.02', title: '성검 리워크 · 필살기 4종 · 디펜스 밸런스', build: [1, 7], hl: [{ t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' }, { t: '필살기 4종 · S랭크 3종' }, { t: '디펜스 준보스 · 보스 조정' }, { t: '모집에 서명 추가', s: '5 · 10회 모집' }], sections: [
+  { v: 'R3.13', date: '2026.12.02', title: '성검 리워크 · 필살기 4종 · 디펜스 밸런스', build: [1, 8], hl: [{ t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' }, { t: '필살기 4종 · S랭크 3종' }, { t: '디펜스 준보스 · 보스 조정' }, { t: '모집에 서명 추가', s: '5 · 10회 모집' }], sections: [
     { k: 'rework', items: [
       { id: 'holy', t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' },
       { id: 'holy', t: '성검 이펙트 새 디자인', s: '빛 · 깃털 · 박히는 검' },
@@ -24104,6 +24106,7 @@ const PATCH_NOTES = [
       { tag: 'new', t: '모집 확률에 주사위 표기', s: '상시 모집' },
       { tag: 'chg', t: '아이템 모집도 서명 연출', s: '모집권 · 상자 · 임테기' },
       { tag: 'new', t: '지원 댓글 38개 추가' },
+      { tag: 'chg', t: '튜토리얼 모집도 서명 연출' },
     ] },
     { k: 'balance', items: [
       { id: 'soulcaller', ch: [['+', '영혼 피해', '80 → 110'], ['-', '영혼당 받는 피해 감소', '5% → 삭제'], ['-', '검은 영혼 최대', '4 → 2 (레벨마다 +1)']] },
@@ -24120,6 +24123,8 @@ const PATCH_NOTES = [
       { t: '로비 시즌 패스 버튼이 사라짐' },
       { t: '디펜스 전장 정리 때 지후가 모두 사라짐' },
       { t: '10회 모집권 서명에서 뒤로 가면 모집권이 사라짐' },
+      { t: '튜토리얼 중 업적 창이 열림' },
+      { t: '튜토리얼 반짝이는 칸 표시가 겹쳐 어두워짐' },
     ] },
   ] },
   { v: 'R3.12', date: '2026.12.01', title: '겨울 이벤트 시작 · 리워크 9종 · 새 필살기 7종 · 디펜스 개편 · 대규모 밸런스 패치 · 봇 강화 · 눈덩이 지후 · 관전 개편 · 알림 · 지후 상세 · 유물 화면 리뉴얼', sections: [
@@ -28111,14 +28116,15 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
   const dimTick = () => {
     const svg = $('tutDim'); if (!svg) return; if (!TUT.on) { svg.classList.remove('on'); $('tutArrow').classList.remove('on'); return; }
     requestAnimationFrame(dimTick);
-    const busy = !!$('reveal').className || $('dlg').classList.contains('show') || TUT.noDim, talkOn = $('tut').classList.contains('talk');
+    const busy = !!$('reveal').className || GP.on || $('dlg').classList.contains('show') || TUT.noDim, talkOn = $('tut').classList.contains('talk');
     const vis = e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight ? r : null; };
     const els = [...document.querySelectorAll('.tut-hot')].concat(...(TUT.look || []).map(q => [...document.querySelectorAll(q)])), R = els.map(vis).filter(Boolean);
     const want = !busy && (talkOn || TUT.chap || R.length > 0);
     svg.classList.toggle('on', want);
     const W = innerWidth, H = innerHeight, P = 7;
     let d = `M0 0H${W}V${H}H0Z`, rims = '';
-    if (!TUT.chap) R.forEach(r => { const x = Math.max(0, r.left - P), y = Math.max(0, r.top - P), w = Math.min(W, r.right + P) - x, h = Math.min(H, r.bottom + P) - y; d += `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}Z`; rims += `<rect class="rim" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; });
+    const HB = R.map(r => ({ a: Math.max(0, r.left - P), b: Math.max(0, r.top - P), c: Math.min(W, r.right + P), e: Math.min(H, r.bottom + P) })); /* R3.13 build 8: 칸 + 그 위 지후처럼 겹치는 구멍은 하나로 (evenodd 라 겹친 곳이 다시 어두워졌다) */ for (let ch = true; ch;) { ch = false; for (let i = 0; i < HB.length && !ch; i++) for (let j = i + 1; j < HB.length && !ch; j++) { const p = HB[i], q = HB[j]; if (p.a < q.c && q.a < p.c && p.b < q.e && q.b < p.e) { p.a = Math.min(p.a, q.a); p.b = Math.min(p.b, q.b); p.c = Math.max(p.c, q.c); p.e = Math.max(p.e, q.e); HB.splice(j, 1); ch = true; } } }
+    if (!TUT.chap) HB.forEach(m => { const x = m.a, y = m.b, w = m.c - m.a, h = m.e - m.b; d += `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}Z`; rims += `<rect class="rim" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; });
     const key = d + rims; if (key !== dimTick.k) { dimTick.k = key; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = `<path d="${d}"/>${TUT.look && !TUT.target ? rims : ''}`; }
     const ar = $('tutArrow'), A = TUT.arrow && TUT.arrow.map(q => { const e = [...document.querySelectorAll(q)].find(vis); return e && vis(e); });
     if (A && A[0] && A[1] && !busy) { const ax = A[0].left + A[0].width / 2, ay = A[0].top + A[0].height / 2, bx = A[1].left + A[1].width / 2, by = A[1].top + A[1].height / 2, len = Math.max(20, Math.hypot(bx - ax, by - ay) - 26);
@@ -28229,14 +28235,15 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
       if (S.pick == null) { nope('먼저 빛나는 카드를 눌러 고르라고요'); return false; }
       if (t === w0.tile) return true; nope(); return false;
     },
-    pull() { // 전설 1 + 일반 9 확정 (공짜 · 전설은 마지막 카드)
-      if (!this.wantPull) return; this.wantPull = false; setTarget(null); hint('');
+    pull(signed) { // 전설 1 + 일반 9 확정 (공짜 · 전설은 마지막 카드)
+      if (!this.wantPull) return; if (!signed && u3On() && u4Use()) { if (GP.on) return; setTarget(null); hint(''); return gpOpen({ n: 10, free: true, nb: false, pu: false, tut: true }); } /* R3.13 build 8: 튜토리얼 모집도 서명 연출 (서명이 끝나면 gpGo 가 signed 로 다시 부른다) */ this.wantPull = false; setTarget(null); hint('');
       const legs = byRarity('legend'), fresh = legs.filter(id => !owned(id)), lp = fresh.length ? fresh : legs, commons = byRarity('common');
       const ids = [...Array.from({ length: 9 }, () => commons[Math.floor(Math.random() * commons.length)]), lp[Math.floor(Math.random() * lp.length)]];
       const res = ids.map(id => { const isNew = grantChar(id); profile.pity = CHARS[id].rarity === 'legend' ? 0 : profile.pity + 1; return { id, isNew, seenBefore: !isNew }; });
       this.legend = ids[9]; profile.pulls += 10; profile.tutPull = 1; mqEvent('newChar', res.filter(r => r.isNew).length);
-      save(); renderGacha(); gachaLast = res; showReveal(res, 0);
+      save(); renderGacha(); gachaLast = res; if (signed) gpShow(res, { n: 10, free: true, nb: false, pu: false, it: '', tut: true }); else showReveal(res, 0);
     },
+    rehint() { if (this.on && this.wantPull) hint('@10회 모집@을 눌러요 (전설 1개 확정!)'); }, /* 서명에서 뒤로 가면 안내를 다시 */
     deckTick() { // renderDeck 끝마다: 장착됐으면 다음 단계 · 아니면 안내 갱신
       if (!this.deckWant) return;
       if (profile.deck.includes(this.deckWant)) { this.deckWant = null; return this.ev('deckDone'); }
@@ -29333,7 +29340,7 @@ function u3Extra(v) {
   const s = UI2.st, fmt = n => (Number(n) || 0).toLocaleString('en-US'), fav = myPhoto(), fch = favChar() || 'fire', fc = CHARS[fch] || CHARS.fire, RN = { common: 'COMMON', rare: 'RARE', epic: 'EPIC', legend: 'LEGEND' };
   const dotOf = id => !!$(id) && !$(id).hidden;
   const deck = [0, 1, 2, 3, 4].map(i => { const id = profile.deck[i], c = id && CHARS[id]; return { has: !!c, none: !c, src: c ? u2Img(id) : '', name: c ? c.name : '', rk: c ? rkN(enhLv(id)) : '', bg: c ? '#e9e4d8' : '#16141a' }; });
-  const rail = [['퀘스트', 'quest', tiersReady().length > 0 || mqReady(), () => openQs()], ['출석부', 'att', attReady(), () => u2Set({ att: true })], ['업적', 'ach', achAllReady() > 0, () => u2Set({ qs: 'ach', u4ac: 'ac', u3tf: null })], ...(rtbOn() ? [['복귀', 'att', rtbReady(), rtbOpen]] : [])] /* R3.8 build 3: 업적은 따로 · build 8 복귀 */ /* R3.4 build 7: 일일 퀘스트 → 퀘스트 · 디펜스 보상 임시 삭제 (리뉴얼 예정) */.map(([t, k, dot, go]) => ({ t, d: U3_D[k], dot, go }));
+  const rail = [['퀘스트', 'quest', tiersReady().length > 0 || mqReady(), () => openQs()], ['출석부', 'att', attReady(), () => u2Set({ att: true })], ['업적', 'ach', achAllReady() > 0, () => u2Set({ qs: 'ach', u4ac: 'ac', u3tf: null })], ...(rtbOn() ? [['복귀', 'att', rtbReady(), rtbOpen]] : [])] /* R3.8 build 3: 업적은 따로 · build 8 복귀 */ /* R3.4 build 7: 일일 퀘스트 → 퀘스트 · 디펜스 보상 임시 삭제 (리뉴얼 예정) */.map(([t, k, dot, go]) => ({ t, d: U3_D[k], dot, go: () => (TUT.on ? null : go()) })); /* R3.13 build 8: 튜토리얼 중 잘못 눌러 업적 창이 뜨던 것 */
   const cur = s.tab;
   const nav = [['battle', '전투', 'BATTLE', 'battle', () => u2Go('battle')], ['units', '지후', 'UNITS', 'units', () => u2Go('units')], ['gacha', '모집', 'RECRUIT', 'recruit', () => openTab('gacha')], ['shop', '상점', 'SHOP', 'shop', () => openTab('shop')], ['arcade', '아케이드', 'ARCADE', 'arcade', () => u2Go('arcade')], ['relic', '유물', 'RELIC', 'relic', () => artOpen()], /* R3.4 build 6 · build 7: 아케이드 · 랭킹 사이 */ ['rank', '랭킹', 'RANKING', 'rank', () => u2Go('rank')], ['inv', '인벤토리', 'INVENTORY', 'box', () => openTab('inv')] /* R3.11 build 5: 친구는 햄버거로 */]
     .map(([k, t, en, ic, go]) => { const on = k === 'gacha' ? cur === 'shop' && s.u3store === 'recruit' : k === 'shop' ? cur === 'shop' && s.u3store !== 'recruit' : cur === k; return { t, en, d: U3_D[ic], go, on, cur: on ? 'page' : 'false', dot: k === 'inv' ? dotOf('invDot') : k === 'relic' ? (profile.items.pickaxe | 0) > 0 : false, bg: on ? 'rgba(200,16,46,.12)' : 'transparent', fg: on ? '#f3eee3' : '#9b958a' }; });
