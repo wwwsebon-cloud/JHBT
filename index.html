@@ -16756,7 +16756,7 @@ function df2Render() { const c = S.cw; if (!c || S.fast || c.coI) return; /* 협
 function df2Ovl() { const c = S.cw, ov = overSet(c.ros); c.ros.forEach((r, i) => { const u = S.units.find(x => x.uid === r.uid && x.alive); if (u && !!u.ovl !== ov.has(i)) df2Reborn(r); }); } // 출격제한 (OVL_LIM) 다시 판정: 레벨 높은 순 → 먼저 놓은 순 · 바뀐 지후만 다시 만든다 (쓰러진 지후도 자리를 차지)
 function df2Reborn(r) { // 지후를 새로 만든다 (쓰러졌으면 소환 자리에서 · 살아 있으면 위치 · 체력 비율 · 스킬 게이지 · 필살기 쿨타임 그대로) · 쓰는 곳: 부활 · 출격제한 다시 판정 · 검 강화
   const old = S.units.find(x => x.uid === r.uid && x.alive);
-  if (!old) { const q = tileXY(S.cw.me, r.t); df2Put(r, q.x, q.y); return; }
+  if (!old) { const q = r.px != null ? { x: r.px, y: r.py } : tileXY(S.cw.me, r.t); delete r.px; delete r.py; df2Put(r, q.x, q.y); return; } /* R3.13 build 6: 전장 정리로 치운 지후는 있던 자리에서 (r.px · r.py) */
   const x = old.x, y = old.y, hr = old.hp / Math.max(1, old.maxHp), sk = old.sk || 0, ut = old.ult ? old.ult.t : null; r.dead = false; df2Pull(r);
   const u = df2Put(r, x, y, true); u.hp = Math.max(1, Math.round(u.maxHp * hr)); u.sk = sk; if (u.ult && ut != null) u.ult.t = ut; if (!S.fast) drawUnit(u);
 }
@@ -16791,10 +16791,10 @@ function df2KeyGive(w) { // 5웨이브를 넘길 때마다 열쇠 10 · 처음 �
   alWhy('디펜스 ' + w + '웨이브 열쇠'); const n = DF2.KEY.N * (boostActive() ? CFG.BOOST_X : 1); /* R3.11 부스트 중이면 2배 */ profile.keys = (profile.keys | 0) + n; profile.df2Key = w; c.keyN = (c.keyN | 0) + n; save();
   if (!S.fast) { banner(`🔑 WAVE ${w} · 열쇠 +${n}`); sfx('merge'); }
 }
-function df2Wipe() { // 10웨이브마다 전장 정리: 내 소환체 · 장판 · 밭 · 홀로그램을 치우고 내 지후는 소환 자리에서 새로 (체력 가득) · 적은 그대로
+function df2Wipe() { // 10웨이브마다 전장 정리: 내 소환체 · 장판 · 밭 · 홀로그램을 치우고 내 지후는 있던 자리에서 새로 (체력 가득 · R3.13 build 6 전: 소환 자리) · 적은 그대로
   const c = S.cw, me = c.me;
   for (let i = S.units.length - 1; i >= 0; i--) { const u = S.units[i]; if (u.side !== me || u.df2A) continue; u.alive = false; u.deadAt = -99; clearTelegraph(u); (u.fx || []).forEach(e => e.remove()); u.fx = []; if (u.ufxEl) { u.ufxEl.remove(); u.ufxEl = null; } if (u.el) { u.el.remove(); u.el = null; } S.units.splice(i, 1); }
-  coEach(() => c.ros.forEach(r => { if (df2Unit(r)) df2Pull(r); r.dead = true; ['ss', 'cbT0', 'wn', 'wnL', 'wn6', 'sm', 'cmS', 'fmId'].forEach(k => delete r[k]); })); /* 협동: 동료 로스터도 */ S.ptK = null; S.njZ = []; S.pz = []; /* R3.7 build 2: 쌓인 효과 초기화 */
+  coEach(() => c.ros.forEach(r => { const o = df2Unit(r); if (o) { r.px = o.x; r.py = o.y; df2Pull(r); } /* R3.13 build 6: 다시 나올 때 같은 자리 */ r.dead = true; ['ss', 'cbT0', 'wn', 'wnL', 'wn6', 'sm', 'cmS', 'fmId'].forEach(k => delete r[k]); })); /* 협동: 동료 로스터도 */ S.ptK = null; S.njZ = []; S.pz = []; /* R3.7 build 2: 쌓인 효과 초기화 */
   (S.zones || []).forEach(z => { if (z.el) z.el.remove(); }); S.zones = []; S.njF = null; S.fmSeq = (S.fmSeq | 0) + 1; S.njH = [];
   c.upU = null; dfRelReset(); if (!S.fast) banner('🧹 전장 정리');
 }
@@ -24086,6 +24086,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '모집 탭 새 디자인' },
       { tag: 'chg', t: '패치노트 새 디자인' },
       { tag: 'chg', t: '패치노트 버튼 새 디자인' },
+      { tag: 'chg', t: '전장 정리 때 지후 자리 유지', s: '디펜스 · 협동' },
     ] },
     { k: 'balance', items: [
       { id: 'soulcaller', ch: [['+', '영혼 피해', '80 → 110'], ['-', '영혼당 받는 피해 감소', '5% → 삭제'], ['-', '검은 영혼 최대', '4 → 2 (레벨마다 +1)']] },
