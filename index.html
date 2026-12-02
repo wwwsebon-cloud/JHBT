@@ -19037,7 +19037,7 @@ function renderGacha() {
   $('gachaTickets').innerHTML = its.length ? '<span class="eyebrow">내 모집권 · 아이템</span>' + its.map(k => `<div class="g-card ticket"><span class="ic">${ITEMS[k].icon}</span><span class="tx"><b>${ITEMS[k].name} <em>×${profile.items[k]}</em></b><small>${ITEMS[k].desc}</small></span>${ITEMS[k].use ? `<button class="k-btn" data-item="${k}">사용</button>` : ''}</div>`).join('') : '';
 }
 const BOX_RAR = { boxLow: () => ['common', 'common', 'common', 'rare'], boxMid: () => ['rare', 'rare', 'rare', 'epic'], boxHigh: () => ['epic', 'epic', 'epic', ...(er('boxHigh') < 0.25 ? ['legend'] : [])] }; // 상자 구성
-function useItem(k) { if (needOnline('🌐 아이템 사용은 온라인 연결이 필요해요')) return; alWhy('아이템 · ' + (ITEMS[k] ? ITEMS[k].name : k)); // 뽑기 화면 · 가방: 10회 뽑기권 · 임테기 · 영웅 모집권 · 선택 전설 모집권
+function useItem(k, signed) { if (needOnline('🌐 아이템 사용은 온라인 연결이 필요해요')) return; const shw = r => signed ? gpShow(r, { n: r.length, it: k }) : showReveal(r); /* R3.13 build 7: signed = 서명이 끝난 아이템 모집 */ alWhy('아이템 · ' + (ITEMS[k] ? ITEMS[k].name : k)); // 뽑기 화면 · 가방: 10회 뽑기권 · 임테기 · 영웅 모집권 · 선택 전설 모집권
   if (k === 'bingoT' || k === 'capT') { if (profile.items[k] > 0) evOpen(k === 'bingoT' ? 'bingo' : 'cap'); return; } /* R3.3 build 3 이벤트 */
   if (k === 'pickaxe') { artOpen(); return; } /* R3.4 build 6 유물 */
   if (k === 'resetTicket') { if (profile.items.resetTicket > 0) { renderRs(); openModal('rsModal'); } return; } // R2.35 build 6: 가방에서 지후를 골라 초기화
@@ -19047,13 +19047,14 @@ function useItem(k) { if (needOnline('🌐 아이템 사용은 온라인 연결�
     PICK_K = k; $('pickTitle').textContent = ITEMS[k].name; $('pickNote').textContent = 'S 랭크로 올릴 지후를 고르세요.';
     $('pickGrid').innerHTML = L.map(id => `<button class="ccard r-${rar}" data-pick="${id}"><div class="pic">${pic(id)}</div><b>${shortName(id)}</b><small>${rkN(enhLv(id))} → S</small></button>`).join(''); openModal('pickModal'); return; }
   if (k === 'legendPick') { PICK_K = 'legendPick'; $('pickTitle').textContent = ITEMS.legendPick.name; $('pickNote').textContent = '원하는 전설 지후를 고르세요. 이미 가진 지후면 조각 1개가 돼요.'; $('pickGrid').innerHTML = byRarity('legend').map(id => `<button class="ccard r-legend${owned(id) ? '' : ' locked'}" data-pick="${id}"><div class="pic">${pic(id)}</div><b>${shortName(id)}</b><small>${owned(id) ? '보유 · 조각 +1' : '새로 얻기'}</small></button>`).join(''); openModal('pickModal'); return; }
+  if (!signed && gpWant(10)) { if (GP.on) return; return gpOpen({ n: k === 'pull10' ? 10 : BOX_RAR[k] ? 4 : 1, it: k }); } /* R3.13 build 7: 모집권 · 상자 · 임테기도 서명 → 그때 쓴다 (뒤로가면 그대로) */
   profile.items[k]--;
-  if (k === 'pull10') return pull(10, true);
-  if (BOX_RAR[k]) { const res = BOX_RAR[k]().map(r => { const pool = byRarity(r), id = pool[Math.floor(er('box:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); return { id, isNew, seenBefore: !isNew }; }); saveNow(); renderGacha(); renderInv(); gachaLast = res; showReveal(res); return; } // 지후 상자
-  if (k === 'testKit') { const x = er('kit:' + k) * 100, r = x < 1 ? 'legend' : x < 15 ? 'epic' : x < 57.5 ? 'rare' : 'common', pool = byRarity(r), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); if (r === 'legend') { mqEvent('legPull'); titleGive('luckyday'); discordNotify({ type: 'legend', name: CHARS[id].name }); } saveNow(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; showReveal(gachaLast); return; } // 임테기: 전설 1 · 영웅 14 · 희귀 · 일반 각 42.5
+  if (k === 'pull10') return pull(10, true, false, false, signed);
+  if (BOX_RAR[k]) { const res = BOX_RAR[k]().map(r => { const pool = byRarity(r), id = pool[Math.floor(er('box:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); return { id, isNew, seenBefore: !isNew }; }); saveNow(); renderGacha(); renderInv(); gachaLast = res; shw(res); return; } // 지후 상자
+  if (k === 'testKit') { const x = er('kit:' + k) * 100, r = x < 1 ? 'legend' : x < 15 ? 'epic' : x < 57.5 ? 'rare' : 'common', pool = byRarity(r), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); if (r === 'legend') { mqEvent('legPull'); titleGive('luckyday'); discordNotify({ type: 'legend', name: CHARS[id].name }); } saveNow(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; shw(gachaLast); return; } // 임테기: 전설 1 · 영웅 14 · 희귀 · 일반 각 42.5
   const rar = k === 'kitPro' ? ['common', 'rare', 'epic', 'legend'][Math.floor(er('kit:' + k) * 4)] : k === 'legendRand' ? 'legend' : 'epic'; // 고급 임테기: 등급마다 25% · 랜덤 전설 모집권 · 영웅 모집권
   const pool = byRarity(rar), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); if (k === 'kitPro' && rar === 'legend') mqEvent('legPull');
-  saveNow(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; showReveal(gachaLast);
+  saveNow(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; shw(gachaLast);
 }
 // ── 지후 받기 · 뽑기 · 뽑기 연출 ──
 // R3.8 build 4 고정 시드 추첨: 재화 · 지후 추첨은 (계정, 갈래, 몇 번째) 로 정해진다 → 기록을 되돌려 다시 뽑아도 같은 결과 · 갈래를 나눠 싼 상자로 뽑기 순번을 밀 수 없다 (연출 · 전투는 따로)
@@ -19089,7 +19090,7 @@ function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라�
   { const lg = res.filter(r => CHARS[r.id].rarity === 'legend').length; if (lg) mqEvent('legPull', lg); } /* R3.11 메인 퀘스트: 전설 지후 뽑기 */
   if (!res.some(x => CHARS[x.id].rarity === 'legend')) { const top = res.filter(x => x.isNew || CHARS[x.id].rarity === 'epic').sort((a, b) => RARITY_ORDER[CHARS[b.id].rarity] - RARITY_ORDER[CHARS[a.id].rarity])[0]; if (top) postEvent('gacha', top.id, CHARS[top.id].rarity); } /* 소식: 전설이 없는 판은 하나만 (영웅 · 처음 얻은 지후) */
   res.forEach(r => { if (CHARS[r.id].rarity === 'legend') { discordNotify({ type: 'legend', name: CHARS[r.id].name }); } });
-  saveNow(); renderGacha(); gachaLast = res; $('reveal').classList.remove('show'); /* 「한 번 더」 (무료 10회 포함) 는 줄 서지 않고 바로 */ if (signed) gpShow(res, { n, free: !!free, nb: !!nb, pu: pu || false }); else { showReveal(res, free ? 0 : nb ? 'nb' : n); GR.pu = pu || false; } /* R3.13 */
+  saveNow(); renderGacha(); gachaLast = res; $('reveal').classList.remove('show'); /* 「한 번 더」 (무료 10회 포함) 는 줄 서지 않고 바로 */ if (signed) gpShow(res, { n, free: !!free, nb: !!nb, pu: pu || false, it: (GP.a && GP.a.it) || '' }); else { showReveal(res, free ? 0 : nb ? 'nb' : n); GR.pu = pu || false; } /* R3.13 */
 }
 // 연출 (R2.4 · 서브컬처식 순차 공개): ① 봉인 카드(최고 등급 색 · 문구) → ② 카드 딜(70ms 간격) → ③ 자동으로 한 장씩 뒤집기 → 전설은 ④ 컷신(대사 한 글자씩 → 섬광 → 등장) → ⑤ 요약 · 한 번 더
 // 뒷면 색이 등급 힌트 (전설은 영웅과 같은 보라로 끝까지 숨긴다) · 타이머는 GR 한 곳에서 관리 · 확률 · 천장 · 저장은 pull() 그대로
@@ -19143,7 +19144,7 @@ function grClose() { grClear(); GR.cut = null; $('reveal').className = ''; docum
 // 5 · 10회 모집 (무료 · 초보자 포함 · ui4 만) · 1회 · 튜토리얼 · 상자 · 우편은 예전 연출 (showReveal)
 // 다이아는 서명이 끝난 순간 pull(..., true) 에서 쓴다 → 뒤로가기는 아무것도 쓰지 않은 상태 (무료 10회는 쓴 횟수를 되돌린다)
 const GP = { on: false, a: null, ph: '', sk: [], drawing: false, t: [], armT: 0, errT: 0, res: [], tx: [], idx: -1, vs: 0, lgT: 0 };
-const GP_TX = ['안녕하세요', '어쩌라고', '저요', '지원합니다', '지원', '저 되나요', '지원함', '안될듯', '안할건데', '할까말까', 'ㅎㅇㄹ', '수고띠띠~', '야르띠띠~', '그걸 왜 여기서구해', '넌 나가라', '구하지 마라', '왜하냐', '접어라', '시급 달달하나요?', '버거사주면 당장갑니다', '버거나눔글인줄알고 실수로 댓글달음', '엄', '줴줴이야', 'ㅈㅈㅇㅇ', 'ㅋㅋ', '기다려라', '아직 모집하나요', '지금출발함', '시급 어떻게되나요', '월급주시나요', '싸장님~', '자게로', '(19XXXX)쉿 ... 집에 *혼자* 있을때만 봐~♥️ ji.hoo.s.kr', '지텐도 스위치 15만원에급처합니데이', '지후왕국에서 실종된 김한철 씨를 찾습니다.', '치킨주면감', '선입금있으면감', '왜함', '안함', 'ㅅㄱ', '닷지요~', '엄 줴줴이야', '티~원', 'ㅁㄴㅇㄻㄴㅇㄹ', 'ㅇㅉ', 'ㅋ', '에베레베렐레ㅔㅔㅂ레베ㅔ벩', '저도,지원.되나요.?~*^^', '응아니야', '여친구함', '잉았살라말라잇쿰', '믕', '으엙', '빼애애애애액', '말도안된다고ㅎㅎㅎ', '응원합니다', '잘되세요', '힘내세요', '탈락함'];
+const GP_TX = ['안녕하세요', '어쩌라고', '저요', '지원합니다', '지원', '저 되나요', '지원함', '안될듯', '안할건데', '할까말까', 'ㅎㅇㄹ', '수고띠띠~', '야르띠띠~', '그걸 왜 여기서구해', '넌 나가라', '구하지 마라', '왜하냐', '접어라', '시급 달달하나요?', '버거사주면 당장갑니다', '버거나눔글인줄알고 실수로 댓글달음', '엄', '줴줴이야', 'ㅈㅈㅇㅇ', 'ㅋㅋ', '기다려라', '아직 모집하나요', '지금출발함', '시급 어떻게되나요', '월급주시나요', '싸장님~', '자게로', '(19XXXX)쉿 ... 집에 *혼자* 있을때만 봐~♥️ ji.hoo.s.kr', '지텐도 스위치 15만원에급처합니데이', '지후왕국에서 실종된 김한철 씨를 찾습니다.', '치킨주면감', '선입금있으면감', '왜함', '안함', 'ㅅㄱ', '닷지요~', '엄 줴줴이야', '티~원', 'ㅁㄴㅇㄻㄴㅇㄹ', 'ㅇㅉ', 'ㅋ', '에베레베렐레ㅔㅔㅂ레베ㅔ벩', '저도,지원.되나요.?~*^^', '응아니야', '여친구함', '잉았살라말라잇쿰', '믕', '으엙', '빼애애애애액', '말도안된다고ㅎㅎㅎ', '응원합니다', '잘되세요', '힘내세요', '탈락함', /* R3.13 build 7 */ '미영엔미영', '어흐', '비추', '개추', '바로 들어서', '좋은데?', '별론데?', '개쌉야르인 상황', '터질듯한 모집?', '터져서 없어짐 수고', '난다고래', '누가함?', '아무도 안할거같음', '내가 니보단 잘하겠다', '아쉬운거지', '저런', '에바인듯', '시간 없는데', '근로계약서 내놓나', '저도 될까요', '?', '??', '???', '?!', '!', '.', '..', '...', '이게무슨', '머선129', '돼지', '바보', '좀 고민해봤는데 은근 합리적인거 같음', '좀 고민해봤는데 이걸 왜함?', '이건 해야돼', '이걸 진짜한다고', '내가 가겠다', '응내꺼임'];
 const GP_NOFIRST = '넌 나가라'; /* 맨 처음 댓글에는 나오지 않는다 */
 const GP_RN = { common: '일반', rare: '희귀', epic: '영웅', legend: '전설' };
 const GP_BADGE = { common: '', rare: '반고정', epic: '고정닉', legend: '왕실 인증' };
@@ -19163,7 +19164,7 @@ addEventListener('resize', () => { if (GP.on) gpFit(); });
 const gpFmt = n => n.toLocaleString('en-US');
 const gpD = () => { const d = new Date(tNow() + ST_KST), z = v => String(v).padStart(2, '0'); return `${d.getUTCFullYear()}.${z(d.getUTCMonth() + 1)}.${z(d.getUTCDate())}`; }; /* 한국 날짜 (포스터 · 글) */
 const gpHM = () => { const d = new Date(tNow() + ST_KST), z = v => String(v).padStart(2, '0'); return `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
-const gpBan = a => a.nb ? '초보자 모집' : !a.pu ? '상시 모집' : ({ sp: '특별 픽업', td: '오늘의 픽업', cu: '커스텀 픽업' }[a.pu] || '신규 픽업');
+const gpBan = a => a.it ? ITEMS[a.it].name : a.nb ? '초보자 모집' : !a.pu ? '상시 모집' : ({ sp: '특별 픽업', td: '오늘의 픽업', cu: '커스텀 픽업' }[a.pu] || '신규 픽업');
 const gpPath = sk => sk.filter(s => s.length).map(s => 'M' + s.map(p => p[0] + ' ' + p[1]).join(' L') + (s.length === 1 ? ' l0.1 0' : '')).join(' ');
 const gpInkN = () => GP.sk.reduce((a, s) => a + s.length, 0);
 function gpPoster(cls, sign) { // 포스터 (서명 · 게시 · 썸네일 · 전설 맞서명이 같은 모양)
@@ -19176,9 +19177,9 @@ const gpSigDone = () => `<div class="psign"><div class="sgrow"><span>모집관 �
 function gpOpen(a) {
   gpClear(); GP.on = true; GP.a = a; GP.ph = 'sign'; GP.sk = []; GP.drawing = false; GP.res = []; GP.idx = -1;
   const ov = $('gpOv'); ov.className = 'show'; gpFit();
-  const cost = a.free ? 0 : pCost(a.n, a.nb, a.pu);
+  const cost = a.free || a.it ? 0 : pCost(a.n, a.nb, a.pu);
   gpSt().innerHTML = `<div id="gpSign"><div class="sov"></div>${gpPoster('sign', `<div class="psign"><div class="sgrow"><span>모집관 서명</span><span id="gpSgSt"><em>${gpD()}</em></span></div><div class="pad idle" id="gpPad"><span class="glow"></span><span class="base"></span><svg class="xm" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#f04a14" stroke-width="3" stroke-linecap="square"></path></svg><svg class="gs" viewBox="0 0 404 104" aria-hidden="true"><path d="M40 78 C 52 28, 74 22, 76 62 S 92 92, 112 54 S 140 22, 150 64 S 180 84, 198 48 C 206 30, 224 34, 218 62 S 250 80, 272 52 L 330 50" fill="none" stroke="#f04a14" stroke-width="3" stroke-linecap="round"></path></svg><svg class="nib" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l3.5-1 11-11-2.5-2.5-11 11zM14 5.5l2.5 2.5M17 3l4 4-2 2-4-4z" fill="#151515" stroke="#151515" stroke-width="1.2" stroke-linejoin="round"></path></svg><svg class="ink" viewBox="0 0 404 104" aria-hidden="true"><path id="gpInk" d="" fill="none" stroke="#1d3a9e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></div></div><div class="flag">여기에 서명</div>`)}
-    <div class="shint"><div class="shk">STEP · 서명</div><h2 class="shh">서명하면<br>모집이 시작됩니다</h2><p class="shp">서명은 한 획으로 이어서 씁니다.<br>펜을 떼면 공고가 지후 갤러리에 올라갑니다.</p><span class="paid"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="none" stroke="#5fb4ff" stroke-width="2.4" stroke-linejoin="round"></path></svg>${cost ? gpFmt(cost) : '무료'} · ${gpBan(a)} ${a.n}회</span></div>
+    <div class="shint"><div class="shk">STEP · 서명</div><h2 class="shh">서명하면<br>모집이 시작됩니다</h2><p class="shp">서명은 한 획으로 이어서 씁니다.<br>펜을 떼면 공고가 지후 갤러리에 올라갑니다.</p><span class="paid"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="none" stroke="#5fb4ff" stroke-width="2.4" stroke-linejoin="round"></path></svg>${a.it ? '아이템' : cost ? gpFmt(cost) : '무료'} · ${gpBan(a)}${a.it && a.n !== 10 ? '' : ' ' + a.n + '회'}</span></div>
     <button class="backb" type="button" id="gpBack"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"></path></svg>뒤로</button>
     <span class="wipe o"></span><span class="wipe k"></span></div>`;
   gpPfx(gpSt());
@@ -19289,7 +19290,7 @@ function gpSigEval(sk) { // 잠수함: 서명다움 → { adj: 전설 확률 보
 }
 function gpGo() { // 서명 끝 → 이때 다이아를 쓰고 뽑는다 (pull 이 gpShow 를 부른다)
   if (GP.ph !== 'sign') return; const a = GP.a;
-  GP_ADJ = gpSigQ(GP.sk); try { pull(a.n, a.free, a.nb, a.pu, true); } finally { GP_ADJ = 0; }
+  GP_ADJ = gpSigQ(GP.sk); try { if (a.it) useItem(a.it, true); else pull(a.n, a.free, a.nb, a.pu, true); } finally { GP_ADJ = 0; }
   if (GP.ph === 'sign') { gpClose(); u2Toast('모집하지 못했어요'); }
 }
 
@@ -19353,11 +19354,12 @@ function gpLegend(i) { // 전설: 내가 서명한 공고에 전설 지후가 �
 }
 function gpDone() { // 모집 마감 도장 · 결과판 · 확인 / 다시 모집
   gpClear(); GP.ph = 'done'; const a = GP.a; const run = $('gpRun'); if (run) run.remove();
-  const cost = a.nb ? (nbLeft() >= 10 ? pCost(10, true) : 0) : a.n === 10 ? pCost(10) : pCost(a.n, false, a.pu), n = GP.res.length;
+  const cost = a.it ? 0 : a.nb ? (nbLeft() >= 10 ? pCost(10, true) : 0) : a.n === 10 ? pCost(10) : pCost(a.n, false, a.pu), n = GP.res.length, itN = a.it ? profile.items[a.it] | 0 : 0; /* 아이템 모집: 남아 있으면 다시 모집 = 아이템 하나 더 */
   const rows = GP.res.slice().reverse().map((r, i) => { const c = CHARS[r.id]; return `<div class="sc r-${c.rarity}" style="animation-delay:${(0.5 + i * 0.06).toFixed(2)}s"><img src="${u2Img(r.id)}" alt=""><span class="snm">${esc(c.name)}</span><span class="srn">${GP_RN[c.rarity]}</span></div>`; }).join('');
-  gpSt().insertAdjacentHTML('beforeend', gpCls(`<div class="done"><div class="dstamp">모집 마감</div><div class="sheet"><div class="shd"><div class="sht">모집 완료<span>${n}/${n}</span></div><div class="shb"><button class="btn btn-line" type="button" id="gpOk">확인</button>${cost ? `<button class="btn btn-pri" type="button" id="gpAgain">다시 모집 <span class="cost">${GP_DIA}${gpFmt(cost)}</span></button>` : ''}</div></div><div class="shg">${rows}</div></div></div>`));
+  gpSt().insertAdjacentHTML('beforeend', gpCls(`<div class="done"><div class="dstamp">모집 마감</div><div class="sheet"><div class="shd"><div class="sht">모집 완료<span>${n}/${n}</span></div><div class="shb"><button class="btn btn-line" type="button" id="gpOk">확인</button>${cost ? `<button class="btn btn-pri" type="button" id="gpAgain">다시 모집 <span class="cost">${GP_DIA}${gpFmt(cost)}</span></button>` : itN ? `<button class="btn btn-pri" type="button" id="gpAgain">다시 모집 <span class="cost">${esc(ITEMS[a.it].name)} ${itN}</span></button>` : ''}</div></div><div class="shg">${rows}</div></div></div>`));
   $('gpOk').onclick = () => gpClose();
   if (cost) $('gpAgain').onclick = () => { if (profile.dia < cost) return u2Toast('다이아가 부족해요'); gpClose(); pull(a.n, false, a.nb, a.pu); if (window.__u2 && UI2.on) u2Render(); };
+  else if (itN) $('gpAgain').onclick = () => { gpClose(); useItem(a.it); };
   sfx('buy');
 }
 function gpClose() {
@@ -24100,6 +24102,8 @@ const PATCH_NOTES = [
       { tag: 'new', t: '업적 · 디펜스 누적 웨이브', s: '30웨이브마다 ◆50' },
       { tag: 'dn', t: '주사위 유물 전설 확률', s: '기본 0.2 → 0.1%' },
       { tag: 'new', t: '모집 확률에 주사위 표기', s: '상시 모집' },
+      { tag: 'chg', t: '아이템 모집도 서명 연출', s: '모집권 · 상자 · 임테기' },
+      { tag: 'new', t: '지원 댓글 38개 추가' },
     ] },
     { k: 'balance', items: [
       { id: 'soulcaller', ch: [['+', '영혼 피해', '80 → 110'], ['-', '영혼당 받는 피해 감소', '5% → 삭제'], ['-', '검은 영혼 최대', '4 → 2 (레벨마다 +1)']] },
@@ -24115,6 +24119,7 @@ const PATCH_NOTES = [
       { t: '지후 상세 화면 끊김' },
       { t: '로비 시즌 패스 버튼이 사라짐' },
       { t: '디펜스 전장 정리 때 지후가 모두 사라짐' },
+      { t: '10회 모집권 서명에서 뒤로 가면 모집권이 사라짐' },
     ] },
   ] },
   { v: 'R3.12', date: '2026.12.01', title: '겨울 이벤트 시작 · 리워크 9종 · 새 필살기 7종 · 디펜스 개편 · 대규모 밸런스 패치 · 봇 강화 · 눈덩이 지후 · 관전 개편 · 알림 · 지후 상세 · 유물 화면 리뉴얼', sections: [
