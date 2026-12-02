@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="2"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="3"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀</title>
 <script>
@@ -19319,7 +19319,8 @@ function prophecyResolve() { // 예언 지후: 이번 배치 동안 적 진영�
 // ═════════ 리플레이 (R2.12.2) — 전투는 (시작 상태 + 시드) 로 정해진다 (친선전 lockstep 과 같은 원리) ═════════
 const RP_KEY = 'rejhbt-rp', RP_MAX = 10, RP_SKIP = new Set(['units', '_ix', 'shots', 'lines', 'zones', 'fx', 'barriers', 'timed', 'odds', '_oddsC', '_oddsW', 'stats', 'hist', 'net', 'timer', 'later', 'replay', 'specWinner', 'quit']);
 const RP = { rounds: [], last: null }; // 지금 경기의 라운드 기록 · last = 방금 끝난 판 (결과 화면 공유 버튼)
-function rpSnap() { const o = {}; for (const k of Object.keys(S)) if (!RP_SKIP.has(k) && typeof S[k] !== 'function') o[k] = S[k]; try { return structuredClone(o); } catch (e) { return null; } }
+function rpSnap() { const o = {}; for (const k of Object.keys(S)) if (!RP_SKIP.has(k) && typeof S[k] !== 'function') o[k] = S[k]; try { return structuredClone(o); } catch (e) {} /* R3.14 build 3: 통째로 안 되면 (structuredClone 이 없는 옛 iOS · 복제 안 되는 칸) 칸마다 · 그래도 안 되는 칸은 JSON 으로 (예전엔 null → 관전 · 리플레이가 통째로 안 됐다) */
+  const out = {}; for (const k in o) { try { out[k] = structuredClone(o[k]); } catch (e) { try { const j = JSON.stringify(o[k], (q, x) => typeof x === 'function' || (x && typeof x === 'object' && x.nodeType) ? undefined : x); if (j !== undefined) out[k] = JSON.parse(j); } catch (e2) {} } } return out; }
 function rpLoad() { try { const L = JSON.parse(localStorage.getItem(RP_KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
 function rpSave(rec) { let L = rpLoad().filter(r => r.at !== rec.at); L.unshift(rec); L = L.slice(0, RP_MAX); for (;;) { try { localStorage.setItem(RP_KEY, JSON.stringify(L)); return; } catch (e) { if (L.length <= 1) return; L.pop(); } } } // 저장 공간이 모자라면 오래된 것부터
 const rpHas = at => rpLoad().some(r => r.at === at);
@@ -22406,7 +22407,7 @@ function spxWatch() {
   SPX.unsub = FB.sdk.onSnapshot(FB.sdk.doc(FB.db, 'watch', uid), s => { if (SPX.uid !== uid) return; const was = SPX.until; SPX.until = s.exists() ? Number(s.data().until) || 0 : 0; if (was < tNow()) SPX.key = ''; }, () => { if (SPX.uid === uid) { SPX.unsub = null; SPX.err = Date.now(); } });
 }
 function spxState() { // 지금 화면 → { k: 'r' 전투 | 'd' 배치 | 'f' 디펜스 | 'x' 그 밖 }
-  const w = alWhere(), b = rpBuild(), base = { w, b, sp: S.speed || 1, rm: svcRid() /* R3.12 관전 채팅 방 */ }, on = S.phase && S.phase !== 'idle' && !S.replay && !S.fast && document.body.dataset.scr === 'battle';
+  const w = alWhere(), b = rpBuild(), base = { w, b, sp: S.speed || 1, rm: svcRid() /* R3.12 관전 채팅 방 */, ph: String(S.phase || '').slice(0, 20) /* R3.14 build 3 진단 */ }, on = S.phase && S.phase !== 'idle' && !S.replay && !S.fast && document.body.dataset.scr === 'battle';
   if (!on || (S.net && S.net.spec)) return { k: 'x', ...base };
   if (S.cw || TUT.on || sandboxLike()) { // 계산을 다시 할 수 없는 모드: 지후 위치를 그대로
     const c = S.cw, L = S.units.filter(u => u.alive).slice(0, 120).map(u => [u.id, u.side === ME() ? 1 : 0, Math.round(u.x), Math.round(u.y), Math.round(clamp(u.hp / (u.maxHp || 1), 0, 1) * 100), u.lv | 0]);
@@ -22414,13 +22415,13 @@ function spxState() { // 지금 화면 → { k: 'r' 전투 | 'd' 배치 | 'f' �
   }
   const last = RP.rounds[RP.rounds.length - 1];
   if ((S.phase === 'combat' || S.phase === 'roundEnd' || S.phase === 'final') && last) return { k: 'r', ...base, me: ME(), seed: last.seed, s: last.s, u: last.u || [], t: S.time || 0, done: S.phase !== 'combat' };
-  if (S.phase === 'deploy') { const s = rpSnap(); if (s) return { k: 'd', ...base, me: ME(), s }; }
-  return { k: 'x', ...base };
+  const s = rpSnap(); if (s) return { k: 'd', ...base, me: ME(), s }; /* R3.14 build 3: 배치 (deploy) 만이 아니라 카드를 놓는 순간 (deploy-resolve) · 기다림 · 기록이 없는 전투도 배치도로 (예전엔 「그 밖」 → 운영자 화면이 전투에서 튕겨 나갔다) */
+  return { k: 'x', ...base, why: 'snap' };
 }
 async function spxTick() {
   if (!COLLECT.spec || SPX.until < tNow() || SPX.busy || !FB.on || ACC.kicked) return; /* R3.12 build 2: 창이 가려져도 (document.hidden) 올린다 · 같은 PC 에서 운영자 창이 덮으면 관전이 멈췄다 */ const now = Date.now();
   if (now - SPX.at < 1900 && !(S.phase !== SPX.ph && now - SPX.at > 700)) return; /* 2초마다 · 단계가 바뀌면 바로 */
-  const d = JSON.stringify(spxState()); if (d === SPX.key && now - SPX.at < 10000) return; if (d.length > MR.CAP) return;
+  let d = JSON.stringify(spxState()); if (d.length > MR.CAP) d = JSON.stringify({ k: 'x', w: alWhere(), b: rpBuild(), ph: String(S.phase || '').slice(0, 20), why: 'big' }); /* R3.14 build 3: 예전엔 조용히 안 보내 운영자 화면이 멈췄다 */ if (d === SPX.key && now - SPX.at < 10000) return;
   SPX.busy = true; SPX.at = now; SPX.ph = S.phase;
   try { await bkTimed(FB.sdk.setDoc(FB.sdk.doc(FB.db, 'spec', myUid()), { n: String(profile.nick || '').slice(0, 12), d, at: FB.sdk.serverTimestamp() })); SPX.key = d; }
   catch (e) { if (e && e.code === 'permission-denied') SPX.until = 0; }
@@ -22459,13 +22460,14 @@ function spvGet(V, p) { if (typeof p.rm === 'string' && SVC_RID.test(p.rm)) V.rm
   $('svW').textContent = `${p.w || ''}${p.k === 'd' ? ' · 배치 중' : ''}`;
   if (p.b && p.b !== rpBuild() && !V.warn) { V.warn = true; banner('유저가 다른 버전이라 전투가 조금 다를 수 있어요'); }
   const R = S.replay, cur = R && R.live && !R.still ? R : null;
+  if (p.k === 'x' && !p.why && /^전투/.test(p.w || '') && R && R.live) return; /* R3.14 build 3: 전투 화면 안에서 잠깐 생기는 「그 밖」 (옛 버전의 카드 놓는 순간) 은 보던 화면을 그대로 */
   if (p.k === 'r' && cur && cur.rec.rounds[0].seed === p.seed) { cur.rec.rounds[0].u = p.u || []; cur.tmax = p.done ? Infinity : Math.max(cur.tmax, Number(p.t) || 0); cur.usp = p.sp; return; }
   if (cur && !cur.lend) { cur.tmax = Infinity; V.pend = p; if (!V.pendAt) V.pendAt = Date.now(); return; } /* 보던 전투를 마저 보고 */
   spvApply(V, p);
 }
 function spvApply(V, p) {
   V.pend = null; V.pendAt = 0; V.p = p; const full = $('svFull');
-  if (p.k !== 'r' && p.k !== 'd') { spvLeave(); full.hidden = false; const f = p.k === 'f'; $('svCv').hidden = !f; $('svMsg').hidden = f; if (f) { V.f0 = V.f1 || p; V.f1 = p; V.fAt = performance.now(); $('svW').textContent = `${p.w || ''} · ${p.v | 0}${/디펜스/.test(p.w || '') ? '웨이브 · 토큰 ' + (Number(p.tok) || 0) : '라운드'}`; spvDraw(V); } else { V.f0 = V.f1 = null; $('svMsg').textContent = `${V.nick} 님은 지금 「${p.w || '로비'}」에 있어요`; } return; }
+  if (p.k !== 'r' && p.k !== 'd') { spvLeave(); full.hidden = false; const f = p.k === 'f'; $('svCv').hidden = !f; $('svMsg').hidden = f; if (f) { V.f0 = V.f1 || p; V.f1 = p; V.fAt = performance.now(); $('svW').textContent = `${p.w || ''} · ${p.v | 0}${/디펜스/.test(p.w || '') ? '웨이브 · 토큰 ' + (Number(p.tok) || 0) : '라운드'}`; spvDraw(V); } else { V.f0 = V.f1 = null; $('svMsg').textContent = `${V.nick} 님은 지금 「${p.w || '로비'}」에 있어요` + (p.why === 'big' ? ' · 화면 정보가 너무 커서 못 받았어요' : p.why ? ' · 화면 정보를 만들지 못했어요' : /^전투/.test(p.w || '') && p.ph ? ` · ${p.ph}` : ''); } return; } /* R3.14 build 3: 이유 · 단계 (진단) */
   V.f0 = V.f1 = null; if (!p.s || typeof p.s !== 'object') return; full.hidden = true; clearTimeout(S.later);
   if (p.k === 'r' || !(S.replay && S.replay.live && S.replay.still)) matchBase({ replay: true });
   S.replay = { rec: { b: p.b, me: p.me, rounds: [{ seed: p.seed >>> 0, s: p.s, u: p.u || [] }] }, i: 0, me: p.me === 'e' ? 'e' : 'a', live: true, still: p.k === 'd', tmax: p.done ? Infinity : Number(p.t) || 0, usp: p.sp, spd: 1, lend: false };
@@ -24732,7 +24734,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.14', date: '2026.12.03', title: '인게임 HUD 리뉴얼 · 새 전투 연출', build: [1, 2], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '배치 카드 뒤집기', s: '오른쪽 아래 삼각형' }, { t: '전투 연출 새 디자인', s: '인트로 · 컷인 · 결과' }], sections: [
+  { v: 'R3.14', date: '2026.12.03', title: '인게임 HUD 리뉴얼 · 새 전투 연출', build: [1, 3], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '배치 카드 뒤집기', s: '오른쪽 아래 삼각형' }, { t: '전투 연출 새 디자인', s: '인트로 · 컷인 · 결과' }], sections: [
     { k: 'system', items: [
       { tag: 'chg', t: '인게임 HUD 새 디자인', s: '맨 위 줄 = 예상 승률' },
       { tag: 'new', t: '배치 카드 뒤집기', s: '오른쪽 아래 삼각형' },
@@ -24750,6 +24752,9 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '프로필 창 랭크 · 시즌 트로피', s: 'EXP 줄 대신' },
       { tag: 'chg', t: '결과 화면 랭크 · 트로피' },
       { tag: 'chg', t: '로비 프로필 정리', s: '칭호는 이름 옆' },
+    ] },
+    { k: 'fix', items: [
+      { t: '일부 기기에서 리플레이 기록 안 됨' },
     ] },
   ] },
   { v: 'R3.13', date: '2026.12.02', title: '랭크 · 시즌 트로피 · 성검과 레벨업 리워크', build: [1, 14], hl: [{ t: '랭크 · 시즌 트로피', s: '레벨 4 = 랭크 1 · 14일 시즌' }, { t: '성검과 레벨업 리워크', s: '합성하면 [레벨] 상승' }, { t: '필살기 5종 · S랭크 4종' }, { t: '모집에 서명 추가', s: '5 · 10회 모집' }], sections: [
