@@ -14602,7 +14602,7 @@ const framesReady = () => FRAMES.filter(f => frameState(f) === 'claim').length;
 const frameCond = f => f.kind === 'wn' ? `겨울 이벤트 · ${f.how}` : f.kind === 'free' ? '처음부터 보유' : `업적 「${f.ach}」 · ${frameTxt(f)}`;
 const myPhoto = () => (avHas(profile.fav) ? profile.fav : favChar() || 'fire'); // 프로필 사진 = 고른 아바타 · 없으면 대표 지후 (가장 많이 놓은 지후)
 const botFrame = lv => (FRAMES.filter(f => f.kind === 'lv' && lv >= f.need).pop() || FRAME.none).id; // 봇: 레벨에 맞는 레벨 테두리
-const freshAch = () => ({ days: 0, lastDay: '', wins: 0, kills: 0, dailyAll: 0, epic: 0, legend: 0, flawless: 0, claimed: {} });
+const freshAch = () => ({ days: 0, lastDay: '', wins: 0, kills: 0, dailyAll: 0, epic: 0, legend: 0, flawless: 0, dfWave: 0, claimed: {} });
 function freshProfile() { const st = STARTERS(); return { v: 1, nick: '', xp: 0, level: 1, dia: CFG.START_DIA, gold: 0, emos: EMO_START.slice(), emoSlots: [...EMO_START, null, null, null, null], daily: null, owned: Object.fromEntries(st.map(id => [id, 1])), shards: {}, deck: st.slice(0, 5), wins: 0, losses: 0, pulls: 0,
   codes: [], mail: [], giftSeen: [], ach: freshAch(), newbie: { on: true, days: 0, last: '', v: 2 }, fr: { w: 0, l: 0 }, spec: true, legacy: null, items: {}, frames: ['none'], frame: 'none', streak: 0, bestStreak: 0, pity: 0, boost: { day: '', used: 0, until: 0 }, mq: { i: 0, n: 0, done: false, day: '' } }; }
 // ═════════ 핵 방지 (R2.12) ═════════
@@ -16832,7 +16832,7 @@ async function df2Start() { if (mtGuard()) return; /* R3.12 build 3 점검 */ //
 }
 function dfNews(tag, w) { if (w > 0) postEvent('gacha', ((S.deck && S.deck[ME()]) || []).find(id => CHARS[id]) || 'fire', tag + w); } // R3.10 build 11 소식 탭: 디펜스 df<웨이브> · 협동 co<웨이브> (규칙의 type 목록은 그대로)
 function df2End(note) { if (S.phase === 'final') S.phase = 'roundEnd'; /* 방어 실패: 결과 화면이 덮은 뒤 캔버스 정리 */ if (S.cw && S.cw.co) return coEnd(note); /* 협동 디펜스 */ // 결과 (R3.7 베타 해제): 열쇠는 웨이브를 넘길 때 바로 (df2KeyGive) · 최고 기록 dfBeta (예전 디펜스 dfBest 와 따로) · 7일 퀘스트
-  const c = S.cw, w = c ? c.wave : 0, best = w > (profile.dfBeta | 0), kn = c ? c.keyN | 0 : 0; alWhy('디펜스 끝 · ' + w + '웨이브'); dfRecSet(false, w, c); if (w > 0) mrSave({ n: w }); /* 잠수함 */ if (best) profile.dfBeta = w; e7Add('dfWave', w, true); try { wnMatch('df', true, w); } catch (er) {} if (w > 0) mqEvent('dfPlay'); mqCheck(); /* R3.11 메인 퀘스트 */ dfNews('df', w); save(); sfx('match_win'); dfNewPush(false);
+  const c = S.cw, w = c ? c.wave : 0, best = w > (profile.dfBeta | 0), kn = c ? c.keyN | 0 : 0; alWhy('디펜스 끝 · ' + w + '웨이브'); dfRecSet(false, w, c); if (w > 0) mrSave({ n: w }); /* 잠수함 */ if (best) profile.dfBeta = w; e7Add('dfWave', w, true); if (w > 0) profile.ach.dfWave = (profile.ach.dfWave | 0) + w; /* R3.13 build 6 업적: 누적 웨이브 */ try { wnMatch('df', true, w); } catch (er) {} if (w > 0) mqEvent('dfPlay'); mqCheck(); /* R3.11 메인 퀘스트 */ dfNews('df', w); save(); sfx('match_win'); dfNewPush(false);
   if (D2U.el) D2U.el.hidden = true; if (c) c.upU = null;
   $('dfPick').classList.remove('show'); $('screen-result').classList.add('win'); $('resTitle').textContent = `WAVE ${w}`; $('resMeta').textContent = 'DEFENSE · 디펜스'; $('resSub').textContent = `웨이브 ${w} 도달`;
   $('resBody').innerHTML = `${note ? `<div class="r"><span>${esc(note)}</span></div>` : ''}<div class="rchips">${kn ? `<span>🔑 +${kn}</span>` : ''}<span>보유 🔑 ${profile.keys | 0}</span><span>${best ? '🏆 최고 기록!' : `최고 WAVE ${profile.dfBeta | 0}`}</span></div>`;
@@ -17046,7 +17046,7 @@ function coDrop(b, n) { // 보급 카드 (가운데 · 2.8초 · transform · op
   $('screen-battle').appendChild(el); setTimeout(() => el.remove(), 2900);
 }
 function coEnd(note) { // 결과 (협동): 최고 기록 profile.coBest · 열쇠는 웨이브를 넘길 때 바로 (coKey)
-  const c = S.cw, w = c ? c.wave : 0, best = w > (profile.coBest | 0), kn = c ? c.keyN | 0 : 0; alWhy('협동 디펜스 끝 · ' + w + '웨이브'); { const oc = c && c.co ? coOther() : null; dfRecSet(true, w, c, oc && oc.deck); } if (w > 0) mrSave({ n: w }); /* 잠수함 */ if (best) profile.coBest = w; try { wnMatch('co', true, w); } catch (er) {} if (w > 0) mqEvent('coPlay'); /* R3.11 메인 퀘스트 */ dfNews('co', w); save(); sfx('match_win'); dfNewPush(true);
+  const c = S.cw, w = c ? c.wave : 0, best = w > (profile.coBest | 0), kn = c ? c.keyN | 0 : 0; alWhy('협동 디펜스 끝 · ' + w + '웨이브'); { const oc = c && c.co ? coOther() : null; dfRecSet(true, w, c, oc && oc.deck); } if (w > 0) mrSave({ n: w }); /* 잠수함 */ if (best) profile.coBest = w; if (w > 0) profile.ach.dfWave = (profile.ach.dfWave | 0) + w; /* R3.13 build 6 업적: 누적 웨이브 (협동도) */ try { wnMatch('co', true, w); } catch (er) {} if (w > 0) mqEvent('coPlay'); /* R3.11 메인 퀘스트 */ dfNews('co', w); save(); sfx('match_win'); dfNewPush(true);
   if (D2U.el) D2U.el.hidden = true; if (CO_M.el) CO_M.el.remove(); CO_M.el = null; if (CO_P.el) CO_P.el.hidden = true; if (c) c.mgU = null;
   const o = c && c.co ? coOther() : null, mine = (c ? c.ros : []), mate = o ? o.ros : [], sec = Math.round(S.time || 0);
   const row = (L) => L.slice().sort((a, b) => b.lv - a.lv).slice(0, 6).map(r => `<i class="r-${CHARS[r.id].rarity}">${pic(r.id)}${r.lv > 1 ? `<b>Lv${r.lv - 1}</b>` : ''}</i>`).join('') || '<span class="coe-x">—</span>';
@@ -21146,6 +21146,7 @@ const ACH = [
   { key: 'epic', label: '새로운 영웅 지후 획득', step: 1, dia: 100 },
   { key: 'legend', label: '새로운 전설 지후 획득', step: 1, dia: 100 },
   { key: 'flawless', label: '라이프를 잃지 않고 승리', step: 1, dia: 50 },
+  { key: 'dfWave', label: '디펜스 누적 웨이브', step: 30, dia: 100, u: '웨이브' }, /* R3.13 build 6: 디펜스 · 협동 디펜스 판마다 도달 웨이브를 더한다 */
 ];
 // ═════════ 시즌 패스 (R2.12.2) — 경쟁전 시즌(14일) · 30단계 × 150 PP · 30단계 뒤에는 300 PP 마다 보너스 ◆50 ═════════
 const SP_STEP = 150, SP_BONUS = 300, SP_N = 30;
@@ -21194,7 +21195,7 @@ function renderRewards(msg = '') {
   $('rwBody').innerHTML = mqRow() + (nb && false ? '' : '') /* R2.12.1: 출석부는 로비 오른쪽 📅 버튼 */
     + `<div class="rw-sec"><span class="eyebrow">ATTENDANCE · 출석 ${profile.ach.days}일</span>${profile.legacy ? `<div class="note">지난 시즌 기록 · 지후배틀 Lv.${profile.legacy.level} · ${profile.legacy.wins.toLocaleString()}승 ${profile.legacy.losses.toLocaleString()}패</div>` : ''}</div>`
     + `<div class="rw-sec"><span class="eyebrow">ACHIEVEMENTS · 업적</span>${ACH.map((a, i) => { const cur = profile.ach[a.key] || 0, n = achReady(a), next = ((profile.ach.claimed[a.key] || 0) + 1) * a.step, done = Math.min(cur, next) - (next - a.step);
-      return `<div class="rw-row" style="animation-delay:${(i * 0.04).toFixed(2)}s"><span><b>${a.label}</b> <small>${a.step > 1 ? `${a.step}${a.key === 'wins' ? '승' : '번'}마다 ` : ''}◆ ${a.dia}</small></span>${n > 0 ? `<button class="btn ready" data-ach="${a.key}">◆ ${(a.dia * n).toLocaleString()} 받기</button>` : `<small>${Math.max(0, done)} / ${a.step}</small>`}<span class="pb"><i style="width:${n > 0 ? 100 : clamp(done / a.step * 100, 0, 100)}%"></i></span></div>`; }).join('')}</div>`
+      return `<div class="rw-row" style="animation-delay:${(i * 0.04).toFixed(2)}s"><span><b>${a.label}</b> <small>${a.step > 1 ? `${a.step}${a.u || (a.key === 'wins' ? '승' : '번')}마다 ` : ''}◆ ${a.dia}</small></span>${n > 0 ? `<button class="btn ready" data-ach="${a.key}">◆ ${(a.dia * n).toLocaleString()} 받기</button>` : `<small>${Math.max(0, done)} / ${a.step}</small>`}<span class="pb"><i style="width:${n > 0 ? 100 : clamp(done / a.step * 100, 0, 100)}%"></i></span></div>`; }).join('')}</div>`
     + `<div class="rw-sec"><span class="eyebrow">FRAMES · 테두리 업적</span>${FRAMES.filter(f => f.kind !== 'free' && f.kind !== 'wn').map((f, i) => { const st = frameState(f), h = frameHave(f);
       return `<div class="rw-row fr" style="animation-delay:${(i * 0.04).toFixed(2)}s">${pfHtml(f.id, 48, myPhoto(), { badge: false, lock: st === 'lock' })}<span><b>${f.ach}</b> <small>${frameTxt(f)} · 「${f.name}」 테두리</small></span>${st === 'claim' ? `<button class="btn ready" data-fclaim="${f.id}">테두리 받기</button>` : `<small>${st === 'lock' ? frameProg(f) : st === 'eq' ? '장착 중' : '보유'}</small>`}<span class="pb"><i style="width:${st === 'lock' ? clamp(h / f.need * 100, 0, 100) : 100}%"></i></span></div>`; }).join('')}<button class="g-btn wide" data-custom>꾸미기에서 장착하기 ›</button></div>`;
   renderRewardsDot();
@@ -21213,14 +21214,14 @@ $('rwBody').addEventListener('click', e => {
 });
 
 // ═════════ 퀘스트 · 업적 시트 (R2.17 · 새 로비) — 탭 두 개: 퀘스트 (메인 · 일일 · 구간 보상) / 업적 (업적 · 테두리) ═════════
-const QS_ICON = { login: '👋', games: '🎮', kills: '⚔️', wins: '🏆', gacha: '🎴', shopBuy: '🛒' }, ACH_ICON = { days: '📅', wins: '🏆', kills: '💀', dailyAll: '✅', epic: '💜', legend: '🌟', flawless: '❤️' };
+const QS_ICON = { login: '👋', games: '🎮', kills: '⚔️', wins: '🏆', gacha: '🎴', shopBuy: '🛒' }, ACH_ICON = { days: '📅', wins: '🏆', kills: '💀', dailyAll: '✅', epic: '💜', legend: '🌟', flawless: '❤️', dfWave: '🏰' };
 function achClaim(key) { const a = ACH.find(x => x.key === key), n = a ? achReady(a) : 0; if (n <= 0) return 0; profile.ach.claimed[a.key] = (profile.ach.claimed[a.key] || 0) + n; newsBatch('ach', a.key + ':' + profile.ach.claimed[a.key] * a.step); /* 잠수함 소식 */ profile.dia += a.dia * n; save(); sfx('buy'); renderLobby(); return a.dia * n; }
 const achAllReady = () => ACH.reduce((s, a) => s + Math.max(0, achReady(a)), 0) + framesReady();
 function qsHtml(tab) {
   const fmt = n => (Number(n) || 0).toLocaleString('ko-KR'), bar = (p, c) => `<span class="qs-bar"><i style="width:${clamp(p, 0, 100).toFixed(1)}%;${c ? 'background:' + c : ''}"></i></span>`;
   if (tab === 'ach') {
     const rows = ACH.map(a => { const cur = profile.ach[a.key] || 0, n = achReady(a), got = profile.ach.claimed[a.key] || 0, next = (got + 1) * a.step, done = Math.max(0, Math.min(cur, next) - (next - a.step));
-      return `<div class="qs-row${n > 0 ? ' ready' : ''}"><span class="qs-ic">${ACH_ICON[a.key] || '🏅'}</span><div class="qs-mid"><b>${a.label} <em>단계 ${got + 1}</em></b><small>${a.step > 1 ? `${fmt(a.step)}${a.key === 'wins' ? '승' : '번'}마다` : '한 번마다'} ◆ ${a.dia} · 누적 ${fmt(cur)}</small>${bar(n > 0 ? 100 : done / a.step * 100, n > 0 ? '#ffc94a' : '')}</div>${n > 0 ? `<button class="qs-btn gold" data-qach="${a.key}">◆ ${fmt(a.dia * n)}<small>받기</small></button>` : `<span class="qs-cnt">${fmt(done)}<small>/ ${fmt(a.step)}</small></span>`}</div>`; }).join('');
+      return `<div class="qs-row${n > 0 ? ' ready' : ''}"><span class="qs-ic">${ACH_ICON[a.key] || '🏅'}</span><div class="qs-mid"><b>${a.label} <em>단계 ${got + 1}</em></b><small>${a.step > 1 ? `${fmt(a.step)}${a.u || (a.key === 'wins' ? '승' : '번')}마다` : '한 번마다'} ◆ ${a.dia} · 누적 ${fmt(cur)}</small>${bar(n > 0 ? 100 : done / a.step * 100, n > 0 ? '#ffc94a' : '')}</div>${n > 0 ? `<button class="qs-btn gold" data-qach="${a.key}">◆ ${fmt(a.dia * n)}<small>받기</small></button>` : `<span class="qs-cnt">${fmt(done)}<small>/ ${fmt(a.step)}</small></span>`}</div>`; }).join('');
     const frames = FRAMES.filter(f => f.kind !== 'free' && f.kind !== 'wn').map(f => { const st = frameState(f), h = frameHave(f);
       return `<div class="qs-row${st === 'claim' ? ' ready' : ''}${st === 'own' || st === 'eq' ? ' done' : ''}"><span class="qs-pf">${pfHtml(f.id, 44, myPhoto(), { badge: false, lock: st === 'lock' })}</span><div class="qs-mid"><b>${f.ach}</b><small>${frameTxt(f)} · 「${f.name}」 테두리</small>${bar(st === 'lock' ? h / f.need * 100 : 100, st === 'claim' ? '#ffc94a' : st === 'lock' ? '' : '#53d3c0')}</div>${st === 'claim' ? `<button class="qs-btn gold" data-qframe="${f.id}">테두리<small>받기</small></button>` : `<span class="qs-cnt">${st === 'lock' ? (f.kind === 'cp' ? `<small>${frameProg(f)}</small>` : `${Math.min(h, f.need)}<small>/ ${f.need}</small>`) : st === 'eq' ? '<small>장착 중</small>' : '<small>보유</small>'}</span>`}</div>`; }).join('');
     const all = achAllReady();
@@ -24087,6 +24088,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '패치노트 새 디자인' },
       { tag: 'chg', t: '패치노트 버튼 새 디자인' },
       { tag: 'chg', t: '전장 정리 때 지후 자리 유지', s: '디펜스 · 협동' },
+      { tag: 'new', t: '업적 · 디펜스 누적 웨이브', s: '30웨이브마다 ◆100' },
     ] },
     { k: 'balance', items: [
       { id: 'soulcaller', ch: [['+', '영혼 피해', '80 → 110'], ['-', '영혼당 받는 피해 감소', '5% → 삭제'], ['-', '검은 영혼 최대', '4 → 2 (레벨마다 +1)']] },
@@ -28817,7 +28819,7 @@ const U3_ATSPL = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI
 const ACH_D = { /* R3.8 build 3 업적 아이콘 (24 칸 선) */
   kills: 'M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M12 2v5M12 17v5M2 12h5M17 12h5', epic: 'M12 3l7 7-7 11-7-11zM5 10h14', flawless: 'M12 20s-8-5-8-11a4.4 4.4 0 0 1 8-2.6A4.4 4.4 0 0 1 20 9c0 6-8 11-8 11z' };
 function u4Ach() { /* R3.8 build 3 업적 탭 ui4: 왼쪽 받을 보상 · 오른쪽 업적 / 테두리 */
-  const fmt = n => (Number(n) || 0).toLocaleString('ko-KR'), tab = UI2.st.u4ac === 'fr' ? 'fr' : 'ac', D = Object.assign({ days: U3_D.att, wins: U3_D.rank, dailyAll: U3_D.quest, legend: U3_D.recruit }, ACH_D);
+  const fmt = n => (Number(n) || 0).toLocaleString('ko-KR'), tab = UI2.st.u4ac === 'fr' ? 'fr' : 'ac', D = Object.assign({ days: U3_D.att, wins: U3_D.rank, dailyAll: U3_D.quest, legend: U3_D.recruit, dfWave: U3_D.dfrw }, ACH_D);
   let dia = 0, got = 0, achN = 0, own = 0, frN = 0, frAll = 0;
   const rows = ACH.map(a => { const cur = profile.ach[a.key] || 0, n = Math.max(0, achReady(a)), cl = profile.ach.claimed[a.key] || 0, done = clamp(cur - cl * a.step, 0, a.step); dia += n * a.dia; got += cl; achN += n;
     const sn = Math.min(a.step, 10), fill = n > 0 ? sn : Math.floor(done / a.step * sn + 1e-9); return { t: a.label, tier: String(cl + 1), segs: Array.from({ length: sn }, (_, i) => ({ cls: i < fill ? 'on' : '' })), amt: fmt(a.dia * Math.max(1, n)), ready: n > 0, wait: !(n > 0), cls: n > 0 ? ' ready' : '', rw: `◆ ${fmt(a.dia * Math.max(1, n))}`, prog: n > 0 ? `${fmt(n)}번 달성` : `${fmt(done)} / ${fmt(a.step)}`, w: (n > 0 ? 100 : done / a.step * 100).toFixed(1) + '%', total: `누적 ${fmt(cur)}`,
