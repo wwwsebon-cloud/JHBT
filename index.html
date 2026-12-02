@@ -23211,7 +23211,7 @@ const ART = [
   ['victory', '📯', '승전보', 0.1, 0.01, v => `내 목숨이 가득하고 상대 목숨이 1개 남으면 아군의 공격력과 공격속도가 ${artP(v)} 증가합니다.`],
   ['xp', '🍬', '경험치사탕', 0.1, 0.02, v => `경기에서 얻는 경험치가 ${artP(v)} 증가합니다.`],
   ['clover', '🍀', '네잎클로버', 0.15, 0.02, v => `경기에서 얻는 골드가 ${artP(v)} 증가합니다.`],
-  ['dice', '🎲', '주사위', 0.002, 0.0002, /* R3.10 build 7: 0.1 → 0.2% */ v => `일반 모집의 전설 확률이 ${artP(v)} 증가합니다.`],
+  ['dice', '🎲', '주사위', 0.001, 0.0002, /* R3.10 build 7: 0.1 → 0.2% · R3.13 build 7: 0.2 → 0.1% (레벨당 +0.02% 그대로) */ v => `일반 모집의 전설 확률이 ${artP(v)} 증가합니다.`],
   ['mk1', '🎮', '포터블게임기 MK1', 0.01, 0.001, v => `아군 레벨 합 1마다 아군의 공격력이 ${artP(v)} 증가합니다.`],
   ['mk2', '🕹️', '포터블게임기 MK2', 0.01, 0.001, v => `아군 레벨 합 1마다 아군의 공격속도가 ${artP(v)} 증가합니다.`],
   ['mat', '🔌', '지PU 전기장판', 0.15, 0.01, v => `라운드마다 무작위 칸 하나에 놓인 지후의 공격속도가 ${artP(v)} 증가합니다.`],
@@ -24098,6 +24098,8 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '패치노트 버튼 새 디자인' },
       { tag: 'chg', t: '전장 정리 때 지후 자리 유지', s: '디펜스 · 협동' },
       { tag: 'new', t: '업적 · 디펜스 누적 웨이브', s: '30웨이브마다 ◆50' },
+      { tag: 'dn', t: '주사위 유물 전설 확률', s: '기본 0.2 → 0.1%' },
+      { tag: 'new', t: '모집 확률에 주사위 표기', s: '상시 모집' },
     ] },
     { k: 'balance', items: [
       { id: 'soulcaller', ch: [['+', '영혼 피해', '80 → 110'], ['-', '영혼당 받는 피해 감소', '5% → 삭제'], ['-', '검은 영혼 최대', '4 → 2 (레벨마다 +1)']] },
@@ -28662,7 +28664,7 @@ function u3Recruit(v) { // 모집 탭: 상시 · 초보자 배너 · 천장 · �
   const banners = pk.map(k => k === 'sp' ? ['sp', '특별 픽업', 'SPECIAL', PU_SP.id] : k === 'td' ? ['td', '오늘의 픽업', 'TODAY', puToday()] : k === 'cu' ? ['cu', '커스텀 픽업', 'CUSTOM', (cuPick() || ['fire'])[0]] : [k, shortName(k.slice(3)), 'NEW', k.slice(3)])
     .concat([['std', '상시 모집', 'STANDARD', hero]], nbOn ? [['nb', '초보자 모집', 'NEWCOMER', 'water']] : []).map(([k, t, en, im]) => { const on = ban === k; return { t, en, on, src: u2Img(CHARS[im] ? im : 'fire'), bg: on ? 'rgba(200,16,46,.18)' : 'rgba(13,12,14,.85)', bd: on ? '#c8102e' : '#3a3631', ec: on ? '#e9c46a' : '#9b958a', go: () => u2Set({ u3ban: k }) }; });
   const tix = Object.keys(U2_TIX).filter(k => profile.items[k] > 0 && ITEMS[k] && ITEMS[k].use).map(k => ({ t: U2_TIX[k][1], n: profile.items[k], c: U2_TIX[k][0], go: () => { useItem(k); u2Render(); } }));
-  const odds = (ban === 'nb' ? CFG.NB_GACHA : CFG.GACHA).slice().reverse().map(([r, p]) => ({ c: RC[r] || '#9b958a', t: `${RARITY[r]} ${p}%` }));
+  const dz = ban === 'nb' ? 0 : artPV('dice') * 100, odds = (ban === 'nb' ? CFG.NB_GACHA : artGacha()).slice().reverse().map(([r, p]) => ({ c: RC[r] || '#9b958a', t: `${RARITY[r]} ${+p.toFixed(2)}%${r === 'legend' && dz ? ` (🎲 +${+dz.toFixed(2)}%)` : ''}` })); /* R3.13 build 7: 상시 모집 확률에 주사위 유물 더한 값 */
   const pity = profile.pity || 0;
   if (pk.includes(ban)) return u3Pu(banners, tix, RC, ban); /* R3.2 build 15 */ return ban === 'nb'
     ? { hero: u2Img(CHARS.water ? 'water' : hero), heroN: CHARS.water ? CHARS.water.name : CHARS[hero].name, ghost: 'NEWCOMER · '.repeat(10), banners, tix, odds, std: false, nb: true, barOn: true, en: 'NEWCOMER', title: '초보자 모집', sub: `${CFG.NB_PULLS}회 · 마지막은 전설`, barL: 'PROGRESS', barN: profile.nbPulls | 0, barMax: CFG.NB_PULLS, barW: v.nbPct }
