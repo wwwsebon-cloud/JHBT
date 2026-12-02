@@ -15352,7 +15352,7 @@ function lvMove(p) { /* R3.7 build 5 (한 번 · p.xp5): 예전 15% 공식으로
 }
 function addXp(n) { /* R3.14 build 5: 경험치 n → 트로피 n ÷ 10 · 레벨은 없어지고 트로피가 랭크를 정한다 · 지면 줄지만 랭크는 안 떨어진다 (지금 랭크 시작 트로피까지) · 돌려주는 값 = 오른 랭크 수 */
   const r0 = rankOf(profile.level), t0 = profile.tro | 0; addXp.ru = null; const d = Math.round((Number(n) || 0) / 10); profile.tro = d >= 0 ? t0 + d : Math.max(Math.min(t0, rkTro(r0)), t0 + d); troSync(); addXp.d = profile.tro - t0;
-  const ru = rankOf(profile.level) - r0; if (ru > 0) { alWhy('랭크업 보상'); profile.dia += RK.UP_DIA * ru; addXp.ru = { from: r0, to: r0 + ru }; } return Math.max(0, ru); }
+  const ru = rankOf(profile.level) - r0; if (ru > 0) { alWhy('랭크업 보상'); profile.dia += RK.UP_DIA * ru; addXp.ru = { from: r0, to: r0 + ru }; postEvent('level', 'R' + (r0 + ru), ''); discordNotify({ type: 'level', rank: r0 + ru }); } return Math.max(0, ru); } /* 랭크업 소식 · 디스코드 (소식 종류는 예전 level 그대로 · a = R랭크) */
 function owned(id) { return devOn() || (profile.owned[id] || 0) > 0; }
 function devSanitize() { if (devOn()) return; profile.deck = profile.deck.filter(id => (profile.owned[id] || 0) > 0); STARTERS().forEach(id => { if (profile.deck.length < 5 && !profile.deck.includes(id)) profile.deck.push(id); }); } // 개발자 모드가 꺼지면 안 가진 지후는 덱에서 뺀다
 async function devCheck() {
@@ -17622,7 +17622,7 @@ function coClose() { clearTimeout(COL.t); COL.mate = null; if (COL.el) COL.el.cl
 function coGo() { if (mtGuard()) return; /* R3.12 build 3 점검 */ const m = COL.mate; if (!m) return; if (!enUse()) { coClose(); return enTap(true); } /* R3.10 build 11 협동도 ⚡1 */ coClose(); sfx('battle_start');
   newMatch({ arc: { kind: 'defense', co: true, mate: { nick: m.nick, lv: m.lv } }, lives: 1, nick: m.nick, lvl: m.lv, decks: () => ({ a: profile.deck.filter(owned).slice(0, 5), e: m.deck }) }); }
 function dfEnd(win, note) { if (S.cw && S.cw.v2) return df2End(note); /* R3.6 새 디펜스 (베타) */ alWhy('디펜스 끝 · ' + (S.cw ? S.cw.wave : 0) + '웨이브'); // R2.34 디펜스 결과: 지난 웨이브 수만큼 열쇠
-  const c = S.cw, w = c ? c.wave : 0, keys = dfKeys(Math.max(0, w - 1)), best = w > (profile.dfBest | 0); profile.keys = (profile.keys | 0) + keys; if (best) profile.dfBest = w; if (best || !profile.dfDeck.length) { const dk = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length) { profile.dfDeck = dk; profile.dfRk = dk.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)); } } /* R2.35 build 11: 리더보드에 그 덱 */ e7Add('dfWave', w, true); postEvent('gacha', (((S.deck && S.deck[c ? c.me : ME()]) || []).find(id => CHARS[id]) || 'fire'), 'df' + w); /* R3.1 build 4 소식 */ discordNotify({ type: 'defense', wave: w, best: !!best, /* R3.14 build 5: 디스코드에 레벨을 안 보낸다 */ myDeck: ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).map(id => CHARS[id].name) }); /* R3.1 build 3 */ /* R2.35 build 6: 한 판 최고 웨이브 */ save(); sfx('match_win'); if (best) dfPush(); /* R2.34 디펜스 리더보드 */
+  const c = S.cw, w = c ? c.wave : 0, keys = dfKeys(Math.max(0, w - 1)), best = w > (profile.dfBest | 0); profile.keys = (profile.keys | 0) + keys; if (best) profile.dfBest = w; if (best || !profile.dfDeck.length) { const dk = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length) { profile.dfDeck = dk; profile.dfRk = dk.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)); } } /* R2.35 build 11: 리더보드에 그 덱 */ e7Add('dfWave', w, true); postEvent('gacha', (((S.deck && S.deck[c ? c.me : ME()]) || []).find(id => CHARS[id]) || 'fire'), 'df' + w); /* R3.1 build 4 소식 */ discordNotify({ type: 'defense', wave: w, best: !!best, rank: rankOf(profile.level), /* R3.14 build 5: 디스코드에 레벨 대신 랭크 */ myDeck: ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).map(id => CHARS[id].name) }); /* R3.1 build 3 */ /* R2.35 build 6: 한 판 최고 웨이브 */ save(); sfx('match_win'); if (best) dfPush(); /* R2.34 디펜스 리더보드 */
   $('dfPick').classList.remove('show'); $('screen-result').classList.add('win'); $('resTitle').textContent = `WAVE ${w}`; $('resMeta').textContent = `DEFENSE · 디펜스`; $('resSub').textContent = `웨이브 ${w} 도달 · 라이프 ${Math.max(0, c ? c.lives : 0)} / ${DF.LIVES}`;
   $('resBody').innerHTML = `${note ? `<div class="r"><span>${esc(note)}</span></div>` : ''}<div class="rchips"><span>🔑 +${keys}</span><span>보유 🔑 ${profile.keys}</span><span>${best ? '🏆 최고 기록!' : `최고 WAVE ${profile.dfBest | 0}`}</span><span>열쇠 상자 🔑 ${DF.BOX}</span>${dfRwReady() ? `<span>🎁 디펜스 보상 ${dfRwReady()}개</span>` : ''}</div>`;
   show('result');
@@ -21346,7 +21346,7 @@ function discordMatch(win, hist, xp, up) { // 일반전 결과 · 연승 (3 · 5
   const me = ME(), rows = new Map();
   (S.stats || []).forEach(r => r.rows.forEach(x => { const k = x.side + ':' + x.id, v = rows.get(k) || { id: x.id, side: x.side, dealt: 0, kills: 0 }; v.dealt += x.dealt; v.kills += x.kills; rows.set(k, v); }));
   const mvp = side => { const m = [...rows.values()].filter(r => r.side === side).sort((a, b) => b.dealt - a.dealt)[0]; return m && m.dealt > 0 ? { name: CHARS[m.id].name, dealt: Math.round(m.dealt), kills: m.kills } : null; };
-  discordNotify({ type: 'match', mode: 'ranked', result: win ? 'win' : 'lose', surrendered: false, /* R3.14 build 5: 디스코드에 레벨을 안 보낸다 */ score: `${hist.filter(h => h === 'W').length}:${hist.filter(h => h === 'L').length}`,
+  discordNotify({ type: 'match', mode: 'ranked', result: win ? 'win' : 'lose', surrendered: false, rank: rankOf(profile.level), /* R3.14 build 5: 디스코드에 레벨 대신 랭크 */ score: `${hist.filter(h => h === 'W').length}:${hist.filter(h => h === 'L').length}`,
     myDeck: S.deck[me].map(id => CHARS[id].name), enemyName: S.nick[OPP()], enemyDeck: S.deck[OPP()].map(id => CHARS[id].name), mvp: mvp(me), enemyMvp: mvp(OPP()), extra: `트로피 ${xp < 0 ? '−' : '+'}${Math.abs(Math.round(xp / 10))}${up ? ` · 랭크 ${rankOf(profile.level)} 달성!` : ''}` });
   const n = profile.streak || 0; if (win && (n === 3 || n === 5 || n === 7 || n === 10 || (n > 10 && n % 5 === 0))) discordNotify({ type: 'streak', streak: n, mode: '일반전' });
 }
@@ -21400,7 +21400,7 @@ function watchChat() {
 function eventLine(e) { // R1 기록의 이벤트(랭크 · 승급 등)는 보여 주지 않는다
   const n = esc(String(safeNick(e.nickname) || '?'));
   if (e.type === 'join') return `🎉 <b>${n}</b>님이 처음 왔어요`;
-  if (e.type === 'level') return ''; /* R3.14 build 5: 레벨 소식은 안 보인다 (레벨 없앰) */
+  if (e.type === 'level') { const r = /^R(\d{1,4})$/.exec(String(e.a || '')); return r ? `⬆ <b>${n}</b>님 랭크 ${r[1]} 달성` : ''; } /* R3.14 build 5: 랭크업 소식 (a = R랭크 · 예전 레벨 소식은 안 보인다) */
   if (e.type === 'gacha' && e.b === 'legend' && CHARS[e.a]) return `🌟 <b>${n}</b>님이 전설 지후 <b>${CHARS[e.a].name}</b> 획득!`;
   return '';
 }
@@ -29953,7 +29953,7 @@ const NEWS_LINE = { // 전설 획득 문구 ({n} = 닉네임) · 새 전설 지�
 };
 const NEWS_VS = ['{W} 님이 {L} 님에게 정의가 뭔지 알려주었습니다', '{W} 님이 {L} 님을 두들겨 팼습니다', '{W} 님이 {L} 님을 서열정리 했습니다.', '{W} 님이 {L} 님을 완벽하게 발랐습니다.', '{L} 님은 {W} 님을 도저히 이길 수 없었습니다.']; /* 온라인 · 친선전에서 이긴 쪽이 올린다 */
 const NEWS_STREAK = { 5: '{n} 님이 5연승 중입니다.', 10: '{n} 님이 10연승으로 지후들을 다 후려갈기고 있습니다.', 15: '{n} 님은 15번의 게임으로는 도저히 막을 수 없습니다!', 20: '{n} 님은 20번째 전설을 세우고야 말았습니다.' };
-const NEWS_CAT = { all: '전체', jihoo: '지후', win: '승부', record: '기록', level: '레벨업', people: '사람' }; /* R3.12 build 7: 레벨업은 전체에 나오지 않고 자기 탭에만 */
+const NEWS_CAT = { all: '전체', jihoo: '지후', win: '승부', record: '기록', level: '랭크업', people: '사람' }; /* R3.14 build 5: 레벨업 → 랭크업 · R3.12 build 7: 레벨업은 전체에 나오지 않고 자기 탭에만 */
 const newsIn = (it, cat) => (cat === 'all' ? it.cat !== 'level' : it.cat === cat);
 function newsJosa(w, a, b) { const ch = String(w).slice(-1), c = ch.charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? a : b) : /[013678lmnr]/i.test(ch) ? a : b; } // 받침이 있으면 a (과 · 이)
 function newsFmt(t, v) { return t.replace(/\{(\w)(?:\|([^/}]+)\/([^}]+))?\}/g, (m, k, a, b) => `<b>${esc(String(v[k]))}</b>${a ? newsJosa(v[k], a, b) : ''}`); } // {a|과/와} = 이름 + 알맞은 조사
@@ -29977,7 +29977,7 @@ function newsItem(e) { // events 한 건 → { k 모양, cat 갈래, tile 왼쪽
     case 'almost': return a ? o('almost', 'record', 'UP?', '{n} 님이 경쟁전 {a}' + ro(a) + ' 승급... 할 뻔 했습니다', { a }, { tag: '경쟁전' }) : null;
     case 'friend': return o('friend', 'people', '&', '{a|과/와} {n|이/가} 친구가 되었습니다! 축하해주세요!', { a: nm(a) });
     case 'ban': return o('ban', 'people', 'BAN', '{a|이/가} 개발자 양반에게 딱걸려서 정지당했습니다. 잘 가요!', { a: nm(a) });
-    case 'level': return null; /* R3.14 build 5: 레벨 없앰 */
+    case 'level': { const r = /^R(\d{1,4})$/.exec(String(a || '')); return r ? o('small', 'level', 'R' + r[1], '{n} 님이 랭크 {a} 달성!', { a: r[1] }, { tag: '랭크업' }) : null; } /* R3.14 build 5: 랭크업 소식 (a = R랭크 · 예전 레벨 소식은 안 보인다) */
     case 'login': { if (b === 'new') return o('new', 'people', 'NEW', '{n} 님이 지후배틀에 처음 왔어요.'); const m = /^m(\d+)$/.exec(b), g = m ? +m[1] : 0; return o('small', 'people', 'IN', `{n} 님이 ${g >= 1440 ? Math.floor(g / 1440) + '일 만에 ' : g >= 60 ? Math.floor(g / 60) + '시간 만에 ' : ''}접속했어요`); } /* R3.5 build 3 · R3.7 몇 시간 · 며칠 만에 */
     case 'leave': return o('small', 'people', 'OUT', '{n} 님이 게임을 떠났어요');
   }

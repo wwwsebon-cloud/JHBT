@@ -87,10 +87,10 @@ function buildEmbed(body) {
     if (!name) return null;
     return { color: COLORS.legend, description: `🌟 **${nick}** 님이 전설 지후 **${name}** 획득!`, timestamp: at };
   }
-  if (body.type === 'level') {
-    const level = num(body.level);
-    if (!level || level < 2 || level > 999) return null;
-    return { color: COLORS.level, description: `⬆️ **${nick}** 님이 **Lv.${level}** 달성!`, timestamp: at };
+  if (body.type === 'level') { // R3.14 build 5: 레벨 없앰 → 랭크업 (rank)
+    const rank = num(body.rank);
+    if (!rank || rank < 2 || rank > 9999) return null;
+    return { color: COLORS.level, description: `⬆️ **${nick}** 님이 **랭크 ${rank}** 달성!`, timestamp: at };
   }
   if (body.type === 'streak') {
     const streak = num(body.streak);
@@ -101,8 +101,8 @@ function buildEmbed(body) {
   if (body.type === 'defense') { // R3.1 build 3 디펜스 기록
     const wave = num(body.wave);
     if (!wave || wave < 1 || wave > 99999) return null;
-    const l = list(body.myDeck), level = num(body.level);
-    return { color: COLORS.streak, description: `🛡 **${nick}** 님 디펜스 **${wave}웨이브** 도달!${body.best ? ' (최고 기록)' : ''}`, fields: l.length ? [{ name: `덱${level ? ` (Lv.${level})` : ''}`, value: l.join('\n'), inline: false }] : [], timestamp: at };
+    const l = list(body.myDeck), rank = num(body.rank); /* R3.14 build 5: 레벨 → 랭크 */
+    return { color: COLORS.streak, description: `🛡 **${nick}** 님 디펜스 **${wave}웨이브** 도달!${body.best ? ' (최고 기록)' : ''}`, fields: l.length ? [{ name: `덱${rank ? ` (랭크 ${rank})` : ''}`, value: l.join('\n'), inline: false }] : [], timestamp: at };
   }
   if (body.type === 'match') {
     const mode = MODES[body.mode];
@@ -111,11 +111,11 @@ function buildEmbed(body) {
     const head = result === 'win' ? '🏆 승리' : result === 'lose' ? '💀 패배' : '🤝 무승부';
     const enemy = clean(body.enemyName, 40) || '상대';
     const score = /^\d{1,2}:\d{1,2}$/.test(String(body.score || '')) ? ` · ${body.score}` : '';
-    const level = num(body.level);
+    const rank = num(body.rank); // R3.14 build 5: 레벨 → 랭크
     const fields = [];
     const nickPlain = plain(body.nickname, 12) || '플레이어', enemyPlain = plain(body.enemyName, 40) || '상대';
     const deck = (label, names) => { const l = list(names); if (l.length) fields.push({ name: label, value: l.join('\n'), inline: true }); };
-    deck(`${nickPlain}${level ? ` (Lv.${level})` : ''}`, body.myDeck);
+    deck(`${nickPlain}${rank ? ` (랭크 ${rank})` : ''}`, body.myDeck);
     deck(enemyPlain, body.enemyDeck);
     const mvp = (label, m) => {
       if (!m || typeof m !== 'object') return;
