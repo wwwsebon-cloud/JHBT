@@ -11111,7 +11111,7 @@ const CHARS = {
       if (b.n <= 0) return true; b.n--; bulletDraw(u); pierceShot(u, t, { cls: 'bl' }); return true; },
     onKill(u) { const b = u.bl; if (!b || b.last > 0) return; b.n = 6; bulletDraw(u); if (!S.fast) dmgNum(u, '🔄 재장전', { crit: true }); }, /* R3.1 잠수함: 일반 상태에서 처치하면 모두 재장전 (다시) */
     tick(u, dt) { const b = u.bl; if (!b) return; if (b.last > 0) return; /* R2.21.2: 최후의 탄환은 쓰러질 때까지 (예전 5초 뒤 bulletLastEnd) */ if (b.n <= 0 && !(u.fly > 0)) bulletLast(u); } }, // 날아가는 탄이 다 끝나야 (그 탄이 처치하면 재장전)
-  holy: { name: '성검 지후', rarity: 'legend', role: '딜러', hp: 2000, atk: 70, atkSpeed: 0.95, /* R3.13 build 4 리워크: 공격력 110 → 70 · 현재 체력 8% 성검 삭제 · 2 → 0.95초 */ range: 5.25, speed: 1.6, portrait: PORTRAITS.holy, sfx: 'swing', color: '#e8c35a',
+  holy: { name: '성검 지후', rarity: 'legend', role: '딜러', hp: 2000, atk: 40, atkSpeed: 0.95, /* R3.13 build 4 리워크: 공격력 110 → 40 · 현재 체력 8% 성검 삭제 · 2 → 0.95초 · 사거리 5.25 → 4.8 */ range: 4.8, speed: 1.6, portrait: PORTRAITS.holy, sfx: 'swing', color: '#e8c35a',
     story: '검 지후가 플라스틱 검을 산 바로 그 놀이동산에서, 바위에 꽂힌 전설의 검 체험 부스를 지나가다 진짜로 검을 뽑아 버린 지후입니다. 직원들은 소품이 부서진 줄 알고 변상하라고 했어요. 그런데 검이 하늘의 빛을 받아 그의 손에 내려앉자, 직원들은 조용히 입장권을 환불해 줬습니다. 그 뒤로 그가 손을 들면 적의 머리 위로 성검이 떨어져요. 검 지후는 같은 날 같은 놀이동산에서 검을 얻었는데 왜 자기 것만 플라스틱이냐며 아직도 억울해합니다. 성검 지후는 그때마다 기념품 가게 영수증을 말없이 건네줘요.',
     passive: '일반 공격은 대상 최대 체력의 <b>1%</b> 피해를 더 주고, <b>12%</b> 확률로 성검을 떨어뜨려 SP 1을 얻습니다.',
     skill: { type: 'hit', need: 8, desc: '<b>SP 8</b> · <b>[신의 축복]</b>. 적 머리 위에 천상의 성검을 떨어뜨려 반경 <b>3.5칸</b> 적에게 현재 체력 <b>50%</b> 피해를 주고 <b>5초</b> 동안 공격력을 <b>50%</b> 낮춥니다. 맞은 적은 <b>8초</b> 동안 디버프 면역이 됩니다.',
@@ -11836,38 +11836,47 @@ function rvGo(u, L) { if (!S.fast && L.length) { njFx({ k: 'njrise', ms: 1100, x
     const h = r.ch; if (h) { c.small = h.sm; c.slimeDepth = h.depth; c.summoner = h.own || u; c.baseMaxHp = c.maxHp = c.hp = Math.max(1, Math.round(h.hp)); c.atk = Math.max(1, Math.round(h.atk)); c.mass = physMass(c); c.invMass = h.fixed ? 0 : 1 / c.mass; } /* 소환체 · 분열체: 쓰러질 때 체력 · 공격력 그대로 */
     physSnap(c, c.x, c.y); c.el = unitEl(c); if (c.small) c.el.classList.add('small'); $('field').appendChild(c.el); drawUnit(c); S.units.push(c); if (c.def.onStart) try { c.def.onStart(c, A); } catch (e) { stepErr(c, e); } if (!S.fast) { deployFx(c, 'merge'); dmgNum(c, '부활!', { crit: true }); } }); }
 // ── R3.13 build 4 성검 지후 리워크 ──
-const HS = { PCT: 0.01, P: 0.12, P6: 0.02, R: 3, D: 0.15, SR: 3.5, SD: 0.5, WK: 0.5, WT: 5, IT: 8, FALL: 0.3 }; /* IT: 맞은 적의 디버프 면역 초 */ /* 일반 공격 최대 체력 % · 성검 확률 (랭크 S +) · 성검 반경 · 현재 체력 % · 스킬 반경 · % · 공격력 감소 · 초 · 떨어지는 시간 */
+const HS = { PCT: 0.01, P: 0.12, P6: 0.02, R: 3, D: 0.15, SR: 3.5, SD: 0.5, WK: 0.5, WT: 5, IT: 8, FALL: 0.14 }; /* 낙하 0.3 → 0.14초 (아주 빠르게 꽂힌다 · 파동은 hsDraw) */ /* IT: 맞은 적의 디버프 면역 초 */ /* 일반 공격 최대 체력 % · 성검 확률 (랭크 S +) · 성검 반경 · 현재 체력 % · 스킬 반경 · % · 공격력 감소 · 초 · 떨어지는 시간 */
 function hsHit(u, t) { // 일반 공격: 공격력 + 대상 최대 체력 1% · 12% 성검
   const done = dealDamage(u, t, effAtk(u)) + (t.alive ? dealDamage(u, t, pctD(t, t.maxHp * HS.PCT), { noCrit: true, lite: true }) : 0);
   if (done > 0 && !S.fast) hitFx(u, t, false);
   if (rng() < HS.P + (enh6(u) ? HS.P6 : 0)) hsDrop(u, t, false); }
 function hsDrop(u, t, big) { // 성검 (big = [신의 축복] 천상의 성검): 머리 위에서 떨어져 FALL 초 뒤 꽂힌다 · 자리는 떨어질 때 대상 위치
-  const x = t.x, y = t.y; if (!S.fast && CV.on) CVF.over.push({ k: 'hsw', t0: performance.now(), ms: big ? 1500 : 1050, x, y, big, fall: HS.FALL / (big ? 0.2 : 0.29), ft: hsFeathers(big) });
+  const x = t.x, y = t.y; if (!S.fast && CV.on) CVF.over.push({ k: 'hsw', t0: performance.now(), ms: (HS.FALL + (big ? 1.3 : 1)) * 1000, fT: HS.FALL, R: (big ? HS.SR : HS.R) * CFG.CELL, x, y, big, ft: hsFeathers(big) }); /* 꽂힌 뒤 1초 (축복 1.3초) */
   if (!big) njSpAdd(u, 1); /* 성검이 떨어질 때 SP 1 (일반 공격으로는 안 찬다) */
   A.later(HS.FALL, () => { const Rr = (big ? HS.SR : HS.R) * CFG.CELL, side = u.side; let n = 0;
     for (const e of S.units) { if (!e.alive || e.side === side || e.def.castle || Math.hypot(e.x - x, e.y - y) > Rr + unitRadius(e) * 0.5 || !canHitAt(u, e)) continue; n++;
       const d = dealDamage(u, e, pctD(e, Math.max(1, e.hp * (big ? HS.SD : HS.D))), { skill: true, noCrit: true, lite: !big });
       if (big && e.alive) { A.buff(e, 'holyWk', { atk: -HS.WK }, HS.WT); A.status(e, 'pure', HS.IT); } /* 공격력 감소를 건 뒤 맞은 적에게 디버프 면역 (사용자 의도) */ if (d > 0 && !S.fast && big) hitFx(u, e, true); }
-    if (!S.fast) { fxRing(x, y, Rr, big ? 'rgba(255,214,60,.95)' : 'rgba(255,226,110,.85)', big ? 700 : 450, big ? 9 : 5); if (big) { shake(false); dmgNum(t.alive ? t : u, '✨ 신의 축복', { crit: true, stamp: true }); } } }); }
+    if (!S.fast) { if (big) { shake(true); dmgNum(t.alive ? t : u, '✨ 신의 축복', { crit: true, stamp: true }); } } }); }
 const canHitAt = (u, e) => !(e.dfFly && !u.dfFly && u.range < DF2.FLY_R * CFG.CELL); /* 공중 유닛은 사거리 6칸 이상만 */
 function hsFeathers(big) { const n = big ? 14 : 7, L = []; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5; L.push({ a, v: (0.6 + Math.random() * 0.8) * (big ? 1.5 : 1), r: Math.random() * 6.28, w: 0.6 + Math.random() * 0.6 }); } return L; } // 연출만 (Math.random)
-function hsDraw(c, e, p, X, Y) { // 성검: 하늘에서 떨어짐 → 꽂힘 · 노란 빛 갈래 · 둥근 깃털 (전장 캔버스 · 2D)
-  const big = e.big, S0 = CFG.CELL * (big ? 2.6 : 1.5), f = Math.min(1, p * e.fall), hit = p * e.fall >= 1, q = hit ? (p - 1 / e.fall) / (1 - 1 / e.fall) : 0;
-  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  if (hit) { // 빛 갈래 (스케치: 바닥에서 위 · 양옆으로 뻗는 노란 선)
-    const RL = S0 * (0.9 + 1.4 * Math.min(1, q * 2.2)); c.globalAlpha = Math.max(0, 1 - q * 1.1);
-    for (let i = 0; i < 9; i++) { const a = Math.PI + i * Math.PI / 8, l = RL * (i % 2 ? 0.62 : 1); c.strokeStyle = 'rgba(255,214,40,.5)'; c.lineWidth = big ? 9 : 6; c.beginPath(); c.moveTo(X + Math.cos(a) * S0 * 0.15, Y + Math.sin(a) * S0 * 0.1); c.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l * 0.75); c.stroke(); c.strokeStyle = '#fff3a0'; c.lineWidth = big ? 3 : 2; c.stroke(); }
-    c.strokeStyle = '#ffd728'; c.lineWidth = big ? 4 : 3; c.beginPath(); c.moveTo(X - S0 * 0.9 * (0.4 + q), Y); c.lineTo(X + S0 * 0.9 * (0.4 + q), Y); c.stroke(); /* 바닥 선 */
-    c.globalAlpha = Math.max(0, 1 - q); for (const ft of e.ft) { const d = S0 * (0.3 + ft.v * q * 1.3), fx = X + Math.cos(ft.a) * d, fy = Y + Math.sin(ft.a) * d * 0.8 - q * S0 * 0.5 * ft.w; /* 둥근 깃털 조각 (천천히 돌며 위로) */
-      c.save(); c.translate(fx, fy); c.rotate(ft.r + q * 3 * ft.w); c.fillStyle = 'rgba(255,250,215,.95)'; c.strokeStyle = '#ffd23a'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, 0, 7 * ft.w * (big ? 1.4 : 1), 3.2 * ft.w * (big ? 1.4 : 1), 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-6 * ft.w, 0); c.lineTo(6 * ft.w, 0); c.stroke(); c.restore(); } }
-  const drop = hit ? 0 : (1 - f * f) * S0 * 3.2, sink = hit ? S0 * 0.18 : 0, top = Y - S0 - drop + sink, bot = Y + sink * 0.2 - drop; /* 검 (끝이 바닥에 닿으면 조금 박힌다) */
-  c.globalAlpha = hit ? Math.max(0, 1 - Math.max(0, q - 0.55) / 0.45) : Math.min(1, 0.3 + f); const w = S0 * 0.09, gy = top + S0 * 0.24;
-  c.fillStyle = 'rgba(255,220,60,.35)'; c.beginPath(); c.moveTo(X - w * 2.4, gy); c.lineTo(X + w * 2.4, gy); c.lineTo(X, bot + w * 1.5); c.closePath(); c.fill(); /* 빛 번짐 (그림자 흐림 대신 넓은 반투명 면) */
+function hsDraw(c, e, p, X, Y, W) { // 성검 이펙트 (전장 캔버스 · 2D): 하늘에서 잔상을 끌며 아주 빠르게 낙하 → 쾅 꽂힘 (섬광 · 균열) → 범위만큼 퍼지는 파동 · 빛 갈래 · 깃털 → 1초쯤 꽂혀 있다가 빛이 되어 사라짐
+  const big = e.big, S0 = CFG.CELL * (big ? 2.7 : 1.6), t = p * e.ms / 1000, ft = e.fT, hit = t >= ft, q = hit ? t - ft : 0, life = e.ms / 1000 - ft; /* q: 꽂힌 뒤 지난 초 */
+  const fade = hit ? clamp((life - q) / 0.28, 0, 1) : 1; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  const ring = (r, lw, col, al) => { if (r <= 0) return; c.globalAlpha = al; c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, px = W.x(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r), py = W.y(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); };
+  if (!hit) { /* 떨어질 자리: 범위 표시가 빠르게 조여든다 */ const k = t / ft; ring(e.R * (1.25 - 0.25 * k), big ? 4 : 2.5, '#ffd23a', 0.25 + 0.55 * k); }
+  if (hit) {
+    const w1 = clamp(q / 0.38, 0, 1), ez = 1 - Math.pow(1 - w1, 3); /* 파동: 꽂힌 순간 범위 끝까지 (0.38초) */
+    if (w1 < 1) { ring(e.R * ez, (big ? 16 : 10) * (1 - w1) + 2, 'rgba(255,214,40,.55)', 1 - w1); ring(e.R * ez, 3, '#fff6c0', 1 - w1); ring(e.R * ez * 0.7, 2, '#ffd23a', (1 - w1) * 0.7); }
+    if (q < 0.12) { const fl = 1 - q / 0.12; c.globalAlpha = fl * 0.85; c.fillStyle = '#fff7cf'; c.beginPath(); c.ellipse(X, Y, S0 * (0.6 + 1.2 * (1 - fl)), S0 * (0.22 + 0.4 * (1 - fl)), 0, 0, Math.PI * 2); c.fill(); } /* 섬광 */
+    const rl = clamp(q / 0.22, 0, 1), ra = Math.max(0, 1 - q / 0.7); if (ra > 0) { c.globalAlpha = ra; /* 빛 갈래 (위 · 양옆) */
+      for (let i = 0; i < 9; i++) { const ang = Math.PI + i * Math.PI / 8, l = S0 * (1 + 1.5 * rl) * (i % 2 ? 0.6 : 1); c.strokeStyle = 'rgba(255,214,40,.5)'; c.lineWidth = big ? 8 : 5; c.beginPath(); c.moveTo(X + Math.cos(ang) * S0 * 0.2, Y + Math.sin(ang) * S0 * 0.1); c.lineTo(X + Math.cos(ang) * l, Y + Math.sin(ang) * l * 0.75); c.stroke(); c.strokeStyle = '#fff3a0'; c.lineWidth = big ? 3 : 2; c.stroke(); } }
+    c.globalAlpha = 0.7 * fade; c.strokeStyle = 'rgba(70,52,10,.75)'; c.lineWidth = big ? 3 : 2; /* 바닥 균열 */
+    for (let i = 0; i < 6; i++) { const ang = i * Math.PI / 3 + 0.35, l = S0 * (0.35 + 0.25 * (i % 2)) * Math.min(1, q / 0.08); c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(ang) * l * 0.6, Y + Math.sin(ang) * l * 0.25); c.lineTo(X + Math.cos(ang + 0.25) * l, Y + Math.sin(ang + 0.25) * l * 0.4); c.stroke(); }
+    const fa = Math.max(0, 1 - q / 0.9); if (fa > 0) { c.globalAlpha = fa; for (const f of e.ft) { const d = S0 * (0.3 + f.v * Math.min(1, q / 0.5) * 1.4), fx = X + Math.cos(f.a) * d, fy = Y + Math.sin(f.a) * d * 0.8 - q * S0 * 0.6 * f.w; /* 깃털 */
+      c.save(); c.translate(fx, fy); c.rotate(f.r + q * 4 * f.w); c.fillStyle = 'rgba(255,250,215,.95)'; c.strokeStyle = '#ffd23a'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, 0, 7 * f.w * (big ? 1.4 : 1), 3.2 * f.w * (big ? 1.4 : 1), 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore(); } }
+  }
+  /* 검: 위에서 가속하며 낙하 (잔상) → 꽂히는 순간 깊이 박혔다가 살짝 튀어 오름 → 서서히 빛으로 */
+  const k = hit ? 1 : t / ft, drop = (1 - k * k) * S0 * 7, sink = hit ? S0 * (0.22 - 0.08 * Math.max(0, Math.sin(Math.min(1, q / 0.16) * Math.PI))) : 0, sx = hit && q < 0.12 ? 1 + 0.25 * (1 - q / 0.12) : hit ? 1 : 0.9;
+  const top = Y - S0 - drop + sink, bot = Y - drop + sink * 0.25, w = S0 * 0.09 * sx, gy = top + S0 * 0.24;
+  if (!hit) { c.globalAlpha = 0.55; const g = c.createLinearGradient(X, top - S0 * 2.4, X, bot); g.addColorStop(0, 'rgba(255,230,120,0)'); g.addColorStop(1, 'rgba(255,240,170,.95)'); c.fillStyle = g; c.beginPath(); c.moveTo(X - w * 2.2, top - S0 * 2.4); c.lineTo(X + w * 2.2, top - S0 * 2.4); c.lineTo(X + w * 1.2, bot); c.lineTo(X - w * 1.2, bot); c.closePath(); c.fill(); } /* 낙하 잔상 */
+  c.globalAlpha = fade; c.fillStyle = 'rgba(255,220,60,.35)'; c.beginPath(); c.moveTo(X - w * 2.6, gy); c.lineTo(X + w * 2.6, gy); c.lineTo(X, bot + w * 1.6); c.closePath(); c.fill(); /* 빛 번짐 */
+  if (hit) { c.globalAlpha = fade * (0.35 + 0.25 * Math.sin(q * 9)); c.fillStyle = '#ffe680'; c.beginPath(); c.ellipse(X, Y, S0 * 0.55, S0 * 0.16, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = fade; } /* 꽂힌 자리 빛 (맥박) */
   c.fillStyle = big ? '#fff2a8' : '#fffbe6'; c.strokeStyle = '#e0a810'; c.lineWidth = 2; c.beginPath(); c.moveTo(X - w, gy); c.lineTo(X + w, gy); c.lineTo(X + w, bot - w * 2.2); c.lineTo(X, bot); c.lineTo(X - w, bot - w * 2.2); c.closePath(); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(X, gy + 2); c.lineTo(X, bot - w * 2); c.strokeStyle = 'rgba(224,168,16,.7)'; c.lineWidth = 1.2; c.stroke();
-  c.fillStyle = '#ffcf2e'; c.strokeStyle = '#a77400'; c.lineWidth = 2; c.beginPath(); c.roundRect ? c.roundRect(X - w * 3.6, gy - w * 1.1, w * 7.2, w * 1.4, w * 0.6) : c.rect(X - w * 3.6, gy - w * 1.1, w * 7.2, w * 1.4); c.fill(); c.stroke(); /* 가드 */
-  c.fillStyle = '#c89a2a'; c.fillRect(X - w * 0.55, top, w * 1.1, gy - top - w); c.beginPath(); c.arc(X, top, w * 0.9, 0, Math.PI * 2); c.fillStyle = '#ffe680'; c.fill(); c.stroke(); /* 손잡이 · 끝 장식 */
-  if (!hit && f > 0.7 && big) { c.globalAlpha = (f - 0.7) / 0.3 * 0.6; c.fillStyle = 'rgba(255,230,90,.5)'; c.beginPath(); c.ellipse(X, Y, S0 * 0.9 * f, S0 * 0.28 * f, 0, 0, Math.PI * 2); c.fill(); } /* 떨어질 자리 표시 */
+  c.fillStyle = '#ffcf2e'; c.strokeStyle = '#a77400'; c.lineWidth = 2; c.beginPath(); c.rect(X - w * 3.6, gy - w * 1.1, w * 7.2, w * 1.4); c.fill(); c.stroke(); /* 가드 */
+  c.fillStyle = '#c89a2a'; c.fillRect(X - w * 0.55, top, w * 1.1, gy - top - w); c.beginPath(); c.arc(X, top, w * 0.9, 0, Math.PI * 2); c.fillStyle = '#ffe680'; c.fill(); c.stroke(); /* 손잡이 */
   c.restore(); }
 // ── R3.13 build 4 필살기: NO U · 폭주족 · 강령술사 ──
 function ultNou(u) { A.status(u, 'nou', 7); if (!S.fast) dmgNum(u, '🟨 NO U!', { crit: true, stamp: true }); }
@@ -17576,7 +17585,7 @@ function cvFxDraw(c2d, layer, now, W, g) { // W: 월드 → 그리기 좌표 { x
     else if (e.k.charCodeAt(0) === 110 && e.k.charCodeAt(1) === 106) njDrawFx(c2d, e, p, now, W); /* R3.6 build 3 신규 지후 (nj…) */
     else if (e.k === 'gun') gunDraw(c2d, e, now, W); /* 총격 이펙트 */
     else if (e.k === 'dfx') dfxDraw(c2d, e, p, W); /* R3.13 build 4 준보스 탄 */
-    else if (e.k === 'hsw') hsDraw(c2d, e, p, X, Y); /* R3.13 build 4 성검 */
+    else if (e.k === 'hsw') hsDraw(c2d, e, p, X, Y, W); /* R3.13 build 4 성검 */
     else if (e.k === 'skid') { const z = e.z; if (z.rk !== (S.rk || 0) + ':' + S.round || S.phase !== 'combat') { e.ms = 0; continue; } const X1 = W.x(z.x1, z.y1), Y1 = W.y(z.x1, z.y1); c2d.save(); c2d.lineCap = 'round'; c2d.globalAlpha = 0.85; c2d.strokeStyle = 'rgba(20,16,14,.55)'; c2d.lineWidth = SKID.HW * 2 * CFG.CELL * Math.abs(W.fy || 1); c2d.beginPath(); c2d.moveTo(X, Y); c2d.lineTo(X1, Y1); c2d.stroke(); c2d.globalAlpha = 0.35 + 0.2 * Math.sin(now / 180); c2d.strokeStyle = '#ff7a1a'; c2d.lineWidth = 3; c2d.stroke(); c2d.restore(); } /* R3.13 build 4 폭주족 필살기 */
     else if (e.k === 'num') { let a = 1 - p, dy = -30 * p, s = 1; if (e.stamp) { s = p < 0.12 ? 1.6 - 0.6 * (p / 0.12) : 1; dy = -18 * p; a = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3; }
       const r3 = isEW() && !r3Light(); c.globalAlpha = Math.max(0, a); c.font = r3 ? `400 ${Math.round(e.fs * s * 1.15)}px ${R3_FONT}` : `900 ${Math.round(e.fs * s)}px ${CV_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = e.sw; c.strokeStyle = r3 ? 'rgba(0,0,0,.85)' : '#fff'; /* R3.0 다크: 검은 테두리 · 아래 cvNum 색 */ c.strokeText(e.txt, X, Y + dy); c.fillStyle = e.col; c.fillText(e.txt, X, Y + dy);
@@ -23972,9 +23981,9 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.13', date: '2026.12.02', title: '성검 리워크 · 필살기 4종 · 디펜스 밸런스', build: [1, 4], hl: [{ t: '성검 지후 리워크', s: '공격력 110 → 70 · 0.95초' }, { t: '필살기 4종 · S랭크 3종' }, { t: '디펜스 준보스 · 보스 조정' }, { t: '모집에 서명 추가', s: '5 · 10회 모집' }], sections: [
+  { v: 'R3.13', date: '2026.12.02', title: '성검 리워크 · 필살기 4종 · 디펜스 밸런스', build: [1, 4], hl: [{ t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' }, { t: '필살기 4종 · S랭크 3종' }, { t: '디펜스 준보스 · 보스 조정' }, { t: '모집에 서명 추가', s: '5 · 10회 모집' }], sections: [
     { k: 'rework', items: [
-      { id: 'holy', t: '성검 지후 리워크', s: '공격력 110 → 70 · 0.95초' },
+      { id: 'holy', t: '성검 지후 리워크', s: '공격력 110 → 40 · 0.95초' },
     ] },
     { k: 'ult', items: [
       { id: 'nou', t: '[진짜 NO U]', s: 'NO U 7초 · 쿨 48초' },
@@ -24016,6 +24025,7 @@ const PATCH_NOTES = [
     { k: 'balance', items: [
       { id: 'soulcaller', ch: [['+', '영혼 피해', '80 → 110'], ['-', '영혼당 받는 피해 감소', '5% → 삭제'], ['-', '검은 영혼 최대', '4 → 2 (레벨마다 +1)']] },
       { id: 'god', ch: [['-', '[신의 은총] 확률', '15 → 12%']] },
+      { id: 'holy', ch: [['-', '사거리', '5.25 → 4.8']] },
     ] },
     { k: 'fix', items: [
       { t: '점검 창이 깜빡임' },
