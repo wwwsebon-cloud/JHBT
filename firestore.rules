@@ -476,7 +476,7 @@ service cloud.firestore {
     match /watch/{userId} {
       allow get: if owner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create, update: if isAdmin() && collectOn('spec', true) && request.resource.data.keys().hasOnly(['until', 'at'])
+      allow create, update: if (isAdmin() || (request.auth != null && request.auth.uid != userId && friendsWith(userId))) /* R3.14 build 6 친구 관전 */ && collectOn('spec', true) && request.resource.data.keys().hasOnly(['until', 'at'])
         && request.resource.data.until is int && request.resource.data.at == request.time;
       allow delete: if isAdmin();
     }
@@ -485,7 +485,7 @@ service cloud.firestore {
       let k = rid.split('_')[0];
       let id = rid.split('_')[1];
       return request.auth != null && rid.matches('^[mou]_[A-Za-z0-9]{1,40}$') && (isAdmin()
-        || (k == 'u' && request.auth.uid == id)
+        || (k == 'u' && (request.auth.uid == id || friendsWith(id)))
         || (k == 'm' && exists(/databases/$(database)/documents/matches/$(id)) && (matchMember(id) || matchSpectator(id)))
         || (k == 'o' && exists(/databases/$(database)/documents/omatch/$(id)) && omMember(id)));
     }
@@ -511,6 +511,7 @@ service cloud.firestore {
     // 관전 화면: spec/{uid} { n, d, at } 본인이 쓰고 운영자만 읽는다
     match /spec/{userId} {
       allow get, list: if isAdmin();
+      allow get: if request.auth != null && request.auth.uid != userId && friendsWith(userId); // R3.14 build 6 친구 관전
       allow create, update: if owner(userId) && collectOn('spec', true) && request.resource.data.keys().hasOnly(['n', 'd', 'at'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
         && request.resource.data.d is string && request.resource.data.d.size() <= 250000
@@ -693,27 +694,47 @@ service cloud.firestore {
       let m = get(/databases/$(database)/documents/matches/$(id));
       return m.data.status in ['playing', 'done'] && (friendsWith(m.data.host) || friendsWith(m.data.guest));
     }
+    // R3.14 build 6 친선전 로비: status 'room' = 빈 방 (guest '' · 6자리 code 로 누구나 참가) · rule (방장 규칙) · hostX / guestX (랭크 · 유물 · 스킨 JSON 문자열)
+    function mStr(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
     match /matches/{id} {
       allow get: if request.auth != null && (request.auth.uid == resource.data.host || request.auth.uid == resource.data.guest
         || (resource.data.status in ['playing', 'done'] && (friendsWith(resource.data.host) || friendsWith(resource.data.guest))));
-      allow list: if request.auth != null && request.auth.uid == resource.data.guest;
+      allow list: if request.auth != null && (request.auth.uid == resource.data.guest || resource.data.status == 'room');
       allow create: if request.auth != null && !banned()
-        && request.resource.data.keys().hasOnly(['host', 'guest', 'hostName', 'guestName', 'hostDeck', 'guestDeck', 'status', 'seed', 'cs', 'at'])
+        && request.resource.data.keys().hasOnly(['host', 'guest', 'hostName', 'guestName', 'hostDeck', 'guestDeck', 'status', 'seed', 'cs', 'at', 'code', 'rule', 'hostX', 'guestX'])
         && request.resource.data.host == request.auth.uid
         && request.resource.data.guest is string && request.resource.data.guest != request.auth.uid
-        && friendsWith(request.resource.data.guest)
+        && ((request.resource.data.status == 'invite' && friendsWith(request.resource.data.guest))
+          || (request.resource.data.status == 'room' && request.resource.data.guest == ''))
         && request.resource.data.hostName is string && request.resource.data.hostName.size() <= 12
         && request.resource.data.guestName is string && request.resource.data.guestName.size() <= 12
         && validDeck(request.resource.data.hostDeck) && request.resource.data.guestDeck is list && request.resource.data.guestDeck.size() == 0
-        && request.resource.data.status == 'invite'
         && request.resource.data.seed is int
         && (!('cs' in request.resource.data) || request.resource.data.cs is int)
+        && mStr(request.resource.data, 'code', 8) && mStr(request.resource.data, 'rule', 300)
+        && mStr(request.resource.data, 'hostX', 3000) && mStr(request.resource.data, 'guestX', 3000)
         && request.resource.data.at == request.time;
-      allow update: if request.auth != null && (request.auth.uid == resource.data.host || request.auth.uid == resource.data.guest)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'guestDeck', 'at'])
-        && request.resource.data.status in ['invite', 'accepted', 'declined', 'cancel', 'playing', 'done']
+      allow update: if request.auth != null
+        && request.resource.data.status in ['room', 'invite', 'accepted', 'declined', 'cancel', 'playing', 'done']
         && validDeck(request.resource.data.guestDeck)
-        && request.resource.data.at == request.time;
+        && request.resource.data.guest is string && request.resource.data.guest != resource.data.host
+        && request.resource.data.guestName is string && request.resource.data.guestName.size() <= 12
+        && mStr(request.resource.data, 'rule', 300) && mStr(request.resource.data, 'guestX', 3000)
+        && request.resource.data.at == request.time
+        && (
+          // 방장: 규칙 · 친구 초대 · 내보내기 · 시작 · 닫기
+          (request.auth.uid == resource.data.host
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'guest', 'guestName', 'guestDeck', 'guestX', 'rule', 'at'])
+            && (request.resource.data.guest == resource.data.guest || request.resource.data.guest == '' || friendsWith(request.resource.data.guest)))
+          // 참가자: 수락 · 거절 · 나가기
+          || (request.auth.uid == resource.data.guest
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'guest', 'guestName', 'guestDeck', 'guestX', 'at'])
+            && (request.resource.data.guest == resource.data.guest || request.resource.data.guest == ''))
+          // 코드로 참가: 빈 방에 나를 넣는다
+          || (resource.data.status == 'room' && resource.data.guest == '' && !banned()
+            && request.resource.data.guest == request.auth.uid && request.resource.data.status == 'accepted'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'guest', 'guestName', 'guestDeck', 'guestX', 'at']))
+        );
     }
     match /matches/{id}/msgs/{msgId} {
       allow read: if request.auth != null && (matchMember(id) || matchSpectator(id));

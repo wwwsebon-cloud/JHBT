@@ -159,6 +159,30 @@ bs('값 줄이기', 'DENY', { ...bsFull, g3: 4 }, bsFull);
 bs('칸 지우기', 'DENY', { g3: 6 }, { g3: 5, w3: 2 });
 bs('모르는 칸', 'DENY', { ...bsFull, g3: 6, x: 1 }, bsFull);
 
+/* R3.14 build 6 친선전 로비 (matches · 있는 문서 고치기) · 친구 관전 */
+const fr = (uid, col) => [...opM(uid, col), mock('get', '/friendships/u1_u2', { data: { status: 'accepted', members: ['u1', 'u2'] } })];
+const room = extra => ({ host: 'u1', guest: '', hostName: 'a', guestName: '', hostDeck: ['fire'], guestDeck: [], status: 'room', seed: 1, cs: 1, code: '123456', rule: '{}', hostX: '{}', guestX: '', at: 'x', ...extra });
+const MP = '/matches/M1';
+test('방 만들기', 'ALLOW', { method: 'create', p: MP, data: room(), mocks: opM('u1') });
+test('방 만들기 (guest 있음)', 'DENY', { method: 'create', p: MP, data: room({ guest: 'u3' }), mocks: opM('u1') });
+test('예전 신청 (친구)', 'ALLOW', { method: 'create', p: MP, data: { host: 'u1', guest: 'u2', hostName: 'a', guestName: 'b', hostDeck: ['fire'], guestDeck: [], status: 'invite', seed: 1, cs: 1, at: 'x' }, mocks: fr('u1') });
+test('코드로 참가', 'ALLOW', { p: MP, uid: 'u3', data: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], guestX: '{}', status: 'accepted' }), old: room(), mocks: opM('u3') });
+test('찬 방에 참가', 'DENY', { p: MP, uid: 'u3', data: room({ guest: 'u3', guestName: 'c', status: 'accepted' }), old: room({ guest: 'u2', guestName: 'b', status: 'accepted' }), mocks: opM('u3') });
+test('남을 참가시키기', 'DENY', { p: MP, uid: 'u3', data: room({ guest: 'u4', guestName: 'c', status: 'accepted' }), old: room(), mocks: opM('u3') });
+test('참가자가 규칙 바꾸기', 'DENY', { p: MP, uid: 'u3', data: room({ guest: 'u3', status: 'accepted', rule: '{"hp":5}' }), old: room({ guest: 'u3', status: 'accepted' }), mocks: opM('u3') });
+test('방장이 규칙 바꾸기', 'ALLOW', { p: MP, data: room({ rule: '{"hp":5}' }), old: room(), mocks: opM('u1') });
+test('방장이 친구 초대', 'ALLOW', { p: MP, data: room({ guest: 'u2', guestName: 'b', status: 'invite' }), old: room(), mocks: fr('u1') });
+test('방장이 친구 아닌 사람 초대', 'DENY', { p: MP, data: room({ guest: 'u9', guestName: 'b', status: 'invite' }), old: room(), mocks: opM('u1') });
+test('참가자 나가기', 'ALLOW', { p: MP, uid: 'u3', data: room(), old: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], guestX: '{}', status: 'accepted' }), mocks: opM('u3') });
+test('방장이 내보내기', 'ALLOW', { p: MP, data: room(), old: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], status: 'accepted' }), mocks: opM('u1') });
+test('방장이 시작', 'ALLOW', { p: MP, data: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], status: 'playing' }), old: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], status: 'accepted' }), mocks: opM('u1') });
+test('방장 덱 바꾸기', 'DENY', { p: MP, data: room({ hostDeck: ['ice'] }), old: room(), mocks: opM('u1') });
+test('예전 화면 수락 (guestDeck 만)', 'ALLOW', { p: MP, uid: 'u2', data: room({ guest: 'u2', guestName: 'b', guestDeck: ['fire'], status: 'accepted' }), old: room({ guest: 'u2', guestName: 'b', status: 'invite' }), mocks: opM('u2') });
+test('빈 방 목록 (코드 찾기)', 'ALLOW', { method: 'list', p: MP, uid: 'u3', old: room(), mocks: opM('u3') });
+test('친구 관전 신청', 'ALLOW', { method: 'create', p: '/watch/u1', uid: 'u2', data: { until: 1, at: 'x' }, mocks: fr('u2') });
+test('친구 아닌 관전 신청', 'DENY', { method: 'create', p: '/watch/u1', uid: 'u3', data: { until: 1, at: 'x' }, mocks: opM('u3') });
+test('친구 화면 읽기', 'ALLOW', { method: 'get', p: '/spec/u1', uid: 'u2', old: { n: 'a', d: '{}', at: 'x' }, mocks: fr('u2') });
+
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
   const res = await call(tk, 'POST', `https://firebaserules.googleapis.com/v1/projects/${sa.project_id}:test`, { source: { files: [{ name: 'firestore.rules', content: src }] }, testSuite: { testCases: T.map(t => t.c) } });
