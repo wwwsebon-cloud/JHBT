@@ -23,13 +23,15 @@ if os.path.basename(path) == 'index.html':
     src = '\n'.join(L); a = src.find('const PATCH_NOTES')
     if a >= 0:
         blk = src[a:src.find('\n];', a)]; vs = [(m.start(), m.group(1)) for m in re.finditer(r"^\s*\{ v: '([^']+)'", blk, re.M)]
-        now = {v: blk[p0:(vs[k + 1][0] if k + 1 < len(vs) else len(blk))].count("desc: '") for k, (p0, v) in enumerate(vs)}
+        seg = lambda k, p0: blk[p0:(vs[k + 1][0] if k + 1 < len(vs) else len(blk))]
+        now = {v: seg(k, p0).count("desc: '") + seg(k, p0).count(" t: '") + seg(k, p0).count("ch: [") for k, (p0, v) in enumerate(vs)}  # R3.13 새 형식 (t · ch) 도 센다
+        top = vs[0][1] if vs else None  # 맨 위 (오늘) 버전은 하루 안에서 합치면 줄 수 있다 (작성 규칙 5)
         snap = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pn-count.json')
         old = json.load(open(snap, encoding='utf-8')) if os.path.exists(snap) else {}
-        lost = [f'{v} {n} → {now.get(v, 0)}' for v, n in old.items() if now.get(v, 0) < n]
+        lost = [f'{v} {n} → {now.get(v, 0)}' for v, n in old.items() if now.get(v, 0) < n and v != top]
         if lost and '--pn-ok' not in sys.argv:
             print('⚠ 패치노트가 줄었어요 (지워졌을 수 있음): ' + ' · '.join(lost)); print('  일부러 지운 거라면 --pn-ok 로 다시'); sys.exit(1)
-        new = {v: max(n, old.get(v, 0)) if '--pn-ok' not in sys.argv else n for v, n in now.items()}
+        new = {v: n if ('--pn-ok' in sys.argv or v == top) else max(n, old.get(v, 0)) for v, n in now.items()}
         if new != old: json.dump(new, open(snap, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
         print(f'패치노트 {len(now)}개 버전 · 줄어든 것 없음')
 sys.exit(1 if bad else 0)

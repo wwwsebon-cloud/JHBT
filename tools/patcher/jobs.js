@@ -46,6 +46,8 @@ async function withServer(log, fn) { let ch = null; if (!(await up())) { log('�
 const mainOnly = log => { const want = process.env.JHBT_BRANCH || 'main', b = gitOut('branch', '--show-current'); if (b !== want) { log(`✖ 지금 브랜치가 ${want} 가 아니에요 (${b})`); return false; } return true; }; // 시험 때만 JHBT_BRANCH
 
 async function infographic({ log, run, opt }) {
+  { const h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); /* R3.13 새 형식 패치노트: 게임 안 패치노트 화면을 그대로 찍는다 (tools/pn-shot.js → today-<날짜>.png …) */
+    if (/const PATCH_NOTES = \[\r?\n  \{ v: '[^']+'[^\n]*\bhl: \[/.test(h)) { log('새 형식 패치노트 → 게임 화면 그대로 찍기 (tools/pn-shot.js)'); return run('node', ['tools/pn-shot.js']); } }
   const { v, b } = meta(), name = imgName(), D = path.join(ROOT, 'infographics'), J = path.join(D, name + '.json');
   if (fs.existsSync(path.join(D, name + '.png')) && !opt.overwrite) { log(`${name}.png 가 이미 있어요 → 그대로 둡니다 (다시 만들려면 「덮어쓰기」를 켜세요)`); return true; }
   const mine = new RegExp('^' + name.replace(/\./g, '\\.') + '(?:-\\d+)?\\.(?:png|html)$'); fs.readdirSync(D).filter(f => mine.test(f)).forEach(f => fs.unlinkSync(path.join(D, f)));

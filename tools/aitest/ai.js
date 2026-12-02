@@ -64,6 +64,7 @@ async function aiOpen(o = {}) {
       for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: 'left', clickCount: 1 });
       return { ok: true };
     },
+    async clip(file, x, y, w, h) { const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x, y, width: w, height: h, scale: 1 } }); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); return file; }, // 페이지 좌표의 한 칸만 (화면 밖도) · pn-shot.js
     async shot(file) { const r = await send('Page.captureScreenshot', { format: 'png' }); const f = path.resolve(file || path.join(os.tmpdir(), 'jhbt-ai-' + Date.now() + '.png')); fs.writeFileSync(f, Buffer.from(r.result.data, 'base64')); return f; },
     close() { try { ws.close(); } catch (e) {} ch.kill(); srv.close(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} }, 1500); },
   };

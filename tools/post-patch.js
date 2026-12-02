@@ -43,7 +43,18 @@ function patchNotes() {
   if (a < 0 || b < 0) die('index.html 에서 PATCH_NOTES 를 못 찾았어요');
   const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive || k === 'toString' ? () => '' : any), apply: () => any });
   const sb = new Proxy({}, { has: () => true, get: (t, k) => (k === Symbol.unscopables ? undefined : k in globalThis ? globalThis[k] : any) });
-  return new Function('sb', 'with (sb) { return (' + h.slice(a + 'const PATCH_NOTES = '.length, b + 2) + '); }')(sb);
+  return new Function('sb', 'with (sb) { return (' + h.slice(a + 'const PATCH_NOTES = '.length, b + 2) + '); }')(sb).map(e => pnLegacy(e, h));
+}
+function pnLegacy(e, h) { // R3.13 패치노트 새 형식 (hl · k) → 글을 만드는 예전 모양 (title · items[name, tag, desc])
+  if (!e.hl) return e;
+  const nm = id => ((new RegExp("\\n  " + id + ": \\{ name: '([^']*)'").exec(h) || [])[1] || id), TG = { new: 'new', chg: 'adjust', up: 'buff', dn: 'nerf' };
+  const K = [['event', '이벤트'], ['char', '신규 지후'], ['rework', '리워크'], ['ult', '필살기'], ['rank', 'S랭크'], ['defense', '디펜스'], ['system', '시스템'], ['balance', '밸런스'], ['fix', '버그 수정']];
+  const secs = (e.hl || []).length ? [{ title: '핵심', items: e.hl.map(x => ({ icon: '⭐', name: x.t, tag: 'new', desc: x.s || '' })) }] : [];
+  K.forEach(([k, t]) => { const s = (e.sections || []).find(x => x.k === k); if (!s || !s.items.length) return;
+    secs.push({ title: t, items: s.items.map(it => k === 'balance' ? { name: nm(it.id), tag: (it.ch || []).some(c => c[0] === '+') ? 'buff' : 'nerf', desc: (it.ch || []).map(c => `${c[0] === '-' ? '▼' : '▲'} ${c[1]} ${c[2]}`.trim()).join(' · ') }
+      : it.id ? { name: nm(it.id), tag: k === 'rework' ? 'rework' : 'new', desc: [it.t, it.s].filter(Boolean).join(' · ') }
+      : { name: it.t, tag: k === 'fix' ? 'fix' : TG[it.tag] || 'adjust', desc: it.s || '' }) }); });
+  return { ...e, sections: secs };
 }
 const plain = s => String(s || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const TAG = { new: '🆕', buff: '🔺', nerf: '🔻', adjust: '🔄', rework: '♻️', fix: '🔧', system: '⚙️' };

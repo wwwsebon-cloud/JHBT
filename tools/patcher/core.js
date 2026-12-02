@@ -216,6 +216,14 @@ const q = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\
 function todayKST() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '.'); }
 function bumpVer(v) { const m = /^(.*?)(\d+)$/.exec(v); return m ? m[1] + (+m[2] + 1) : v; }
 
+// R3.13 패치노트 새 형식 도우미: 「공격력 <b>140 → 180</b>」 → ['+', '공격력', '140 → 180'] (상향 · 하향만 · 아니면 null → 시스템 줄)
+const pnTxt = h => String(h || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+function pnCh(n) { if (!['buff', 'nerf'].includes(n.tag)) return null; const t = pnTxt(n.desc), m = /^(.*?)\s*([^\s→]+\s*→\s*.+)$/.exec(t); return [n.tag === 'nerf' ? '-' : '+', m ? m[1].trim() : t, m ? m[2].trim() : '']; }
+function pnSecAdd(blk, k, line, nl) { // 그날 항목의 { k } 칸 끝에 한 줄 (없으면 칸을 만든다)
+  const h = `    { k: '${k}', items: [`, i = blk.indexOf(h);
+  if (i >= 0) { const j = blk.indexOf(nl + '    ] },', i); return blk.slice(0, j) + nl + line + blk.slice(j); }
+  const j = blk.lastIndexOf(nl + '  ] },'); return blk.slice(0, j) + nl + h + nl + line + nl + '    ] },' + blk.slice(j);
+}
 function apply(req) { // req: { sha, id, edits: [{start,end,old,new,insert?,table?,key?}], texts: [{start,end,old,new,kind}], mode: 'sub'|'build'|'version', title, notes: [{tag, desc}] }
   const M = model(); if (req.sha !== M.sha) throw new Error('index.html 이 그 사이에 바뀌었어요 — 지후를 다시 불러오세요');
   let s = M.src; const ops = [];
@@ -242,7 +250,24 @@ function apply(req) { // req: { sha, id, edits: [{start,end,old,new,insert?,tabl
     const pa = s.indexOf('const PATCH_NOTES = ['); if (pa < 0) throw new Error('PATCH_NOTES 를 못 찾았어요');
     const nl = nlOf(s, pa), first = s.indexOf(nl, pa) + nl.length;
     const itemL = items.map(n => `      { id: '${q(n.id || req.id)}', name: '${q(n.name || name)}', tag: '${['buff', 'nerf', 'adjust', 'rework', 'fix', 'new', 'system'].includes(n.tag) ? n.tag : 'adjust'}', desc: '${q(n.desc)}' },`);
-    if (req.mode === 'build') {
+    const topNew = /^  \{ v: '[^']+'[^\n]*\bhl: \[/.test(s.slice(first, first + 600)); /* R3.13 새 형식: 하루 한 항목 · 같은 칸을 최종 결과로 고친다 */
+    if (req.mode === 'build' && topNew) {
+      const top = /^  \{ v: '([^']+)'/.exec(s.slice(first, first + 100));
+      if (top[1] !== meta.version) throw new Error(`맨 위 패치노트 (${top[1]}) 가 지금 버전 (${meta.version}) 과 달라요 — 새 버전으로 고르세요`);
+      meta.build += 1; const end = s.indexOf(nl + '  { v: ', first + 10); let blk = s.slice(first, end);
+      blk = blk.replace(/build: \[(\d+), \d+\]/, (m, a) => `build: [${a}, ${meta.build}]`);
+      for (const n of items) {
+        const id = n.id || req.id, d = pnCh(n);
+        if (!d) { blk = pnSecAdd(blk, 'system', `      { tag: '${n.tag === 'new' ? 'new' : 'chg'}', t: '${q(name + ' ' + pnTxt(n.desc))}' },`, nl); continue; }
+        const L = blk.split(nl), k = L.findIndex(x => x.startsWith(`      { id: '${id}', ch: `));
+        if (k >= 0) { /* 같은 지후: 같은 항목이면 처음 값 → 마지막 값 · 아니면 칩을 더한다 */
+          const ch = JSON.parse(L[k].slice(L[k].indexOf('ch: ') + 4, L[k].lastIndexOf(' },')).replace(/'/g, '"')), o = ch.find(c => c[1] === d[1]);
+          if (o) { o[2] = `${String(o[2]).split('→')[0].trim()} → ${String(d[2]).split('→').pop().trim()}`; o[0] = d[0]; } else ch.push(d);
+          L[k] = `      { id: '${id}', ch: [${ch.map(c => `['${c[0]}', '${q(c[1])}', '${q(c[2])}']`).join(', ')}] },`; blk = L.join(nl);
+        } else blk = pnSecAdd(blk, 'balance', `      { id: '${id}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`, nl);
+      }
+      s = s.slice(0, first) + blk + s.slice(end);
+    } else if (req.mode === 'build') {
       const top = /^  \{ v: '([^']+)'[^\n]*sections: \[\r?\n/.exec(s.slice(first, first + 600)); if (!top) throw new Error('맨 위 패치노트 줄을 못 읽었어요');
       if (top[1] !== meta.version) throw new Error(`맨 위 패치노트 (${top[1]}) 가 지금 버전 (${meta.version}) 과 달라요 — 새 버전으로 고르세요`);
       meta.build += 1; const at = first + top[0].length;
@@ -250,7 +275,9 @@ function apply(req) { // req: { sha, id, edits: [{start,end,old,new,insert?,tabl
     } else {
       meta.version = bumpVer(meta.version); meta.build = 1;
       const title = q(req.title || `${name} 밸런스`);
-      s = s.slice(0, first) + [`  { v: '${meta.version}', date: '${todayKST()}', title: '${title}', sections: [`, `    { title: '밸런스', items: [`, ...itemL, '    ] },', '  ] },'].join(nl) + nl + s.slice(first);
+      const bal = items.filter(n => pnCh(n)).map(n => { const d = pnCh(n); return `      { id: '${q(n.id || req.id)}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`; });
+      const sys = items.filter(n => !pnCh(n)).map(n => `      { tag: '${n.tag === 'new' ? 'new' : 'chg'}', t: '${q(name + ' ' + pnTxt(n.desc))}' },`);
+      s = s.slice(0, first) + [`  { v: '${meta.version}', date: '${todayKST()}', title: '${title}', build: [1, 1], hl: [{ t: '${title}' }], sections: [`, ...(sys.length ? [`    { k: 'system', items: [`, ...sys, '    ] },'] : []), ...(bal.length ? [`    { k: 'balance', items: [`, ...bal, '    ] },'] : []), '  ] },'].join(nl) + nl + s.slice(first); /* R3.13 새 형식 */
     }
     s = s.replace(/<meta name="jihoo-version" content="[^"]+"><meta name="jihoo-build" content="\d+">/, `<meta name="jihoo-version" content="${meta.version}"><meta name="jihoo-build" content="${meta.build}">`);
     notesAt = items.length;
