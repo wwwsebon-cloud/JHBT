@@ -4868,6 +4868,21 @@ body.u4-dark #ui2.u4m, body.u4-dark #reveal.u4rv { --u4-bg:#0b0b0c; --u4-grid:rg
 .u4 .u4-pnb .fl.on { background:linear-gradient(to top right, var(--u4-acc) 50%, transparent 50%); }
 .u4 .u4-pnb:hover, .u4 .u4-pnb:focus-visible { background:var(--u4-ink); border-color:var(--u4-ink); outline:0; } .u4 .u4-pnb:hover svg, .u4 .u4-pnb:focus-visible svg { stroke:var(--u4-inv); } .u4 .u4-pnb:hover .v, .u4 .u4-pnb:focus-visible .v { color:var(--u4-inv); }
 .u4 .u4-pnb:active { transform:translateY(1px); }
+/* 잠수함: 알림 종 버튼 · 꺼져 있으면 주황 테두리 + 종이 흔들리고 파동 (transform · opacity 만) · 켜지면 조용히 */
+.u4 .u4-psb { flex-direction:column; gap:3px; cursor:pointer; transition:background-color .15s, border-color .15s; }
+.u4 .u4-psb .v { font-size:10px; font-weight:700; line-height:1; letter-spacing:.03em; color:var(--u4-mute); white-space:nowrap; }
+.u4 .u4-psb .sl { display:none; }
+.u4 .u4-psb.off { border:2px solid var(--u4-acc); }
+.u4 .u4-psb.off svg { stroke:var(--u4-acc); transform-origin:50% 12%; animation:u4psRing 2.6s ease-in-out infinite; }
+.u4 .u4-psb.off .v { color:var(--u4-acc); }
+.u4 .u4-psb.off::after { content:''; position:absolute; inset:-2px; border:2px solid var(--u4-acc); pointer-events:none; animation:u4psWave 2.6s ease-out infinite; }
+.u4 .u4-psb.rw { background:var(--u4-acc); } .u4 .u4-psb.rw svg { stroke:#fff; } .u4 .u4-psb.rw .v { color:#fff; font-size:9px; }
+.u4 .u4-psb.off:not(.rw) .sl { display:inline; }
+.u4 .u4-psb:hover, .u4 .u4-psb:focus-visible { background:var(--u4-ink); border-color:var(--u4-ink); outline:0; } .u4 .u4-psb:hover svg, .u4 .u4-psb:focus-visible svg { stroke:var(--u4-inv); } .u4 .u4-psb:hover .v, .u4 .u4-psb:focus-visible .v { color:var(--u4-inv); }
+.u4 .u4-psb:active { transform:translateY(1px); }
+@keyframes u4psRing { 0%, 62%, 100% { transform:rotate(0); } 66% { transform:rotate(16deg); } 70% { transform:rotate(-14deg); } 74% { transform:rotate(10deg); } 78% { transform:rotate(-6deg); } 82% { transform:rotate(3deg); } }
+@keyframes u4psWave { 0%, 60% { transform:scale(1); opacity:0; } 64% { opacity:.9; } 100% { transform:scale(1.35); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .u4 .u4-psb.off svg, .u4 .u4-psb.off::after { animation:none; } }
 .u4 .u4-pf { position:relative; display:flex; align-items:center; gap:12px; }
 .u4 .u4-pf-av { width:62px; height:62px; box-sizing:border-box; border:2px solid var(--u4-ink); } .u4 .u4-pf-av img { width:58px; height:58px; }
 .u4 .u4-pf-tx { display:flex; flex-direction:column; gap:7px; }
@@ -9015,6 +9030,7 @@ html body #accModal .a2 .accnew { margin:0 0 14px; padding:18px; background:var(
 
     <div style="display:flex; gap:8px;">
       <button type="button" onClick="{{ u3.notice }}" aria-label="패치노트" class="u4-ib u4-pnb"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg><span class="v u4-cp">{{ pnVer }}</span><i class="fl {{ annCls }}"></i></button>
+      <sc-if value="{{ psShow }}"><button type="button" onClick="{{ psTap }}" aria-label="{{ psLab }}" class="u4-ib u4-psb {{ psCls }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"></path><path class="sl" d="M4 4l16 16"></path></svg><span class="v u4-cp">{{ psTx }}</span></button></sc-if>
       <button type="button" onClick="{{ u3.mail }}" aria-label="우편함" class="u4-ib"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><sc-if value="{{ u3.mailDot }}"><span class="u4-dot"></span></sc-if></button>
       <button type="button" onClick="{{ toggleMenu }}" aria-label="메뉴" class="u4-ib u4-ibw"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"></path></svg><sc-if value="{{ menuDot }}"><span class="u4-dot"></span></sc-if></button>
     </div>
@@ -16142,18 +16158,25 @@ async function pushAsk(force) {
   let p = 'default'; try { p = await Notification.requestPermission(); } catch (e) {}
   if (p === 'granted') pushGranted(false); else banner('알림을 허용하지 않았어요 · 환경설정에서 다시 켤 수 있어요');
 }
-async function pushGranted(quiet) {
+async function pushGranted(quiet) { profile.pushOff = 0; /* 잠수함: 알림 끄기 토글 */
   if (!profile.pushRw) { profile.pushRw = 1; profile.dia += CFG.PUSH_DIA; save(); renderMoney(); sfx('buy'); banner(`🔔 알림 허용 보상 ◆ ${CFG.PUSH_DIA.toLocaleString()}`); } else if (!quiet) banner('🔔 업데이트 알림을 켰어요');
   pushRegister();
 }
 async function pushRegister() { // 토큰을 서버에 (키가 없거나 오프라인이면 조용히 넘어간다)
-  try { if (!CFG.PUSH_VAPID || !pushCan() || Notification.permission !== 'granted' || !(await fbInit()) || !FB.uid) return;
+  try { if (profile.pushOff || !CFG.PUSH_VAPID || !pushCan() || Notification.permission !== 'granted' || !(await fbInit()) || !FB.uid) return;
     const m = await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging.js'), reg = await navigator.serviceWorker.ready;
     const token = await m.getToken(m.getMessaging(FB.app), { vapidKey: CFG.PUSH_VAPID, serviceWorkerRegistration: reg }); if (!token) return;
     if (profile.pushTok === token && profile.pushUid === FB.uid) return;
     await FB.sdk.setDoc(FB.sdk.doc(FB.db, 'push_tokens', FB.uid), { token, updatedAt: FB.sdk.serverTimestamp(), app: appStandalone() ? 1 : 0 });
     profile.pushTok = token; profile.pushUid = FB.uid; save();
   } catch (e) { console.warn('[rejhbt] 알림 토큰:', e && e.message || e); } }
+// 잠수함: 알림 켜기 · 끄기 (설정 토글 · 로비 종 버튼) · 브라우저 권한은 그대로 두고 서버 토큰만 지운다 (profile.pushOff)
+const pushSt = () => (!pushCan() ? 'na' : Notification.permission === 'granted' && !profile.pushOff ? 'on' : 'off');
+async function pushOffNow() { profile.pushOff = 1; profile.pushTok = ''; save(); try { if ((await fbInit()) && FB.uid) await FB.sdk.deleteDoc(FB.sdk.doc(FB.db, 'push_tokens', FB.uid)); } catch (e) {} }
+async function pushTap(inSet) { const st = pushSt(); if (st === 'na') return;
+  if (st === 'on') { if (!inSet && !(await dlg({ icon: '🔕', title: '알림을 끌까요?', html: '새 지후 · 이벤트 · 점검 소식을 <b>가장 늦게</b> 알게 돼요.', ok: '끄기', cancel: '계속 받기' }))) return; await pushOffNow(); banner('🔕 업데이트 알림을 껐어요'); }
+  else if (Notification.permission === 'granted') pushGranted(false); else { if (inSet) closeModal('setModal'); return pushAsk(true); }
+  if (inSet && $('setPush')) $('setPush').classList.toggle('on', pushSt() === 'on'); if (window.__u2 && UI2.on) u2Render(); }
 function appNag() { // R3.1 build 2: 웹으로 들어온 유저에게 하루 한 번 앱 (안드로이드 APK · 그 밖엔 홈 화면 설치) 을 권한다
   if (IS_APP || appStandalone() || TUT.on || !profile.nick || /[?&]bench=/.test(location.search)) return; const d = todayKey(); try { if (localStorage.getItem('rejhbt-appnag') === d) return; } catch (e) { return; }
   setTimeout(async function nag() { if ($('skinAd') || $('supAsk')) return setTimeout(nag, 1500); /* R3.11 build 9: 새 스킨 알림과 겹치지 않게 */ if (TUT.on || document.querySelector('#screen-battle.active') || document.querySelector('.modal.open')) return; try { localStorage.setItem('rejhbt-appnag', d); } catch (e) {}
@@ -29202,14 +29225,14 @@ function renderSettings() {
     <div class="setrow"><span>배경음악</span><span class="sp"></span><input type="range" min="0" max="100" value="${bgm.vol}" id="setBgm"><b id="setBgmV" style="width:34px;text-align:right">${bgm.vol}</b></div>
     <div class="bset-head">전투 화면</div>${BSET_ROWS.map(([k, n, d]) => `<div class="bset-row"><span>${n}<small>${d}</small></span><span class="sp"></span><button class="bset-sw${BSET[k] ? ' on' : ''}" data-bset="${k}" aria-label="${n}"></button></div>`).join('')}
     <div class="setrow"><span>쿠폰 코드 입력</span><span class="sp"></span><button class="btn" id="setCode">코드 입력</button></div>
-    <div class="setrow"><span>업데이트 알림${pushCan() ? '' : '<small style="display:block;opacity:.6">이 기기는 지원하지 않아요 (아이폰은 홈 화면 앱에서)</small>'}</span><span class="sp"></span><button class="btn" id="setPush" ${pushCan() && Notification.permission !== 'granted' ? '' : 'disabled'}>${pushCan() && Notification.permission === 'granted' ? '켜짐' : '켜기'}</button></div>
+    <div class="setrow"><span>업데이트 알림${pushCan() ? '' : '<small style="display:block;opacity:.6">이 기기는 지원하지 않아요 (아이폰은 홈 화면 앱에서)</small>'}</span><span class="sp"></span><button class="bset-sw${pushSt() === 'on' ? ' on' : ''}" id="setPush" aria-label="업데이트 알림" ${pushCan() ? '' : 'disabled'}></button></div>
 ${DEV.op ? `<div class="setrow"><span>개발자 도구<small style="display:block;opacity:.6">접속 · 유저 · 정지 · 우편 · 공지 · 점검 · 개발자 모드</small></span><span class="sp"></span><button class="btn" id="setOp">열기</button></div>` : ''}`;
   if ($('setOp')) $('setOp').onclick = () => { closeModal('setModal'); opOpen(); }; /* 잠수함: 운영 기능은 개발자 도구 하나로 */
   $('setSfx').oninput = e => { sfxSetVolume(e.target.value); $('setSfxV').textContent = sfxState.vol; };
   $('setSfx').onchange = () => sfx('buy');
   $('setBgm').oninput = e => { bgm.vol = clamp(Math.round(Number(e.target.value) || 0), 0, 100); $('setBgmV').textContent = bgm.vol; try { localStorage.setItem(BGM_KEY, String(bgm.vol)); } catch (err) {} bgmTick(); };
   $('setCode').onclick = () => { closeModal('setModal'); $('btnMenuCode').click(); }; // R2.26: 코드 입력은 환경설정에서
-  $('setPush').onclick = () => { closeModal('setModal'); pushAsk(true); }; // R2.26 업데이트 알림
+  $('setPush').onclick = () => pushTap(true); // R2.26 업데이트 알림 · 잠수함: 켜기 · 끄기 토글
   bsetBind($('setBody')); // R2.12.1 전투 화면 설정
   renderSetAcc(); // R2.20 build 3: 계정은 JHBT 계정 창 (요약 한 줄 → 누르면 창) · 닉네임은 로비 프로필에서
 }
@@ -31084,7 +31107,7 @@ function u2ValsBase() {
     myFrameBg: (hasKey(FRAME, profile.frame) ? FRAME[profile.frame] : FRAME.none).bg, favImg: u2Img(skinKey(fav)), level: profile.level, trPf: { html: pfTrH() }, rkPf: { html: pfRkH() }, nickname: profile.nick || '신입 지휘관', myTtl: { html: titleHtml(profile.title) }, myTtlOn: !!titleHtml(profile.title), xpPct: Math.min(100, profile.xp / need * 100) + '%', goldTxt: fmt(profile.gold), diaTxt: fmt(profile.dia),
     arcShopGo, openMyProfile: () => u2Set({ profile: true, pfTab: s.pfTab || 'frame', nickDraft: null, menuOpen: false }), toggleMenu: () => u2Set({ menuOpen: !s.menuOpen }), menuOpen: s.menuOpen, menuItems, menuDot: MENU.some(m => m[2] && !(u3On() && m[0] === '인벤토리')), /* R2.29: 메뉴 안에 점이 있는 항목이 있을 때만 (예전엔 R2.26 에 지운 퀘스트 · 업적 보상까지 봐서 받을 곳이 없는데 점이 남았다) */
     // 전투
-    isBattle: tab === 'battle', showQuests: true, lq, tapMainQuest: () => { $('btnMQ').click(); u2Render(); }, tapDailyQuest: openQs, annOn: dot('lobbyAnn'), annCls: dot('lobbyAnn') ? 'on' : '', pnVer: pnxV(gameVersion()), annText: ON.ann || '',
+    isBattle: tab === 'battle', showQuests: true, lq, tapMainQuest: () => { $('btnMQ').click(); u2Render(); }, tapDailyQuest: openQs, annOn: dot('lobbyAnn'), annCls: dot('lobbyAnn') ? 'on' : '', ...(() => { const st = pushSt(), rw = !profile.pushRw; return { psShow: st !== 'na', psCls: st === 'on' ? 'on' : rw ? 'off rw' : 'off', psTx: st === 'on' ? 'ON' : rw ? '◆' + CFG.PUSH_DIA : 'OFF', psLab: st === 'on' ? '업데이트 알림 끄기' : '업데이트 알림 받기', psTap: () => pushTap(false) }; })(), /* 잠수함: 알림 종 버튼 */ pnVer: pnxV(gameVersion()), annText: ON.ann || '',
     arena: (() => { const w = profile.wins | 0, l = profile.losses | 0, T = [[400, '전설의 지휘관'], [150, '베테랑 지휘관'], [50, '숙련 지휘관'], [10, '견습 지휘관'], [0, '신입 지휘관']]; return { lv: profile.level, wins: fmt(w), streak: profile.streak | 0, wr: w + l ? Math.round(w / (w + l) * 100) + '%' : '—', title: T.find(t => w >= t[0])[1] }; })(), // R2.17 로비 가운데 장식
     arenaTap: () => u2Set({ profile: true, pfTab: 'stat', nickDraft: null, menuOpen: false }),
     favColor: favR.c, favGlow: favR.c + '55', favName: shortName(favId), openFav: () => u2Set({ detail: favId, dtab: 'ab' }),
