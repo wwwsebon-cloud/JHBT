@@ -15434,7 +15434,7 @@ function lvMove(p) { /* R3.7 build 5 (한 번 · p.xp5): 예전 15% 공식으로
 }
 function addXp(n) { /* R3.14 build 5: 경험치 n → 트로피 n ÷ 10 · 레벨은 없어지고 트로피가 랭크를 정한다 · 지면 줄지만 랭크는 안 떨어진다 (지금 랭크 시작 트로피까지) · 돌려주는 값 = 오른 랭크 수 */
   const r0 = rankOf(profile.level), t0 = profile.tro | 0; addXp.ru = null; const d = Math.round((Number(n) || 0) / 10); profile.tro = d >= 0 ? t0 + d : Math.max(Math.min(t0, rkTro(r0)), t0 + d); troSync(); addXp.d = profile.tro - t0;
-  const ru = rankOf(profile.level) - r0; if (ru > 0) { alWhy('랭크업 보상'); profile.dia += RK.UP_DIA * ru; addXp.ru = { from: r0, to: r0 + ru }; postEvent('level', 'R' + (r0 + ru), ''); discordNotify({ type: 'level', rank: r0 + ru }); } return Math.max(0, ru); } /* 랭크업 소식 · 디스코드 (소식 종류는 예전 level 그대로 · a = R랭크) */
+  const ru = rankOf(profile.level) - r0; if (ru > 0) { alWhy('랭크업 보상'); profile.dia += RK.UP_DIA * ru; addXp.ru = { from: r0, to: r0 + ru }; postEvent('level', 'R' + (r0 + ru), ''); discordNotify({ type: 'level', rank: r0 + ru, tier: rkTier(r0 + ru).name, tro: nat(profile.tro) }); } return Math.max(0, ru); } /* 랭크업 소식 · 디스코드 (소식 종류는 예전 level 그대로 · a = R랭크) */
 function owned(id) { return devOn() || (profile.owned[id] || 0) > 0; }
 function devSanitize() { if (devOn()) return; profile.deck = profile.deck.filter(id => (profile.owned[id] || 0) > 0); STARTERS().forEach(id => { if (profile.deck.length < 5 && !profile.deck.includes(id)) profile.deck.push(id); }); } // 개발자 모드가 꺼지면 안 가진 지후는 덱에서 뺀다
 async function devCheck() {
@@ -17447,7 +17447,7 @@ async function df2Start() { if (mtGuard()) return; /* R3.12 build 3 점검 */ //
   enSync(); if (profile.en.n < 1 && !(await enTap(true))) return; if (!enUse()) return;
   dfGo();
 }
-function dfNews(tag, w) { if (w > 0) postEvent('gacha', ((S.deck && S.deck[ME()]) || []).find(id => CHARS[id]) || 'fire', tag + w); } // R3.10 build 11 소식 탭: 디펜스 df<웨이브> · 협동 co<웨이브> (규칙의 type 목록은 그대로)
+function dfNews(tag, w) { if (w > 0) postEvent('gacha', ((S.deck && S.deck[ME()]) || []).find(id => CHARS[id]) || 'fire', tag + w); if (w > 0 && tag === 'co') { const dk = ((S.deck && S.deck[ME()]) || []).filter(id => CHARS[id]); discordNotify({ type: 'defense', co: 1, wave: w, best: w > (profile.coBest | 0), rank: rankOf(profile.level), myDeck: dk.map(id => CHARS[id].name) }, { mine: dk.map(id => skinKey(id)) }); } } // R3.10 build 11 소식 탭: 디펜스 df<웨이브> · 협동 co<웨이브> (규칙의 type 목록은 그대로)
 function df2End(note) { if (S.phase === 'final') S.phase = 'roundEnd'; /* 방어 실패: 결과 화면이 덮은 뒤 캔버스 정리 */ if (S.cw && S.cw.co) return coEnd(note); /* 협동 디펜스 */ // 결과 (R3.7 베타 해제): 열쇠는 웨이브를 넘길 때 바로 (df2KeyGive) · 최고 기록 dfBeta (예전 디펜스 dfBest 와 따로) · 7일 퀘스트
   const c = S.cw, w = c ? c.wave : 0, best = w > (profile.dfBeta | 0), kn = c ? c.keyN | 0 : 0; alWhy('디펜스 끝 · ' + w + '웨이브'); dfRecSet(false, w, c); if (w > 0) mrSave({ n: w }); /* 잠수함 */ if (best) profile.dfBeta = w; e7Add('dfWave', w, true); if (w > 0) profile.ach.dfWave = (profile.ach.dfWave | 0) + w; /* R3.13 build 6 업적: 누적 웨이브 */ try { wnMatch('df', true, w); } catch (er) {} if (w > 0) mqEvent('dfPlay'); mqCheck(); /* R3.11 메인 퀘스트 */ dfNews('df', w); save(); sfx('match_win'); dfNewPush(false);
   if (D2U.el) D2U.el.hidden = true; if (c) c.upU = null;
@@ -17704,7 +17704,7 @@ function coClose() { clearTimeout(COL.t); COL.mate = null; if (COL.el) COL.el.cl
 function coGo() { if (mtGuard()) return; /* R3.12 build 3 점검 */ const m = COL.mate; if (!m) return; if (!enUse()) { coClose(); return enTap(true); } /* R3.10 build 11 협동도 ⚡1 */ coClose(); sfx('battle_start');
   newMatch({ arc: { kind: 'defense', co: true, mate: { nick: m.nick, lv: m.lv } }, lives: 1, nick: m.nick, lvl: m.lv, decks: () => ({ a: profile.deck.filter(owned).slice(0, 5), e: m.deck }) }); }
 function dfEnd(win, note) { if (S.cw && S.cw.v2) return df2End(note); /* R3.6 새 디펜스 (베타) */ alWhy('디펜스 끝 · ' + (S.cw ? S.cw.wave : 0) + '웨이브'); // R2.34 디펜스 결과: 지난 웨이브 수만큼 열쇠
-  const c = S.cw, w = c ? c.wave : 0, keys = dfKeys(Math.max(0, w - 1)), best = w > (profile.dfBest | 0); profile.keys = (profile.keys | 0) + keys; if (best) profile.dfBest = w; if (best || !profile.dfDeck.length) { const dk = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length) { profile.dfDeck = dk; profile.dfRk = dk.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)); } } /* R2.35 build 11: 리더보드에 그 덱 */ e7Add('dfWave', w, true); postEvent('gacha', (((S.deck && S.deck[c ? c.me : ME()]) || []).find(id => CHARS[id]) || 'fire'), 'df' + w); /* R3.1 build 4 소식 */ discordNotify({ type: 'defense', wave: w, best: !!best, rank: rankOf(profile.level), /* R3.14 build 5: 디스코드에 레벨 대신 랭크 */ myDeck: ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).map(id => CHARS[id].name) }); /* R3.1 build 3 */ /* R2.35 build 6: 한 판 최고 웨이브 */ save(); sfx('match_win'); if (best) dfPush(); /* R2.34 디펜스 리더보드 */
+  const c = S.cw, w = c ? c.wave : 0, keys = dfKeys(Math.max(0, w - 1)), best = w > (profile.dfBest | 0); profile.keys = (profile.keys | 0) + keys; if (best) profile.dfBest = w; if (best || !profile.dfDeck.length) { const dk = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).slice(0, 5); if (dk.length) { profile.dfDeck = dk; profile.dfRk = dk.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)); } } /* R2.35 build 11: 리더보드에 그 덱 */ e7Add('dfWave', w, true); postEvent('gacha', (((S.deck && S.deck[c ? c.me : ME()]) || []).find(id => CHARS[id]) || 'fire'), 'df' + w); /* R3.1 build 4 소식 */ { const dk = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]); discordNotify({ type: 'defense', wave: w, best: !!best, rank: rankOf(profile.level), /* R3.14 build 5: 디스코드에 레벨 대신 랭크 */ myDeck: dk.map(id => CHARS[id].name) }, { mine: dk.map(id => skinKey(id)) }); } /* R3.14 build 7: 덱 초상화 */ /* R3.1 build 3 */ /* R2.35 build 6: 한 판 최고 웨이브 */ save(); sfx('match_win'); if (best) dfPush(); /* R2.34 디펜스 리더보드 */
   $('dfPick').classList.remove('show'); $('screen-result').classList.add('win'); $('resTitle').textContent = `WAVE ${w}`; $('resMeta').textContent = `DEFENSE · 디펜스`; $('resSub').textContent = `웨이브 ${w} 도달 · 라이프 ${Math.max(0, c ? c.lives : 0)} / ${DF.LIVES}`;
   $('resBody').innerHTML = `${note ? `<div class="r"><span>${esc(note)}</span></div>` : ''}<div class="rchips"><span>🔑 +${keys}</span><span>보유 🔑 ${profile.keys}</span><span>${best ? '🏆 최고 기록!' : `최고 WAVE ${profile.dfBest | 0}`}</span><span>열쇠 상자 🔑 ${DF.BOX}</span>${dfRwReady() ? `<span>🎁 디펜스 보상 ${dfRwReady()}개</span>` : ''}</div>`;
   show('result');
@@ -19712,7 +19712,7 @@ function useItem(k, signed) { if (needOnline('🌐 아이템 사용은 온라인
   profile.items[k]--;
   if (k === 'pull10') return pull(10, true, false, false, signed);
   if (BOX_RAR[k]) { const res = BOX_RAR[k]().map(r => { const pool = byRarity(r), id = pool[Math.floor(er('box:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); return { id, isNew, seenBefore: !isNew }; }); saveNow(); renderGacha(); renderInv(); gachaLast = res; shw(res); return; } // 지후 상자
-  if (k === 'testKit') { const x = er('kit:' + k) * 100, r = x < 1 ? 'legend' : x < 15 ? 'epic' : x < 57.5 ? 'rare' : 'common', pool = byRarity(r), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); if (r === 'legend') { mqEvent('legPull'); titleGive('luckyday'); discordNotify({ type: 'legend', name: CHARS[id].name }); } saveNow(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; shw(gachaLast); return; } // 임테기: 전설 1 · 영웅 14 · 희귀 · 일반 각 42.5
+  if (k === 'testKit') { const x = er('kit:' + k) * 100, r = x < 1 ? 'legend' : x < 15 ? 'epic' : x < 57.5 ? 'rare' : 'common', pool = byRarity(r), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); if (r === 'legend') { mqEvent('legPull'); titleGive('luckyday'); dcLegend(id); } saveNow(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; shw(gachaLast); return; } // 임테기: 전설 1 · 영웅 14 · 희귀 · 일반 각 42.5
   const rar = k === 'kitPro' ? ['common', 'rare', 'epic', 'legend'][Math.floor(er('kit:' + k) * 4)] : k === 'legendRand' ? 'legend' : 'epic'; // 고급 임테기: 등급마다 25% · 랜덤 전설 모집권 · 영웅 모집권
   const pool = byRarity(rar), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); if (k === 'kitPro' && rar === 'legend') mqEvent('legPull');
   saveNow(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; shw(gachaLast);
@@ -19750,7 +19750,7 @@ function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라�
   mqEvent('newChar', res.filter(r => r.isNew).length);
   { const lg = res.filter(r => CHARS[r.id].rarity === 'legend').length; if (lg) mqEvent('legPull', lg); } /* R3.11 메인 퀘스트: 전설 지후 뽑기 */
   if (!res.some(x => CHARS[x.id].rarity === 'legend')) { const top = res.filter(x => x.isNew || CHARS[x.id].rarity === 'epic').sort((a, b) => RARITY_ORDER[CHARS[b.id].rarity] - RARITY_ORDER[CHARS[a.id].rarity])[0]; if (top) postEvent('gacha', top.id, CHARS[top.id].rarity); } /* 소식: 전설이 없는 판은 하나만 (영웅 · 처음 얻은 지후) */
-  res.forEach(r => { if (CHARS[r.id].rarity === 'legend') { discordNotify({ type: 'legend', name: CHARS[r.id].name }); } });
+  res.forEach(r => { if (CHARS[r.id].rarity === 'legend') { dcLegend(r.id); } });
   saveNow(); renderGacha(); gachaLast = res; $('reveal').classList.remove('show'); /* 「한 번 더」 (무료 10회 포함) 는 줄 서지 않고 바로 */ if (signed) gpShow(res, { n, free: !!free, nb: !!nb, pu: pu || false, it: (GP.a && GP.a.it) || '' }); else { showReveal(res, free ? 0 : nb ? 'nb' : n); GR.pu = pu || false; } /* R3.13 */
 }
 // 연출 (R2.4 · 서브컬처식 순차 공개): ① 봉인 카드(최고 등급 색 · 문구) → ② 카드 딜(70ms 간격) → ③ 자동으로 한 장씩 뒤집기 → 전설은 ④ 컷신(대사 한 글자씩 → 섬광 → 등장) → ⑤ 요약 · 한 번 더
@@ -20100,7 +20100,7 @@ function colView() { return colList().map(c => { const s = colState(c), mem = c.
   return { name: c.name, mem, prog: c.lock ? '🔒' : `${s.n}/${c.ids.length}`, cls: s.done ? ' done' : s.ready ? ' ready' : c.lock ? ' soon' : '', btn: s.done ? '완료' : s.ready ? '받기' : c.lock ? '준비 중' : '진행 중', btnK: s.ready ? 'k-gold' : 'k-off', onClick: () => colClaim(c.k), rw: c.lock ? '' : `◆${COL_DIA * c.ids.length} · ✦ 빛나는 전설조각 ×${COL_GLOW * c.ids.length}${s.got.length && !s.done ? ` (받은 ${s.got.length}기 몫 제외)` : ''}` }; }).sort((a, b) => (b.cls === ' ready') - (a.cls === ' ready')); }
 const KIT_ALL = ['testKit', 'kitPro']; // R2.36 build 5: 가방에서 임테기 · 고급 임테기 한번에 까기 (한 번에 최대 100개)
 function kitRoll(k) { const x = er('kit:' + k) * 100, r = k === 'kitPro' ? ['common', 'rare', 'epic', 'legend'][Math.floor(er('kit:' + k) * 4)] : x < 1 ? 'legend' : x < 15 ? 'epic' : x < 57.5 ? 'rare' : 'common', pool = byRarity(r), id = pool[Math.floor(er('kit:' + k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); return { id, isNew, seenBefore: !isNew, r }; }
-function useKitAll(k) { const n = Math.min(100, profile.items[k] | 0); if (!KIT_ALL.includes(k) || n < 1) return; profile.items[k] -= n; const res = []; for (let i = 0; i < n; i++) res.push(kitRoll(k)); const lg = res.filter(o => o.r === 'legend'); if (lg.length) mqEvent('legPull', lg.length); if (k === 'testKit' && lg.length) titleGive('luckyday'); if (k === 'testKit' && lg.length) discordNotify({ type: 'legend', name: CHARS[lg[0].id].name }); res.forEach(o => delete o.r); save(); renderGacha(); renderInv(); gachaLast = res; showReveal(res); }
+function useKitAll(k) { const n = Math.min(100, profile.items[k] | 0); if (!KIT_ALL.includes(k) || n < 1) return; profile.items[k] -= n; const res = []; for (let i = 0; i < n; i++) res.push(kitRoll(k)); const lg = res.filter(o => o.r === 'legend'); if (lg.length) mqEvent('legPull', lg.length); if (k === 'testKit' && lg.length) titleGive('luckyday'); if (k === 'testKit' && lg.length) dcLegend(lg[0].id); res.forEach(o => delete o.r); save(); renderGacha(); renderInv(); gachaLast = res; showReveal(res); }
 function renderInv() { // 가방 (R2.7): 가진 아이템 전부 · 쓸 수 있는 것은 바로 사용
   const el = $('invGrid'); if (!el) return; const its = Object.keys(ITEMS).filter(k => profile.items[k] > 0), pz = profile.pz | 0;
   const pzCard = pz > 0 ? `<div class="g-card ticket"><span class="ic">${PZ_ITEM.icon}</span><span class="tx"><b>${PZ_ITEM.name} <em>×${pz.toLocaleString('en-US')}</em></b><small>${PZ_ITEM.desc}</small></span></div>` : '';
@@ -21416,20 +21416,46 @@ function newsBatch(kind, a) { if (kind === 'ach') return; /* R3.12 build 7: 업�
 function newsRank(id, lv) { clearTimeout(NB['rk:' + id]); NB['rk:' + id] = setTimeout(() => postEvent('gacha', id, 'grade' + lv), 2500); } /* 잇달아 올리면 마지막 랭크 하나만 */
 function postEvent(type, a, b) {
   if (!FB.on || !FB.auth || !FB.auth.currentUser || !profile.nick || devOn() || ACC.banned) return; /* R3.1 build 3: 게스트도 */
-  FB.sdk.addDoc(FB.sdk.collection(FB.db, 'events'), { uid: myUid(), nickname: (profile.nick || '?').slice(0, 12), type, a: String(a || '').slice(0, 40), b: String(b || '').slice(0, 40), at: FB.sdk.serverTimestamp() }).catch(() => {});
+  FB.sdk.addDoc(FB.sdk.collection(FB.db, 'events'), { uid: myUid(), nickname: (profile.nick || '?').slice(0, 12), type, a: String(a || '').slice(0, 40), b: String(b || '').slice(0, 40), at: FB.sdk.serverTimestamp() }).catch(() => {}); dcNews(type, a, b);
+}
+function dcNews(type, a, b) { /* R3.14 build 7: 소식 탭에 올라가는 일을 디스코드에도 (닉네임이 있는 사람만 · 소식과 같은 일) */
+  a = String(a || ''); b = String(b || '');
+  if (type === 'first' || type === 'back' || type === 'tower') discordNotify({ type });
+  else if (type === 'promo' && a) discordNotify({ type, tier: a });
+  else if (type === 'friend' && a) discordNotify({ type, friend: a });
+  else if (type === 'broke') { const [id, st] = b.split(':'); if (hasKey(CHARS, id) && Number(st) >= 5) discordNotify({ type, enemy: a, streak: Number(st) | 0, name: CHARS[id].name }, { mine: [id] }); }
+  else if (type === 'gacha') { const m = /^(skin|av|tt)(\d{0,3})$/.exec(b), g = /^grade(\d)$/.exec(b);
+    if (m) { const nm = m[1] === 'skin' ? hasKey(SKINS, a) && SKINS[a].n : m[1] === 'av' ? hasKey(AVATARS, a) && AVATARS[a].n : hasKey(TITLE, a) && TITLE[a].n; if (nm) discordNotify({ type: 'gain', kind: m[1], name: nm, more: +m[2] || 0 }, m[1] === 'tt' ? null : { mine: [a] }); }
+    else if (g && hasKey(CHARS, a)) discordNotify({ type: 'charrank', name: CHARS[a].name, rk: rkN(+g[1]) }, { mine: [skinKey(a)] }); }
 }
 // 디스코드 알림: 웹후크 주소는 게임에 넣지 않는다 (tools/discord-webhook-worker 의 중계 주소만)
 const DISCORD_RELAY_URL = 'https://withered-salad-dbc6.www-sebon.workers.dev/';
-function discordNotify(payload) {
+function dcStrip(ids) { /* R3.14 build 7: 덱 초상화 → 한 줄 JPEG (한 명이면 정사각 썸네일) · 디스코드에 그림으로 붙는다 */
+  ids = (ids || []).filter(id => picDef(id)).slice(0, 5); if (!ids.length) return Promise.resolve(null);
+  const one = ids.length === 1, T = one ? 192 : 128, G = 8, W = one ? T : ids.length * T + (ids.length - 1) * G;
+  return Promise.all(ids.map(id => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = u2Img(id); }))).then(ims => {
+    const c = document.createElement('canvas'); c.width = W; c.height = T; const x = c.getContext('2d'); x.fillStyle = '#2b2d31'; x.fillRect(0, 0, W, T);
+    ims.forEach((im, i) => { if (im) x.drawImage(im, i * (T + G), 0, T, T); });
+    return new Promise(ok => c.toBlob(b => ok(b && b.size < 140000 ? b : null), 'image/jpeg', 0.85)); }).catch(() => null);
+}
+function discordNotify(payload, decks) { /* decks = { mine: [그림 id], enemy: [그림 id] } 가 있으면 초상화 띠를 만들어 같이 올린다 */
   if (!DISCORD_RELAY_URL || devOn() || !FB.on || !FB.auth || !FB.auth.currentUser) return; // R2.13 build 4: 게스트(익명 로그인)도 보낸다 — 중계 서버는 익명 토큰도 받는다
-  FB.auth.currentUser.getIdToken().then(token => fetch(DISCORD_RELAY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ ...payload, nickname: safeNick(profile.nick) || '' }) })).catch(() => {});
+  FB.auth.currentUser.getIdToken().then(async token => { const body = JSON.stringify({ ...payload, nickname: safeNick(profile.nick) || '' }), auth = { Authorization: 'Bearer ' + token };
+    const st = decks ? await Promise.all([dcStrip(decks.mine), dcStrip(decks.enemy)]) : []; /* 그림을 못 만들면 글만 */
+    if (st[0] || st[1]) { const f = new FormData(); f.append('payload', body); if (st[0]) f.append('mine', st[0], 'mine.jpg'); if (st[1]) f.append('enemy', st[1], 'enemy.jpg'); return fetch(DISCORD_RELAY_URL, { method: 'POST', headers: auth, body: f }); }
+    return fetch(DISCORD_RELAY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body }); }).catch(() => {});
+}
+function dcLegend(id) { /* 전설 획득 알림: 소식 탭과 같은 문구 · 시그니처 색 · 초상화 썸네일 */
+  const c = String(sigRaw(id) || '').split(',')[0].trim().replace('#', ''), hex = c.length === 3 ? c.replace(/./g, '$&$&') : c, n = safeNick(profile.nick) || '';
+  discordNotify({ type: 'legend', name: CHARS[id].name, rank: rankOf(profile.level), line: hasKey(NEWS_LINE, id) ? NEWS_LINE[id].replace('{n}', n) : '', color: /^[0-9a-fA-F]{6}$/.test(hex) ? '#' + hex : '' }, { mine: [skinKey(id)] });
 }
 function discordMatch(win, hist, xp, up) { // 일반전 결과 · 연승 (3 · 5 · 7 · 10연승, 그 뒤로는 5연승마다)
   const me = ME(), rows = new Map();
   (S.stats || []).forEach(r => r.rows.forEach(x => { const k = x.side + ':' + x.id, v = rows.get(k) || { id: x.id, side: x.side, dealt: 0, kills: 0 }; v.dealt += x.dealt; v.kills += x.kills; rows.set(k, v); }));
   const mvp = side => { const m = [...rows.values()].filter(r => r.side === side).sort((a, b) => b.dealt - a.dealt)[0]; return m && m.dealt > 0 ? { name: CHARS[m.id].name, dealt: Math.round(m.dealt), kills: m.kills } : null; };
-  discordNotify({ type: 'match', mode: 'ranked', result: win ? 'win' : 'lose', surrendered: false, rank: rankOf(profile.level), /* R3.14 build 5: 디스코드에 레벨 대신 랭크 */ score: `${hist.filter(h => h === 'W').length}:${hist.filter(h => h === 'L').length}`,
-    myDeck: S.deck[me].map(id => CHARS[id].name), enemyName: S.nick[OPP()], enemyDeck: S.deck[OPP()].map(id => CHARS[id].name), mvp: mvp(me), enemyMvp: mvp(OPP()), extra: `트로피 ${xp < 0 ? '−' : '+'}${Math.abs(Math.round(xp / 10))}${up ? ` · 랭크 ${rankOf(profile.level)} 달성!` : ''}` });
+  const tro = Math.round(xp / 10), sn = rtGet(); /* R3.14 build 7: 트로피 · 시즌 승패 · 랭크 티어 · 상대 랭크 · 덱 초상화 */
+  discordNotify({ type: 'match', mode: 'ranked', result: win ? 'win' : 'lose', surrendered: false, rank: rankOf(profile.level), tier: rkTier(rankOf(profile.level)).name, enemyRank: S.lvl ? rankOf(S.lvl[OPP()]) : 0, tr: { d: tro, t: nat(profile.tro), up: up ? 1 : 0 }, season: { w: sn.w, l: sn.l }, score: `${hist.filter(h => h === 'W').length}:${hist.filter(h => h === 'L').length}`,
+    myDeck: S.deck[me].map(id => CHARS[id].name), enemyName: S.nick[OPP()], enemyDeck: S.deck[OPP()].map(id => CHARS[id].name), mvp: mvp(me), enemyMvp: mvp(OPP()) }, { mine: S.deck[me].map(id => skinS(me, id)), enemy: S.deck[OPP()].map(id => skinS(OPP(), id)) });
   const n = profile.streak || 0; if (win && (n === 3 || n === 5 || n === 7 || n === 10 || (n > 10 && n % 5 === 0))) discordNotify({ type: 'streak', streak: n, mode: '일반전' });
 }
 
