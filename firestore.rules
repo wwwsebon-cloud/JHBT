@@ -456,11 +456,13 @@ service cloud.firestore {
     // 수집 스위치: config/collect 가 없으면 처음 값 (rep · spec 켜짐 · dev 꺼짐)
     function collectDoc() { return /databases/$(database)/documents/config/collect; }
     function collectOn(k, first) { return exists(collectDoc()) ? get(collectDoc()).data[k] == true : first; }
+    function strOpt(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
     match /mrp/{id} {
-      allow get, list: if isAdmin();
+      allow get, list: if request.auth != null; // R3.14 build 7 지후 TV: 로그인한 누구나 본다
       allow create, update: if request.auth != null && !banned()
         && id.matches(request.auth.uid + '_1?[0-9]') && collectOn('rep', true)
-        && request.resource.data.keys().hasOnly(['by', 'n', 'on', 'win', 'kind', 'r', 'b', 'd', 'at'])
+        && request.resource.data.keys().hasOnly(['by', 'n', 'on', 'win', 'kind', 'r', 'b', 'd', 'pf', 'ti', 'fr', 'op', 'ot', 'of', 'at'])
+        && strOpt(request.resource.data, 'pf', 24) && strOpt(request.resource.data, 'ti', 12) && strOpt(request.resource.data, 'fr', 12) && strOpt(request.resource.data, 'op', 24) && strOpt(request.resource.data, 'ot', 12) && strOpt(request.resource.data, 'of', 12)
         && request.resource.data.by == request.auth.uid
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
         && request.resource.data.on is string && request.resource.data.on.size() <= 12
@@ -472,11 +474,42 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow delete: if isAdmin();
     }
+    // 지후 TV (R3.14 build 7): tv/{기록 id = <주인 uid>_<0~19>} { v 조회수, l 좋아요 } · 읽기 로그인한 사람 · 주인이 새 판을 저장할 때 0 으로 · 남은 사람은 조회 +1 · 좋아요 ±1 만
+    match /tv/{id} {
+      allow get, list: if request.auth != null;
+      allow create: if request.auth != null && !banned() && id.matches('^[A-Za-z0-9]{1,40}_1?[0-9]$') && request.resource.data.keys().hasOnly(['v', 'l']) && request.resource.data.v is int && request.resource.data.l is int
+        && ((request.resource.data.v == 0 && request.resource.data.l == 0 && id.matches(request.auth.uid + '_1?[0-9]')) || (request.resource.data.v == 1 && request.resource.data.l == 0) || (request.resource.data.v == 0 && request.resource.data.l == 1));
+      allow update: if request.auth != null && !banned() && request.resource.data.keys().hasOnly(['v', 'l']) && request.resource.data.v is int && request.resource.data.l is int
+        && ((id.matches(request.auth.uid + '_1?[0-9]') && request.resource.data.v == 0 && request.resource.data.l == 0)
+          || (request.resource.data.v == resource.data.v + 1 && request.resource.data.l == resource.data.l)
+          || (request.resource.data.v == resource.data.v && request.resource.data.l >= 0 && (request.resource.data.l == resource.data.l + 1 || request.resource.data.l == resource.data.l - 1)));
+    }
+    // 좋아요한 영상: tvlike/{내 uid}_{기록 id} = 그 기록의 복사본 (원본이 덮여도 남는다) · 내 것만
+    match /tvlike/{id} {
+      allow get, delete: if request.auth != null && id.matches(request.auth.uid + '_.*');
+      allow list: if request.auth != null && resource.data.u == request.auth.uid;
+      allow create: if request.auth != null && !banned() && id.matches(request.auth.uid + '_[A-Za-z0-9]{1,40}_1?[0-9]')
+        && request.resource.data.keys().hasOnly(['u', 'vid', 'by', 'n', 'on', 'win', 'kind', 'r', 'b', 'd', 'pf', 'ti', 'fr', 'op', 'ot', 'of', 'at'])
+        && request.resource.data.u == request.auth.uid && request.resource.data.vid is string && request.resource.data.vid.size() <= 50
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12 && request.resource.data.on is string && request.resource.data.on.size() <= 12
+        && request.resource.data.win is bool && request.resource.data.kind is string && request.resource.data.kind.size() <= 12
+        && request.resource.data.r is int && request.resource.data.b is string && request.resource.data.b.size() <= 24
+        && request.resource.data.d is string && request.resource.data.d.size() <= 250000 && request.resource.data.at is timestamp
+        && strOpt(request.resource.data, 'pf', 24) && strOpt(request.resource.data, 'ti', 12) && strOpt(request.resource.data, 'fr', 12) && strOpt(request.resource.data, 'op', 24) && strOpt(request.resource.data, 'ot', 12) && strOpt(request.resource.data, 'of', 12);
+    }
+    // LIVE (R3.14 build 7): onair/{uid} { n, k, pf, at } 판을 하는 동안 40초마다 · 로그인한 누구나 읽는다 (무작위 관전 대상 찾기)
+    match /onair/{userId} {
+      allow get, list: if request.auth != null;
+      allow create, update: if owner(userId) && !banned() && request.resource.data.keys().hasOnly(['n', 'k', 'pf', 'at'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12 && request.resource.data.k is string && request.resource.data.k.size() <= 12
+        && request.resource.data.pf is string && request.resource.data.pf.size() <= 24 && request.resource.data.at == request.time;
+      allow delete: if owner(userId) || isAdmin();
+    }
     // 관전 신청: watch/{uid} { until } 운영자만 쓴다 · 본인은 자기 것만 읽는다 (until 까지만 spec 을 올린다)
     match /watch/{userId} {
       allow get: if owner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create, update: if (isAdmin() || (request.auth != null && request.auth.uid != userId && friendsWith(userId))) /* R3.14 build 6 친구 관전 */ && collectOn('spec', true) && request.resource.data.keys().hasOnly(['until', 'at'])
+      allow create, update: if (isAdmin() || (request.auth != null && request.auth.uid != userId && (friendsWith(userId) || exists(/databases/$(database)/documents/onair/$(userId))))) /* R3.14 build 6 친구 관전 · build 7 LIVE */ && collectOn('spec', true) && request.resource.data.keys().hasOnly(['until', 'at'])
         && request.resource.data.until is int && request.resource.data.at == request.time;
       allow delete: if isAdmin();
     }
@@ -511,7 +544,7 @@ service cloud.firestore {
     // 관전 화면: spec/{uid} { n, d, at } 본인이 쓰고 운영자만 읽는다
     match /spec/{userId} {
       allow get, list: if isAdmin();
-      allow get: if request.auth != null && request.auth.uid != userId && friendsWith(userId); // R3.14 build 6 친구 관전
+      allow get: if request.auth != null && request.auth.uid != userId && (friendsWith(userId) || exists(/databases/$(database)/documents/onair/$(userId))); // R3.14 build 6 친구 관전 · build 7 LIVE
       allow create, update: if owner(userId) && collectOn('spec', true) && request.resource.data.keys().hasOnly(['n', 'd', 'at'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
         && request.resource.data.d is string && request.resource.data.d.size() <= 250000

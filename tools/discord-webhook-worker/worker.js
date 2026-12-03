@@ -11,12 +11,12 @@
 // 변수 (wrangler.toml [vars]): FIREBASE_PROJECT_ID, ALLOWED_ORIGINS(쉼표로 구분)
 
 const JWK_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
-const COLORS = { win: 0x1f9d55, lose: 0xe5322d, draw: 0x8a8a87, join: 0x2f6fed, legend: 0xf2c94c, level: 0x14b8a6, streak: 0xf08c00, people: 0x2f6fed, record: 0xf08c00, jihoo: 0x8b5cf6 };
-const MODES = { ranked: '일반전' };
+const COLORS = { win: 0x1f9d55, lose: 0xe5322d, draw: 0x8a8a87, join: 0x2f6fed, legend: 0xf2c94c, level: 0x14b8a6, streak: 0xf08c00, people: 0x2f6fed, record: 0xf08c00, jihoo: 0x8b5cf6, online: 0x22c55e, offline: 0x6b7280 };
+const MODES = { ranked: '일반전', friendly: '친선전' };
 // 소식 탭의 갈래 이름 (푸터에 붙는다)
-const CAT = { people: '사람', win: '승부', record: '기록', level: '랭크업', jihoo: '지후' };
+const CAT = { people: '사람', win: '승부', record: '기록', level: '랭크업', jihoo: '지후', online: '접속' };
 // 같은 플레이어가 너무 자주 보내지 못하게 (워커 인스턴스 안에서만 기억하는 간단한 제한)
-const COOLDOWN_MS = { join: 10 * 60 * 1000, back: 10 * 60 * 1000, legend: 3000, match: 15000, level: 5000, streak: 15000, defense: 10000, gain: 3000, charrank: 3000, broke: 15000, first: 60000, tower: 60000, promo: 30000, friend: 10000 };
+const COOLDOWN_MS = { online: 10 * 60 * 1000, offline: 30 * 1000, join: 10 * 60 * 1000, back: 10 * 60 * 1000, legend: 3000, match: 15000, level: 5000, streak: 15000, defense: 10000, gain: 3000, charrank: 3000, broke: 15000, first: 60000, tower: 60000, promo: 30000, friend: 10000 };
 const lastSent = new Map();
 const IMG_MAX = 150 * 1024, IMG_W_MAX = 1400, IMG_H_MAX = 420;
 let jwkCache = { keys: null, until: 0 };
@@ -156,6 +156,23 @@ function buildEmbed(body, files) {
   const at = new Date().toISOString();
   const thumb = files.mine ? { url: 'attachment://' + files.mine.name } : undefined;
   const rank = num(body.rank);
+  if (body.type === 'online' || body.type === 'offline') { // R3.14 build 7: 접속 · 퇴장
+    const on = body.type === 'online', tr = body.tr && typeof body.tr === 'object' ? body.tr : null, fields = [];
+    const tro = on ? num(body.tro) : tr ? num(tr.t) : null;
+    if (rank) fields.push({ name: '랭크', value: `랭크 ${rank}${clean(body.tier, 8) ? ' · ' + clean(body.tier, 8) : ''}`, inline: true });
+    if (tro != null) fields.push({ name: '트로피', value: `🏆 ${fmt(tro)}${!on && tr && num(tr.d) ? ` (${sgn(num(tr.d))})` : ''}`, inline: true });
+    if (!on) {
+      const m = Math.max(1, Math.min(9999, num(body.mins) || 1)), w = Math.max(0, num(body.w) || 0), l = Math.max(0, num(body.l) || 0);
+      fields.push({ name: '플레이 시간', value: m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`, inline: true });
+      if (w + l) fields.push({ name: '이번 접속', value: `${fmt(w)}승 ${fmt(l)}패`, inline: true });
+    }
+    const dk = list(body.myDeck);
+    if (dk.length) fields.push({ name: `덱${rank ? ` (랭크 ${rank})` : ''}`, value: dk.join(' · '), inline: false });
+    const e = card(on ? 'online' : 'offline', body, nick, { color: on ? COLORS.online : COLORS.offline, description: on ? `🟢 **${nick}** 님이 접속했어요` : `⚫ **${nick}** 님이 게임을 나갔어요`, fields });
+    if (!on) e.footer = { text: '✧ RE : 지후배틀 · 퇴장 ✧' };
+    if (files.mine) e.image = { url: 'attachment://' + files.mine.name };
+    return e;
+  }
   if (body.type === 'join') {
     return card('people', body, nick, { description: `🎉 **${nick}** 님이 RE : 지후배틀에 가입했어요!` });
   }
