@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="10"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="11"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -10876,7 +10876,7 @@ const CFG = {
   APP_DL: 'https://jihoobattle.kr/', // R2.26 앱: 새 버전이 나오면 「새 APK 받기」가 여는 주소 (APK 를 올리는 곳으로 바꾼다)
   PUSH_VAPID: 'BBmRuf9O-da54VrK0gJinG0PEakZ1v5PReIKOI0zm5hwqxLUCh52oeINK_ddvdHvY78tl5-v3GwPi2RpczuMYSk', PUSH_DIA: 1000, // R2.26 업데이트 알림 (웹 푸시 · FCM): Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서의 「키 쌍」(공개 키) 을 넣는다 · 비어 있으면 허용 · 보상만 하고 토큰은 저장하지 않는다
   EASY_MULT: 0.9, /* R3.10 build 4: 0.75 → 0.9 · 표시 없이 */ // R2.13 build 2: 초보자 보호 중 봇 유닛 체력 · 공격력 ×0.75 (S.weak · build 1 은 3판 ×0.5)
-  NEWBIE_GAMES: 5, // 초보자 보호 (R2.7.1): 일반전 처음 5판은 봇 덱이 일반 4 + 희귀 1
+  NEWBIE_GAMES: 5, /* R3.14 build 11: 이제 판 수가 아니라 NEWBIE_WINS 연승으로 풀린다 (이 값은 예전 계정 판정용) */ NEWBIE_WINS: 5, // 초보자 보호 (R2.7.1): 일반전 처음 5판은 봇 덱이 일반 4 + 희귀 1
   UPD_DIA: 300, UPD_ITEM: 'pickaxe', // 업데이트 보상 (R2.7 · R3.5 build 5: 다이아 300 + 곡괭이 1): 버전마다 한 번 · 지금 버전 것만 (중첩 안 됨)
   LEVEL_REWARD: 0, /* R3.13 build 11: 레벨업 ◆150 → 없음 · 대신 랭크업 ◆1,000 (RK.UP_DIA) */ // 계정 레벨업마다 ◆150 (R3.7 build 5 · 예전 250)
   EV_ENABLED: true, // R2.23 이벤트 모드 (일반전 로비 토글 · false 면 모든 판이 클래식) · R2.13 build 3 ~ R2.22: 꺼짐
@@ -18835,8 +18835,8 @@ function showIntro() {
   el.classList.toggle('tli', tlUse()); if (tlUse()) el.innerHTML = tlIntro(spec, bg); else el.innerHTML = `<div class="it-pan a" aria-hidden="true">${bg(ME())}</div><div class="it-pan e" aria-hidden="true">${bg(OPP())}</div><i class="it-slash"></i><div class="it-top"><span>ROUND ${String(S.round || 1).padStart(2, '0')}</span><em>/</em><span>${mmLabel()}</span></div>` + side(ME(), 'a') + side(OPP(), 'e') + `<div class="it-vs"><i></i><b${S.net ? ' class="sm"' : ''}>${S.net ? (spec ? '관전' : '친선전') : 'VS'}</b></div><i class="it-bar"></i><i class="it-vig"></i>`;
   el.classList.add('show'); clearTimeout(showIntro.t); showIntro.t = setTimeout(() => { el.classList.remove('show'); el.innerHTML = ''; }, 3000);
 }
-const newbieLeft = () => profile.nbOff ? 0 : Math.max(0, CFG.NEWBIE_GAMES - ((profile.wins | 0) + (profile.losses | 0))); // 초보자 보호: 남은 판 (일반전 승 + 패로 센다) · 끄면(profile.nbOff · R2.13) 다시 못 켠다
-async function newbieOff() { if (!newbieLeft()) return; if (!(await dlg({ icon: '🐣', title: '초보자 보호를 끌까요?', html: `남은 <b>${newbieLeft()}판</b> 동안 봇이 <b>왕초보</b> · 능력치 <b>${Math.round(CFG.EASY_MULT * 100)}%</b> · 일반 4 + 희귀 1 덱이에요.<br><b style="color:#ff8a80">한 번 끄면 다시 켤 수 없어요.</b>`, ok: '끄기', cancel: '그대로 두기' }))) return; profile.nbOff = 1; save(); banner('초보자 보호를 껐어요'); renderLobby(); if (window.__u2 && UI2.on) u2Render(); }
+const newbieLeft = () => { if (profile.nbOff) return 0; if (profile.nbEnd == null) profile.nbEnd = ((profile.wins | 0) + (profile.losses | 0)) >= CFG.NEWBIE_GAMES ? 1 : 0; /* R3.14 build 11: 이미 5판을 넘긴 계정은 보호가 끝난 채로 */ return profile.nbEnd ? 0 : Math.max(1, CFG.NEWBIE_WINS - (profile.nbW | 0)); }; // 초보자 보호: 남은 연승 (R3.14 build 11 · 일반전에서 5연승하면 저절로 끝 · 지면 0 부터 · 끄면(profile.nbOff · R2.13) 다시 못 켠다)
+async function newbieOff() { if (!newbieLeft()) return; if (!(await dlg({ icon: '🐣', title: '초보자 보호를 끌까요?', html: `<b>${CFG.NEWBIE_WINS}연승</b>하기 전까지 봇이 <b>왕초보</b> · 능력치 <b>${Math.round(CFG.EASY_MULT * 100)}%</b> · 일반 4 + 희귀 1 덱이에요.<br><b style="color:#ff8a80">한 번 끄면 다시 켤 수 없어요.</b>`, ok: '끄기', cancel: '그대로 두기' }))) return; profile.nbOff = 1; save(); banner('초보자 보호를 껐어요'); renderLobby(); if (window.__u2 && UI2.on) u2Render(); }
 function botDeck(newbie) { const ids = pubIds(); if (newbie) return [...A.pick(byRarity('common'), 4), ...A.pick(byRarity('rare'), 1)]; return A.pick(ids, Math.min(5, ids.length)); } // 초보자 보호: 일반 4 + 희귀 1
 // ── 배치 판정 (전작 canPlaceNew · mergeTargetFor · poolCardPlayable) ──
 // R2.6.2: 배치 시간에는 상대의 배치 · 자리 옮기기를 숨긴다 — 상대 진영은 이번 라운드 시작 때 배치(roundStart)를 반투명으로 · 전투가 시작되면 공개 (관전자는 다 본다)
@@ -19269,9 +19269,9 @@ const towerPersona = f => (f | 0) <= 1 ? 'rookie' : (f | 0) >= 10 ? 'pro' : (f |
 // 난이도 D (BOT_D) 가 봇의 덱 (sk 티어 쏠림 · wild 아무 지후 칸 · ss SS 최대 수) · 랭크 (sk) · 실수 (miss) · 합체 (mf · fuse) · 업그레이드 (up) · 라운드 추가 토큰 (tok) 을 정하고, 성격 (BOT_P · 물량 · 공격적 …) 은 취향만 정한다
 // 난이도는 유저 MMR (아래 MMR · botDPick) 이 고르고 레벨이 범위를 정한다 (BOT_LV_C 중심 −3 ~ +2 · Lv5 까지는 D1~4 만) · 초보자 보호 중에는 D1 (왕초보 · 능력치 ×0.75) · k 는 덱의 티어 쏠림 (음수 = 약한 지후 쪽)
 const BOT_D = [null,
-  { base: 'noob',   k: -0.5, sk: 0,    wild: 0.1,  ss: 0, miss: 0.35, mf: 0,    fuse: 0,    tok: 0,   up: 0,    pro: false, add: 0 },
-  { base: 'rookie', k: -0.3, sk: 0.1,  wild: 0.1,  ss: 0, miss: 0.35, mf: 0.1,  fuse: 0,    tok: 0,   up: 0.3,  pro: false, add: 0 },
-  { base: 'std',    k: -0.1,    sk: 0.25, wild: 0.1,  ss: 0, miss: 0.22, mf: 0.3,  fuse: 0.4,  tok: 0,   up: 0.3,  pro: false, add: 0.5 },
+  { base: 'noob',   k: -0.8 /* R3.14 build 11: -0.5 */, sk: 0,    wild: 0.15 /* 0.1 */,  ss: 0, miss: 0.45 /* 0.35 */, mf: 0,    fuse: 0,    tok: 0,   up: 0,    pro: false, add: 0 },
+  { base: 'rookie', k: -0.6 /* R3.14 build 11: -0.3 */, sk: 0.05 /* 0.1 */,  wild: 0.1,  ss: 0, miss: 0.4 /* 0.35 */, mf: 0.05 /* 0.1 */,  fuse: 0,    tok: 0,   up: 0.15 /* 0.3 */,  pro: false, add: 0 },
+  { base: 'std',    k: -0.4 /* R3.14 build 11: -0.1 */,    sk: 0.15 /* 0.25 */, wild: 0.1,  ss: 0, miss: 0.3 /* 0.22 */, mf: 0.2 /* 0.3 */,  fuse: 0.25 /* 0.4 */,  tok: 0,   up: 0.2 /* 0.3 */,  pro: false, add: 0.25 /* 0.5 */ },
   { base: 'std',    k: 0.2,  sk: 0.35, wild: 0.1,  ss: 0, miss: 0.16, mf: 0.35, fuse: 0.5,  tok: 0,   up: 0.35, pro: false, add: 1 },
   { base: 'std',    k: 0.5,  sk: 0.45, wild: 0.12, ss: 1, miss: 0.12, mf: 0.4,  fuse: 0.55, tok: 0.5, up: 0.4,  pro: false, add: 1.5 },
   { base: 'std',    k: 0.8,  sk: 0.55, wild: 0.14, ss: 1, miss: 0.08, mf: 0.45, fuse: 0.6,  tok: 1,   up: 0.45, pro: false, add: 1.5 /* R3.14 build 4: 2 → 1.5 */ },
@@ -19731,6 +19731,7 @@ function endMatch(win, note) {
   profile.gold = (profile.gold || 0) + gold; profile.dia += rtbd; if (up) profile.dia += CFG.LEVEL_REWARD * up;
   const pz = win && !S.quit ? (SKIN_P.WIN0 + Math.floor(er('pz') * (SKIN_P.WIN1 - SKIN_P.WIN0 + 1))) * bx : 0; if (pz) { alWhy('일반전 퍼즐 조각'); profile.pz = (profile.pz | 0) + pz; } /* R3.10 build 9 퍼즐 조각 (일반전 승리 10~30) */
   questAdd('games', 1); if (win) { questAdd('wins', 1); if (!net) profile.ach.wins++; /* R3.8 build 9: 온라인 대전 승리는 「봇전 승리」에서 뺀다 */ if (S.lives[me] >= (S.maxLives || CFG.LIVES)) profile.ach.flawless++; } sfx(win ? 'match_win' : 'match_lose'); if (win) profile.wins++; else profile.losses++;
+  if (S.weak && !S.net) { if (win) { profile.nbW = (profile.nbW | 0) + 1; if (profile.nbW >= CFG.NEWBIE_WINS) profile.nbEnd = 1; } else profile.nbW = 0; } /* R3.14 build 11: 초보자 보호는 일반전 5연승하면 끝 */
   const st0 = profile.streak | 0; profile.streak = win ? (profile.streak || 0) + 1 : 0; profile.bestStreak = Math.max(profile.bestStreak || 0, profile.streak); if (win) mqEvent('win'); save(); // 최고 연승 → 연승 테두리 업적 · 메인 퀘스트
   lbPush(); rtPush(); /* R3.13 build 11 랭크 시즌 */ // 리더보드 전적 갱신 (오프라인이면 조용히 건너뜀)
   if (!S.quit) cstatAdd({ norm: S.deck[me], nwins: win ? S.deck[me] : [] }); // 봇 학습: 일반전 덱 · 승리
@@ -25246,7 +25247,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.14', date: '2026.12.03', title: '인게임 HUD 리뉴얼 · 트로피 개편 · 친선전 개편 · 지후 TV', build: [1, 10], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '트로피 개편', s: '트로피로 랭크업' }, { t: '친선전 개편', s: '방 · 초대 · 방장 규칙' }, { t: '지후 TV', s: '모두의 전투 보기' }], sections: [
+  { v: 'R3.14', date: '2026.12.03', title: '인게임 HUD 리뉴얼 · 트로피 개편 · 친선전 개편 · 지후 TV', build: [1, 11], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '트로피 개편', s: '트로피로 랭크업' }, { t: '친선전 개편', s: '방 · 초대 · 방장 규칙' }, { t: '지후 TV', s: '모두의 전투 보기' }], sections: [
     { k: 'system', items: [
       { tag: 'chg', t: '인게임 HUD · 전투 연출 새 디자인', s: '카드 뒤집기 · 라이프 마름모' },
       { tag: 'chg', t: '레벨 대신 트로피', s: '새 시즌 초기화 · 랭크 유지' },
@@ -25258,6 +25259,7 @@ const PATCH_NOTES = [
       { tag: 'new', t: '친구 관전', s: '친구 탭' },
       { tag: 'chg', t: '프로필 바 새 디자인', s: '랭크 메달 · 다음 랭크 막대' },
       { tag: 'dn', t: '강한 봇 추가 토큰', s: '2 → 1.5' },
+      { tag: 'dn', t: '입문 구간 봇 약화', s: '낮은 난이도 봇' },
       { tag: 'dn', t: '디펜스 누적 웨이브 업적', s: '보상 ◆50 → ◆30' },
     ] },
     { k: 'fix', items: [
