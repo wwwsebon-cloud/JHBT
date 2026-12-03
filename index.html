@@ -25267,7 +25267,7 @@ const PATCH_NOTES = [
       { t: '디펜스 뒤 친선전 화면 오류' },
       { t: '리플레이 버튼이 가운데에 남음' },
       { t: '아이패드 승리 화면이 작음' },
-      { t: '로비 접속자 수가 사라짐' },
+      { t: '로비 접속자 아이콘이 사라짐' },
     ] },
   ] },
 
@@ -30569,7 +30569,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('storage', e => { if (e.key === 'rejhbt-bye') setTimeout(() => { if (NOW.t) nowPulse(); }, 1500); }); /* 같은 계정의 다른 창이 닫히면 남은 창이 다시 알린다 */
 const nowQ = () => FB.sdk.query(FB.sdk.collection(FB.db, 'pulse'), FB.sdk.where('at', '>', FB.sdk.Timestamp.fromMillis(tNow() - PRES.WIN))); // R3.10 build 11 접속자 수 = 닉네임 없는 손님까지 (pulse 는 모든 접속자 · pres 는 닉네임이 있는 사람만)
 function nowCount() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser /* 로그인 전에 세면 거절돼 수와 신호가 꺼진다 */ || NOW.err || (NOW.busy && Date.now() - NOW.busyAt < 15000 /* 잠수함: 요청이 멈춰도 15초 뒤 다시 센다 */)) return; if (!NOW.t) { NOW.t = setInterval(nowPulse, PRES.BEAT); nowPulse(); } avRankWatch(); if (Date.now() - NOW.at < PRES.POLL) return; NOW.busy = true; NOW.busyAt = NOW.at = Date.now(); const sdk = FB.sdk, t0 = performance.now(); /* R3.4 build 7: 핑 · R3.11: 10초마다 */
-  Promise.resolve().then(() => sdk.getCountFromServer(nowQ())).then(r => { NOW.ping = Math.round(performance.now() - t0); NOW.n = r.data().count | 0; u2Render(); }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }).finally(() => { NOW.busy = false; }); }
+  Promise.resolve().then(() => sdk.getCountFromServer(nowQ())).then(r => { NOW.ping = Math.round(performance.now() - t0); NOW.n = r.data().count | 0; NOW.ok = true; u2Render(); }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }).finally(() => { NOW.busy = false; }); }
 function newsHtml() { newsWatch(); nowCount(); return NEWS.list.map(newsItem).filter(x => x && newsIn(x, 'all')).slice(0, 8).map(x => x.html).join('　·　'); }
 function u3NewsOv() { // 소식 창: 갈래 탭 · 목록 · HEADLINE 카드 (ui3 는 rows 의 t · h 만 쓴다)
   const cat = hasKey(NEWS_CAT, UI2.st.u3newsCat || '') ? UI2.st.u3newsCat : 'all';
@@ -30581,7 +30581,7 @@ function u3NewsOv() { // 소식 창: 갈래 탭 · 목록 · HEADLINE 카드 (ui
       card: sel ? { html: newsCard(sel) } : null } };
 }
 function evModeTog() { if (!CFG.EV_ENABLED) return; profile.evOn = !profile.evOn; save(); u2Render(); } // R3.4 build 5: 로비 이벤트 모드 토글 (ui4 모드 버튼이 클릭 이벤트를 받는 v.evTog 를 인자 없이 불러 오류로 눌리지 않았다)
-function u3Vals() { u3OldInit(); const v = u2Vals(); v.u3 = u3Extra(v); const nh = newsHtml(); v.nowN = NOW.n ? NOW.n.toLocaleString('en-US') : ''; { const pg = NOW.ping | 0; v.nowPing = pg ? pg + 'ms' : ''; v.nowPg = 'pg ' + (!navigator.onLine ? 'p0' : !pg ? 'p4' : pg < 120 ? 'p4' : pg < 250 ? 'p3' : pg < 500 ? 'p2' : 'p1'); } /* R3.4 build 7 핑 게이지 */ v.newsOn = !!nh || !!v.nowN; v.newsH = { html: nh + '　·　' + nh }; { const tk = newsTicker(); v.newsCls = tk.cls; v.newsSty = tk.sty; v.newsK = tk.k; v.news1 = tk.body; } /* ui4 줄 */ v.newsGo = () => u2Set({ u3news: true }); v.nowGo = e => { if (e && e.stopPropagation) e.stopPropagation(); presOpen(); }; /* R3.11 build 2 */ v.myPfL = { html: pfHtml(profile.frame, 62, myPhoto(), { me: true }) }; v.myPfS = { html: pfHtml(profile.frame, 36, myPhoto(), { badge: false, me: true }) }; /* R3.5 build 3 내 테두리 */ return v; }
+function u3Vals() { u3OldInit(); const v = u2Vals(); v.u3 = u3Extra(v); const nh = newsHtml(); v.nowN = NOW.n ? NOW.n.toLocaleString('en-US') : NOW.ok ? '0' : ''; /* 잠수함: 센 결과가 0 이어도 아이콘은 보인다 */ { const pg = NOW.ping | 0; v.nowPing = pg ? pg + 'ms' : ''; v.nowPg = 'pg ' + (!navigator.onLine ? 'p0' : !pg ? 'p4' : pg < 120 ? 'p4' : pg < 250 ? 'p3' : pg < 500 ? 'p2' : 'p1'); } /* R3.4 build 7 핑 게이지 */ v.newsOn = !!nh || !!v.nowN; v.newsH = { html: nh + '　·　' + nh }; { const tk = newsTicker(); v.newsCls = tk.cls; v.newsSty = tk.sty; v.newsK = tk.k; v.news1 = tk.body; } /* ui4 줄 */ v.newsGo = () => u2Set({ u3news: true }); v.nowGo = e => { if (e && e.stopPropagation) e.stopPropagation(); presOpen(); }; /* R3.11 build 2 */ v.myPfL = { html: pfHtml(profile.frame, 62, myPhoto(), { me: true }) }; v.myPfS = { html: pfHtml(profile.frame, 36, myPhoto(), { badge: false, me: true }) }; /* R3.5 build 3 내 테두리 */ return v; }
 function u3OldInit() { // 예전 ui2 의 창 · 페이지 마크업을 ui3 · ui4 템플릿의 .u3-oldapp 칸으로 한 번 복사 (값은 같은 u2Vals · R3.4 build 6: 예전엔 ui3 칸만 채워 ui4 에서는 옛 페이지가 빈 막으로 떴다)
   if (U3.oldDone) return; U3.oldDone = true;
   const T2 = $('ui2Tpl').content, app = T2.querySelector('.u2-app'); if (!app) return;
