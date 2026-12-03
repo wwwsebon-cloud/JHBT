@@ -19289,9 +19289,9 @@ const mmrExpect = (r, d) => 1 / (1 + Math.pow(10, (mmrOfD(d) - r) / 400)); // �
 const mmrLead = Math.round(400 * Math.log10(MMR.TARGET / (1 - MMR.TARGET))); // 목표 승률 (65%) 이 되는 레이팅 차 (108)
 const mmrInit = L => mmrOfD(1) + MMR.STEP * (BOT_LV_C[clamp(L, 1, BOT_LV_C.length) - 1] - 1) + mmrLead; // 처음 · 기록이 없으면 레벨 곡선 그대로 (업데이트 직후 난이도가 달라지지 않는다)
 function mmr() { const m = profile.mmr; if (!m || typeof m.r !== 'number') profile.mmr = { r: mmrInit(profile.level | 0), n: 0, ls: 0 }; return profile.mmr; }
-function botDPick() { const L = clamp(profile.level | 0, 1, BOT_LV_C.length), c = BOT_LV_C[L - 1], lo = Math.max(1, Math.floor(c - 3)), hi = Math.min(10, Math.floor(c + 2)), m = mmr();
+function botDPick() { const L = clamp(profile.level | 0, 1, BOT_LV_C.length), c = BOT_LV_C[L - 1], lo = Math.max(1, Math.floor(c - 3)), rk = rankOf(profile.level | 0), hi = Math.min(rk >= 9 ? 10 : rk >= 7 ? 9 : 8, Math.floor(c + 2)) /* R3.14 build 11: D9 는 랭크 7 부터 · D10 은 랭크 9 부터 */, m = mmr();
   const ds = Math.max((m.r - mmrLead - MMR.BASE) / MMR.STEP + 1, c - 0.5) /* R3.13 build 10: 레이팅이 늦게 올라도 레벨 곡선 − 0.5 아래로는 안 내려간다 (연패 구제는 그 아래로 내림) */ - (m.n < MMR.NEW ? (m.ls >= 4 ? 2 : m.ls >= 2 ? 1 : 0) : (m.ls >= 5 ? 2 : m.ls >= 3 ? 1 : 0)), /* R3.13 build 9: 처음 20판은 2연패부터 한 단계 낮춘다 */ w = []; let tot = 0; /* 목표 승률이 되는 난이도 (연패 구제) */
-  for (let d = lo; d <= hi; d++) { const x = Math.exp(-Math.pow(d - ds, 2) / (2 * MMR.SD * MMR.SD)) + 1e-6; w.push(x); tot += x; }
+  for (let d = lo; d <= hi; d++) { const x = Math.exp(-Math.pow(d - ds, 2) / (2 * MMR.SD * MMR.SD)) + 1e-6 + (rk === 3 && d === 1 ? 0.12 : 0) /* R3.14 build 11: 랭크 3 에서 D1 을 조금 더 */; w.push(x); tot += x; }
   let r = Math.random() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return lo + i; } return hi; }
 function mmrUpdate(win) { if (!S.botD || S.weak || S.net) return; const m = mmr(), d = S.botD, p = mmrExpect(m.r, d), k = m.n < MMR.NEW ? MMR.K1 : MMR.K2, r0 = m.r;
   m.r = clamp(Math.round(r0 + k * ((win ? 1 : 0) - p)), MMR.MIN, MMR.MAX); m.n++; m.ls = win ? 0 : m.ls + 1; if (DEV_HOST) console.info('[mmr]', r0, '→', m.r, '(D' + d + ' 기대 ' + p.toFixed(2) + ')'); }
