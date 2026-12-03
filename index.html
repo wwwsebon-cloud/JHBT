@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="14"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="15"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -7037,6 +7037,9 @@ body.u4-dark .svc-pan .svc-m.me .svc-nm { color:#f2f2f2; }
 #mtOv .mt-pg i { display:block; height:100%; background:#f04a14; transform-origin:left center; transition:transform 1s linear; }
 #mtOv .mt-ft { margin:0; font:400 14px 'Do Hyeon', var(--font); color:#77776f; }
 #mtOv .mt-ft.on { color:#f04a14; }
+#mtOv[hidden] { display:none; } /* 다른 계정 로그인 창이 떠 있는 동안 */
+#mtOv .mt-acc { padding:8px 16px; background:#fff; color:#0d0d0d; border:2px solid #0d0d0d; border-radius:3px; font:400 15px 'Do Hyeon', var(--font); cursor:pointer; } /* 점검 중 다른 계정으로 로그인 (운영자) */
+#mtOv .mt-acc:active { transform:translate(1px, 1px); }
 #mtBar { position:fixed; left:50%; z-index:350; display:flex; align-items:center; gap:9px; max-width:calc(100vw - 24px); box-sizing:border-box; padding:4px 12px 4px 4px; transform:translateX(-50%); background:#0d0d0d; color:#fff; border-radius:3px; font:400 14px 'Do Hyeon', var(--font); white-space:nowrap; pointer-events:none; animation:mtIn .3s ease both; }
 #mtBar .mtb-k { padding:3px 7px; background:#f04a14; border-radius:2px; font:700 10px 'Chakra Petch', sans-serif; font-style:normal; letter-spacing:.18em; }
 #mtBar span { color:#c9c9c4; overflow:hidden; text-overflow:ellipsis; }
@@ -7046,6 +7049,7 @@ body.mt-lock .u4-go::after { content:var(--mtl, '점검 준비 중'); position:a
 body.u4-dark #mtOv .mt-c { background:#16161a; color:#f2f2f2; border-color:#f2f2f2; }
 body.u4-dark #mtOv .mt-ic, body.u4-dark #mtOv .mt-rows, body.u4-dark #mtOv .mt-rows div + div, body.u4-dark #mtOv .mt-pg { border-color:#f2f2f2; }
 body.u4-dark #mtOv .mt-ic { background:#222226; }
+body.u4-dark #mtOv .mt-acc { background:#16161a; color:#f2f2f2; border-color:#f2f2f2; }
 body.u4-dark #mtOv .mt-ic svg { fill:#f2f2f2; }
 .op-mt { display:flex; flex-direction:column; gap:8px; }
 .op-mt label { display:flex; flex-direction:column; gap:4px; flex:1; font-size:12px; color:inherit; }
@@ -24657,17 +24661,22 @@ function mtBar(k, s) { // 예약 · 준비 중: 로비 위쪽 띠
 }
 function mtRender(s) { // 점검 중 알림창 (타이틀 · 어느 화면 위에든 가운데)
   let el = $('mtOv'); if (!s) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.id = 'mtOv'; el.setAttribute('role', 'alertdialog'); document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'mtOv'; el.setAttribute('role', 'alertdialog'); document.body.appendChild(el); el.addEventListener('click', e => { if (e.target.closest('[data-mtacc]')) mtAcc(); }); }
+  { const hide = !!($('accModal') && $('accModal').classList.contains('show')); if (el.hidden !== hide) el.hidden = hide; } /* 계정 창 (z 960) 이 점검 창 (z 2000) 아래에 깔리지 않게 */
   const now = tNow(), end = s.until, over = end && end <= now, k = end > s.st ? clamp((now - s.st) / (end - s.st), 0, 1) : 0;
   const body = `<div class="mt-c"><div class="mt-hd"><span class="mt-en">MAINTENANCE</span><b>서버 점검 중</b><i class="mt-dot"></i></div>
     <div class="mt-bd"><div class="mt-ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M30.5 6.5a10 10 0 0 0-9.6 12.8L7.6 32.6a4 4 0 0 0 5.7 5.7l13.3-13.3A10 10 0 0 0 39.4 15l-6 6-5.6-1.4-1.4-5.6 6-6a10 10 0 0 0-1.9-1.5z"/></svg></div>
       <p class="mt-msg">${esc(s.msg || '더 좋은 게임을 위해 점검하고 있어요.')}</p>
       <div class="mt-rows"><div><small>시작</small><b>${mtHm(s.st)}</b></div><div><small>예상 종료</small><b>${end ? mtHm(end) : '미정'}</b></div><div><small>남은 시간</small><b class="mt-lf"></b></div></div>
       ${end ? `<div class="mt-pg"><i></i></div>` : ''}
-      ${MT.kick ? '<p class="mt-ft on">저장하고 타이틀로 돌아가는 중…</p>' : '<p class="mt-ft">점검이 끝나면 자동으로 열려요</p>'}</div></div>`;
+      ${MT.kick ? '<p class="mt-ft on">저장하고 타이틀로 돌아가는 중…</p>' : '<p class="mt-ft">점검이 끝나면 자동으로 열려요</p><button type="button" class="mt-acc" data-mtacc>다른 계정으로 로그인</button>'}</div></div>`;
   if (el.dataset.h !== body) { el.innerHTML = body; el.dataset.h = body; } /* R3.13 build 4: 매초 바뀌는 칸은 글자 · 막대만 고친다 (통째로 다시 그리면 등장 애니메이션이 다시 돌아 깜빡였다) */
   const lf = el.querySelector('.mt-lf'), lt = !end ? '-' : over ? '곧 끝나요' : mtLeft(end - now); if (lf && lf.textContent !== lt) lf.textContent = lt;
   const pg = el.querySelector('.mt-pg i'), sx = `scaleX(${k.toFixed(3)})`; if (pg && pg.style.transform !== sx) pg.style.transform = sx;
+}
+async function mtAcc() { /* 점검 중 다른 계정으로 로그인 (운영자 계정으로 들어와 점검을 풀 수 있게 · 운영자면 devCheck → mtOff 로 창이 풀린다) */
+  if (isMember()) { try { await accRemember(); } catch (e) {} } /* 지금 계정은 이 기기 목록에 남겨 원터치로 돌아올 수 있게 */
+  ACC.adding = true; ACC.tab = 'login'; ACC.msg = ''; openAccount('login'); const el = $('mtOv'); if (el) el.hidden = true;
 }
 window.__mtBlock = () => !mtOff() && mtNow().k === 'live'; /* 타이틀 「터치하여 시작」 막기 */
 setInterval(() => { try { mtTick(); } catch (e) { console.error('mt', e); } }, 1000);
@@ -25286,7 +25295,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.14', date: '2026.12.03', title: 'HUD 리뉴얼 · 트로피 개편 · 대규모 밸런스', build: [1, 14], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '트로피 개편', s: '트로피로 랭크업' }, { t: '대규모 밸런스 패치', s: '지후 59명 · 솔렘라멘트 리워크' }, { t: '지후 TV', s: '모두의 전투 보기' }], sections: [
+  { v: 'R3.14', date: '2026.12.03', title: 'HUD 리뉴얼 · 트로피 개편 · 대규모 밸런스', build: [1, 15], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '트로피 개편', s: '트로피로 랭크업' }, { t: '대규모 밸런스 패치', s: '지후 59명 · 솔렘라멘트 리워크' }, { t: '지후 TV', s: '모두의 전투 보기' }], sections: [
     { k: 'rework', items: [
       { id: 'lament', t: '솔렘라멘트 지후 리워크', s: '사거리 3.6 · 모드 능력치' },
       { id: 'magic', t: '마탄 지후 리워크', s: '확률 25 → 40% · 1개씩' },
@@ -25317,6 +25326,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '프로필 바 새 디자인', s: '랭크 메달 · 다음 랭크 막대' },
       { tag: 'chg', t: '봇 추가 토큰 조정', s: 'D1~D4 없음 · 4라운드부터 −1' },
       { tag: 'chg', t: '튜토리얼 2라운드 봇 체력', s: '5천대 → 3천 안팎' },
+      { tag: 'new', t: '점검 중 다른 계정 로그인', s: '점검 알림창' },
       { tag: 'dn', t: '봇 난이도 완화', s: '입문 · 랭크 4 이상' },
       { tag: 'dn', t: '디펜스 누적 웨이브 업적', s: '보상 ◆50 → ◆30' },
     ] },
