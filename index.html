@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="7"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.14"><meta name="jihoo-build" content="8"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -6913,6 +6913,10 @@ body.u4-dark #supDesk { --s-bg:#0b0b0c; --s-pn:#18181a; --s-ink:#f4f4f2; --s-mut
 #specV .sv-top .svc-chip.on { background:#fff; color:#0d0d0d; }
 #specV .sv-top .svc-chip.on b, #specV .sv-top .svc-chip.on span { color:#0d0d0d; }
 #specV .sv-top .svc-chip.on .dot { background:#f04a14; }
+/* R3.14 build 8: 관전 칩 · 지후 TV 로 볼 때는 빨간 LIVE · 관전 채팅 없앰 (패널은 관전자 목록 + 이모티콘) */
+.svc-chip .lv { flex:none; padding:1px 6px; background:#e5322d; color:#fff; border-radius:2px; font:700 12px 'Chakra Petch', sans-serif; font-style:normal; letter-spacing:.1em; animation:svcDot 1.4s ease-in-out infinite; }
+.svc-chip.live, #specV .sv-top .svc-chip.live { background:#0d0d0d; box-shadow:0 0 0 2px #e5322d; } .svc-chip.live.on, #specV .sv-top .svc-chip.live.on { background:#e5322d; color:#fff; } .svc-chip.live.on .lv { background:#fff; color:#e5322d; } #specV .sv-top .svc-chip.live.on b { color:#fff; }
+#tvChip { position:fixed; z-index:60; top:96px; pointer-events:none; left:calc(50% + 172px); } @media (max-height: 500px) { #tvChip { left:50%; transform:translateX(-50%); } }
 #svcL { position:fixed; inset:0; z-index:330; pointer-events:none; }
 #svcL .svc-fd { position:absolute; display:flex; flex-direction:column; align-items:flex-start; gap:6px; max-width:min(330px, 44vw); }
 #svcL .svc-t { display:flex; align-items:center; gap:7px; max-width:100%; padding:5px 11px 5px 9px; box-sizing:border-box; background:#fff; color:#0d0d0d; border:2px solid #0d0d0d; border-left:4px solid #f04a14; border-radius:2px; box-shadow:3px 3px 0 #0d0d0d; font:400 15px 'Do Hyeon', var(--font); line-height:1.25; animation:svcIn .22s cubic-bezier(.2,.9,.3,1) both; }
@@ -22853,7 +22857,7 @@ async function tvPlay(x) {
   let o = null; try { o = netClean(JSON.parse(await mrUnpack(x.d))); } catch (e) {}
   if (!o || !Array.isArray(o.rounds) || !o.rounds.length || o.rounds.some(r => !r || !r.s)) return banner('이 기록은 열 수 없어요');
   if (!TV.seen.has(x.id)) { TV.seen.add(x.id); tvCnt(x.id, 'v', 1).catch(() => {}); }
-  tvClose(); const m = netClean({ n: safeNick(x.n) || '', on: safeNick(x.on) || '' });
+  TV.cur = x; tvClose(); const m = netClean({ n: safeNick(x.n) || '', on: safeNick(x.on) || '' });
   replayStart({ at: ts(x.at), b: String(x.b || ''), me: o.me === 'e' ? 'e' : 'a', rounds: o.rounds, shared: { id: '', nick: m.n, pn: m.n, on: m.on, tv: true } });
 }
 async function tvLike(x) {
@@ -22865,6 +22869,12 @@ async function tvLike(x) {
   } catch (e) { banner('좋아요를 바꾸지 못했어요'); }
   tvDraw();
 }
+function tvChipTick() { /* 지후 TV 로 다시 볼 때: 빨간 TV 표시 + 눈 아이콘 + 조회수 */
+  const R = S.replay, on = !!(R && R.rec && R.rec.shared && R.rec.shared.tv && document.body.dataset.scr === 'battle'); let c = $('tvChip');
+  if (!on) { if (c) c.remove(); return; } const v = TV.cur && TV.cnt[TV.cur.id] ? TV.cnt[TV.cur.id].v : 0, h = `<em class="lv">TV</em>${SVC_EYE}<b>${v.toLocaleString('ko-KR')}</b>`;
+  if (!c) { c = document.createElement('div'); c.id = 'tvChip'; c.className = 'svc-chip live'; document.body.appendChild(c); } if (c.innerHTML !== h) c.innerHTML = h;
+}
+setInterval(() => { try { tvChipTick(); } catch (e) {} }, 700);
 // ── LIVE ──
 const AIR = { at: 0, on: false, busy: false };
 const airWant = () => !!(COLLECT.spec && FB.on && FB.sdk && myUid() && profile.nick && !ACC.kicked && !liveTest() && document.body.dataset.scr === 'battle' && S.phase && S.phase !== 'idle' && !S.replay && !(S.net && S.net.spec) && !sandboxLike() && !TUT.on);
@@ -24452,7 +24462,7 @@ function svcLeave() {
   Object.assign(SVC, { rid: '', role: '', unV: null, unM: null, beat: 0, vraw: [], msgs: [], open: false, key: '', unread: false });
   $('svcL')?.remove(); document.querySelectorAll('.svc-chip').forEach(c => { c.hidden = true; c.classList.remove('on', 'nw'); }); document.body.classList.remove('svc-on');
 }
-const svcOk = m => m && typeof m.by === 'string' && (m.k === 'c' ? typeof m.x === 'string' && m.x.length <= SVC_MAX : m.k === 'e' && !!emoDef(m.x));
+const svcOk = m => m && typeof m.by === 'string' && m.k === 'e' && !!emoDef(m.x); /* R3.14 build 8: 관전 채팅은 없앰 · 이모티콘만 */
 const svcViews = () => SVC.vraw.filter(v => Number(v.until) > tNow());
 function svcLayer() {
   let L = $('svcL'); if (L) return L;
@@ -24463,7 +24473,7 @@ function svcPlace() { // 전투 화면이면 위 HUD 아래 · 오른쪽 버튼 
   const bat = inBattle() && !($('svFull') && !$('svFull').hidden); let top = 16, right = 16, bot = innerHeight - 12;
   if (bat) {
     const h = document.querySelector('#screen-battle .r1hud'), r = h && h.getBoundingClientRect(); if (r && r.height) top = Math.round(r.bottom + 8);
-    const b = $('btnStatsHud'), br = b && b.getBoundingClientRect(); if (br && br.width) right = Math.round(innerWidth - br.left + 10);
+    const b = [$('speedSeg'), $('btnStatsHud')].find(x => x && x.getBoundingClientRect().width), br = b && b.getBoundingClientRect(); /* R3.14 build 8: 새 HUD 는 오른쪽 버튼 줄 (배속 버튼) 왼쪽 */ if (br && br.width) right = Math.round(innerWidth - br.left + 10);
     const t = document.querySelector('#screen-battle .r3bot'), tr = t && t.getBoundingClientRect(); if (tr && tr.height && tr.top - top > 330) bot = Math.round(tr.top - 8); /* 낮은 화면 (폰) 은 아래 카드 줄 위까지 덮는다 */
     const c = $('svcChip'), cr = c && !c.hidden && c.getBoundingClientRect(); if (cr && cr.width && cr.right > innerWidth - right - 320) top = Math.max(top, Math.round(cr.bottom + 6)); /* 칩 아래로 */
   }
@@ -24480,10 +24490,10 @@ function svcToast(m) { // 창을 닫아 두었을 때: 왼쪽 위에 잠깐
 }
 function svcRender() {
   if (!SVC.rid) return; const vs = svcViews(), n = vs.length, view = SVC.role === 'view';
-  const key = [n, SVC.open, SVC.unread, !!SPV, vs.map(v => v.id + v.n).join()].join('|'); if (key === SVC.key) return; SVC.key = key;
-  const html = `${SPV ? '<i class="dot"></i>' : ''}${SVC_EYE}<b>${n}</b>${SPV ? '<span>관전 채팅</span>' : ''}${SVC.unread && !SVC.open ? '<i class="nw"></i>' : ''}`;
+  const key = [n, SVC.open, SVC.unread, !!SPV, !!(SPV && SPV.live), vs.map(v => v.id + v.n).join()].join('|'); if (key === SVC.key) return; SVC.key = key;
+  const live = !!(SPV && SPV.live), html = `${live ? '<em class="lv">LIVE</em>' : SPV ? '<i class="dot"></i>' : ''}${SVC_EYE}<b>${n}</b>${SPV && !live ? '<span>관전자</span>' : ''}${SVC.unread && !SVC.open ? '<i class="nw"></i>' : ''}`;
   const hud = $('svcChip'); if (hud) { hud.hidden = !!SPV || !(view || n > 0); hud.innerHTML = html; hud.classList.toggle('on', SVC.open); }
-  document.querySelectorAll('.svc-chip[data-svc]').forEach(c => { c.hidden = !SPV; c.innerHTML = html; c.classList.toggle('on', SVC.open); });
+  document.querySelectorAll('.svc-chip[data-svc]').forEach(c => { c.hidden = !SPV; c.innerHTML = html; c.classList.toggle('on', SVC.open); c.classList.toggle('live', live); });
   document.body.classList.toggle('svc-on', !!hud && !hud.hidden);
   const pan = $('svcL')?.querySelector('.svc-pan'); if (!pan) return;
   pan.querySelector('.ct').textContent = `${n}명`;
@@ -24491,7 +24501,7 @@ function svcRender() {
 }
 function svcFeed() { // 열린 창의 채팅 목록 (맨 아래에 있었으면 계속 맨 아래)
   const f = $('svcL')?.querySelector('.svc-pan .fd'); if (!f) return; const low = f.scrollHeight - f.scrollTop - f.clientHeight < 40;
-  f.innerHTML = SVC.msgs.length ? SVC.msgs.map(m => `<div class="svc-m${m.k === 'e' ? ' e' : ''}${m.by === SVC.uid ? ' me' : ''}">${svcName(m)}${svcBody(m)}</div>`).join('') : '<p class="nil">첫 채팅을 남겨 보세요</p>';
+  f.innerHTML = SVC.msgs.length ? SVC.msgs.map(m => `<div class="svc-m${m.k === 'e' ? ' e' : ''}${m.by === SVC.uid ? ' me' : ''}">${svcName(m)}${svcBody(m)}</div>`).join('') : '<p class="nil">이모티콘이 오면 여기에 나와요</p>';
   if (low) f.scrollTop = f.scrollHeight;
 }
 function svcPanel(on) {
@@ -24499,21 +24509,18 @@ function svcPanel(on) {
   if (!on) { cur?.remove(); if (SVC.open) { SVC.open = false; SVC.key = ''; svcRender(); } return; }
   if (cur) return; emoSheetClose();
   const view = SVC.role === 'view', slots = view ? emoEquipped().filter(Boolean) : [], p = document.createElement('div'); p.className = 'svc-pan';
-  p.innerHTML = `<div class="hd"><span class="en">LIVE</span><b>관전 채팅</b><span class="ct"></span><button type="button" class="x" aria-label="닫기">✕</button></div><div class="vw"></div><div class="fd"></div>`
+  p.innerHTML = `<div class="hd"><span class="en">LIVE</span><b>관전자</b><span class="ct"></span><button type="button" class="x" aria-label="닫기">✕</button></div><div class="vw"></div><div class="fd"></div>`
     + (view ? `<div class="em">${slots.length ? slots.map(k => `<button type="button" data-svce="${k}" title="${esc(emoDef(k).name)}"><img src="emo/thumb/${k}.png" alt="" draggable="false"></button>`).join('') : '<p>장착한 이모티콘이 없어요</p>'}</div>` : '')
-    + `<form class="in"><input type="text" maxlength="${SVC_MAX}" placeholder="채팅 (${SVC_MAX}자)" enterkeyhint="send" autocomplete="off"><button type="submit">보내기</button></form>`;
+    ;
   svcLayer().appendChild(p); SVC.open = true; SVC.unread = false; SVC.key = ''; $('svcFd').innerHTML = '';
-  const inp = p.querySelector('input');
   p.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') svcPanel(false); });
-  p.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const t = inp.value; if (t.trim() && svcSend('c', t)) inp.value = ''; });
   p.addEventListener('click', e => { if (e.target.closest('.x')) { svcPanel(false); return; } const b = e.target.closest('[data-svce]'); if (b) svcSend('e', b.dataset.svce); });
   svcPlace(); svcRender(); svcFeed(); const f = p.querySelector('.fd'); f.scrollTop = f.scrollHeight;
 }
 function svcSend(k, x) { // 1.5초에 한 번 · 욕설은 보내지 않는다
   if (!SVC.rid || !FB.sdk || ACC.banned) return false; const now = Date.now();
   if (now - SVC.last < SVC_COOL) { banner('잠시 뒤에 보내 주세요'); return false; }
-  if (k === 'c') { x = String(x || '').replace(/\s+/g, ' ').trim().slice(0, SVC_MAX); if (!x) return false; if (hasBad(x)) { banner('쓸 수 없는 말이 들어 있어요'); return false; } }
-  else if (!emoDef(x) || !emoOwned(x)) return false;
+  if (k !== 'e' || !emoDef(x) || !emoOwned(x)) return false;
   SVC.last = now; const rid = SVC.rid;
   FB.sdk.addDoc(FB.sdk.collection(FB.db, 'sroom', rid, 'm'), { by: myUid(), n: String(profile.nick || '손님').slice(0, 12), k, x, t: Math.round(tNow()), p: SVC.role === 'play', op: !!(SPV && DEV.op), at: FB.sdk.serverTimestamp() })
     .catch(e => { if (SVC.rid === rid) banner(e && e.code === 'permission-denied' ? '채팅을 보낼 수 없어요' : '보내지 못했어요'); });
@@ -25101,13 +25108,14 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.14', date: '2026.12.03', title: '인게임 HUD 리뉴얼 · 트로피 개편 · 친선전 개편 · 지후 TV', build: [1, 7], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '트로피 개편', s: '트로피로 랭크업' }, { t: '친선전 개편', s: '방 · 초대 · 방장 규칙' }, { t: '지후 TV', s: '모두의 전투 보기' }], sections: [
+  { v: 'R3.14', date: '2026.12.03', title: '인게임 HUD 리뉴얼 · 트로피 개편 · 친선전 개편 · 지후 TV', build: [1, 8], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '트로피 개편', s: '트로피로 랭크업' }, { t: '친선전 개편', s: '방 · 초대 · 방장 규칙' }, { t: '지후 TV', s: '모두의 전투 보기' }], sections: [
     { k: 'system', items: [
       { tag: 'chg', t: '인게임 HUD · 전투 연출 새 디자인', s: '카드 뒤집기 · 라이프 마름모' },
       { tag: 'chg', t: '레벨 대신 트로피', s: '새 시즌 초기화 · 랭크 유지' },
       { tag: 'new', t: '친선전 로비', s: '방 코드 · 방장 규칙 · 하트 3 → 4' },
       { tag: 'new', t: '지후 TV', s: '소식 탭 · 모두의 리플레이 · 좋아요' },
       { tag: 'new', t: 'LIVE 관전', s: '햄버거 메뉴 · 무작위 경기' },
+      { tag: 'chg', t: '관전 채팅 없앰', s: '이모티콘만 · LIVE 표시' },
       { tag: 'new', t: '친구 관전', s: '친구 탭' },
       { tag: 'chg', t: '프로필 바 새 배치', s: '랭크 엠블럼 · 회색 칸' },
       { tag: 'dn', t: '강한 봇 추가 토큰', s: '2 → 1.5' },
