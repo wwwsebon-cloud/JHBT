@@ -125,9 +125,24 @@ function fmt(n) {
 }
 function sgn(n) { return (n < 0 ? '−' : '+') + fmt(Math.abs(n)); }
 
-// 소식 탭처럼 한 칸: 머리 (author = 닉네임) · 갈래 푸터 · 시각
+// 소식 탭처럼 한 칸: 머리 (author = 닉네임) · 갈래 푸터 · 시각 · 모서리 장식 (R3.14 build 7)
+const TOP = '◜ ✧ ─────────── ✧ ◝', BOT = '◟ ✧ ─────────── ✧ ◞';
+const frame = text => `${TOP}
+${text}
+${BOT}`;
+const fieldName = f => ({ ...f, name: `「 ${f.name} 」` });
 function card(cat, body, nick, o) {
-  return Object.assign({ color: COLORS[cat] || COLORS.join, author: { name: plain(body.nickname, 12) || '플레이어' }, footer: { text: 'RE : 지후배틀 · ' + (CAT[cat] || '소식') }, timestamp: new Date().toISOString() }, o);
+  const e = Object.assign({ color: COLORS[cat] || COLORS.join, author: { name: plain(body.nickname, 12) || '플레이어' }, footer: { text: `✧ RE : 지후배틀 · ${CAT[cat] || '소식'} ✧` }, timestamp: new Date().toISOString() }, o);
+  if (e.title) e.title = `✦ ${e.title} ✦`;
+  if (e.description) e.description = frame(e.description);
+  if (e.fields) e.fields = e.fields.map(fieldName);
+  if (e.footer && o && o.footer) e.footer = { text: `✧ ${o.footer.text} ✧` };
+  return e;
+}
+// 여러 칸일 때: 머리 (author) 는 첫 칸 · 푸터와 시각은 마지막 칸에만
+function stack(list, cat, body) {
+  list.forEach((e, i) => { if (i) delete e.author; if (i < list.length - 1) { delete e.footer; delete e.timestamp; } });
+  return list;
 }
 
 function buildEmbeds(body, files) {
@@ -228,30 +243,30 @@ function buildEmbed(body, files) {
     if (rank) fields.push({ name: '랭크', value: `랭크 ${rank}${clean(body.tier, 8) ? ' · ' + clean(body.tier, 8) : ''}${tr && tr.up ? ' ⬆️' : ''}`, inline: true });
     const sn = body.season && typeof body.season === 'object' ? body.season : null;
     if (sn && num(sn.w) != null && num(sn.l) != null) fields.push({ name: '이번 시즌', value: `${fmt(Math.max(0, num(sn.w)))}승 ${fmt(Math.max(0, num(sn.l)))}패`, inline: true });
-    const deck = (label, names) => { const l = list(names); if (l.length) fields.push({ name: label, value: l.join(' · '), inline: false }); };
-    deck(`${nickPlain}${rank ? ` (랭크 ${rank})` : ''}`, body.myDeck);
-    deck(`${enemyPlain}${enemyRank ? ` (랭크 ${enemyRank})` : ''}`, body.enemyDeck);
+    const deckField = (label, names) => { const l = list(names); return l.length ? { name: label, value: l.join(' · '), inline: false } : null; };
+    const mineF = deckField(`${nickPlain}${rank ? ` (랭크 ${rank})` : ''}`, body.myDeck), enemyF = deckField(`${enemyPlain}${enemyRank ? ` (랭크 ${enemyRank})` : ''}`, body.enemyDeck);
+    const tail = [];
     const mvp = (label, m) => {
       if (!m || typeof m !== 'object') return;
       const name = clean(m.name, 20), dealt = num(m.dealt), kills = num(m.kills);
       if (!name) return;
-      fields.push({ name: label, value: `**${name}**${dealt != null ? ` · ${fmt(Math.max(0, dealt))} 피해` : ''}${kills != null ? ` · ${Math.max(0, kills)}처치` : ''}`, inline: true });
+      tail.push({ name: label, value: `**${name}**${dealt != null ? ` · ${fmt(Math.max(0, dealt))} 피해` : ''}${kills != null ? ` · ${Math.max(0, kills)}처치` : ''}`, inline: true });
     };
     mvp('⭐ MVP', body.mvp);
     mvp('상대 MVP', body.enemyMvp);
     const extra = clean(body.extra, 60);
-    if (extra) fields.push({ name: '결과', value: extra, inline: false });
+    if (extra) tail.push({ name: '결과', value: extra, inline: false });
     const color = COLORS[result];
-    const out = [card('win', body, nick, {
-      color,
-      title: `${head} · ${mode}${body.surrendered ? ' (항복)' : ''}`,
-      description: `**${nick}** vs **${enemy}**${score}`,
-      fields
-    })];
-    // 덱 초상화 띠: 내 덱 · 상대 덱 (그림이 있을 때만)
-    if (files.mine) out.push({ color, description: `**${nickPlain}** 의 덱`, image: { url: 'attachment://' + files.mine.name } });
-    if (files.enemy) out.push({ color, description: `**${enemyPlain}** 의 덱`, image: { url: 'attachment://' + files.enemy.name } });
-    return out;
+    const title = `${head} · ${mode}${body.surrendered ? ' (항복)' : ''}`, description = `**${nick}** ⚔ **${enemy}**${score}`;
+    if (!files.mine && !files.enemy) return card('win', body, nick, { color, title, description, fields: [...fields, mineF, enemyF, ...tail].filter(Boolean) }); // 그림이 없으면 한 칸
+    // 그림이 있으면 유저 이름 · 덱 · 덱 사진 순으로 (임베드의 그림은 그 칸 맨 밑에 붙으니 유저마다 칸을 나눈다)
+    const e1 = card('win', body, nick, { color, title, description, fields: [...fields, mineF].filter(Boolean) });
+    if (files.mine) e1.image = { url: 'attachment://' + files.mine.name };
+    const out = [e1];
+    if (enemyF || files.enemy) { const e2 = { color, fields: enemyF ? [fieldName(enemyF)] : undefined }; if (files.enemy) e2.image = { url: 'attachment://' + files.enemy.name }; out.push(e2); }
+    if (tail.length) out.push({ color, fields: tail.map(fieldName) });
+    const last = out[out.length - 1]; last.footer = { text: `✧ RE : 지후배틀 · ${CAT.win} ✧` }; last.timestamp = new Date().toISOString();
+    return stack(out, 'win', body);
   }
   return null;
 }
