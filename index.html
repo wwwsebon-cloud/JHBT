@@ -11711,7 +11711,7 @@ const CHARS = {
     passive: '산나비 · 죽은나비 탄을 번갈아 쏘아 적에게 <b>[침잠]</b>을 쌓습니다. [침잠]이 쌓인 적은 피해를 받을 때마다 고정 피해를 더 받습니다. 배치 단계에 눌러 모드 (흰 · 검 · 슬픔) 를 바꾸면 모드마다 다른 능력치가 오릅니다. 레벨이 올라도 체력과 공격력은 변하지 않는 대신 토큰 <b>1.5</b>를 얻고, <b>Lv2</b>부터 새로운 능력이 열립니다.',
     ammoFull() { return { live: SL.AM, dead: SL.AM, fly: 0, next: 'w' }; }, // 산나비 5 · 죽은나비 5 · fly = 날아가는 중인 탄 수
     ivOf(u) { return u.slFun ? SL.FUN_IV : Math.max(0.1, u.atkSpeed - SL.SAL_V * (u.slSal || 0)); }, // [장례] 0.3초 · [구원] −0.04초씩
-    onStart(u) { slStart(u); }, tick(u, dt) { slTick(u, dt); }, customAttack(u, t) { return slShoot(u, t); }, onKill(u) { slKill(u); },
+    onStart(u) { slStart(u); }, tick(u, dt) { slTick(u, dt); }, customAttack(u, t) { return slShoot(u, t); },
     amDraw(u) { const a = u.am, b = u.amEl; if (!a || !b) return; const k = a.live + '/' + a.dead; if (u.amK === k) return; u.amK = k; b.children[0].textContent = a.live; b.children[1].textContent = a.dead; }, // 왼쪽 흰 날개 = 산나비 · 오른쪽 검은 날개 = 죽은나비
     gauge(u) { const a = u.am; if (!a) return 1; return u.rl > 0 ? clamp(1 - u.rl / SL.RELOAD, 0, 1) : clamp((a.live + a.dead) / (SL.AM * 2), 0, 1); } },
   soulcaller: { name: '강령술사 지후', rarity: 'legend', role: '딜러', hp: 2150, /* R3.2 build 5: 2350 → 2150 */ atk: 110, /* R3.13 build 4: 80 → 110 */ atkSpeed: 1, range: 2, speed: 1.6, noAttack: true, atkText: () => '110 · 영혼', portrait: PORTRAITS.soulcaller, sfx: 'swing', color: '#1f6f6a',
@@ -12473,7 +12473,7 @@ function hellFx(u, R) { const D = R * 2, el = fxAt('fx-hell', u.x, u.y, 1000, { 
   const L = [[1, 34, 0], [0.92, 30, 50], [0.8, 28, 110], [0.98, 24, 170], [0.68, 26, 230], [0.86, 22, 290], [0.56, 20, 20], [0.74, 20, 200], [0.45, 18, 140]];
   el.innerHTML = '<b class="core"></b>' + L.map(([sc, w, a], i) => `<i class="cr" style="--s:${(D * sc).toFixed(0)}px; --w:${w}px; --a:${a}deg; --d:${(i * 0.025).toFixed(3)}s"></i>`).join('') + Array.from({ length: 16 }, (_, i) => `<i class="em" style="--a:${i * 22.5 + 7}deg; --d:${(0.04 + (i % 4) * 0.05).toFixed(2)}s"></i>`).join('');
   fxRing(u.x, u.y, R, 'rgba(255,120,30,.95)', 650, 14); shake(true); sfx('fire'); }
-function slModeGo(u) { u.bm = ((u.bm | 0) + 1) % 3; slModeSet(u); const p = ultPlace(u); if (p) p.bm = u.bm; if (u.am) u.am.next = u.bm === 1 ? 'b' : 'w';
+function slModeGo(u) { u.bm = ((u.bm | 0) + 1) % 3; slModeSet(u); const p = ultPlace(u); if (p) p.bm = u.bm; 
   if (!S.fast) { dmgNum(u, '🦋 ' + SL_MODE[u.bm], { crit: true, stamp: true }); fxRing(u.x, u.y, 1.6 * CFG.CELL, u.bm === 1 ? 'rgba(20,20,24,.95)' : u.bm === 2 ? 'rgba(240,74,20,.9)' : 'rgba(255,255,255,.95)', 450, 8); } }
 function lmbDraw(c, e, p, W) { /* [나비 떼]: 흰 · 검 나비 32마리가 사방으로 퍼져 나갔다 사라진다 (경로 · 날갯짓은 순번으로 정해 계산이 가볍다) */
   const N = 32, out = 1 - Math.pow(1 - Math.min(1, p / 0.8), 3); c.save(); c.lineJoin = 'round';
@@ -13921,7 +13921,7 @@ function tgPower(side) { // 줄 판정 → 강화 (예전 강화는 그대로 ·
 // 패시브 (레벨 상관없이): [애도] 40% + 산나비 1개마다 20% → 고정 피해 1타 (공격력 50% · 산나비 3개마다 +20%) · 침잠 2배 / [구원] 2번 공격마다 간격 −0.04초 (최대 5 · 1.5초 안 쏘면 0)
 // [장례] 한쪽 탄이 0 → 간격 0.3초 · 적은 쪽 4개 보충 · 3초 안 쏘거나 탄이 다 떨어지면 재장전 · [구원] 과 겹치지 않음
 // [죽음을 찾는 자] 50% + 적은 탄이 5에서 모자란 만큼 10% → 3번 더 (공격력 30% · 침잠 소모 없이 절반 · 한 번에 묶어 opts.slHalf) / [죽은 나비의 장례식] 침잠 12 이상 → 8 소모 · 피해 2배 · 죽음을 찾는 자 6회 확정
-// 모드 u.bm (배치 칸 p.bm · 배치 단계에 눌러 바꾼다): 0 흰 (처치 뒤 다음 발 흰 · 재장전 때 검 → 흰 [처치 − 1] 2~4) · 1 검 (재장전 때 흰 → 검 [4 − 처치] 0~3) · 2 슬픔 (검 3개 이상이면 검 1개 더 써서 침잠 +1) · 능력치는 [고유] SL_MB (R3.14 build 19 · 20)
+// 모드 u.bm (배치 칸 p.bm · 배치 단계에 눌러 바꾼다): 0 흰 (공격 속도 +10%) · 1 검 (공격력 +10%) · 2 슬픔 (사거리 · 관통 거리 +0.3칸) = [고유] · 그 밖의 모드 효과는 없다 (R3.14 build 19 · 사용자 확정: 예전 부가 효과를 지우고 [고유] 로 바꿈)
 const SL = { DS_LV: 2, /* R3.12 build 7: [죽음을 찾는 자] · [죽은 나비의 장례식] Lv2 부터 */ TOK: 1.5, /* 합체 토큰 (R3.12 build 7: 1 → 2 · build 10: 2 → 1.5) */ AM: 5, CAP: 9, RELOAD: 1.5, SINK_MAX: 30, SINK_P: 0.2, SINK_K: 8, WHITE: 2, DEAD_K: 0.2, LAM_P: 0.4, LAM_W: 0.2, LAM_DMG: 0.5, LAM_UP: 0.2, SAL_V: 0.05, /* R3.5 build 3: 0.04 → 0.05 · 최대 5 → 8 · Lv2 부터 */ SAL_MAX: 8, SAL_DECAY: 1.5, FUN_IV: 0.9, /* R3.5 build 3: 0.3 → 0.9초 · Lv3 부터 */ FUN_END: 3, FUN_FILL: 4, DS_P: 0.5, DS_STEP: 0.1, DS_N: 3, DS_MAX: 6, DS_K: 0.3, DEL_N: 12, DEL_USE: 8 };
 const SL_MODE = ['흰', '검', '슬픔'];
 const SLU = { PIER: 2, SOR: 0.3, /* R3.14 build 19: 관통 거리 2.5 → 2칸 · 슬픔 모드 사거리 · 관통 +0.3칸 */ R: 4, K: 1.25, KB: 1.5, ST: 1.5, MT: 8, SPD: 0.15, ADD: 60, DOT: 5, MCD: 10 }; /* R3.14 build 13 솔렘라멘트: 필살기 [나비 떼] · 랭크 S 모드 버튼 10초 */
@@ -13941,12 +13941,10 @@ function slBtnTick() { /* 랭크 S [나비의 변주]: 내 솔렘라멘트 머�
 function slModeTap(u) { if (S.replay || S.net || S.phase !== 'combat' || !u.alive || (u.slMt || 0) > S.time) return; if (blocked(u)) { banner('지금은 쓸 수 없어요'); return; } u.slMt = S.time + SLU.MCD;
   if (RP.rounds.length) { const rr = RP.rounds[RP.rounds.length - 1]; (rr.m || (rr.m = [])).push([S.time, u.side, u.tile]); } slModeGo(u); }
 function slStart(u) { const p = u.tile != null && S.place && S.place[u.side] && S.place[u.side][u.tile]; u.bm = p && p.id === 'lament' ? clamp(p.bm | 0, 0, 2) : 0;
-  slModeSet(u); u.am = u.def.ammoFull(); u.am.next = u.bm === 1 ? 'b' : 'w'; u.rl = 0; u.slK = 0; u.slN = 0; u.slSal = 0; u.slLast = -99; u.slFun = false; u.amK = null; u.amEl = null;
+  slModeSet(u); u.am = u.def.ammoFull(); u.am.next = 'w'; u.rl = 0; u.slK = 0; u.slN = 0; u.slSal = 0; u.slLast = -99; u.slFun = false; u.amK = null; u.amEl = null;
   if (u.el) { const b = document.createElement('div'); b.className = 'am-badge'; b.innerHTML = '<b class="l"></b><b class="r"></b>'; u.el.appendChild(b); u.amEl = b; u.def.amDraw(u); } }
 function slReloadGo(u) { u.slFun = false; u.slSal = 0; if (u.el) u.el.classList.remove('sl-fun'); u.rl = SL.RELOAD; u.cd = Math.max(u.cd, SL.RELOAD + 0.1); if (!S.fast) dmgNum(u, '🔄 재장전', { crit: true }); }
-function slReload(u) { const a = u.am = u.def.ammoFull(), k = u.slK | 0; u.slK = 0; u.rl = 0;
-  if (u.bm === 0) { const n = Math.min(a.dead, clamp(k - 1, 2, 4)); a.dead -= n; a.live += n; } else if (u.bm === 1) { const n = Math.min(a.live, clamp(4 - k, 0, 3)); a.live -= n; a.dead += n; }
-  a.next = u.bm === 1 ? 'b' : 'w'; if (!S.fast) dmgNum(u, '🦋 재장전 완료', { crit: true }); }
+function slReload(u) { const a = u.am = u.def.ammoFull(); u.slK = 0; u.rl = 0; a.next = 'w'; if (!S.fast) dmgNum(u, '🦋 재장전 완료', { crit: true }); }
 function slTick(u, dt) { const a = u.am; if (!a) return; if (!u.buffs.slMd && u.bm !== 2) slModeSet(u); /* 디펜스 정리로 버프가 지워졌을 때 (슬픔은 버프 없음) */ u.def.amDraw(u);
   if (u.rl > 0) { if (blocked(u)) return; u.rl = Math.max(0, u.rl - dt); u.cd = Math.max(u.cd, u.rl + 0.1); if (u.rl <= 0) slReload(u); return; }
   if (u.slSal && S.time - u.slLast > SL.SAL_DECAY) u.slSal = 0;
@@ -13954,11 +13952,10 @@ function slTick(u, dt) { const a = u.am; if (!a) return; if (!u.buffs.slMd && u.
   if (u.slFun && S.time - u.slLast > SL.FUN_END) slReloadGo(u); }
 function slShoot(u, t) { const a = u.am; if (!a || u.rl > 0 || a.live + a.dead <= 0) return true;
   let w = a.next === 'w'; if (w && a.live <= 0) w = false; if (!w && a.dead <= 0) w = true; if (w) a.live--; else a.dead--; a.next = w ? 'b' : 'w';
-  let so = false; if (u.bm === 2 && a.dead >= 3) { a.dead--; so = true; } /* 슬픔 */
   const lam = rng() < Math.min(1, SL.LAM_P + SL.LAM_W * a.live), lamK = SL.LAM_DMG * (1 + SL.LAM_UP * Math.floor(a.live / 3)), ds = rng() < (u.lv < SL.DS_LV ? 0 : 1) * Math.min(1, SL.DS_P + SL.DS_STEP * Math.max(0, SL.AM - Math.min(a.live, a.dead)));
   u.slLast = S.time; u.slN = (u.slN | 0) + 1;
   if (!u.slFun) { if (u.lv >= 2 && u.slN % 2 === 0) u.slSal = Math.min(SL.SAL_MAX, (u.slSal | 0) + 1); if (u.lv >= 3 && (a.live === 0) !== (a.dead === 0)) slFuneral(u); } /* R3.5 build 3: [구원] Lv2 · [장례] Lv3 부터 */
-  const o = { w, so, lam, lamK, ds }, ang = Math.atan2(t.y - u.y, t.x - u.x), reach = dist(u, t) + (SLU.PIER + (u.bm === 2 ? SLU.SOR : 0)) * CFG.CELL; /* R3.14 build 19: 관통 2.5 → 2칸 */ let loaded = false; a.fly++;
+  const o = { w, lam, lamK, ds }, ang = Math.atan2(t.y - u.y, t.x - u.x), reach = dist(u, t) + (SLU.PIER + (u.bm === 2 ? SLU.SOR : 0)) * CFG.CELL; /* R3.14 build 19: 관통 2.5 → 2칸 */ let loaded = false; a.fly++;
   const ln = A.line(u, u.x, u.y, ang, { speed: 31.2, /* R3.12 build 10: 15.6 → 31.2 (총격 이펙트 gunDraw 가 이 총알을 따라간다) */ hw: 0.5 * CFG.CELL, h: CFG.CELL, len: reach, cls: 'fx-bfly' + (w ? '' : ' dark'), onEnd: () => { a.fly--; },
     onHit: e => slHit(u, e, o, () => { if (!loaded) { loaded = true; a.dead = Math.min(SL.CAP, a.dead + 1); } }) }); slGunFx(u, t, ln); /* 총격 이펙트 (gunDraw) */
   return true; }
@@ -13970,14 +13967,12 @@ function slSinkPop(src, t, opts) { // dealDamage 끝: 침잠 소모 → 고정 �
   const by = t.sinkBy, h = opts.slHalf | 0; let c = Math.max(1, Math.ceil(t.sinkN * SL.SINK_P)); c = Math.min(c, t.sinkN);
   if (!h) { t.sinkN -= c; slSinkDraw(t); }
   dealDamage(by || src, t, c * SL.SINK_K * (by ? by.mult || 1 : 1) * (opts.slX || 1) * (h ? 0.5 * h : 1), { pure: true, sink: true, noCrit: true, lite: true, dot: true }); }
-function slKill(u) { u.slK = (u.slK | 0) + 1; if (u.bm === 0 && u.am) u.am.next = 'w'; } // 흰 모드: 처치 뒤 다음 발은 산나비
 function slHit(u, e, o, load) { if (!e.alive) return;
   let mul = 1, dsN = o.ds ? SL.DS_N : 0;
   if (u.lv >= SL.DS_LV && (e.sinkN | 0) >= SL.DEL_N) { e.sinkN -= SL.DEL_USE; slSinkDraw(e); mul = 2; dsN = SL.DS_MAX; if (!S.fast) dmgNum(e, '🦋 장례식', { crit: true }); } /* [죽은 나비의 장례식] */
   const sx = (o.lam ? 2 : 1) * (o.w ? 1 : 1 + SL.DEAD_K), done = dealDamage(u, e, effAtk(u) * mul, { slX: sx }); if (done <= 0) return;
   if (!S.fast) hitFx(u, e, !o.w);
   if (o.w) { load(); slSink(u, e, SL.WHITE * (o.lam ? 2 : 1)); }
-  if (o.so) slSink(u, e, 1);
   if (o.lam && e.alive) dealDamage(u, e, effAtk(u) * o.lamK, { pure: true, noCrit: true, lite: true, slX: 2 }); /* [애도] */
   if (dsN && e.alive) { dealDamage(u, e, effAtk(u) * SL.DS_K * dsN, { noCrit: true, lite: true, slHalf: dsN }); if (!S.fast) dmgNum(e, '×' + dsN, { crit: true }); } } /* [죽음을 찾는 자] 묶어서 한 번 */
 function slBotMode() { const D = (S.deck && S.deck[ME()]) || [], n = r => D.filter(id => CHARS[id] && CHARS[id].role === r).length; return n('탱커') >= 2 ? 1 : n('소환형') >= 1 ? 0 : Math.random() < 0.5 ? 0 : 2; } // 봇: 탱커가 많으면 검 · 소환 덱이면 흰
@@ -14735,7 +14730,7 @@ const CHAR_INFO = {
   tentacle: [['일반 공격', '앞쪽의 직사각형 범위를 내리쳐 닿은 적 모두를 공격합니다. 범위의 폭은 자기 몸의 지름이고, 길이는 5.5칸입니다.'], ['[눈가림]', '35% 확률로 2.5초 동안 [눈가림]을 겁니다. [눈가림]에 걸린 적의 일반 공격은 40% 확률로 빗나갑니다.'], ['스킬 대상', '스킬은 사거리와 상관없이 가장 가까운 적을 최대 5기까지 칩니다.'], ['스킬 피해', '공격력의 120% 피해를 주고, [눈가림]을 반드시 겁니다.']],
   syringe: [['우선 대상', '사거리 안에 체력이 40% 미만인 아군(자신 제외)이 있으면, 그중 체력 비율이 가장 낮은 아군을 먼저 노립니다.'], ['투사체', '주사는 1초에 14칸을 날아가며, 모든 유닛을 관통해 맵 끝까지 갑니다.'], ['적', '맞은 적은 공격력만큼 피해를 입고, 2초 동안 [독]에 걸려 1초마다 공격력의 100% 피해를 입습니다.'], ['아군', '맞은 아군은 3초 동안 1초마다 공격력의 100%만큼 회복합니다.']],
   bubble: [['[버블]', '처음 받는 피해를 한 번 막아 줍니다. 한 지후에게 겹쳐 씌울 수 없습니다.'], ['대상', '가장 가까운 아군에게 씌웁니다. 이미 버블이 있으면 다음으로 가까운 아군에게 씌웁니다.'], ['대상이 없으면', '씌울 아군이 없으면 스킬만 쓰고 아무 일도 일어나지 않습니다.'], ['라운드 시작', '라운드가 시작되면 자신에게 [버블]을 씌웁니다.']],
-  lament: [['탄약', '산나비 탄과 죽은나비 탄을 5발씩 가지고 번갈아 쏩니다. 둘 다 0발이 되면 1.5초 동안 재장전합니다.'], ['일반 공격', '폭이 넓은 탄이 대상 뒤 2칸까지 관통하며 공격력의 100% 피해를 줍니다.'], ['산나비', '맞은 적에게 [침잠]을 2 쌓고, 죽은나비 탄 1발을 장전합니다.'], ['죽은나비', '그 공격으로 터지는 [침잠] 피해가 20% 늘어납니다.'], ['[침잠]', '최대 30까지 쌓입니다. [침잠]이 있는 적은 피해를 받을 때마다 중첩의 20%(최소 1)를 소모합니다. 소모한 1중첩마다 8의 고정 피해를 더 입으며, 이 피해에는 레벨 배율이 적용됩니다.'], ['[애도]', '40% 확률로 발동하며, 남은 산나비 1발마다 확률이 20% 오릅니다. 공격력의 50% 고정 피해를 한 번 더 주고, 남은 산나비 3발마다 이 피해가 20% 커집니다. 그 공격의 [침잠] 효과는 2배가 됩니다.'], ['[합체]', '합체하거나 디펜스에서 업그레이드해 레벨이 오르면 토큰 1.5를 얻습니다.'], ['레벨업', '레벨이 올라도 체력과 공격력은 변하지 않습니다.'], ['[구원]', 'Lv2부터 발동합니다. 2번 공격할 때마다 공격 간격이 0.05초씩 줄며, 최대 8중첩입니다. 1.5초 동안 쏘지 않으면 사라집니다.'], ['[장례]', 'Lv3부터 발동합니다. 한쪽 탄이 0발이 되면 공격 간격이 0.9초가 되고, 적은 쪽부터 탄 4발을 보충합니다. 3초 동안 쏘지 않거나 탄이 모두 떨어지면 재장전합니다.'], ['[죽음을 찾는 자]', 'Lv2부터 발동합니다. 50% 확률로 발동하며, 두 탄 중 적은 쪽이 5발보다 1발 모자랄 때마다 확률이 10% 오릅니다. 공격력의 30%로 3번 더 공격합니다. 이 추가 공격은 [침잠]을 소모하지 않고, [침잠] 피해를 절반만 줍니다.'], ['[죽은 나비의 장례식]', 'Lv2부터 발동합니다. [침잠]이 12 이상인 적을 맞히면 8을 소모해 그 공격의 피해가 2배가 되고, [죽음을 찾는 자]가 반드시 6회 발동합니다.'], ['[고유]', '검 모드에서는 기본 공격력이 10% 늘고, 흰 모드에서는 공격 속도가 10% 빨라지며, 슬픔 모드에서는 사거리와 관통 거리가 0.3칸씩 늘어납니다.'], ['모드 · 흰', '적을 처치하면 다음 탄은 산나비입니다. 재장전할 때는 죽은나비 일부가 산나비로 바뀝니다. 바뀌는 수는 처치한 수에서 1을 뺀 만큼이며, 2 ~ 4발입니다.'], ['모드 · 검', '재장전할 때 산나비 일부가 죽은나비로 바뀝니다. 바뀌는 수는 4에서 처치한 수를 뺀 만큼이며, 0 ~ 3발입니다.'], ['모드 · 슬픔', '죽은나비가 3발 이상이면 공격할 때 1발을 더 써서 [침잠]을 1 더 쌓습니다.']],
+  lament: [['탄약', '산나비 탄과 죽은나비 탄을 5발씩 가지고 번갈아 쏩니다. 둘 다 0발이 되면 1.5초 동안 재장전합니다.'], ['일반 공격', '폭이 넓은 탄이 대상 뒤 2칸까지 관통하며 공격력의 100% 피해를 줍니다.'], ['산나비', '맞은 적에게 [침잠]을 2 쌓고, 죽은나비 탄 1발을 장전합니다.'], ['죽은나비', '그 공격으로 터지는 [침잠] 피해가 20% 늘어납니다.'], ['[침잠]', '최대 30까지 쌓입니다. [침잠]이 있는 적은 피해를 받을 때마다 중첩의 20%(최소 1)를 소모합니다. 소모한 1중첩마다 8의 고정 피해를 더 입으며, 이 피해에는 레벨 배율이 적용됩니다.'], ['[애도]', '40% 확률로 발동하며, 남은 산나비 1발마다 확률이 20% 오릅니다. 공격력의 50% 고정 피해를 한 번 더 주고, 남은 산나비 3발마다 이 피해가 20% 커집니다. 그 공격의 [침잠] 효과는 2배가 됩니다.'], ['[합체]', '합체하거나 디펜스에서 업그레이드해 레벨이 오르면 토큰 1.5를 얻습니다.'], ['레벨업', '레벨이 올라도 체력과 공격력은 변하지 않습니다.'], ['[구원]', 'Lv2부터 발동합니다. 2번 공격할 때마다 공격 간격이 0.05초씩 줄며, 최대 8중첩입니다. 1.5초 동안 쏘지 않으면 사라집니다.'], ['[장례]', 'Lv3부터 발동합니다. 한쪽 탄이 0발이 되면 공격 간격이 0.9초가 되고, 적은 쪽부터 탄 4발을 보충합니다. 3초 동안 쏘지 않거나 탄이 모두 떨어지면 재장전합니다.'], ['[죽음을 찾는 자]', 'Lv2부터 발동합니다. 50% 확률로 발동하며, 두 탄 중 적은 쪽이 5발보다 1발 모자랄 때마다 확률이 10% 오릅니다. 공격력의 30%로 3번 더 공격합니다. 이 추가 공격은 [침잠]을 소모하지 않고, [침잠] 피해를 절반만 줍니다.'], ['[죽은 나비의 장례식]', 'Lv2부터 발동합니다. [침잠]이 12 이상인 적을 맞히면 8을 소모해 그 공격의 피해가 2배가 되고, [죽음을 찾는 자]가 반드시 6회 발동합니다.'], ['[고유]', '검 모드에서는 기본 공격력이 10% 늘고, 흰 모드에서는 공격 속도가 10% 빨라지며, 슬픔 모드에서는 사거리와 관통 거리가 0.3칸씩 늘어납니다.']],
   soulcaller: [['사거리', '사거리 2칸은 영혼의 궤도 반지름과 같습니다. 가장 가까운 적과 이만큼 떨어진 곳에서 멈춥니다.'], ['영혼 수', 'Lv1은 1개, Lv2~4는 2개, Lv5는 3개의 영혼을 가집니다.'], ['공전', '영혼은 반지름 2칸의 궤도를 2.3초에 한 바퀴씩 돕니다. 영혼의 크기는 몸의 절반입니다.'], ['영혼 피해', '영혼에 닿은 적은 공격력의 100% 피해를 입습니다. 한 영혼은 한 바퀴에 같은 적을 한 번만 맞힙니다.'], ['받는 피해 감소', '돌고 있는 영혼 1개마다 받는 피해가 5% 줄어듭니다. 검은 영혼도 세며, 최대 90%까지 줄어듭니다.'], ['검은 영혼', '어떤 유닛이든 죽을 때마다 1개가 생겨 5초 동안 유지되며, 공격력의 150% 피해를 줍니다. 한 번에 4개까지이고, 가득 차면 더 생기지 않습니다.'], ['공격', '직접 공격하지 않고, 가장 가까운 적에게 다가갑니다.']],
   laser: [['공격속도', '어떤 효과로도 공격속도가 변하지 않습니다.'], ['차징', '3초 동안 차징한 뒤에 쏩니다. 차징 중에 대상이 죽거나 6칸 밖으로 나가면 처음부터 다시 합니다.'], ['레이저', '0.2초마다 공격력의 100% 피해를 줍니다. 치명타는 없습니다.'], ['피해 증가', '쏘는 시간이 1초 늘 때마다 피해가 35%씩 커집니다. 복리가 아니라 일정하게 늘어나며, 공격력의 1000%까지 커집니다.'], ['끊기는 경우', '대상이 죽거나 6칸 밖으로 나가거나, 자신이 기절처럼 행동할 수 없는 상태가 되면 끊깁니다. 이때는 다시 차징해야 하며, 늘어난 피해도 처음으로 돌아갑니다.']],
   god: [['관통', '일반 공격이 대상 뒤 2칸까지 관통해, 닿은 적 모두에게 공격력의 100% 피해를 줍니다.'], ['트루폼 (Lv5)', 'Lv5가 되면 사거리가 기본의 2배인 7칸이 됩니다. 체력은 그대로입니다.'], ['레이저 (트루폼)', '공격 간격이 1.6초로 고정되고, 폭 0.45칸의 레이저가 맵 끝까지 관통합니다. 닿은 적마다 9999 고정 피해를 줍니다. 이 피해는 받는 피해 감소와 쉴드를 무시하며, 치명타는 없습니다.']],
