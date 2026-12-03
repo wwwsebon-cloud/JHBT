@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.15"><meta name="jihoo-build" content="1"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.15"><meta name="jihoo-build" content="2"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -17036,7 +17036,7 @@ function stepZones(dt) {
 }
 const clearFieldFx = () => { document.querySelectorAll('#field > .ufx').forEach(e => e.remove()); (S.units || []).forEach(u => { u.ufxEl = null; }); /* build 5: 남은 효과 아이콘 줄도 */ (S.lines || []).forEach(p => p.el.remove()); (S.zones || []).forEach(z => z.el.remove()); (S.barriers || []).forEach(b => b.el && b.el.remove()); S.lines = []; S.zones = []; S.barriers = []; }; // 라운드가 끝나면
 // 숫자 색: 내가 넣은 피해 흰색 · 상대가 넣은 피해 빨강 · 스킬 주황 · 화상 연빨강 · 회복 초록 · 글자 노랑
-function dmgNum(t, amount, opts = {}) { if (S.fast) return; /* R2.29: 시뮬 (S.fast) 에서는 만들지 않는다 */
+function dmgNum(t, amount, opts = {}) { if (S.fast) return; if (opts.critHit && t) t._hbCr = performance.now(); /* R3.15 build 2 체력바 치명타 */ /* R2.29: 시뮬 (S.fast) 에서는 만들지 않는다 */
   const isNum = typeof amount === 'number'; if (!isNum && opts.stamp) opts = { ...opts, stamp: false, crit: true, big: true }; /* R2.31: 예고장 · 트릭 오어 트릿 같은 스킬 글자가 치명타처럼 빨갛게 크게 (CRITICAL) 나오던 것 → 노란 스킬 글씨 */ if (isNum && !opts.stamp && !opts.critHit && (!fxRoom() || !BSET.dmg || BSET.low)) return; // 평범한 숫자는 한도 안에서만 (R2.12)
   fxHold(opts.stamp ? 1000 : 700); if (CV.on) { cvNum(t, amount, opts, isNum); return; } /* R2.29 캔버스 */ const el = document.createElement('div');
   let kind = '';
@@ -18128,6 +18128,86 @@ function cvBarSpr(kind, h, q) { // 체력바: 'trk' 바탕 (흰 테두리 1.5 ·
     if (kind === 'trk') { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(1.25, 1.25, 79.5, h + 1.5, r + 0.75); g.stroke(); g.fillStyle = 'rgba(17,19,24,.45)'; g.beginPath(); g.roundRect(2, 2, 78, h, r); g.fill(); }
     else { g.fillStyle = kind === 'e' ? '#ff5d6c' : '#36c98a'; g.beginPath(); g.roundRect(2, 2, 78, h, r); g.fill(); } return true; });
 }
+// ── R3.15 build 2 체력바 이펙트 (가로 전장 · 모양 · 크기 · 색은 그대로 · 움직임만) ──
+// 피격: 왼쪽으로 한 번 밀림 · 깎인 칸 흰 번쩍 · 잘린 끝 빛 기둥 + 파편 · 잔상이 0.3초 뒤 빠짐 / 숫자: 바뀐 자릿수만 오른쪽부터 툭 떨어짐 (빨강은 그 자리만 0.2초)
+// 치명타: 막대 전체 번쩍 · 좌우 반동 · 금색 · 숫자가 크게 / 회복: 초록이 먼저 깔리고 막대가 따라 참 · 흰 앞날 · + 두 개 / 쉴드: 얻으면 튀어나오듯 · 깎이면 위아래로 터짐
+// SP: 스킬 쓰면 번쩍 + 빛줄기 / 필살기: 준비 순간 보라 빛줄기 · 준비 중 2.4초마다 빛 · 쓰면 번쩍 / 30% 아래: 숫자 연빨강 두근 · 막대 숨 쉼
+// 사건은 그릴 때 체력 · 쉴드 · SP 값을 지난 프레임과 비교해 찾는다 (u._hb) · 치명타만 dmgNum 이 시각을 남긴다 (u._hbCr) · 모두 사각형 · 글자 · 투명도 · 이동만 (GLC 그대로)
+const HB = { TRD: 300, TRM: 450, FL: 220, FLC: 300, CFL: 160, EDGE: 300, SHD: 480, RC: 180, RCC: 320, DG: 150, DGC: 200, DGS: 35, TNT: 200, TNTC: 300, HL: 420, HLD: 100, HG: 900, HE: 700, UP: 800, SG: 300, SB: 340, SPF: 450, STK: 360, UF: 500, URS: 400, SHEEN: 2400 };
+const HB_W = {}, hbE = p => 1 - Math.pow(1 - p, 3), hbIO = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, hbTxt = h => h >= 10000 ? (h / 1000).toFixed(1) + 'k' : String(h);
+function hbCw(ch) { let w = HB_W[ch]; if (w != null) return w; const x = GL.cc || (GL.cc = document.createElement('canvas').getContext('2d')); x.font = `400 15px ${R3_FONT}`; w = x.measureText(ch).width; if (!document.fonts || document.fonts.check(`15px 'Black Han Sans'`)) HB_W[ch] = w; return w; } // 글꼴이 오기 전 너비는 담아 두지 않는다
+function hbTr(h, now, f) { const p = (now - h.trT - HB.TRD) / HB.TRM; if (p <= 0) return Math.max(f, h.trA); if (p >= 1) return f; return Math.max(f, h.trA + (f - h.trA) * hbIO(p)); } // 잔상 (깎이기 전 자리 → 0.3초 뒤 지금 자리로)
+function hbFill(h, now, f) { const p = (now - h.hlT - HB.HLD) / HB.HL; if (p >= 1) return f; if (p <= 0) return Math.min(f, h.h0); return Math.min(f, h.h0 + (f - h.h0) * hbE(p)); } // 회복은 막대가 따라 차오른다
+function hbEv(u, now, f, g, spv, urd) { // 지난 프레임과 비교해 사건을 찾는다
+  const hp = Math.max(0, Math.ceil(u.hp)); let h = u._hb;
+  if (!h) { h = u._hb = { v: hp, f, g, sp: spv, ur: urd, trA: f, trT: -1e9, hT: -1e9, hlT: -1e9, h0: f, dT: -1e9, pv: '', cr: 0, heal: 0, c0: 0, c1: 0, sgT: -1e9, sbT: -1e9, sbL: 0, sbW: 0, spT: -1e9, urT: -1e9, ufT: -1e9 }; return h; }
+  if (hp < h.v) { h.trA = Math.max(hbTr(h, now, h.f), h.f); h.trT = now; h.c0 = h.f; h.c1 = f; h.hT = now; h.cr = u._hbCr && now - u._hbCr < 250 ? 1 : 0; h.heal = 0; h.pv = hbTxt(h.v); h.dT = now; }
+  else if (hp > h.v) { h.h0 = hbFill(h, now, h.f); h.hlT = now; h.trA = f; h.trT = -1e9; h.heal = 1; h.cr = 0; h.pv = hbTxt(h.v); h.dT = now; }
+  if (g > h.g + 0.004) h.sgT = now; else if (g < h.g - 0.004) { h.sbT = now; h.sbL = h.f - h.g; h.sbW = f < h.f - 0.001 ? h.g : h.g - g; }
+  if (spv < h.sp - 0.5) h.spT = now;
+  if (urd && !h.ur) h.urT = now; else if (!urd && h.ur) h.ufT = now;
+  h.v = hp; h.f = f; h.g = g; h.sp = spv; h.ur = urd; return h;
+}
+function hbT(c, ch, x, y, col, lt, st) { if (st && !lt) { c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(ch, x, y); } c.fillStyle = col; c.fillText(ch, x, y); }
+function hbTs(c, ch, x, y, col, lt, st, s, k, PX, PY, u) { if (s === 1) { hbT(c, ch, x, y, col, lt, st); return; } c.translate(x, y); c.scale(s, s); hbT(c, ch, 0, 0, col, lt, st); cvAt(c, k, PX, PY, u._cvS); }
+function hbNum(c, u, h, now, k, PX, PY, xr, yc, f, lt, low) { // 왼쪽 체력 숫자 · 바뀐 자릿수만 굴린다
+  const t = hbTxt(Math.max(0, Math.ceil(u.hp))), lowHp = f > 0 && f <= 0.3, base = lowHp ? (lt ? '#c0392b' : '#ff8f80') : (lt ? '#16161a' : '#f2ede2');
+  c.font = `400 15px ${R3_FONT}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  const td = now - h.dT, cr = h.cr, heal = h.heal, dur = cr ? HB.DGC : HB.DG, tdur = cr ? HB.TNTC : HB.TNT, a = h.pv, n = Math.max(a.length, t.length);
+  if (low || td > dur + tdur + n * HB.DGS) { // 가만히: 지금 그대로 (30% 아래는 두근)
+    let s = 1; if (lowHp && !low) { const q = (now % 1200) / 1200; s = q < 0.12 ? 1 + 0.14 * q / 0.12 : q < 0.24 ? 1.14 - 0.14 * (q - 0.12) / 0.12 : q < 0.36 ? 1 + 0.08 * (q - 0.24) / 0.12 : q < 0.48 ? 1.08 - 0.08 * (q - 0.36) / 0.12 : 1; }
+    hbTs(c, t, xr, yc, base, lt, true, s, k, PX, PY, u); return; }
+  const tc = heal ? (lt ? '#23955a' : '#7ee0a6') : cr ? (lt ? '#c98a00' : '#ffd23f') : (lt ? '#d6382c' : '#ff6b5e'), ga = c.globalAlpha, d = cr ? 13 : 9, dir = heal ? -1 : 1;
+  let x = xr, j = 0;
+  for (let i = 0; i < n; i++) {
+    const o = a[a.length - 1 - i] || '', ch = t[t.length - 1 - i] || '', w = ch ? hbCw(ch) : 0;
+    if (o === ch) { if (ch) { c.globalAlpha = ga; hbT(c, ch, x, yc, base, lt, true); } x -= w; continue; }
+    const t0 = td - j++ * HB.DGS, p = clamp(t0 / dur, 0, 1);
+    if (o && p < 1) { const e = p * p; c.globalAlpha = ga * (1 - p); hbTs(c, o, x, yc + dir * d * e, base, lt, true, cr ? 1 - 0.3 * e : 1, k, PX, PY, u); } // 예전 자리: 빠지며 사라짐
+    if (ch && p > 0) { const e = hbE(p), y = yc - dir * d * (1 - e), s = cr ? 1 + 0.5 * (1 - e) : 1, pt = clamp(t0 / tdur, 0, 1); c.globalAlpha = ga * p; hbTs(c, ch, x, y, base, lt, true, s, k, PX, PY, u);
+      if (pt < 1) { c.globalAlpha = ga * p * (1 - pt); hbTs(c, ch, x, y, tc, lt, false, s, k, PX, PY, u); } } // 새 자리: 떨어져 앉음 + 그 자리만 잠깐 색
+    x -= w;
+  }
+  c.globalAlpha = ga;
+}
+function hbBox(c, x, y, w, hh, col, a, ga) { if (a <= 0 || w <= 0) return; c.globalAlpha = ga * a; c.fillStyle = col; c.fillRect(x, y, w, hh); }
+function hbDraw(c, u, h, now, k, PX, PY, x0, y0, f, g, spv, hasSk, fu, lt, ally, ink, nohp, low) {
+  const bw = 60, ga = c.globalAlpha, ts = now - h.hT, cr = h.cr, gold = lt ? '#c98a00' : '#ffd23f', trC = ally ? (lt ? '#9fcbe0' : '#f2ede2') : (lt ? '#f0a59b' : '#ff9c8f');
+  let ox = 0, oy = 0; const rd = cr ? HB.RCC : HB.RC;
+  if (!low && ts < rd) { const p = ts / rd; if (cr) { ox = p < 0.3 ? -4 + 6 * p / 0.3 : p < 0.6 ? 2 - 3 * (p - 0.3) / 0.3 : -1 + (p - 0.6) / 0.4; oy = p < 0.3 ? 1 - p / 0.3 : 0; } else ox = -2 * (1 - p); } // 맞으면 왼쪽으로 한 번 (치명타는 좌우)
+  const hx = x0 + ox, hy = y0 + oy;
+  if (!nohp) hbNum(c, u, h, now, k, PX, PY, hx - 4, hy + 4, f, lt, low);
+  const fd = hbFill(h, now, f), tr = hbTr(h, now, f), th = now - h.hlT;
+  hbBox(c, hx, hy, bw, 5, `rgba(${ink},.14)`, 1, ga);
+  if (tr > fd + 0.001) hbBox(c, hx + bw * fd, hy, bw * (tr - fd), 5, trC, 1, ga); // 잔상
+  if (th < HB.HG && f > fd + 0.001) { const p = th / HB.HG; hbBox(c, hx + bw * fd, hy, bw * (f - fd), 5, lt ? '#3fb072' : '#9af0bd', p < 0.55 ? 1 : 1 - (p - 0.55) / 0.45, ga); } // 회복: 찰 자리 초록
+  hbBox(c, hx, hy, bw * fd, 5, ally ? (lt ? '#2c7ca3' : '#8fc6dd') : '#d6382c', 1, ga);
+  if (!low && f > 0 && f <= 0.3) hbBox(c, hx, hy, bw * fd, 5, '#fff', 0.34 * (0.5 - 0.5 * Math.cos(now / 1400 * Math.PI * 2)), ga); // 30% 아래: 숨 쉼
+  if (u.cutFrac > 0) { const w = bw * clamp(u.cutFrac, 0, 1); hbBox(c, hx + bw - w, hy, w, 5, '#5d5f66', 1, ga); }
+  const shC = lt ? '#16161a' : '#fff', g2 = Math.min(g, fd);
+  if (g2 > 0) { const p = clamp((now - h.sgT) / HB.SG, 0, 1), sx = p < 0.6 ? 1.06 * hbE(p / 0.6) : 1.06 - 0.06 * (p - 0.6) / 0.4, sy = p < 0.6 ? 2 - 0.8 * p / 0.6 : 1.2 - 0.2 * (p - 0.6) / 0.4, w = bw * g2 * sx, hh = 5 * sy; hbBox(c, hx + bw * fd - w, hy + 2.5 - hh / 2, w, hh, shC, 1, ga); } // 쉴드: 얻으면 튀어나오듯
+  const tb = now - h.sbT; if (tb < HB.SB && h.sbW > 0) { const p = tb / HB.SB, hh = 5 * (1 + 1.6 * p); hbBox(c, hx + bw * h.sbL, hy + 2.5 - hh / 2, bw * h.sbW, hh, shC, 1 - p, ga);
+    if (!low) { const e = hbE(Math.min(1, tb / 450)), sx = hx + bw * (h.sbL + h.sbW / 2); hbBox(c, sx + 7 * e, hy - 10 * e, 3, 3, shC, 1 - e, ga); hbBox(c, sx + 8 * e, hy + 2 + 8 * e, 2, 2, shC, 1 - e, ga); } } // 쉴드 깎임: 위아래로 터짐 + 파편
+  if (u.hg && u.hg.v > 0) { const w = Math.min(bw * clamp(u.hg.v / (u.baseMaxHp || u.maxHp), 0, 1), bw * (1 - fd) + 20); hbBox(c, hx + bw * fd, hy, w, 5, '#bcc5cf', 1, ga); }
+  if (h.c0 > h.c1) { // 피격
+    const fl = cr ? HB.FLC : HB.FL; if (ts < fl) hbBox(c, hx + bw * h.c1, hy, bw * (h.c0 - h.c1), 5, '#fff', 1 - ts / fl, ga); // 깎인 칸 흰 번쩍
+    if (cr && ts < HB.CFL) hbBox(c, hx, hy, bw, 5, '#fff', 1 - ts / HB.CFL, ga); // 치명타: 막대 전체
+    if (!low && ts < HB.EDGE) { const p = ts / HB.EDGE, s = p < 0.35 ? 0.3 + 0.85 * p / 0.35 : 1.15 - 0.25 * (p - 0.35) / 0.65, H = (cr ? 15 : 11) * s; hbBox(c, hx + bw * f - 1, hy + 2.5 - H / 2, 2, H, cr ? gold : '#fff', p < 0.35 ? 1 : 1 - (p - 0.35) / 0.65, ga); } // 잘린 끝 빛 기둥
+    if (!low && ts < HB.SHD) { const p = ts / HB.SHD, e = hbE(p), sx = hx + bw * h.c0, sc = cr ? gold : trC; hbBox(c, sx + 7 * e, hy - 10 * e, 3, 3, sc, 1 - p, ga); hbBox(c, sx + 13 * e, hy + 1 - 2 * e, 2, 2, '#fff', 1 - p, ga); hbBox(c, sx + 8 * e, hy + 2 + 8 * e, 3, 2, sc, 1 - p, ga); } // 파편 셋
+  }
+  if (th < HB.HE && fd > 0) { const p = th / HB.HE; hbBox(c, hx + bw * fd - 1, hy - 2, 2, 9, '#fff', p < 0.55 ? 1 : 1 - (p - 0.55) / 0.45, ga); } // 회복: 흰 앞날
+  if (!low && th < HB.UP) { const gc = lt ? '#23955a' : '#7dffa8', sc = lt ? 'rgba(255,255,255,.9)' : '#0d3b1f', px = hx + bw * f; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 2; c.lineJoin = 'round';
+    for (let j = 0; j < 2; j++) { const p = clamp((th - j * 80) / (HB.UP - j * 50), 0, 1); if (p <= 0 || p >= 1) continue; const a = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75; c.font = `400 ${j ? 7 : 9}px ${R3_FONT}`; c.globalAlpha = ga * a; const x = px + (j ? -8 + 4 * p : -3 * p), y = hy - (j ? 4 : 6) - (j ? 16 : 13) * p; c.strokeStyle = sc; c.strokeText('+', x, y); c.fillStyle = gc; c.fillText('+', x, y); } } // 회복: + 두 개가 떠오름
+  c.globalAlpha = ga;
+  if (hasSk) { const ys = y0 + 8, ps = (now - h.spT); hbBox(c, x0, ys, bw, 3, `rgba(${ink},.12)`, 1, ga); hbBox(c, x0, ys, bw * spv, 3, `rgba(${ink},.78)`, 1, ga);
+    if (ps < HB.SPF) hbBox(c, x0, ys, bw, 3, '#fff', 1 - ps / HB.SPF, ga); // 스킬: 번쩍
+    if (!low && ps < HB.STK) { const p = ps / HB.STK; hbBox(c, x0 + bw + 16 * p, ys, 18 * (0.15 + 0.85 * p), 3, '#fff', 1 - p, ga); } } // + 오른쪽 빛줄기
+  if (u.ult) { const yu = y0 + (hasSk ? 13 : 8); hbBox(c, x0, yu, bw, 3, 'rgba(214,56,44,.2)', 1, ga); hbBox(c, x0, yu, bw * fu, 3, fu >= 1 ? '#c04bff' : '#ff3b3b', 1, ga); // 필살기 (SP 밑 빨강 · 준비되면 보라)
+    if (fu >= 1 && !low) { const q = (now % HB.SHEEN) / HB.SHEEN; if (q < 0.32) { const sx = x0 - 12 + 74 * q / 0.32, l = Math.max(x0, sx), r = Math.min(x0 + bw, sx + 10); if (r > l) hbBox(c, l, yu, r - l, 3, '#fff', 0.85, ga); } } // 준비: 2.4초마다 빛
+    const pu = now - h.urT; if (!low && pu < HB.URS) { const p = pu / HB.URS; hbBox(c, x0 + bw + 16 * p, yu, 18 * (0.15 + 0.85 * p), 3, '#d99bff', 1 - p, ga); } // 준비 순간 보라 빛줄기
+    const pf = now - h.ufT; if (pf < HB.UF) hbBox(c, x0, yu, bw, 3, '#fff', 1 - pf / HB.UF, ga); } // 쓰면 번쩍
+  c.globalAlpha = ga;
+}
 // R3.4 build 10 아이콘 타이머: 남은 시간을 프레임마다 읽어 어두운 부채꼴 (72단계 그림 · 전역 캐시) 을 아이콘 위에 — 연속적으로 돌고 아이콘 줄 그림은 다시 만들지 않는다
 const CV_PIE = 72;
 function fxFracNow(u, x) { if (x.sk) { const v = u.st[x.sk], M = u.stM && u.stM[x.sk]; return v > 0 && v < 900 && M ? clamp(1 - v / M, 0, 1) : 0; }
@@ -18372,14 +18452,10 @@ function cvDraw0() {
   for (let i = 0; i < L.length; i += 3) { // 2) 체력바 · 쉴드 · SP
     const u = L[i], X = 0, Y = 0, st = u.st, R = (cvD(u)) / 2, by = Y + R + (nohp ? 4 : 2), bx = X - 39; cvAt(c, k, L[i + 1], L[i + 2], u._cvS);
     c.globalAlpha = (st.dive > 0 ? 0.4 : 1) * (u.realm ? 0.6 : 1) * (st.stealth > 0 ? 0.4 : 1);
-    if (ew) { /* R3.0 시안: 왼쪽 체력 숫자 + 오른쪽 막대 두 개 (체력 5 · SP 3) */ const lt = r3Light(), ally = u.side !== opp, full = u.baseMaxHp || u.maxHp, f = clamp(u.hp / full, 0, 1), y0 = Y + R + 3, x0 = X - 14, bw = 60, ink = lt ? '22,22,26' : '232,227,216';
-      if (!nohp) { const h = Math.max(0, Math.ceil(u.hp)), t = h >= 10000 ? (h / 1000).toFixed(1) + 'k' : String(h); c.font = `400 15px ${R3_FONT}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = lt ? '#16161a' : '#f2ede2'; if (!lt) { c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, x0 - 4, y0 + 4); } c.fillText(t, x0 - 4, y0 + 4); }
-      c.fillStyle = `rgba(${ink},.14)`; c.fillRect(x0, y0, bw, 5); c.fillStyle = ally ? (lt ? '#2c7ca3' : '#8fc6dd') : '#d6382c'; c.fillRect(x0, y0, bw * f, 5);
-      if (u.cutFrac > 0) { const w = bw * clamp(u.cutFrac, 0, 1); c.fillStyle = '#5d5f66'; c.fillRect(x0 + bw - w, y0, w, 5); }
-      const g = clamp(Math.min((u.shield || 0) + (u.satSh || 0), Math.max(0, u.hp)) / full, 0, f); if (g > 0) { c.fillStyle = lt ? '#16161a' : '#fff'; c.fillRect(x0 + bw * (f - g), y0, bw * g, 5); }
-      if (u.hg && u.hg.v > 0) { const h = Math.min(bw * clamp(u.hg.v / full, 0, 1), bw * (1 - f) + 20); c.fillStyle = '#bcc5cf'; c.fillRect(x0 + bw * f, y0, h, 5); }
-      const sk = u.def.skill; if (sk || u.def.gauge) { const v = u.def.gauge ? u.def.gauge(u) : u.skillDone ? 1 : sk.type === 'cooldown' ? u.sk / sk.cd : u.sk / skNeed(u); c.fillStyle = `rgba(${ink},.12)`; c.fillRect(x0, y0 + 8, bw, 3); c.fillStyle = `rgba(${ink},.78)`; c.fillRect(x0, y0 + 8, bw * clamp(v || 0, 0, 1), 3); }
-      if (u.ult) { const fu = u.ult.t > 0 ? clamp(1 - u.ult.t / u.ult.cd, 0, 1) : 1, yu = y0 + (sk || u.def.gauge ? 13 : 8); c.fillStyle = 'rgba(214,56,44,.2)'; c.fillRect(x0, yu, bw, 3); c.fillStyle = fu >= 1 ? '#c04bff' : '#ff3b3b'; c.fillRect(x0, yu, bw * fu, 3); } /* R3.5 build 2 필살기 게이지 (SP 밑 빨강 · 준비되면 보라) */
+    if (ew) { /* R3.0 시안: 왼쪽 체력 숫자 + 오른쪽 막대 두 개 (체력 5 · SP 3) · R3.15 build 2: 그리기와 이펙트는 hbDraw */ const lt = r3Light(), ally = u.side !== opp, full = u.baseMaxHp || u.maxHp, f = clamp(u.hp / full, 0, 1), y0 = Y + R + 3, x0 = X - 14, ink = lt ? '22,22,26' : '232,227,216';
+      const sk = u.def.skill, hasSk = !!(sk || u.def.gauge), spv = hasSk ? clamp((u.def.gauge ? u.def.gauge(u) : u.skillDone ? 1 : sk.type === 'cooldown' ? u.sk / sk.cd : u.sk / skNeed(u)) || 0, 0, 1) : 0, fu = u.ult ? (u.ult.t > 0 ? clamp(1 - u.ult.t / u.ult.cd, 0, 1) : 1) : 0;
+      const g = clamp(Math.min((u.shield || 0) + (u.satSh || 0), Math.max(0, u.hp)) / full, 0, f), h = hbEv(u, now, f, g, spv, !!u.ult && fu >= 1);
+      hbDraw(c, u, h, now, k, L[i + 1], L[i + 2], x0, y0, f, g, spv, hasSk, fu, lt, ally, ink, nohp, low);
       continue; }
     c.drawImage(trk, bx - 2, by - 2, 82, bh + 4);
     const full = u.baseMaxHp || u.maxHp, f = clamp(u.hp / full, 0, 1);
@@ -25405,11 +25481,12 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.15', date: '2026.12.04', title: '매칭 화면 · 데미지 숫자 새 디자인', build: [1, 1], hl: [{ t: '매칭 화면 새 디자인', s: '상대 덱 공개 · 팁' }, { t: '데미지 숫자 새 디자인', s: '풍선 글자 · 겹침 방지' }], sections: [
+  { v: 'R3.15', date: '2026.12.04', title: '매칭 화면 · 데미지 숫자 · 체력바 이펙트', build: [1, 2], hl: [{ t: '매칭 화면 새 디자인', s: '상대 덱 공개 · 팁' }, { t: '데미지 숫자 새 디자인', s: '풍선 글자 · 겹침 방지' }, { t: '체력바 이펙트', s: '잔상 · 자릿수 굴림' }], sections: [
     { k: 'system', items: [
       { tag: 'new', t: '매칭 화면 새 디자인', s: '상대 덱 공개 · 팁' },
       { tag: 'chg', t: '전장 준비 화면 올블랙', s: '3 → 1.5초' },
       { tag: 'chg', t: '데미지 숫자 새 디자인', s: '풍선 글자 · 겹침 방지' },
+      { tag: 'chg', t: '체력바 이펙트', s: '잔상 · 자릿수 굴림' },
     ] },
   ] },
   { v: 'R3.14', date: '2026.12.03', title: 'HUD 리뉴얼 · 트로피 개편 · 대규모 밸런스', build: [1, 22], hl: [{ t: '인게임 HUD 리뉴얼', s: '맨 위 줄 = 예상 승률' }, { t: '트로피 개편', s: '트로피로 랭크업' }, { t: '대규모 밸런스 패치', s: '지후 59명 · 솔렘라멘트 리워크' }, { t: '지후 TV', s: '모두의 전투 보기' }], sections: [
