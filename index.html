@@ -17289,7 +17289,7 @@ const DF2 = {
     blind: { cd: 20, n: 5, sec: 30, amt: 0.3 }, /* 아군 5기 30초 명중률 −30% (R3.13 build 4: 50 → 30%) */
     accel: { cd: 12, n: 5, sec: 8, k: 1.5 }, /* 적 5기 8초 이동속도 ×1.5 (보스 제외) */
     heal: { cd: 3, r: 5, pct: 0.35, at: 5 }, /* R3.13 build 4: 나오고 5초 뒤 한 번 반경 5칸 적 최대 체력 35% 회복 (예전: 반경 2.5칸 10%) */
-    necro: { cd: 15, n: 3, max: 1, id: 'hcThick' }, /* 두꺼운한철 3마리 · 한 번 (보상 없음) */
+    necro: { cd: 15, n: 3, max: 1, id: 'hcThick', k: 0.3 }, /* 두꺼운한철 3마리 · 한 번 (보상 없음) · R3.15: 소환체 체력 ×0.3 (솔로 · 웨이브 체력 예산 밖이라 그 웨이브가 2배 넘게 되던 것) */
   },
 };
 // 적 도감 (같은 종류는 체력 고정 · from = 처음 나오는 웨이브 · cap = 한 웨이브 최대 마릿수 · sp = 칸/초) — 변이를 늘릴 때는 여기에 한 줄
@@ -17369,7 +17369,7 @@ const DF2_STORY = {
   dfbOrch: '오케스트라 지후는 왕국 음악회에서 박수를 한 번도 받아 본 적이 없어요. 한철 마을에서는 쇠 부딪히는 소리가 곧 음악이라며 상임 지휘자로 모셨습니다. 마력이 깃든 지휘봉을 휘두르면 쓰러져 가던 한철들이 다시 기운을 차려요. 문제는 한철들이 박자를 전혀 못 맞춘다는 겁니다. 그래도 난생처음 받은 쇠 박수에 감동해서 눌러앉았대요.',
 };
 const DF2_SPD = sp => (sp <= 0.5 ? '느림' : sp < 1.2 ? '보통' : sp < 1.8 ? '조금 빠름' : sp < 2.5 ? '빠름' : '매우 빠름');
-const DF2_MUTD = { rifle: '2초 뒤 지후 3기에게 250 고정 피해 · 기절 6초', blind: '2초 뒤 지후 5기 명중률 −30% (30초)', accel: '2초 뒤 적 5기 이동속도 ×1.5 (8초)', heal: '5초 뒤 넓은 범위 적 최대 체력 35% 회복', necro: '2초 뒤 두꺼운한철 3마리 소환' }; /* R3.13 build 4: 준보스 스킬은 한 번만 */
+const DF2_MUTD = { rifle: '2초 뒤 지후 3기에게 250 고정 피해 · 기절 6초', blind: '2초 뒤 지후 5기 명중률 −30% (30초)', accel: '2초 뒤 적 5기 이동속도 ×1.5 (8초)', heal: '5초 뒤 넓은 범위 적 최대 체력 35% 회복', necro: '2초 뒤 약한 두꺼운한철 3마리 소환' }; /* R3.13 build 4: 준보스 스킬은 한 번만 */
 const D2C = { tab: 'story', sel: null };
 function df2CodexGroups() { const F = DF2_FOES.filter(f => !f.boss); return { foe: F.filter(f => !f.mut), mid: F.filter(f => f.mut), boss: DF2_FOES.filter(f => f.boss) }; }
 function df2CodexOpen() { // 햄버거 메뉴 → 적 도감
@@ -17489,7 +17489,7 @@ function df2Mut(u, dt) { // 흑화 능력 (기절 · 명중률 · 가속 · 힐 
     case 'blind': pickN(allies(), m.n).forEach(a => { dfxShot('syr', u, a); blindOn(a, m.sec, m.amt); }); break;
     case 'accel': pickN(S.units.filter(e => e.alive && e.dfF && e !== u && !DF2_FOE[e.id].boss), m.n).forEach(e => { e.dfAccT = S.time + m.sec; if (!S.fast) fxRing(e.x, e.y, CFG.CELL * 0.5, 'rgba(60,150,255,.9)', 400, 3); }); break;
     case 'heal': { const R = m.r * CFG.CELL; for (const e of S.units) if (e.alive && e.dfF && Math.hypot(e.x - u.x, e.y - u.y) <= R) dfHeal(e, e.maxHp * m.pct); if (!S.fast) fxRing(u.x, u.y, R, 'rgba(90,220,120,.8)', 500, 3); break; }
-    case 'necro': if ((u.nc | 0) < m.max) { u.nc = (u.nc | 0) + 1; if (S.cw.co) coRaise(u); else for (let i = 0; i < m.n; i++) { const s = df2Spawn(m.id, { x: u.x + (rng() - 0.5) * CFG.CELL * 1.5, y: u.y + (rng() - 0.5) * CFG.CELL * 1.5 }); s.noRew = true; } } break;
+    case 'necro': if ((u.nc | 0) < m.max) { u.nc = (u.nc | 0) + 1; if (S.cw.co) coRaise(u); else for (let i = 0; i < m.n; i++) { const s = df2Spawn(m.id, { x: u.x + (rng() - 0.5) * CFG.CELL * 1.5, y: u.y + (rng() - 0.5) * CFG.CELL * 1.5 }); s.noRew = true; if (m.k) s.baseMaxHp = s.maxHp = s.hp = Math.max(1, Math.round(s.maxHp * m.k)); /* R3.15 */ } } break;
   }
 }
 function dfxShot(k, u, t) { if (S.fast || !CV.on) return; CVF.over.push({ k: 'dfx', f: k, t0: performance.now(), ms: k === 'rifle' ? 420 : 380, x: u.x, y: u.y, x1: t.x, y1: t.y }); } // R3.13 build 4: 흑화 라이플 노란 선 (깜빡임) · 흑화 주사 초록 주사기
@@ -25542,6 +25542,7 @@ const PATCH_NOTES = [
       { tag: 'new', t: '영구 업그레이드 무제한', s: 'Lv5 뒤 ×1.2씩' },
       { tag: 'new', t: '라이프 회복', s: '새는 적 없이 정리 +1' },
       { tag: 'chg', t: '보스 통과 피해', s: '라이프 5 → 3' },
+      { tag: 'up', t: '흑화 네크로맨서 소환체', s: '체력 −70%' },
     ] },
     { k: 'system', items: [
       { tag: 'new', t: '매칭 화면 새 디자인', s: '상대 덱 공개 · 팁' },
