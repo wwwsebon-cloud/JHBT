@@ -73,6 +73,10 @@ test('빈 답장', 'DENY', { method: 'create', p: RP, uid: 'op', data: rp({ text
 test('받는 사람이 답장 읽기', 'ALLOW', { method: 'list', p: RP, old: rp(), mocks: opM('u1') });
 test('가입한 계정으로 답장 읽기', 'ALLOW', { method: 'get', p: RP, uid: 'u2', old: rp({ to: ['u1', 'u2'] }), mocks: opM('u2') });
 test('남의 답장 읽기', 'DENY', { method: 'get', p: RP, uid: 'u3', old: rp(), mocks: opM('u3') });
+// 잠수함: 운영자 접속 목록 live · AI 딱지
+const lv = (x = {}) => ({ n: 'tester', w: '로비', lv: 3, m: false, at: 'x', ...x });
+test('접속 기록 (AI)', 'ALLOW', { method: 'create', p: '/live/u1', data: lv({ ai: true }) });
+test('접속 기록 AI 가 참거짓 아님', 'DENY', { method: 'create', p: '/live/u1', data: lv({ ai: 'y' }) });
 test('운영자가 답장 목록 읽기', 'ALLOW', { method: 'list', p: RP, uid: 'op', old: rp(), mocks: opM('op') });
 
 /* 전투기록 · 관전 (mrp · watch · spec) */
