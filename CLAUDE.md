@@ -365,7 +365,9 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R3.15 · 2026-12-04 · build 1~2)
+## 최근 변경 (R3.15 · 2026-12-04 · build 1~3)
+- build 3: **공중 유닛 개편** `DF2.AIR_R` 5 (칠 수 있는 사거리 · 타겟팅은 모두 이것) · `AIR_KR` 6 이상이면 `AIR_K` ×1.25 (`dealDamage`) · `DF2.FLY_R` 6 은 디펜스 `df2Taken` 에만 남음 · **[반중력] 으로 뜬 아군은 `airR(e)` = 6칸** (`AG.HIDE` · 공중 판정은 `airR` 로) · 근접 `agAir` 는 공중만 침. 초기화권 90% (`rsBack`) · 상점 `SHOP_ITEMS.resetT` ◆2000 · 리롤 `rrCost` 1천 · 5천 · 1만 (무료 리롤 없음) · 덱 능력치 꾹 누르기 (`STSA` · `body.sts-alt` · 항목 `va` · `vd`).
+- build 3 리워크: 광폭화 (`BZ` · 단계 버프 `buffs.bzK` · `bzRage` · 초상화 붉게 `_cvRed` · 체력바 색 `u.bzC`) · 엑시노스 (`EXY` · 스킬 = `exyChip` · `gpuBurn` · 칩은 능력치를 안 줌) · 부두술사 (**`vdOn` → `vdC`** · 아군이 부두를 치지 않음 · `VDC` · `vdShare`) · 반중력 (`AG` · `agStart` · `agLift`) · 필살기 새로 RC `ultRc` · 축복 대축복 (`blsGive(u, force)`) · `A.line` 옵션 `self` (기상캐스터) · 메탈 즉사 면역 (`instaKill`).
 - build 1: **매칭 화면 새 디자인** (`#mmOv.mx` · 시안 https://claude.ai/artifact/29193e38-b1ac-42cf-a768-47bcfdeb25c4 ①): 왼쪽 아래 내 덱 · 오른쪽 위 주황 판에서 상대 찾기 (닉네임 룰렛 `#mmRoll` + ? 카드 → 찾으면 카드 뒤집기 + MATCHED 도장) · 가운데 지후가 1초마다 납작 → 펴짐 · 오른쪽 아래 팁 (`TIPS` · 5초마다 · ‹ › `data-mxtip`) · 내용 `mmSides` · 룰렛 · 팁 `MXQ` · `mxGo` · `mxHalt` · 크기 `--mxs` (`mxFit` · 1280×720 기준) · 온라인 매칭 창 (`mmOvShow`) 도 같은 화면 · 경쟁전 `#cpMatch` 는 그대로 · 다크 변환 `SKIP` 에 `#mmOv` · `.mx-` · `#matchLoad` · `.mlx`.
 - build 1: **전장 준비 = 올블랙 1.5초** (`#matchLoad.mlx` · `matchLoading(done, ms = 1500)` · 모드 · 제목 · 선 하나 · 닉네임 VS (디펜스는 없음) · 팁 없음 · `mlCount` 는 이제 안 씀) · 봇 매칭 시간 2~4 → 3.5~5.5초 (`newMatch`) · 찾은 뒤 0.7 → 1.3초.
 - build 1: **풍선 데미지 숫자** (`cvNum` · 그리기는 `cvFxDraw` 의 `num` · 움직임 `dnK`): 흰 · 노랑 글자 + 색 테두리 두 번 (아래로 살짝 = 입체) · 글꼴 Lilita One (숫자 · 맨 위 글꼴 목록) · 내 지후가 맞으면 빨강 테두리 · 치명타 노랑 + 주황 · 지속 피해 작게 · 회복 초록 `+` · 같은 대상에 0.38초 안에 또 뜨면 줄을 나눈다 (`DNQ` · 위로 17px · 좌우 ±16) · **`num` 은 WebGL 층 (`GL_FX`) 이라 `rotate` · `save` 를 못 쓴다** (치명타 흔들림은 x 만) · DOM 예비 `.fx-damage-num` 은 그대로.
