@@ -211,7 +211,7 @@
 - 로스터 `c.ros` [{ id, lv (내부 1~6 = 보이는 Lv0~5 · `lvShow`), t, uid, dead }] · 소환 `df2Summon` · 업그레이드 `df2Up` (`df2UpCost` = 소환 비용 × `DF2.UP` · `df2MaxLv`) · 지후를 누르면 `df2UpTap` → 머리 위 `df2UpDraw` · 카드 고르기 `c.sum` (⚠️ `c.pick` 은 예전 정비 시간 = 시간이 멈춘다).
 - 준보스 (흑화) 스킬 `DF2.MUB` [3, 20] 두 번만 · 체력 비례 `pctD` ×0.25 (최대 체력 `DF2.BIG_HP` 3001 이상은 ×0.05 · 원자 전자는 `flatD` = 늘 ×0.25 · 비례가 아닌 피해는 `flatD`) · 최면 · 잠금 · 감속은 `DF2.CC` 셋과 준보스에게만 (`ccImm`) · 저주 · 사신의 [즉사] 는 한철에게 0 · 즉사 → 최대 체력 20% · 휴대용 주마등 (`artLast`) 은 디펜스에서 꺼짐 (디펜스는 라이프 1 로 시작).
 - **쌓인 효과는 10웨이브마다 초기화** (`df2Wipe` · 예외: 콤보 누적 `comboMult` 는 `df2Next` 에서 웨이브마다) · 웨이브가 바뀌면 쓰러진 지후만 다시 (`df2Reborn`) · 로스터 줄에 남기는 기록 (`ss` · `cbT0` · `wn` · `sm`) 을 더하면 `df2Wipe` 에서 지운다 · 배치 기록 `S.place` 는 비어 있으니 `smRec` 처럼 로스터 줄을 쓴다 · 검 강화 `c.fg` (`df2Forge`) · 개구리 · 솔렘라멘트 합체는 `df2Up`.
-- 최고 기록 `profile.dfBeta` (예전 디펜스 `dfBest` · 리더보드 `r2def` 와 따로) · 열쇠 기록 `profile.df2Key` · 도감 `profile.dfSeen` · 측정 방법 `docs/defense-scores.md`.
+- **리더보드는 시즌별** (R3.16 · `r2dfs/{시즌}_{uid}` · 시즌 = `compSeason` · `DFS.S1` 4 = 리워크로 기록 초기화 · 기기 기록 `profile.dfS` { s, w, rec } (`dfSGet` · `dfSUp`) · 탭 `df2` 이번 시즌 · `ds<n>` 지난 시즌 (`dfSTabs` · 아래 줄 `lbSubL` 은 옛 창 · 로비 둘 다) · 예전 `r2df2` 는 안 보임) · 개인 최고 기록 `profile.dfBeta` (예전 디펜스 `dfBest` · 리더보드 `r2def` 와 따로) · 열쇠 기록 `profile.df2Key` · 도감 `profile.dfSeen` · 측정 방법 `docs/defense-scores.md`.
 
 ## 협동 디펜스 (R3.9~ · `// ═════════ 협동 디펜스 (CO`)
 - 1단계 = 봇 동료 (지금) · 2단계 = 친구와 방 만들기 (온라인 · `docs/next.md`). 디펜스 엔진 (DF2) 위의 변형: `S.arc = { kind: 'defense', co: true, mate }` → `isDf()` · `S.cw.v2` 그대로 · `S.cw.co` 면 갈래.
@@ -366,6 +366,7 @@
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
 ## 최근 변경 (R3.16 · 2026-12-05 · build 1)
+- build 1: **디펜스 시즌 리더보드** (`r2dfs` · 위 「디펜스」 칸 · **규칙 게시 필요** · `lbGhostDel` 의 앞 `return` 때문에 `r2co` · `r2lb` 를 안 지우던 것도 고침).
 - build 1: **10웨이브 전장 정리 없앰** (`df2Wipe` 는 남았지만 안 부름 · 협동 보급 `coBuff` 만 · 상한 없이 쌓인 효과는 곡선이 따라잡는다 · 사용자: 상한은 재미없다 · 라이플만 예외) · 곡선 `CV.a` 17000 · `r` 1.015 · 40웨이브 (`CV.K`) 부터 `CV.r2` 1.08 · **토큰 오름은 `CV.tr` 1.06 으로 따로** (r 에 묶여 있으면 곡선을 완만하게 할 때 토큰도 줄어 전부 어려워진다) (봇 기준 초보 14~19 · 무난 62 · 잘 짠 덱 72~82 · 포식 덱 70 · 지인 라이플 덱 105~120). **추가**: 디펜스 적 이동속도 감소 합계 최대 30% (`DF2.SLOW_MIN` 0.7 · `dfSlowCap` · 동상도 `moveToward` 에서 · 협동 `coMove`) · 샌즈 디펜스 밀기는 위 · 아래만 · **판매** (솔로 · `df2Sell` · 머리 위 창 `data-sell` · 들인 토큰 `r.pay` / `df2Paid` 의 절반) · **출격제한 (`OVL_LIM`) 은 넘겨 놓기 금지** (일반전 배치 · `autoPlace` · `df2Summon` · 예전 「넘으면 패시브 · 스킬 없음」 은 리플레이용 처리만 남음).
 
 ## 최근 변경 (R3.15 · 2026-12-04 · build 1~6)
