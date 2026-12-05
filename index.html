@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.16"><meta name="jihoo-build" content="2"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.16"><meta name="jihoo-build" content="3"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -1959,6 +1959,8 @@ html body .comic .cm-dots i { border-radius:0; }
 .tray .tr .seg button { padding:8px 14px; }
 #speedSeg { display:none; } #screen-battle .tbar #speedSeg { display:inline-flex; align-items:center; justify-content:center; width:38px; min-width:38px; padding:0; border-radius:50%; font-weight:900; font-size:12px; letter-spacing:-.03em; } #screen-battle .tbar #speedSeg.on { background:linear-gradient(180deg,#ffd76a,#ffc23d) !important; color:#3b2600 !important; border-color:transparent !important; } /* R2.19: 누구나 1.5배속 (VIP 2배속) · 누르면 켜짐 · 다시 누르면 꺼짐 */
 body.replaying #speedSeg, #screen-battle.reels #speedSeg { display:none !important; }
+html body.replaying #screen-battle .r1acts #speedSeg, html body.replaying #screen-battle .r1acts #btnEmo, html body.spv-on #screen-battle .r1acts #speedSeg, html body.spv-on #screen-battle .r1acts #btnEmo, html body #screen-battle.spec .r1acts #speedSeg, html body #screen-battle.spec .r1acts #btnEmo, body.spv-on #df2Hud, body.spv-on #df2Base, body.spv-on #df2Up, body.spv-on #coPick, body.spv-on #coMate, body.spv-on #dfPick, body.spv-on #cwSummon { display:none !important; } #screen-battle.spec #ubar, body.spv-on #ubar { pointer-events:none; } body.spv-on #dlg { z-index:340; } /* R3.16 build 3 관전자: 선수 버튼 없음 · 창은 관전 바 위 */
+#dlg .box { max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); box-sizing:border-box; } #dlg .box > .dh, #dlg .box > .bt { flex:none; } #dlg .box > .bd { min-height:0; overflow-y:auto; } /* R3.16 build 3: 창이 화면보다 길면 본문만 스크롤 (폰 가로에서 이벤트 목록의 확인 버튼이 화면 밖으로 밀려 못 나가던 것) */
 #btnDeployDone { display:none; } #screen-battle.deploy #btnDeployDone { display:inline-flex; }
 #screen-battle.spec #btnDeployDone, #screen-battle.spec #btnEmo, #screen-battle.spec .pool, #screen-battle.spec .ucount { display:none !important; }
 .pool { display:flex; align-items:stretch; gap:12px; min-height:84px; }
@@ -18109,13 +18111,13 @@ function ubTick() { const now = performance.now(); if (!UB.els || now - UB.t < 1
     const hn = al ? Math.max(0, Math.ceil(u.hp)) : 0, ht = !al ? '—' : hn >= 10000 ? (hn / 1000).toFixed(1) + 'k' : String(hn); if (v.n !== ht) { v.n = ht; e.n.textContent = ht; e.c.classList.toggle('low', al && +h < 0.35); }
     const L = al ? (u._fxl || fxList(u)).slice(0, 4) : [], k = L.map(x => x.k).join(','); if (v.k !== k) { v.k = k; e.ic.innerHTML = L.map(x => `<img src="${fxSrc(x.k)}" alt="">`).join(''); } }); }
 function loopBody(ts) {
-  const real = Math.min(0.1, (ts - (lastTs || ts)) / 1000); lastTs = ts; if (S.cw && S.cw.endK) dfFailTick(); /* 디펜스 방어 실패 */
+  const real = Math.min(0.1, (ts - (lastTs || ts)) / 1000); lastTs = ts; if (S.cw && S.cw.endK) dfFailTick(); /* 디펜스 방어 실패 */ if (SPVF.on) spfTick(); /* R3.16 build 3 디펜스 관전 */
   if (S.speed === 1 && !S.speedManual && S.time >= CFG.FAST_AFTER) { S.speed = CFG.FAST_SPEED; renderSpeedBtn(); banner('⏩ 1.5배속'); } // 전작: 전투가 길어지면 1.5배속
   const lv = S.replay && S.replay.live ? S.replay : null; /* 잠수함 관전: 유저가 지나온 시각까지만 */ acc += real * (S.paused /* R3.1 전투 설정 창 (봇전) */ || (S.replay && S.replay.pause) || (lv && S.time >= lv.tmax - 1e-6) || (S.cw && S.cw.pick) || (S.fxHold && performance.now() < S.fxHold) /* R3.0 라운드 전환 연출 동안 */ ? 0 : S.speed * (S.slowK || 1)) /* 디펜스 방어 실패 슬로우모션 */; /* build 2: 디펜스 정비 시간 */ const simT0 = performance.now(); // R2.14 다시보기 일시정지
   let n = 0; const maxN = S.speed >= 5 ? 10 : S.speed >= 3 ? 6 : 4; /* R3.15 5배속 (개발자) 은 10스텝 */ /* R3.9 build 3: 3배속은 30프레임에서도 나오게 6스텝 */ while (acc >= CFG.STEP && S.phase === 'combat' && !(lv && S.time >= lv.tmax - 1e-6) && n++ < maxN) { acc -= CFG.STEP; stepCombat(CFG.STEP); } if (n >= maxN) acc = Math.min(acc, CFG.STEP); // R2.12: 느린 기기에서 따라잡기가 쌓여 더 느려지지 않게 (최대 4스텝)
   const simMs = performance.now() - simT0;
   const alpha = clamp(acc / CFG.STEP, 0, 1); S.units.forEach(u => physSyncDom(u, alpha)); flushUnits(); ubSync(); camYaw(real); camFollow(real); cvDraw(); drawShots(); monoDraw(); fmbTick(); if (reelsOn()) reelsTick(); if (S.replay) rpTick(); drawMinimap(); if (rangeRing && rangeRing.unit && (S._uiT = (S._uiT || 0) + 1) % 6 === 0) renderUInfo(); // 지후 정보 (10번에 한 번쯤)
-  if (S.cw && S.cw.v2) setRing(S.cw.wave ? Math.max(0, df2WV() - S.cw.t) : Math.max(0, df2FV() - S.cw.t), S.cw.wave ? df2WV() : df2FV()); /* R3.6 새 디펜스: 웨이브 남은 시간 */ else if (S.cw && S.cw.df) setRing(Math.max(0, DF.EWAVE - S.cw.et), DF.EWAVE); else if (S.cw) setRing(S.cw.sd ? 0 : Math.max(0, cwWv() - S.cw.t), cwWv()); else setRing(Math.max(0, CFG.ROUND_TIME - S.time), CFG.ROUND_TIME); /* R2.33: 다음 웨이브까지 */
+  if (SPVF.on) spfRing(); else if (S.cw && S.cw.v2) setRing(S.cw.wave ? Math.max(0, df2WV() - S.cw.t) : Math.max(0, df2FV() - S.cw.t), S.cw.wave ? df2WV() : df2FV()); /* R3.6 새 디펜스: 웨이브 남은 시간 */ else if (S.cw && S.cw.df) setRing(Math.max(0, DF.EWAVE - S.cw.et), DF.EWAVE); else if (S.cw) setRing(S.cw.sd ? 0 : Math.max(0, cwWv() - S.cw.t), cwWv()); else setRing(Math.max(0, CFG.ROUND_TIME - S.time), CFG.ROUND_TIME); /* R2.33: 다음 웨이브까지 */
   if (S.phase === 'combat' && S.cw) { cwHud(); benchFrame(real * 1000, simMs); } /* R2.33: 승률 대신 성 체력 */ else if (S.phase === 'combat') { if (!S._oddsC || S.time - S._oddsC.t >= 0.2 || S.time < S._oddsC.t) S._oddsC = { t: S.time, p: allyOdds() }; const p = S._oddsC.p, mine = ME() === 'a' ? p : 100 - p; botMind.oddsTick(p / 100); if (S._oddsW !== mine) { S._oddsW = mine; $('hudOdds').hidden = false; $('oddsA').textContent = mine + '%'; $('oddsE').textContent = (100 - mine) + '%'; $('oddsBar').style.width = mine + '%'; } /* R2.12.1: 바뀔 때만 */ benchFrame(real * 1000, simMs); }
 }
 
@@ -19774,10 +19776,11 @@ function beginCombat() {
 }
 // 배속 버튼 (R2.19: 동그란 버튼 하나 · 누구나 1.5배속 · VIP 2배속 · 켜 두면 다음 전투도) · 친선전도 내 화면만 빨라진다 (결과는 같다)
 let speedPref = false, speed3Pref = false, speed5Pref = false; const dev5 = () => (devOn() || (AI_TEST && !PVW)) && isDf() && !coMap(); /* R3.15 개발자 모드 (또는 로컬 AI 시험 모드) 솔로 디펜스 5배속 */ try { speed3Pref = localStorage.getItem('rejhbt-speed3') === '1'; } catch (e) {} /* R3.9 build 3: 협동 디펜스 3배속 기억 */ // 꺼 두어도 전투가 길어지면 자동 1.5배속
+const specNow = () => !!((S.net && S.net.spec) || (S.replay && S.replay.live) || SPV); /* R3.16 build 3: 관전 중 (친선전 · 온라인 관전 · LIVE · 운영자 관전) */
 const dfSpd = 2; // R3.7: 디펜스 4배속 삭제 (2배속까지)
 const fastSpeed = () => isDf() ? (coMap() && speed3Pref ? CO.SPD3 : dev5() && speed5Pref ? 5 : dfSpd) /* R3.9 build 3 */ : vipOn() || rtbFast() ? 2 : CFG.FAST_SPEED; /* R3.8 build 8 복귀 */ // R2.19: 누구나 1.5배속 · VIP 는 2배속 · R2.36: 디펜스는 누구나 2배속 · R3.2 build 9: 디펜스 4배속
 function renderSpeedBtn() { const b = $('speedSeg'), on = S.phase === 'combat' ? S.speed > 1 : speedPref, t = ((coMap() || dev5()) && !on ? 1 : fastSpeed()) + '×'; /* 협동: 지금 배속을 보인다 */ b.classList.toggle('on', on); if (b.textContent !== t) b.textContent = t; }
-$('speedSeg').addEventListener('click', () => { const was = S.phase === 'combat' ? S.speed > 1 : speedPref, three = coMap() && was && !speed3Pref, five = dev5() && was && !speed5Pref, fast = three || five || !was; if (dev5()) speed5Pref = five; /* 개발자 솔로 디펜스: 1× → 2× → 5× → 1× */ /* 협동: 1× → 2× → 3× → 1× */ if (coMap()) { speed3Pref = three; try { localStorage.setItem('rejhbt-speed3', three ? '1' : '0'); } catch (err) {} } // 그 밖: 켜짐 ↔ 꺼짐
+$('speedSeg').addEventListener('click', () => { if (specNow()) return; /* R3.16 build 3 관전자 */ const was = S.phase === 'combat' ? S.speed > 1 : speedPref, three = coMap() && was && !speed3Pref, five = dev5() && was && !speed5Pref, fast = three || five || !was; if (dev5()) speed5Pref = five; /* 개발자 솔로 디펜스: 1× → 2× → 5× → 1× */ /* 협동: 1× → 2× → 3× → 1× */ if (coMap()) { speed3Pref = three; try { localStorage.setItem('rejhbt-speed3', three ? '1' : '0'); } catch (err) {} } // 그 밖: 켜짐 ↔ 꺼짐
   if (S.phase === 'combat') { S.speed = fast ? fastSpeed() : 1; S.speedManual = true; } speedPref = fast; renderSpeedBtn(); try { localStorage.setItem('rejhbt-speed', speedPref ? '1' : '0'); } catch (err) {} });
 $('btnDeployDone').addEventListener('click', () => { if (S.phase === 'deploy' && !(S.net && S.net.spec)) autoPlace(); }); // 자동 배치: 시간 초과 때와 같이
 // ── 라운드 끝 (전작 endRoundCombat): 시간 종료 50:50 은 같은 라운드를 처음 배치로 다시 · 양쪽 전멸은 라이프 그대로 다음 라운드 ──
@@ -23003,8 +23006,9 @@ function spxState() { // 지금 화면 → { k: 'r' 전투 | 'd' 배치 | 'f' �
   const w = alWhere(), b = rpBuild(), base = { w, b, sp: S.speed || 1, rm: svcRid() /* R3.12 관전 채팅 방 */, ph: String(S.phase || '').slice(0, 20) /* R3.14 build 3 진단 */ }, on = S.phase && S.phase !== 'idle' && !S.replay && !S.fast && document.body.dataset.scr === 'battle';
   if (!on || (S.net && S.net.spec)) return { k: 'x', ...base };
   if (S.cw || TUT.on || sandboxLike()) { // 계산을 다시 할 수 없는 모드: 지후 위치를 그대로
-    const c = S.cw, L = S.units.filter(u => u.alive).slice(0, 120).map(u => [u.id, u.side === ME() ? 1 : 0, Math.round(u.x), Math.round(u.y), Math.round(clamp(u.hp / (u.maxHp || 1), 0, 1) * 100), u.lv | 0]);
-    return { k: 'f', ...base, W: FW(), H: FH(), v: c ? c.wave | 0 : S.round | 0, tok: c ? Math.round((c.tok || 0) * 10) / 10 : 0, L };
+    const c = S.cw, me = ME(), al = S.units.filter(u => u.alive), L = [...al.filter(u => u.side === me), ...al.filter(u => u.side !== me)].slice(0, 160).map(u => [u.id, u.side === me ? 1 : 0, Math.round(u.x), Math.round(u.y), Math.round(clamp(u.hp / (u.maxHp || 1), 0, 1) * 100), u.lv | 0, u.uid | 0, Math.round(u.hp), Math.round(u.maxHp), (u.big ? 1 : 0) | (u.dfFly ? 2 : 0) | (u.coP ? 4 : 0), Math.round(u.shield || 0), Math.round(u.maxShield || 0)]); /* R3.16 build 3: 6~ 번호 · 체력 · 최대 체력 · 보스/공중 · 쉴드 (디펜스 관전이 실제 전장으로) */
+    const df = isDf() && c && c.v2 ? { df: coMap() ? 2 : 1, li: c.lives | 0, ne: (c.ne | 0) + (c.sq ? c.sq.length : 0), wt: Math.round(Math.max(0, (c.wave ? df2WV() : df2FV()) - c.t) * 10) / 10, wv: c.wave ? df2WV() : df2FV(), dk: (S.deck && S.deck[me] || []).slice(0, 5), sk: S.skin && S.skin[me] || {} } : {};
+    return { k: 'f', ...base, ...df, W: FW(), H: FH(), v: c ? c.wave | 0 : S.round | 0, tok: c ? Math.round((c.tok || 0) * 10) / 10 : 0, L };
   }
   const last = RP.rounds[RP.rounds.length - 1];
   if ((S.phase === 'combat' || S.phase === 'roundEnd' || S.phase === 'final') && last) return { k: 'r', ...base, me: ME(), seed: last.seed, s: last.s, u: last.u || [], t: S.time || 0, done: S.phase !== 'combat' };
@@ -23013,8 +23017,8 @@ function spxState() { // 지금 화면 → { k: 'r' 전투 | 'd' 배치 | 'f' �
 }
 async function spxTick() {
   if (!COLLECT.spec || SPX.until < tNow() || SPX.busy || !FB.on || ACC.kicked) return; /* R3.12 build 2: 창이 가려져도 (document.hidden) 올린다 · 같은 PC 에서 운영자 창이 덮으면 관전이 멈췄다 */ const now = Date.now();
-  if (now - SPX.at < 1900 && !(S.phase !== SPX.ph && now - SPX.at > 700)) return; /* 2초마다 · 단계가 바뀌면 바로 */
-  let d = JSON.stringify(spxState()); if (d.length > MR.CAP) d = JSON.stringify({ k: 'x', w: alWhere(), b: rpBuild(), ph: String(S.phase || '').slice(0, 20), why: 'big' }); /* R3.14 build 3: 예전엔 조용히 안 보내 운영자 화면이 멈췄다 */ if (d === SPX.key && now - SPX.at < 10000) return;
+  if (now - SPX.at < (SPX.fk ? 1200 : 1900) && !(S.phase !== SPX.ph && now - SPX.at > 700)) return; /* 2초마다 · 단계가 바뀌면 바로 · R3.16 build 3 디펜스는 1.2초마다 */
+  const st = spxState(); SPX.fk = st.k === 'f' && !!st.df; let d = JSON.stringify(st); if (d.length > MR.CAP) d = JSON.stringify({ k: 'x', w: alWhere(), b: rpBuild(), ph: String(S.phase || '').slice(0, 20), why: 'big' }); /* R3.14 build 3: 예전엔 조용히 안 보내 운영자 화면이 멈췄다 */ if (d === SPX.key && now - SPX.at < 10000) return;
   SPX.busy = true; SPX.at = now; SPX.ph = S.phase;
   try { await bkTimed(FB.sdk.setDoc(FB.sdk.doc(FB.db, 'spec', myUid()), { n: String(profile.nick || '').slice(0, 12), d, at: FB.sdk.serverTimestamp() })); SPX.key = d; }
   catch (e) { if (e && e.code === 'permission-denied') SPX.until = 0; }
@@ -23031,7 +23035,7 @@ async function spvOpen(uid, nick, fr) { /* fr: R3.14 build 6 친구 관전 (친�
   spvStop(true); closeModal('opModal');
   const V = SPV = { uid, fr: !!fr, live: fr === 'live', nick: nick || '(닉네임 없음)', unsub: null, iv: 0, sv: 0, p: null, pend: null, pendAt: 0, got: 0, at0: 0, warn: false, f0: null, fAt: 0 };
   const el = document.createElement('div'); el.id = 'specV'; el.innerHTML = `<div class="sv-top"><i></i><b>${esc(V.nick)}</b><span id="svW">연결하는 중</span>${V.live ? '<button type="button" id="svNx">다른 경기</button>' : ''}<button type="button" class="svc-chip" data-svc="1" aria-label="관전 채팅" hidden></button><button type="button" id="svX">관전 끝</button></div>${V.live ? '<em class="sv-live" aria-hidden="true">LIVE</em>' : ''}<div class="sv-full" id="svFull"><p id="svMsg">유저의 화면을 기다리고 있어요</p><canvas id="svCv" hidden></canvas></div>`;
-  document.body.appendChild(el); $('svX').onclick = () => spvStop(); if ($('svNx')) $('svNx').onclick = () => { spvStop(true); liveGo(); };
+  document.body.appendChild(el); document.body.classList.add('spv-on'); /* R3.16 build 3 */ $('svX').onclick = () => spvStop(); if ($('svNx')) $('svNx').onclick = () => { spvStop(true); liveGo(); };
   const ref = FB.sdk.doc(FB.db, 'watch', uid), beat = () => FB.sdk.setDoc(ref, { until: Math.round(tNow() + 70000), at: FB.sdk.serverTimestamp() });
   try { await bkTimed(beat()); } catch (e) { if (SPV === V) { spvStop(); dlg({ icon: '📡', title: '관전을 시작하지 못했어요', html: e && e.code === 'permission-denied' ? (V.fr ? '지금은 관전할 수 없어요.' : '서버 규칙을 먼저 게시해 주세요.') : esc(opErr(e)) }); } return; }
   if (SPV !== V) { FB.sdk.deleteDoc(ref).catch(() => {}); return; }
@@ -23042,17 +23046,17 @@ async function spvOpen(uid, nick, fr) { /* fr: R3.14 build 6 친구 관전 (친�
   }, e => { if (SPV === V) { spvStop(); banner('관전이 끊겼어요: ' + opErr(e)); } });
 }
 function spvStop(quiet) { // 관전 끝
-  const V = SPV; if (!V) return; SPV = null; clearInterval(V.iv); clearInterval(V.sv); if (V.unsub) V.unsub();
+  const V = SPV; if (!V) return; SPV = null; clearInterval(V.iv); clearInterval(V.sv); if (V.unsub) V.unsub(); document.body.classList.remove('spv-on');
   if (FB.sdk && FB.db && !V.fr) { FB.sdk.deleteDoc(FB.sdk.doc(FB.db, 'watch', V.uid)).catch(() => {}); FB.sdk.deleteDoc(FB.sdk.doc(FB.db, 'spec', V.uid)).catch(() => {}); } /* 친구는 지우지 못한다 (70초 뒤 저절로 끝) */
   spvLeave(); const el = $('specV'); if (el) el.remove(); if (!quiet && !V.fr) opOpen('live');
 }
 function spvLeave() { // 전투 화면에서 나온다
-  if (!S.replay || !S.replay.live) return; S.replay = null; clearTimeout(S.later); clearInterval(S.timer); S.phase = 'idle'; S.shots.forEach(s => s.el && s.el.remove()); S.shots = []; clearFieldFx(); S.units.forEach(clearTelegraph); document.body.classList.remove('replaying'); rpCtlRender(); renderLobby(); show('lobby');
+  if (!S.replay || !S.replay.live) return; spvFldOff(); S.replay = null; clearTimeout(S.later); clearInterval(S.timer); S.phase = 'idle'; S.shots.forEach(s => s.el && s.el.remove()); S.shots = []; clearFieldFx(); S.units.forEach(clearTelegraph); document.body.classList.remove('replaying'); rpCtlRender(); renderLobby(); show('lobby');
 }
 function spvGet(V, p) { if (typeof p.rm === 'string' && SVC_RID.test(p.rm)) V.rm = p.rm; /* R3.12 그 유저가 있는 관전 채팅 방 */
   $('svW').textContent = `${p.w || ''}${p.k === 'd' ? ' · 배치 중' : ''}`;
   if (p.b && p.b !== rpBuild() && !V.warn) { V.warn = true; banner('유저가 다른 버전이라 전투가 조금 다를 수 있어요'); }
-  const R = S.replay, cur = R && R.live && !R.still ? R : null;
+  const R = S.replay, cur = R && R.live && !R.still && !R.fld ? R : null;
   if (p.k === 'x' && !p.why && /^전투/.test(p.w || '') && R && R.live) return; /* R3.14 build 3: 전투 화면 안에서 잠깐 생기는 「그 밖」 (옛 버전의 카드 놓는 순간) 은 보던 화면을 그대로 */
   if (p.k === 'r' && cur && cur.rec.rounds[0].seed === p.seed) { cur.rec.rounds[0].u = p.u || []; cur.tmax = p.done ? Infinity : Math.max(cur.tmax, Number(p.t) || 0); cur.usp = p.sp; return; }
   if (cur && !cur.lend) { cur.tmax = Infinity; V.pend = p; if (!V.pendAt) V.pendAt = Date.now(); return; } /* 보던 전투를 마저 보고 */
@@ -23060,19 +23064,65 @@ function spvGet(V, p) { if (typeof p.rm === 'string' && SVC_RID.test(p.rm)) V.rm
 }
 function spvApply(V, p) {
   V.pend = null; V.pendAt = 0; V.p = p; const full = $('svFull');
+  if (p.k === 'f' && spfDf(p)) { full.hidden = true; V.f0 = V.f1 = null; spvFldSet(V, p); return; } /* R3.16 build 3 디펜스: 실제 전장 */
   if (p.k !== 'r' && p.k !== 'd') { spvLeave(); full.hidden = false; const f = p.k === 'f'; $('svCv').hidden = !f; $('svMsg').hidden = f; if (f) { V.f0 = V.f1 || p; V.f1 = p; V.fAt = performance.now(); $('svW').textContent = `${p.w || ''} · ${p.v | 0}${/디펜스/.test(p.w || '') ? '웨이브 · 토큰 ' + (Number(p.tok) || 0) : '라운드'}`; spvDraw(V); } else { V.f0 = V.f1 = null; $('svMsg').textContent = `${V.nick} 님은 지금 「${p.w || '로비'}」에 있어요` + (p.why === 'big' ? ' · 화면 정보가 너무 커서 못 받았어요' : p.why ? ' · 화면 정보를 만들지 못했어요' : /^전투/.test(p.w || '') && p.ph ? ` · ${p.ph}` : ''); } return; } /* R3.14 build 3: 이유 · 단계 (진단) */
-  V.f0 = V.f1 = null; if (!p.s || typeof p.s !== 'object') return; full.hidden = true; clearTimeout(S.later);
+  V.f0 = V.f1 = null; if (!p.s || typeof p.s !== 'object') return; full.hidden = true; clearTimeout(S.later); spvFldOff();
   if (p.k === 'r' || !(S.replay && S.replay.live && S.replay.still)) matchBase({ replay: true });
   S.replay = { rec: { b: p.b, me: p.me, rounds: [{ seed: p.seed >>> 0, s: p.s, u: p.u || [] }] }, i: 0, me: p.me === 'e' ? 'e' : 'a', live: true, still: p.k === 'd', tmax: p.done ? Infinity : Number(p.t) || 0, usp: p.sp, spd: 1, lend: false };
   replayRound();
 }
 function spvStep(V) { // 속도 맞추기: 유저보다 2.5초쯤 뒤에서 따라간다
-  if (SPV !== V) return; const R = S.replay, cur = R && R.live && !R.still ? R : null, now = Date.now();
+  if (SPV !== V) return; const R = S.replay, cur = R && R.live && !R.still && !R.fld ? R : null, now = Date.now();
   if (V.pend && (!cur || cur.lend || now - V.pendAt > 9000)) return spvApply(V, V.pend);
   if (V.got && now - V.got > 25000) { $('svW').textContent = '신호 없음 (나갔거나 화면을 내렸어요)'; } else if (!V.got && now - (V.at0 || (V.at0 = now)) > 20000) $('svMsg').textContent = '신호가 없어요. 접속 중이 아니거나 예전 버전이에요';
   if (!cur || S.phase !== 'combat') return; const sp = clamp(Number(cur.usp) || 1, 1, 3), gap = cur.tmax - S.time;
   cur.spd = S.speed = gap === Infinity ? (V.pend ? 3 : sp) : clamp(sp + (gap - 2.5 * sp) * 0.4, 0.3, 3); S.speedManual = true;
 }
+// ── R3.16 build 3 디펜스 관전: 실제 전장 화면 (계산은 하지 않고 받은 위치 · 체력으로 유닛을 움직인다 · phase 'final' = 그리기만) ──
+// 유저 화면이 1.2초마다 보내는 L [id, 내 편, x, y, 체력%, Lv, 번호, 체력, 최대 체력, 깃발 (1 보스 · 2 공중 · 4 동료), 쉴드, 최대 쉴드] → 번호로 같은 유닛을 찾아 그 사이를 부드럽게 · 없어진 유닛은 치운다
+const SPVF = { on: false, df: 0, M: null, p: null, pAt: 0, tok: 0 };
+const spfDf = p => p.df === 1 || p.df === 2 ? p.df : /디펜스/.test(p.w || '') ? (+p.W === CO.MAP[0] && +p.H === CO.MAP[1] ? 2 : 1) : 0; /* 예전 버전 유저는 df 가 없다 → 모드 이름 · 전장 크기로 */
+function spvFldOn(V, p, df) {
+  spvFldOff(); clearTimeout(S.later); clearInterval(S.timer); matchBase({ replay: true });
+  const dk = (Array.isArray(p.dk) ? p.dk : []).filter(id => typeof id === 'string' && hasKey(CHARS, id)).slice(0, 5), sk = {};
+  if (p.sk && typeof p.sk === 'object') for (const [id, k] of Object.entries(p.sk).slice(0, 40)) if (hasKey(CHARS, id) && typeof k === 'string' && hasKey(SKINS, k)) sk[id] = k;
+  Object.assign(S, { arc: { kind: 'defense', co: df === 2 }, lives: { a: 1, e: 1 }, maxLives: 1, nick: { a: V.nick, e: '적 웨이브' }, deck: { a: dk, e: [] }, lvl: null, pf: null, skin: { a: sk, e: {} }, phase: 'idle', speed: 1, speedManual: true });
+  S.replay = { rec: { b: p.b, me: 'a', rounds: [] }, i: 0, me: 'a', live: true, fld: true, still: false, tmax: Infinity, spd: 1, lend: false };
+  document.body.classList.add('replaying'); $('screen-battle').classList.remove('spec', 'reels'); document.body.classList.remove('reels-on');
+  show('battle'); cwUi(true); fitField(); hideRangeRing(); renderIds(); renderLives(); renderField(); renderPool(); rpCtlRender();
+  const f = $('field'); f.querySelectorAll('.unit, .ufx').forEach(el => el.remove()); f.querySelectorAll('.tile').forEach(t => { t.style.opacity = '.35'; });
+  $('hudMode').textContent = `👁 관전 · ${df === 2 ? '협동 디펜스' : '디펜스'}`; setPhase('관전 중');
+  CAM.follow = true; CAM.user = false; CAM.fz = null; CAM.az = null; viewInsets(); camAutoUi();
+  const tok = ++SPVF.tok; Object.assign(SPVF, { on: true, df, M: new Map(), p: null, pAt: 0 }); uidSeq = 0; S.units = []; S.time = 0; UB.key = '';
+  setTimeout(() => { if (SPVF.on && SPVF.tok === tok && S.replay && S.replay.fld) { S.phase = 'final'; lastTs = 0; requestAnimationFrame(loop); } }, 80); /* 돌던 전투 루프가 먼저 끝나게 (루프가 둘이 되지 않게) */
+}
+function spvFldOff() { if (!SPVF.on) return; SPVF.on = false; SPVF.M = null; SPVF.p = null; cwUi(false); }
+function spfMake(id, side, lv, x, y, fl) {
+  const u = makeUnit(side, id, lv, x, y); u.ghost = true; u.xPrev = x; u.yPrev = y; if (side === 'e') u.dfF = true; if (fl & 1) u.big = true; if (fl & 2) u.dfFly = true; if (fl & 4) u.coP = 1;
+  const f = $('field'); if (f) { u.el = unitEl(u); if (u.big) u.el.classList.add('big'); f.appendChild(u.el); drawUnit(u); } S.units.push(u); return u;
+}
+function spfDrop(u) { const i = S.units.indexOf(u); if (i >= 0) S.units.splice(i, 1); if (u.el) u.el.remove(); if (u.ufxEl) u.ufxEl.remove(); if (rangeRing && rangeRing.unit === u) hideRangeRing(); }
+function spvFldSet(V, p) {
+  const df = spfDf(p); if (!SPVF.on || SPVF.df !== df || !S.replay || !S.replay.fld) spvFldOn(V, p, df);
+  const now = performance.now(), M = SPVF.M, seen = new Set(), dur = clamp(SPVF.pAt ? now - SPVF.pAt : 1200, 300, 2500), W = FW(), H = FH(); let chg = false;
+  SPVF.p = p; SPVF.pAt = now;
+  (Array.isArray(p.L) ? p.L : []).slice(0, 200).forEach((e, i) => {
+    if (!Array.isArray(e) || typeof e[0] !== 'string' || !(hasKey(CHARS, e[0]) || hasKey(SUMMONS, e[0]))) return;
+    const id = e[0], side = e[1] ? 'a' : 'e', k = e.length > 6 ? 'u' + (e[6] | 0) : `${id}:${side}:${i}`, x = clamp(+e[2] || 0, -W, W * 2), y = clamp(+e[3] || 0, -H, H * 2), lv = clamp((e[5] | 0) || 1, 1, 6), fl = e[9] | 0;
+    if (seen.has(k)) return; seen.add(k); let u = M.get(k);
+    if (u && (u.id !== id || u.side !== side || u.lv !== lv)) { spfDrop(u); u = null; }
+    if (!u) { u = spfMake(id, side, lv, x, y, fl); M.set(k, u); u.f0x = x; u.f0y = y; if (side === 'a') chg = true; } else { u.f0x = u.x; u.f0y = u.y; }
+    u.f1x = x; u.f1y = y; u.fT = now; u.fD = dur;
+    const mx = Math.max(1, +e[8] > 0 ? +e[8] : u.maxHp); u.maxHp = u.baseMaxHp = mx; u.hp = e.length > 7 && Number.isFinite(+e[7]) ? clamp(+e[7], 0, mx) : mx * clamp((+e[4] || 0) / 100, 0, 1);
+    if (e.length > 10) { u.shield = Math.max(0, +e[10] || 0); u.maxShield = Math.max(u.shield, +e[11] || 0); }
+  });
+  for (const [k, u] of M) if (!seen.has(k)) { if (u.side === 'a') chg = true; spfDrop(u); M.delete(k); }
+  if (chg) UB.key = ''; /* 아래 지후 카드 줄을 다시 */
+  const wv = p.v | 0; $('hudRound').textContent = wv;
+  $('svW').textContent = `${df === 2 ? '협동 디펜스' : '디펜스'} · ${wv}웨이브` + (p.li != null && df === 1 ? ` · 라이프 ${p.li | 0}` : '') + (p.ne != null ? ` · 남은 적 ${p.ne | 0}` : '') + ` · 토큰 ${Number(p.tok) || 0}`;
+}
+function spfTick() { const now = performance.now(); for (const u of S.units) { if (u.f1x == null) continue; const a = clamp((now - u.fT) / (u.fD || 1), 0, 1); u.x = u.xPrev = u.f0x + (u.f1x - u.f0x) * a; u.y = u.yPrev = u.f0y + (u.f1y - u.f0y) * a; } }
+function spfRing() { const p = SPVF.p; if (!p || !(+p.wv > 0)) return; setRing(Math.max(0, (+p.wt || 0) - (performance.now() - SPVF.pAt) / 1000 * clamp(Number(p.sp) || 1, 1, 5)), +p.wv); }
 function spvDraw(V) { // 디펜스 · 튜토리얼 · 샌드박스: 배치도 (받은 위치 사이를 부드럽게)
   const c = $('svCv'); if (SPV !== V || !c || c.hidden || !V.f1) return; if (V.raf) cancelAnimationFrame(V.raf); V.raf = requestAnimationFrame(() => spvDraw(V));
   const p = V.f1, W = clamp(Number(p.W) || 1000, 100, 4000), H = clamp(Number(p.H) || 600, 100, 4000), q = Math.min(2, devicePixelRatio || 1), box = c.parentElement, k = Math.min(box.clientWidth / W, box.clientHeight / H), cw = Math.round(W * k), ch = Math.round(H * k);
@@ -25528,7 +25578,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.16', date: '2026.12.05', title: '디펜스 전장 정리 삭제 · 시즌 리더보드', build: [1, 2], hl: [{ t: '디펜스 전장 정리 삭제', s: '쌓인 효과 유지' }, { t: '디펜스 시즌 리더보드', s: '기록 초기화 · 지난 시즌 보기' }, { t: '디펜스 지후 판매', s: '들인 토큰의 절반' }], sections: [
+  { v: 'R3.16', date: '2026.12.05', title: '디펜스 전장 정리 삭제 · 시즌 리더보드', build: [1, 3], hl: [{ t: '디펜스 전장 정리 삭제', s: '쌓인 효과 유지' }, { t: '디펜스 시즌 리더보드', s: '기록 초기화 · 지난 시즌 보기' }, { t: '디펜스 지후 판매', s: '들인 토큰의 절반' }], sections: [
     { k: 'defense', items: [
       { tag: 'chg', t: '10웨이브 전장 정리 삭제', s: '쌓인 효과 유지' },
       { tag: 'chg', t: '웨이브 난이도 재조정', s: '초반 강화 · 중반 완화' },
@@ -25540,6 +25590,11 @@ const PATCH_NOTES = [
     ] },
     { k: 'system', items: [
       { tag: 'chg', t: '출격제한 초과 배치 불가', s: '일반전 · 디펜스 · 협동' },
+      { tag: 'chg', t: '디펜스 관전 새 화면', s: '실제 전장 그대로' },
+      { tag: 'chg', t: '관전 중 배속 버튼 숨김', s: '이모티콘도' },
+    ] },
+    { k: 'fix', items: [
+      { t: '이벤트 목록 창을 못 닫음' },
     ] },
   ] },
   { v: 'R3.15', date: '2026.12.04', title: '리워크 4종 · 공중 유닛 · 디펜스 개편', build: [1, 6], hl: [{ t: '리워크 4종', s: '광폭화 · 엑시노스 · 부두술사 · 반중력' }, { t: '공중 유닛 개편', s: '타격 6 → 5칸 · 피해 +25%' }, { t: '매칭 화면 새 디자인', s: '상대 덱 공개 · 팁' }, { t: '디펜스 밸런스 개편', s: '밀렸다 살았다 · 영구 업그레이드 무제한' }], sections: [
