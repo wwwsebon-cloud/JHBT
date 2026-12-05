@@ -17281,7 +17281,7 @@ const DF2 = {
   IMM: ['stun', 'freeze', 'frost', 'sleep', 'ban', 'charm', 'fear', 'taunt', 'hyp', 'lock', 'seal', 'blind'], /* 스테인리스한철이 무시하는 상태 */
   MUB: [2], /* R3.13 build 4 준보스 스킬: 나오고 2초 뒤 한 번만 (예전: 3초 뒤 · 20초 뒤) · 능력마다 at 이 있으면 그 시각 */
   KEY: { EVERY: 5, N: 10 }, /* R3.7: 5웨이브를 넘길 때마다 열쇠 10 (기록 profile.df2Key · 처음 한 번) */ WIPE: 10, /* 10웨이브마다 전장 정리 */ UP: [1, 2, 4, 8, 10], /* 업그레이드 Lv0 → 5 비용 = 소환 비용 × */
-  CV: { w0: 10, a: 4750, r: 1.06, K: 65, r2: 1.105, /* R3.15: 65웨이브부터 r2 로 가파르게 (최강 덱 약 120~130) */ cyc: [0.85, 0.85, 0.9, 1, 1, 1.05, 1.1, 1.2, 1.3, 1], boss: 1.2, bossN: [1, 0.6, 0.45] }, /* R3.15 디펜스 밸런스: 11웨이브부터 웨이브 총 체력 = a × r^(웨이브 − w0) × cyc[10웨이브 안 순서] (숨 돌림 → 밀림 → 보스) · 보스는 그 웨이브 × boss 를 보스 수만큼 나눠 (한 기 몫 bossN) · 10웨이브까지는 예전 그대로 · 예전 HARD · LATE_UP · MOB_UP 은 11웨이브부터 안 쓴다 */
+  CV: { w0: 10, a: 17000, r: 1.015, K: 40, r2: 1.08, tr: 1.06, /* tr = 토큰 오름 (적 체력 r 과 따로) · R3.15: 40웨이브까지 완만 (r) · 그 뒤 r2 로 가파르게 (봇 기준 초보 덱 약 15~20 · 무난 60~80 · 최강 105~120) */ cyc: [0.85, 0.85, 0.9, 1, 1, 1.05, 1.1, 1.2, 1.3, 1], boss: 1.2, bossN: [1, 0.6, 0.45] }, /* R3.15 디펜스 밸런스: 11웨이브부터 웨이브 총 체력 = a × r^(웨이브 − w0) × cyc[10웨이브 안 순서] (숨 돌림 → 밀림 → 보스) · 보스는 그 웨이브 × boss 를 보스 수만큼 나눠 (한 기 몫 bossN) · 10웨이브까지는 예전 그대로 · 예전 HARD · LATE_UP · MOB_UP 은 11웨이브부터 안 쓴다 */
   TKW: 0.5, /* R3.15 솔로 처치 · 클리어 토큰 × (11웨이브 대비 적 체력 곡선)^TKW (1 = 적 체력과 같은 속도로 · 10웨이브까지는 ×1) */
   PU: { g: 1.35, k: 1.2 }, /* R3.15 영구 업그레이드 (솔로): Lv5 뒤로 끝없이 · 비용은 레벨마다 × g (Lv5 → 6 = 20 × g) · 효과는 레벨마다 × k (Lv5 = ×2 에서) */
   MUT: { /* 변이 능력 (초안 수치) */
@@ -17420,7 +17420,7 @@ const DF2_TOK = { snowball: 6, /* R3.12 */ sniper: 4, /* R3.10 build 12: 2 → 4
 const df2Cost = id => DF2_TOK[id] || 2;
 const df2SumCost = id => df2Cost(id) + (S.cw && S.cw.co && S.cw.sc ? CO.TOKUP * (S.cw.sc[id] | 0) : 0); /* R3.9 build 3: 협동은 소환할 때마다 그 지후 비용 +0.5 */
 const df2R1 = v => Math.round(v * 10) / 10;
-const df2TokK = () => { const c = S.cw; return c && !c.co && c.wave > DF2.CV.w0 ? Math.pow(DF2.CV.r, (c.wave - DF2.CV.w0) * DF2.TKW) : 1; }; /* R3.15 솔로 토큰 배율 */
+const df2TokK = () => { const c = S.cw; return c && !c.co && c.wave > DF2.CV.w0 ? Math.pow(DF2.CV.tr, (c.wave - DF2.CV.w0) * DF2.TKW) : 1; }; /* R3.15 솔로 토큰 배율 (적 체력 곡선과 따로 · CV.tr) */
 function df2Hp(w) { // 웨이브 총 체력: 기준점 사이를 매 웨이브 같은 비율로
   const P = DF2.HP; if (w <= P[0][0]) return P[0][1];
   for (let i = 1; i < P.length; i++) { const [w1, h1] = P[i], [w0, h0] = P[i - 1]; if (w <= w1) return h0 * Math.pow(h1 / h0, (w - w0) / (w1 - w0)); }
