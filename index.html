@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.16"><meta name="jihoo-build" content="1"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.16"><meta name="jihoo-build" content="2"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -25528,14 +25528,14 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.16', date: '2026.12.05', title: '디펜스 전장 정리 삭제 · 시즌 리더보드', build: [1, 1], hl: [{ t: '디펜스 전장 정리 삭제', s: '쌓인 효과 유지' }, { t: '디펜스 시즌 리더보드', s: '기록 초기화 · 지난 시즌 보기' }, { t: '디펜스 지후 판매', s: '들인 토큰의 절반' }], sections: [
+  { v: 'R3.16', date: '2026.12.05', title: '디펜스 전장 정리 삭제 · 시즌 리더보드', build: [1, 2], hl: [{ t: '디펜스 전장 정리 삭제', s: '쌓인 효과 유지' }, { t: '디펜스 시즌 리더보드', s: '기록 초기화 · 지난 시즌 보기' }, { t: '디펜스 지후 판매', s: '들인 토큰의 절반' }], sections: [
     { k: 'defense', items: [
       { tag: 'chg', t: '10웨이브 전장 정리 삭제', s: '쌓인 효과 유지' },
       { tag: 'chg', t: '웨이브 난이도 재조정', s: '초반 강화 · 중반 완화' },
       { tag: 'new', t: '지후 판매', s: '들인 토큰의 절반' },
       { tag: 'chg', t: '적 이동속도 감소', s: '최대 30%' },
       { tag: 'chg', t: '샌즈 밀기 방향', s: '위 · 아래만' },
-      { tag: 'new', t: '시즌 리더보드', s: '시즌마다 초기화 · 지난 시즌 보기' },
+      { tag: 'new', t: '시즌 리더보드', s: '지난 시즌 · 태초 시즌 보기' },
       { tag: 'chg', t: '디펜스 기록 초기화', s: '리워크' },
     ] },
     { k: 'system', items: [
@@ -29532,7 +29532,7 @@ const DFS = { S1: 4, KEEP: 6 };
 const lbDfS = k => k === 'df2' || /^ds\d+$/.test(k || ''); /* 디펜스 탭 (이번 시즌 · 지난 시즌) */
 function dfSGet() { const se = compSeason().number; let t = profile.dfS; if (!t || typeof t !== 'object' || t.s !== se) t = profile.dfS = { s: se, w: 0 }; t.w = nat(t.w); return t; }
 function dfSUp(w, c) { const t = dfSGet(); if (!(w > t.w)) return; const deck = ((S.deck && S.deck[c ? c.me : ME()]) || []).filter(id => CHARS[id]).slice(0, 5); t.w = w; t.rec = { deck, rk: deck.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)) }; }
-function dfSTabs() { const cur = compSeason().number, L = [['df2', '이번 시즌']]; for (let n = cur - 1; n >= DFS.S1 && L.length <= DFS.KEEP; n--) L.push(['ds' + n, `시즌 ${n}`]); return L; } /* 지난 시즌이 없으면 줄을 안 보인다 */
+function dfSTabs() { const cur = compSeason().number, L = [['df2', '이번 시즌']]; for (let n = cur - 1; n >= DFS.S1 && L.length <= DFS.KEEP; n--) L.push(['ds' + n, `시즌 ${n}`]); L.push(['ds0', '태초 시즌']); /* R3.16 build 2: 시즌 전 (R3.15 까지) 기록 = r2df2 */ return L; }
 const lbSubL = () => (lbIsEtc(lbTab) ? LB_ETC : lbDfS(lbTab) && dfSTabs().length > 1 ? dfSTabs() : []);
 const lbMyBest = k => (k === 'def' ? profile.dfBest | 0 : k === 'df2' ? dfSGet().w : /^ds\d+$/.test(k || '') ? 0 : /* R3.16 시즌 기록 */ k === 'co' ? profile.coBest | 0 : profile.tower.best | 0);
 const lbRec = k => { if (k === 'df2') { const t = dfSGet(); return t.w > 0 && t.rec && Array.isArray(t.rec.deck) ? t.rec : null; } /* R3.16 시즌 기록의 덱 */ const r = k === 'co' ? profile.coRec : null; return r && r.w === lbMyBest(k) ? r : null; }; /* 최고 기록을 세운 덱 (기록과 웨이브가 같을 때만) */
@@ -29568,7 +29568,7 @@ function lbMine(hall) { // 상위권 밖이면 맨 아래에 내 줄 (명예의 
 function lbHeader() {
   const etc = lbIsEtc(lbTab), seg = (el, L, on) => { el.innerHTML = L.map(([k, t]) => `<button data-lb="${k}"${on(k) ? ' class="on"' : ''}>${t}</button>`).join(''); };
   seg($('lbTabs'), LB_MAIN, k => (k === 'etc' ? etc : k === 'df2' ? lbDfS(lbTab) : k === lbTab)); const sub = lbSubL(); $('lbSubTabs').hidden = !sub.length; if (sub.length) seg($('lbSubTabs'), sub, k => k === lbTab); /* R3.16 디펜스 시즌 줄 */
-  $('lbSub').textContent = lbRk(lbTab) ? `랭크 · 시즌 ${lbTab === 'rank' ? compSeason().number : lbTab.slice(2)}` : lbTab === 'hall' ? '지후배틀(R1) 마지막 레벨' : lbTab === 'cp' ? '시즌 R2 · 전투력' : lbTab === 'wins' ? '시즌 R2 · 봇전 승리' : lbTab === 'pt' ? '접속 시간' : lbTab === 'tower' ? '지후의 탑 · 최고 층' : lbTab === 'def' ? '디펜스 (레거시) · 최고 웨이브' : lbDfS(lbTab) ? `디펜스 · 시즌 ${lbTab === 'df2' ? compSeason().number : lbTab.slice(2)}` : lbTab === 'co' ? '협동 디펜스 · 최고 웨이브' : lbTab === 'comp' ? `경쟁전 · 시즌 ${compSeason().number}` : '시즌 R2';
+  $('lbSub').textContent = lbRk(lbTab) ? `랭크 · 시즌 ${lbTab === 'rank' ? compSeason().number : lbTab.slice(2)}` : lbTab === 'hall' ? '지후배틀(R1) 마지막 레벨' : lbTab === 'cp' ? '시즌 R2 · 전투력' : lbTab === 'wins' ? '시즌 R2 · 봇전 승리' : lbTab === 'pt' ? '접속 시간' : lbTab === 'tower' ? '지후의 탑 · 최고 층' : lbTab === 'def' ? '디펜스 (레거시) · 최고 웨이브' : lbDfS(lbTab) ? `디펜스 · ${lbTab === 'ds0' ? '태초 시즌' : '시즌 ' + (lbTab === 'df2' ? compSeason().number : lbTab.slice(2))}` : lbTab === 'co' ? '협동 디펜스 · 최고 웨이브' : lbTab === 'comp' ? `경쟁전 · 시즌 ${compSeason().number}` : '시즌 R2';
   $('lbNote').textContent = lbTab === 'df2' ? `이번 시즌 최고 웨이브 · 시즌 끝까지 ${rkLeft()}` : /^ds\d/.test(lbTab) ? '지난 시즌 최종 순위' : lbTab === 'rank' ? `트로피 순 · 시즌 끝까지 ${rkLeft()} · 1~3위 우편 보상` : /^ss\d/.test(lbTab) ? '지난 시즌 최종 순위' : lbTab === 'comp' ? `이번 시즌 상위 ${LB_TOP}명 · 시즌이 끝나면 순위 보상 (1위 ◆5,000 · 전설 5)` : lbTab === 'tower' ? `상위 ${LB_TOP}명 · 아케이드 지후의 탑에서 오른 최고 층` : lbIsDf(lbTab) ? `상위 ${LB_TOP}명 · 도달한 최고 웨이브` : lbTab === 'hall' ? `R1 레벨 상위 ${LB_TOP}명 · 더 이상 바뀌지 않아요` : lbTab === 'pt' ? `상위 ${LB_TOP}명 · 게임 화면을 켜 둔 시간` : lbTab === 'cp' ? `상위 ${LB_TOP}명 · 보유 지후 (등급 × 랭크) · 레벨 · 승리 · 경쟁전 티어 · 탑을 합친 수치` : lbTab === 'level' ? `상위 ${LB_TOP}명 · 모두 Lv.0 부터 · 레벨업마다 ◆${CFG.LEVEL_REWARD}` : `상위 ${LB_TOP}명 · 봇전 누적 승리`;
 }
 async function lbLoad() {
@@ -29608,6 +29608,7 @@ async function lbLoad() {
       const rows = []; snap.forEach(d => rows.push({ uid: d.id, data: d.data() })); if (lbTab !== tab) return; lbShow(rows, myUid()); if (FB.defErr) u2Toast(`내 디펜스 기록을 올리지 못했어요 (${FB.defErr})`); return;
     }
     if (lbDfS(tab)) { /* R3.16 디펜스 시즌 리더보드 (이번 시즌 · 지난 시즌 · 색인 없이 · 정렬은 여기서) */
+      if (tab === 'ds0') { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2df2'), FB.sdk.orderBy('best', 'desc'), FB.sdk.limit(LB_TOP))); const rows = []; snap.forEach(d => { const x = d.data(); if (!dfVoid(d.id, x.best)) rows.push({ uid: d.id, data: x }); }); if (lbTab !== tab) return; lbShow(rows, myUid()); return; } /* 태초 시즌 = 시즌 전 기록 (더 바뀌지 않음) */
       const se = tab === 'df2' ? compSeason().number : +tab.slice(2); if (tab === 'df2') await dfNewPush(false);
       const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2dfs'), FB.sdk.where('season', '==', se), FB.sdk.limit(1000)));
       const rows = []; snap.forEach(d => { const x = d.data(), uid = d.id.split('_')[1]; if (!dfVoid(uid, x.best)) rows.push({ uid, data: x }); }); rows.sort((a, b) => (b.data.best || 0) - (a.data.best || 0)); if (lbTab !== tab) return; lbShow(rows.slice(0, LB_TOP), myUid()); return;
