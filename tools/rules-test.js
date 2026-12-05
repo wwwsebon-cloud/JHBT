@@ -60,6 +60,11 @@ test('예전 디펜스 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/
 const comp = s => ({ nickname: 'tester', tp: 100, season: s, wins: 1, losses: 0, fav: '', updatedAt: 'x' });
 test('경쟁전 이번 시즌', 'ALLOW', { method: 'create', p: `/r2comp/${SEASON}_u1`, data: comp(SEASON) });
 test('경쟁전 지난 시즌', 'DENY', { method: 'create', p: `/r2comp/${SEASON - 1}_u1`, data: comp(SEASON - 1) });
+/* R3.16 디펜스 시즌 리더보드 */
+test('디펜스 시즌 순위 (칸 모두)', 'ALLOW', { method: 'create', p: `/r2dfs/${SEASON}_u1`, data: df({ season: SEASON }) });
+test('디펜스 시즌 순위 고치기 (칸 모두)', 'ALLOW', { p: `/r2dfs/${SEASON}_u1`, data: df({ season: SEASON, best: 30 }), old: df({ season: SEASON }) });
+test('디펜스 지난 시즌 쓰기', 'DENY', { method: 'create', p: `/r2dfs/${SEASON - 1}_u1`, data: df({ season: SEASON - 1 }) });
+test('디펜스 시즌 남의 문서', 'DENY', { method: 'create', p: `/r2dfs/${SEASON}_u2`, data: df({ season: SEASON }) });
 test('우편 수령 표시 다시 쓰기', 'DENY', { p: '/giftMail/g1/claims/u1', data: { name: 'tester', at: 'x' }, old: { name: 'tester', at: 'x' },
   mocks: [...base('u1', 'S1'), mock('get', '/giftMail/g1', { data: { to: 'all' } })] });
 
