@@ -5,7 +5,7 @@
 import os, re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-DIRS = ['icons', 'icons/fx', 'icons/art', 'icons/av', 'icons/pt', 'sfx', 'comic', 'emo/thumb']  # R3.5 build 2: 유물 그림
+DIRS = ['icons', 'icons/fx', 'icons/art', 'icons/av', 'icons/pt', 'icons/rune', 'sfx', 'comic', 'emo/thumb']  # R3.5 build 2: 유물 그림 · R3.17 룬 과목 아이콘
 EXT = ('.png', '.jpg', '.webp', '.gif', '.mp3', '.svg')
 
 files, html = [], open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
