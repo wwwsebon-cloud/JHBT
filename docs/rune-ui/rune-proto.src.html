@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>룬 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Chakra+Petch:wght@500;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 게임 안 시험 화면 · 담백하게
+   IDEA 지후배틀 ui4 로비 창 (흰 · 회색 · 검정 · 각진 모서리 · 주황 강조)
+   PICTURE 큰 별 하나 = 지금 뽑는 별 · 등급 색 · 남은 기회 칸
+   COLOUR 흰 바탕 · 검정 · 주황 #f04a14 · 등급 색 일곱
+   TYPE Do Hyeon 제목 + Chakra Petch 숫자 + Noto Sans KR 본문
+   LAYOUT 위 별 뽑기 | 룬 판 · 미리보기 / 아래 인벤토리 · 확률 · 시험 · 폰은 한 줄 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#141414);--pn:light-dark(#fff,#1d1d1d);--ink:light-dark(#111,#f2f2f0);--mu:light-dark(#77776f,#9a9a94);--ln:light-dark(#e2e2de,#2e2e2c);--ac:#f04a14;--bd:light-dark(#111,#e8e8e4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 'Noto Sans KR',sans-serif;overflow-x:clip}
+.dh{font-family:'Do Hyeon',sans-serif;font-weight:400}
+.cp{font-family:'Chakra Petch',sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:3px solid var(--bd);padding-bottom:12px;margin-bottom:18px}
+h1{font:400 38px/1.05 'Do Hyeon',sans-serif;margin:0}
+header p{margin:4px 0 0;color:var(--mu);font-size:13px}
+.wal{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:flex;align-items:center;gap:8px;border:2px solid var(--bd);border-radius:3px;background:var(--pn);padding:6px 10px}
+.chip b{font:700 20px 'Chakra Petch'}
+.chip span{font-size:13px;color:var(--mu)}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--pn);border:2px solid var(--bd);border-radius:3px;min-height:40px;padding:6px 12px;cursor:pointer}
+button:hover{background:light-dark(#eee,#2a2a2a)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+button.pri{background:var(--bd);color:var(--bg)}
+button.pri:hover{background:var(--ac);border-color:var(--ac);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button.sm{min-height:32px;padding:3px 9px;font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.pn{background:var(--pn);border:2px solid var(--bd);border-radius:3px;padding:16px}
+.pn h2{font:400 24px/1.1 'Do Hyeon',sans-serif;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pn h2 small{font:500 13px 'Noto Sans KR';color:var(--mu)}
+.draw{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center}
+.star{width:200px;height:200px;border:2px solid var(--ln);border-radius:3px;display:flex;align-items:center;justify-content:center;background:light-dark(#fafaf8,#181818)}
+.star svg{width:160px;height:160px}
+.gname{font:400 34px/1 'Do Hyeon',sans-serif}
+.pips{display:flex;gap:6px;margin:10px 0}
+.pips i{width:26px;height:12px;border:2px solid var(--bd);border-radius:2px}
+.pips i.on{background:var(--bd)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:13px;color:var(--mu);margin:8px 0 0}
+.res{margin-top:14px}
+.card{border:2px solid var(--ln);border-left-width:6px;border-radius:3px;padding:10px 12px;background:var(--pn)}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card .g{font:400 20px 'Do Hyeon'}
+.card .sj{font-size:13px;color:var(--mu)}
+.card ul{margin:6px 0 0;padding:0;list-style:none;font-size:14px}
+.card li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--ln);padding:3px 0}
+.card li b{font:700 14px 'Chakra Petch';white-space:nowrap}
+.card li.ex{color:var(--ac);font-weight:700}
+.card .act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.card.eq{outline:3px solid var(--ac);outline-offset:-1px}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.slot{border:2px dashed var(--ln);border-radius:3px;min-height:74px;padding:6px;font-size:12px;display:flex;flex-direction:column;justify-content:space-between;background:light-dark(#fafaf8,#181818)}
+.slot.f{border-style:solid;border-left-width:5px}
+.slot b{font:400 15px 'Do Hyeon'}
+.pv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.pv div{border:2px solid var(--ln);border-radius:3px;padding:6px;text-align:center}
+.pv span{display:block;font-size:12px;color:var(--mu)}
+.pv b{font:700 18px 'Chakra Petch'}
+.exl{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.exl li{color:var(--ac);font-weight:700}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--ln);padding:6px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;color:var(--mu);font-size:13px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.empty{color:var(--mu);font-size:14px;padding:20px;text-align:center;border:2px dashed var(--ln);border-radius:3px}
+.toast{min-height:22px;font-size:14px;margin-top:8px;color:var(--ac);font-weight:700}
+.rules{font-size:14px;margin:0;padding-left:18px}
+.rules li{margin:3px 0}
+@media(max-width:900px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.draw{grid-template-columns:minmax(0,1fr)}.star{width:100%}h1{font-size:32px}.slots,.pv{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.slot{font-size:11px;padding:4px}}
+</style></head><body>
+<div class="wrap">
+<header><div><h1>룬 프로토타입</h1><p>지금까지 정한 규칙만 · 연출 없음 · 기록은 이 브라우저에만 남아요</p></div>
+<div class="wal" id="wal"></div></header>
+
+<div class="grid">
+<section class="pn"><h2>별 뽑기 <small>별쪼가리 1개 = 별 1개 · 하루 5개 기준</small></h2>
+<div class="draw"><div class="star" id="star"></div>
+<div><div class="gname" id="gname"></div><div class="pips" id="pips"></div><div id="tapP" class="note"></div>
+<div class="btns" id="dbtn"></div>
+<label class="note" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">관심 과목 <select id="fav" class="sm" style="min-height:32px;font-size:13px"></select></label>
+<label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="auto"> 뽑은 일반 룬 자동 분해</label></div></div>
+<div class="toast" id="toast"></div>
+<div class="res" id="res"></div></section>
+
+<section class="pn"><h2>룬 판 <small>계정 공용 5칸 · 장착 / 해제만</small></h2>
+<div class="slots" id="slots"></div>
+<h2 style="margin-top:6px">지후 미리보기 <small>판에 낀 룬이 이 지후에게 주는 것</small></h2>
+<select id="pick" style="width:100%"></select>
+<div class="pv" id="pv"></div><ul class="exl" id="exl"></ul><p class="note" id="pvn"></p></section>
+</div>
+
+<section class="pn" style="margin-bottom:16px"><h2>인벤토리 <small id="invn"></small></h2>
+<div class="bar"><select id="fg" aria-label="등급"></select><select id="fs" aria-label="과목"></select>
+<button class="sm" data-a="bulk">희귀 이하 모두 분해</button></div>
+<div class="inv" id="inv"></div></section>
+
+<div class="two">
+<section class="pn"><h2>확률 <small>탭 4번 · 오르면 다시 4번</small></h2>
+<div class="scroll"><table id="prob"></table></div>
+<p class="note">하루 별 5개 기준 목표 (전설 2일에 1.5개 · 신화 1주에 1.5개 · 불멸 2주에 1개 · 초월 약 5달에 0.5개 · 첫날은 불멸까지) 에서 거꾸로 맞춘 값</p></section>
+<section class="pn"><h2>시험</h2>
+<div class="btns"><button data-a="sim" data-n="100">별 100개 공짜로 열기</button><button data-a="sim" data-n="1000">1,000개</button><button data-a="mk">초월 룬 하나 만들기</button><button data-a="d1">첫날 넘기기</button><button data-a="reset">처음부터</button></div>
+<div class="toast" id="simr"></div>
+<h2 style="margin-top:14px;font-size:20px">지금까지 정한 규칙</h2>
+<ul class="rules">
+<li>등급 = 일반 줄 수 (1 · 2 · 3 · 4) · 신화 4 + 전용 · 불멸 5 + 전용 · 초월 6 + 전용</li>
+<li>전설은 50% 로 줄 하나가 전용 (3 + 전용 · 세기 신화의 ×0.6) · 영웅은 25% 로 줄 하나가 공용전용 (2 + 공용전용 · ×0.35)</li>
+<li>룬을 처음 연 날에는 초월이 나오지 않아요 (불멸까지)</li>
+<li>관심 과목을 고르면 전설 이상이 나올 때 50% 로 그 과목 룬</li>
+<li>일반 줄은 룬의 과목 지후 모두에게 · 전용은 그 과목 지후 한 명에게만</li>
+<li>신화 이상은 전용이 꼭 1개 (2개 금지) · 그 지후의 공용전용 2 · 특수전용 1 중 1/3씩</li>
+<li>분해 = 별가루 (1 · 3 · 5 · 10 · 20 · 50 · 100) · 별가루 10 = 별쪼가리 1 · 인벤토리 100칸</li>
+<li>줄 수치 (점수 예산 · 줄마다 ±30%) · 공용전용 신화 기준값은 임시 (아직 안 정함)</li>
+</ul></section>
+</div>
+</div>
+<script>
+{
+const CH=__DATA__;
+const SUBJ=['수학','물리학','생명과학','화학','지구과학','천문학','문학','공학','군사학','법학','경제학','체육학','미학','신학','심령학'];
+const G=[{k:'일반',c:'#8d8d88',n:1,pp:1,du:1},{k:'희귀',c:'#2f7df6',n:2,pp:1.25,du:3},{k:'영웅',c:'#8b3fd9',n:3,pp:1.5,du:5,exP:.25,exM:.35,exC:1},{k:'전설',c:'#e0a800',n:4,pp:2,du:10,exP:.5,exM:.6},{k:'신화',c:'#f04a14',n:4,pp:2.4,ex:1,du:20},{k:'불멸',c:'#0f9d74',n:5,pp:2.8,ex:1.6,du:50},{k:'초월',c:'#d6336c',n:6,pp:3.2,ex:2.2,du:100}];
+const TAP=[0.2929,0.1943,0.1505,0.0784,0.0722,0.0119];
+const FIN=[25,31.61,22.6,15,4.29,1.43,0.07];
+const ST=[{k:'공격력',u:1.5,x:24},{k:'체력',u:2,x:30},{k:'공속',u:1,x:15},{k:'이속',u:2,x:30},{k:'SP',u:1.5,x:24}];
+const RL={'딜러':[0,2],'어쌔신':[0,2],'폭발형':[0,2],'탱커':[1,0],'서포터':[4,1],'보조형':[4,1],'컨트롤러':[4,1],'하이브리드':[0,1],'소환형':[4,2]};
+const BY=Object.fromEntries(CH.map(c=>[c[0],c]));
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const r1=v=>Math.round(v*10)/10;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const fresh=()=>({sh:10,du:0,inv:[],bd:[null,null,null,null,null],star:null,cnt:[0,0,0,0,0,0,0],free:'',auto:true,fav:'',d0:today(),nid:1,last:null,pick:'berserk'});
+let S;
+try{S=JSON.parse(localStorage.getItem('rjRuneProto')||'null')}catch(e){S=null}
+if(!S||!S.inv){S=fresh();for(let i=0;i<14;i++)openStar(randStar(),true);S.cnt=[0,0,0,0,0,0,0];S.last=null}
+function save(){try{localStorage.setItem('rjRuneProto',JSON.stringify(S))}catch(e){}}
+function randStar(){const s={g:0,left:4};while(!done(s))tap(s);return s}
+function cap(){return S.d0===today()?5:6}
+function done(s){return s.left<=0||s.g>=cap()}
+function tap(s){if(Math.random()<TAP[s.g]){s.g++;s.left=4}else s.left--}
+function makeRune(g){
+  const D=G[g],sj=(g>=3&&S.fav&&Math.random()<.5)?S.fav:SUBJ[Math.floor(Math.random()*SUBJ.length)],ln=[];
+  const exm=D.ex||(D.exP&&Math.random()<D.exP?D.exM:0);
+  for(let i=0;i<D.n-(D.ex?0:exm?1:0);i++){const s=Math.floor(Math.random()*5);ln.push([s,r1(D.pp*(.7+Math.random()*.6)*ST[s].u)])}
+  let ex=null;
+  if(exm){const L=CH.filter(c=>c[4]===sj),t=L[Math.floor(Math.random()*L.length)],ty=Math.floor(Math.random()*(D.exC?2:3));
+    if(ty<2){const s=(RL[t[3]]||[0,1])[ty];ex={t:t[0],ty,s,v:r1(ST[s].x*exm)}}else ex={t:t[0],ty:2,m:exm}}
+  return{id:S.nid++,g,sj,ln,ex}
+}
+function openStar(s,quiet){
+  const g=s.g;S.cnt[g]++;const r=makeRune(g);
+  if(g===0&&S.auto){S.du+=G[0].du;if(!quiet)S.last={r,dis:1};return r}
+  if(S.inv.length>=100){S.du+=G[g].du;if(!quiet)S.last={r,dis:2};return r}
+  S.inv.push(r);if(!quiet)S.last={r};return r
+}
+function exTxt(e){const c=BY[e.t];return e.ty<2?[c[1]+' 지후 '+ST[e.s].k,'+'+e.v+'%','공용전용']:[c[1]+' 지후 특수전용','×'+e.m,'특수전용 (사용자 구상)']}
+function card(r,act){
+  const D=G[r.g],eq=S.bd.includes(r.id);
+  let h='<div class="card'+(eq?' eq':'')+'" style="border-left-color:'+D.c+'"><div class="top"><span class="g" style="color:'+D.c+'">'+D.k+'</span><span class="sj">'+esc(r.sj)+' 룬</span></div><ul>';
+  for(const[s,v]of r.ln)h+='<li><span>'+ST[s].k+'</span><b>+'+v+'%</b></li>';
+  if(r.ex){const t=exTxt(r.ex);h+='<li class="ex" title="'+t[2]+'"><span>'+esc(t[0])+'</span><b>'+t[1]+'</b></li>'}
+  h+='</ul>';
+  if(act)h+='<div class="act">'+(eq?'<button class="sm" data-a="uneq" data-id="'+r.id+'">해제</button>':'<button class="sm pri" data-a="eq" data-id="'+r.id+'">장착</button><button class="sm" data-a="dis" data-id="'+r.id+'">분해 +'+D.du+'</button>')+'</div>';
+  return h+'</div>'
+}
+function starSvg(g){const c=G[g].c;return '<svg viewBox="0 0 100 100"><path d="M50 6l12.4 28.6 31 2.9-23.4 20.6 6.9 30.4L50 72.6 23.1 88.5l6.9-30.4L6.6 37.5l31-2.9z" fill="'+c+'" stroke="'+(g?c:'#bbb')+'" stroke-width="3" stroke-linejoin="round"/></svg>'}
+const $=id=>document.getElementById(id);
+function toast(t){$('toast').textContent=t}
+function render(){
+  const free=S.free!==today();
+  $('wal').innerHTML='<div class="chip"><span>별쪼가리</span><b>'+S.sh+'</b></div><div class="chip"><span>별가루</span><b>'+S.du+'</b></div>'+
+   '<button data-a="free"'+(free?'':' disabled')+'>오늘 몫 +5</button><button data-a="ex"'+(S.du<10?' disabled':'')+'>별가루 10 → 쪼가리 1</button><button data-a="plus">시험 +10</button>';
+  const st=S.star;
+  if(st){const D=G[st.g];$('star').innerHTML=starSvg(st.g);$('gname').textContent=D.k;$('gname').style.color=D.c;
+    $('pips').innerHTML=[0,1,2,3].map(i=>'<i class="'+(i<st.left?'on':'')+'"></i>').join('');
+    $('tapP').textContent=done(st)?(st.g>=5&&cap()===5?'첫날은 불멸까지 · 열어서 룬을 받으세요':'끝 · 열어서 룬을 받으세요'):'탭 한 번에 '+G[st.g+1].k+'(으)로 오를 확률 '+r1(TAP[st.g]*100)+'%';
+    $('dbtn').innerHTML=done(st)?'<button class="pri" data-a="open">열기</button>':'<button class="pri" data-a="tap">누르기</button><button data-a="all">모두 누르기</button>';
+  }else{$('star').innerHTML=starSvg(0);$('star').style.opacity=.35;$('gname').textContent='별 없음';$('gname').style.color='';$('pips').innerHTML='';
+    $('tapP').textContent='별쪼가리 1개로 별을 하나 받아요';
+    $('dbtn').innerHTML='<button class="pri" data-a="new"'+(S.sh<1||S.inv.length>=100?' disabled':'')+'>별 받기 (쪼가리 −1)</button>'+(S.inv.length>=100?'<span class="note">인벤토리가 꽉 찼어요</span>':'')}
+  if(st)$('star').style.opacity=1;
+  $('auto').checked=S.auto;
+  const L=S.last;$('res').innerHTML=L?(L.dis?'<p class="note">'+(L.dis===1?'자동 분해됨':'인벤토리가 꽉 차 분해됨')+' · 별가루 +'+G[L.r.g].du+'</p>':'')+card(L.r,!L.dis&&S.inv.some(x=>x.id===L.r.id)):'';
+  $('slots').innerHTML=S.bd.map((id,i)=>{const r=S.inv.find(x=>x.id===id);if(!r)return '<div class="slot"><span class="note" style="margin:0">'+(i+1)+'번 칸</span><span class="note" style="margin:0">비어 있음</span></div>';
+    const D=G[r.g];return '<div class="slot f" style="border-left-color:'+D.c+'"><b style="color:'+D.c+'">'+D.k+'</b><span>'+esc(r.sj)+'</span>'+(r.ex?'<span style="color:var(--ac)">'+esc(BY[r.ex.t][1])+'</span>':'')+'<button class="sm" data-a="uneq" data-id="'+r.id+'">해제</button></div>'}).join('');
+  preview();
+  const fg=+($('fg').value||0),fs=$('fs').value||'';
+  const inv=S.inv.filter(r=>r.g>=fg&&(!fs||r.sj===fs)).sort((a,b)=>b.g-a.g||b.id-a.id);
+  $('invn').textContent=S.inv.length+' / 100';
+  $('inv').innerHTML=inv.length?inv.map(r=>card(r,1)).join(''):'<div class="empty">조건에 맞는 룬이 없어요</div>';
+  const tot=S.cnt.reduce((a,b)=>a+b,0);
+  const ge=FIN.map((_,i)=>FIN.slice(i).reduce((a,b)=>a+b,0));
+  $('prob').innerHTML='<tr><th>등급</th><th>탭 1번</th><th>4번 안에</th><th>최종</th><th>내가 연 별</th></tr>'+G.map((D,i)=>'<tr><td><span class="dot" style="background:'+D.c+'"></span>'+D.k+'</td><td class="cp">'+(i<6?r1(TAP[i]*100)+'%':'—')+'</td><td class="cp">'+(i<6?r1((1-(1-TAP[i])**4)*100)+'%':'—')+'</td><td class="cp">'+FIN[i]+'%</td><td class="cp">'+S.cnt[i]+(tot?' ('+r1(S.cnt[i]/tot*100)+'%)':'')+'</td></tr>').join('')+'<tr><td>합계</td><td></td><td></td><td></td><td class="cp">'+tot+'</td></tr>';
+  save()
+}
+function preview(){
+  const c=BY[S.pick]||CH[0],sum=[0,0,0,0,0],exs=[];let n=0;
+  for(const id of S.bd){const r=S.inv.find(x=>x.id===id);if(!r)continue;let hit=0;
+    if(r.sj===c[4]){hit=1;for(const[s,v]of r.ln)sum[s]+=v}
+    if(r.ex&&r.ex.t===c[0]){hit=1;if(r.ex.ty<2)sum[r.ex.s]+=r.ex.v;exs.push(G[r.g].k+' · '+exTxt(r.ex)[2]+(r.ex.ty<2?' '+ST[r.ex.s].k+' +'+r.ex.v+'%':' ×'+r.ex.m))}
+    n+=hit}
+  $('pv').innerHTML=ST.map((s,i)=>'<div><span>'+s.k+'</span><b>+'+r1(sum[i])+'%</b></div>').join('');
+  $('exl').innerHTML=exs.map(t=>'<li>'+esc(t)+'</li>').join('');
+  $('pvn').textContent=c[1]+' 지후 · '+c[4]+' · '+c[3]+' · 판의 룬 중 '+n+'개가 이 지후에게 들어요 (공용전용 스탯: '+(RL[c[3]]||[0,1]).map(i=>ST[i].k).join(' · ')+')';
+}
+function msg(t){toast(t);render()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
+  if(a==='free'){S.sh+=5;S.free=today();return msg('오늘 받는 별쪼가리 +5')}
+  if(a==='plus'){S.sh+=10;return msg('시험용 별쪼가리 +10')}
+  if(a==='ex'){if(S.du>=10){S.du-=10;S.sh++}return msg('별가루 10 → 별쪼가리 1')}
+  if(a==='new'){if(S.sh<1)return;S.sh--;S.star={g:0,left:4};S.last=null;return msg('')}
+  if(a==='tap'){const g=S.star.g;tap(S.star);return msg(S.star.g>g?G[S.star.g].k+'(으)로 올랐어요!':'그대로')}
+  if(a==='all'){const g=S.star.g;while(!done(S.star))tap(S.star);return msg(S.star.g>g?G[S.star.g].k+'까지':'더 오르지 않았어요')}
+  if(a==='open'){openStar(S.star);S.star=null;return msg('')}
+  if(a==='eq'){const k=S.bd.indexOf(null);if(k<0)return msg('판이 꽉 찼어요 · 먼저 하나를 해제하세요');S.bd[k]=id;return msg('')}
+  if(a==='uneq'){S.bd=S.bd.map(x=>x===id?null:x);return msg('')}
+  if(a==='dis'){const r=S.inv.find(x=>x.id===id);if(!r||S.bd.includes(id))return;S.inv=S.inv.filter(x=>x.id!==id);S.du+=G[r.g].du;return msg('분해 · 별가루 +'+G[r.g].du)}
+  if(a==='bulk'){let d=0,k=0;S.inv=S.inv.filter(r=>{if(r.g<=1&&!S.bd.includes(r.id)){d+=G[r.g].du;k++;return false}return true});S.du+=d;return msg(k+'개 분해 · 별가루 +'+d)}
+  if(a==='sim'){const n=+b.dataset.n,c=[0,0,0,0,0,0,0];for(let i=0;i<n;i++){const s=randStar();c[s.g]++;openStar(s,true)}
+    $('simr').textContent=n+'개: '+G.map((D,i)=>D.k+' '+c[i]).join(' · ');return render()}
+  if(a==='mk'){const r=makeRune(6);if(S.inv.length>=100)return msg('인벤토리가 꽉 찼어요');S.inv.push(r);S.last={r};return msg('시험용 초월 룬을 만들었어요')}
+  if(a==='d1'){S.d0='';return msg('첫날이 지난 것으로 바꿨어요')}
+  if(a==='reset'){S=fresh();$('simr').textContent='';return msg('처음부터 다시')}
+});
+$('auto').addEventListener('change',e=>{S.auto=e.target.checked;save()});
+$('fav').innerHTML='<option value="">고르지 않음</option>'+SUBJ.map(s=>'<option>'+s+'</option>').join('');
+$('fav').value=S.fav||'';
+$('fav').addEventListener('change',e=>{S.fav=e.target.value;save()});
+$('pick').innerHTML=SUBJ.map(sj=>'<optgroup label="'+sj+'">'+CH.filter(c=>c[4]===sj).map(c=>'<option value="'+c[0]+'">'+esc(c[1])+'</option>').join('')+'</optgroup>').join('');
+$('pick').value=S.pick;
+$('pick').addEventListener('change',e=>{S.pick=e.target.value;render()});
+$('fg').innerHTML=G.map((D,i)=>'<option value="'+i+'">'+(i?D.k+' 이상':'모든 등급')+'</option>').join('');
+$('fs').innerHTML='<option value="">모든 과목</option>'+SUBJ.map(s=>'<option>'+s+'</option>').join('');
+$('fg').addEventListener('change',render);$('fs').addEventListener('change',render);
+render();
+}
+</script>
+</body></html>
