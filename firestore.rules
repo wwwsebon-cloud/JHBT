@@ -300,17 +300,18 @@ service cloud.firestore {
         && (!('frame' in request.resource.data) || (request.resource.data.frame is string && request.resource.data.frame.matches('^[a-z0-9]{1,8}$')))
         && request.resource.data.updatedAt is timestamp;
     }
-    // R3.10 build 3 유저 공개 정보 (프로필 창): r2pub/{uid} = { own 'id.랭크,', art 'id.레벨,', tp, peak, se(시즌), updatedAt } · 한 사람씩만 읽는다
+    // R3.10 build 3 유저 공개 정보 (프로필 창): r2pub/{uid} = { own 'id.랭크,', art 'id.레벨,', tp, peak, se(시즌), rn (룬 판 JSON · R3.17 build 6), updatedAt } · 한 사람씩만 읽는다
     match /r2pub/{userId} {
       allow get: if true;
       allow delete: if owner(userId) || isAdmin();
       allow create, update: if owner(userId) && !banned()
-        && request.resource.data.keys().hasOnly(['own', 'art', 'tp', 'peak', 'se', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['own', 'art', 'tp', 'peak', 'se', 'rn', 'updatedAt'])
         && request.resource.data.own is string && request.resource.data.own.size() <= 8000 && request.resource.data.own.matches('^([A-Za-z0-9_]+[.][0-9]+,)*$')
         && request.resource.data.art is string && request.resource.data.art.size() <= 3000 && request.resource.data.art.matches('^([A-Za-z0-9_]+[.][0-9]+,)*$')
         && request.resource.data.tp is int && request.resource.data.tp >= 0 && request.resource.data.tp <= 10000000
         && request.resource.data.peak is int && request.resource.data.peak >= 0 && request.resource.data.peak <= 10000000
         && request.resource.data.se is int && request.resource.data.se >= 0 && request.resource.data.se <= 100000
+        && (!('rn' in request.resource.data) || (request.resource.data.rn is string && request.resource.data.rn.size() <= 1200))
         && request.resource.data.updatedAt == request.time;
     }
     match /r2lb/{userId} {
