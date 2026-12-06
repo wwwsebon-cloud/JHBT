@@ -67,6 +67,34 @@ const T = {
     const m = await g.js(`({ on: runeOn(), n: S.rn && S.rn.a.length, cp: S.rn && S.rn.a[0] !== profile.rune.inv[0] })`);
     ok(m.on && m.n === 1 && m.cp, '일반전 시작 때 내 판이 복사됨');
   },
+  async ui(g, dir) {
+    const sh = async n => { if (dir) await g.shot(require('path').join(dir, n)); };
+    const navB = `[...document.querySelectorAll('.u4-navb')].find(b => b.textContent.includes('룬'))`;
+    const a = await g.js(`(() => { profile.level = 1; u2Render(); const b = ${navB}; if (!b) return { nav: false }; const t = b.textContent; b.click(); const p = document.getElementById('runePg'); return { nav: true, lock: !runeOpen() && t.includes('RANK 2'), shut: !p || p.hidden }; })()`);
+    ok(a.nav && a.lock && a.shut, '랭크 1 은 룬 메뉴 잠김');
+    await g.js(`(() => { profile.level = RK.LV * 2; const R = profile.rune; R.sh = 3; R.d0 = '2000-1-1'; R.inv = []; R.bd = [0,0,0,0,0]; u2Render(); ${navB}.click(); return 1; })()`);
+    ok(await g.js(`!document.getElementById('runePg').hidden`), '랭크 2 는 룬 탭이 열림');
+    await g.tap('#runePg [data-rp="ga"]'); await g.until(`document.querySelector('#runeGa [data-rg="call"]')`);
+    await sh('rune-ga-idle.png');
+    await g.tap('#runeGa .rg-call [data-rg="call"]');
+    ok(await g.js(`profile.rune.sh === 2 && !!profile.rune.star`), '별 부르기 → 별쪼가리 -1');
+    await g.until(`document.querySelector('#runeGa .rg-orb')`, 6000);
+    const t0 = await g.js(`({ g: profile.rune.star.g, l: profile.rune.star.left })`);
+    await g.tap('#runeGa .rg-orb'); const t1 = await g.js(`({ g: profile.rune.star.g, l: profile.rune.star.left })`);
+    ok(t1.g > t0.g || t1.l === t0.l - 1, '별 한 번 누르기');
+    await g.tap('#runeGa .rg-all'); await g.until(`RG.ph === 'res'`, 6000); await g.js(`new Promise(r => setTimeout(r, 2600))`);
+    await sh('rune-ga-res.png');
+    ok(await g.js(`!profile.rune.star && (profile.rune.inv.length === 1 || profile.rune.du > 0)`), '결과 → 룬 받음 (또는 자동 분해)');
+    await g.js(`(() => { const R = profile.rune; R.inv = [runeMake(4), runeMake(1), runeMake(2)]; rgClose(); runePgOpen(); return 1; })()`);
+    const id = await g.js(`profile.rune.inv[0].id`);
+    await g.tap(`#runePg .rp-inv [data-rp="r:${id}"]`); await g.tap('#runePg [data-rp="eq"]');
+    ok(await g.js(`profile.rune.bd[0] === ${id}`), '장착');
+    ok(await g.js(`document.querySelector('#runePg [data-rp="dis"]').disabled`), '장착한 룬은 분해 버튼이 꺼짐');
+    await sh('rune-pg.png');
+    await g.tap('#runePg [data-rp="eq"]'); ok(await g.js(`profile.rune.bd[0] === 0`), '해제');
+    await g.tap('#runePg [data-rp="dis"]'); await g.tap('#runePg [data-rp="dis"]');
+    ok(await g.js(`!profile.rune.inv.some(r => r.id === ${id})`), '두 번 눌러 분해');
+  },
 };
 
 (async () => {
