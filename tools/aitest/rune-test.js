@@ -95,6 +95,27 @@ const T = {
     await g.tap('#runePg [data-rp="dis"]'); await g.tap('#runePg [data-rp="dis"]');
     ok(await g.js(`!profile.rune.inv.some(r => r.id === ${id})`), '두 번 눌러 분해');
   },
+  async net(g) {
+    const r = await g.js(`(() => { profile.level = RK.LV * 2; const R = profile.rune; R.fav = -1; R.d0 = '2000-1-1'; R.inv = [runeMake(4), runeMake(6), runeMake(2), runeMake(0)]; R.bd = R.inv.map(x => x.id).concat([0]);
+      const bd = runeBoard(), back = runeUnpack(JSON.parse(JSON.stringify(runePack(bd))));
+      const same = !!back && back.length === bd.length && back.every((x, i) => x.g === bd[i].g && x.sj === bd[i].sj && JSON.stringify(x.ln) === JSON.stringify(bd[i].ln) && JSON.stringify(x.ex) === JSON.stringify(bd[i].ex));
+      const bad = [runeUnpack('x'), runeUnpack([[9, 0, [], 0]]), runeUnpack([[0, 0, [[0, 99]], 0]]), runeUnpack([[1, 0, [], ['fire', 's0']]]), runeUnpack([[4, 0, [], ['nope', 'c0']]])].every(x => x === null);
+      const x = fmX(), rd = fmXRead(x, ['fire']), old = fmXRead(JSON.stringify({ b: 'R3.16.1', r: {}, a: {}, s: {} }), ['fire']);
+      const my = [0, 1, 2, 3, 4].map(() => ({ g: 4 })), deck = ['fire', 'ice', 'sword', 'shield', 'assassin']; let hi = 0, n = 0;
+      for (let i = 0; i < 4000; i++) { const b = runeBot(10, my, deck); n = Math.max(n, b.length); if (b.some(q => q.g >= 5)) hi++; }
+      const rule = fmRule({ rule: JSON.stringify(FM_DEF) }).rn, ruleOld = fmRule({}).rn, rule0 = fmRule({ rule: JSON.stringify({ ...FM_DEF, rn: 0 }) }).rn;
+      return { same, bad, inX: !!rd && Array.isArray(rd.n) && rd.n.length === 4, old: old && old.n === null, hi: hi / 4000, n, none: runeBot(10, [], deck).length, rule, ruleOld, rule0, xl: x.length }; })()`);
+    ok(r.same, '룬 판 보내기 → 받기 왕복이 같음');
+    ok(r.bad, '망가진 · 너무 센 · 없는 전용 줄은 null');
+    ok(r.inX && r.xl < 3000, `친선전 준비물에 룬 판 (${r.xl}자)`);
+    ok(r.old, '예전 버전 상대 (n 없음) 는 null');
+    ok(r.hi >= 0.01 && r.hi <= 0.03, `봇 불멸 이상 판 ${(r.hi * 100).toFixed(2)}%`);
+    ok(r.n <= 5 && r.none === 0, '봇 판은 5칸 이하 · 내가 룬이 없으면 봇도 없음');
+    ok(r.rule === 1 && r.ruleOld === 0 && r.rule0 === 0, '방 규칙 룬: 기본 켜짐 · 예전 방 꺼짐 · 끄기');
+    await g.start();
+    const m = await g.js(`({ e: S.rn && Array.isArray(S.rn.e) && S.rn.e.length <= 5, en: S.rn && S.rn.e.length, a: S.rn && S.rn.a.length })`);
+    ok(m.e && m.a === 4 && m.en === 4, `봇전: 봇 판 ${m.en}개 (내 판 ${m.a})`);
+  },
 };
 
 (async () => {
