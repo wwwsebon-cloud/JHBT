@@ -116,6 +116,21 @@ const T = {
     const m = await g.js(`({ e: S.rn && Array.isArray(S.rn.e) && S.rn.e.length <= 5, en: S.rn && S.rn.e.length, a: S.rn && S.rn.a.length })`);
     ok(m.e && m.a === 4 && m.en === 4, `봇전: 봇 판 ${m.en}개 (내 판 ${m.a})`);
   },
+  async reward(g) {
+    const r = await g.js(`(() => { profile.level = RK.LV * 2; const R = profile.rune; R.sh = 0; R.free = '2000-1-1';
+      const d1 = runeDaily(), s1 = R.sh, d2 = runeDaily(), s2 = R.sh;
+      profile.dia = 1e6; R.buyD = ''; R.buyN = 0; const buys = [1, 2, 3, 4, 5, 6].map(() => runeBuy()), s3 = R.sh;
+      let kb = 0; for (let i = 0; i < 1000; i++) kb += runeKb(1);
+      R.l10 = 0; profile.mail = []; const l1 = runeLaunch(), l2 = runeLaunch(), mails = profile.mail.filter(m => m.id === 'rune-launch'); const sh0 = R.sh; claimMail(mails[0]); claimMail(mails[0]);
+      const rows = (R.free = '2000-1-1', digRows().some(x => x.k === 'rune'));
+      return { d1, s1, d2, s2, buys, s3, kb: kb / 1000, l1, l2, n: mails.length, got: R.sh - sh0, txt: rewardText(mails[0].rewards), rows }; })()`);
+    ok(r.d1 === 5 && r.s1 === 5 && r.d2 === 0 && r.s2 === 5, '하루 무료 별쪼가리 5 · 같은 날 한 번');
+    ok(r.buys.slice(0, 5).every(Boolean) && r.buys[5] === false && r.s3 === 10, '◆ 로 하루 5번까지 사기 · 6번째 거절');
+    ok(r.kb >= 0.03 && r.kb <= 0.07, `열쇠 상자 별쪼가리 ${(r.kb * 100).toFixed(1)}%`);
+    ok(r.l1 && !r.l2 && r.n === 1 && r.got === 10, '출시 우편 10 · 한 번만');
+    ok(/별쪼가리/.test(r.txt), '우편 보상 글: ' + r.txt);
+    ok(r.rows, '오늘 도착에 별쪼가리 줄');
+  },
 };
 
 (async () => {
