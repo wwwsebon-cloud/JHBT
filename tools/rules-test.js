@@ -53,6 +53,13 @@ const full = lb({ ...SK, fav: 'c4_hk', cp: 100, pt: 10, rtb: 1, ti: 'fan', tl: A
 test('순위에 덱 스킨 (칸 모두)', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: full });
 test('순위 덱 스킨이 글자가 아님', 'DENY', { method: 'create', p: '/r2lb/u1', data: { ...full, sk: 1 } });
 { const d = { ...full }; delete d.sk; test('순위 칸 모두 (스킨 없이)', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: d }); }
+// R3.17 build 6 공개 정보 (프로필 창) 에 룬 판 rn
+{ const pub = extra => ({ own: 'fire.1,', art: '', tp: 0, peak: 0, se: 1, updatedAt: 'x', ...extra });
+  test('공개 정보 (룬 없이 · 예전 화면)', 'ALLOW', { method: 'create', p: '/r2pub/u1', data: pub() });
+  test('공개 정보 고치기 + 룬 판', 'ALLOW', { p: '/r2pub/u1', data: pub({ rn: '[[3,0,[[0,4.5]],0]]' }), old: pub() });
+  test('룬 판이 글자가 아님', 'DENY', { p: '/r2pub/u1', data: pub({ rn: 1 }), old: pub() });
+  test('룬 판이 너무 김', 'DENY', { p: '/r2pub/u1', data: pub({ rn: 'x'.repeat(1201) }), old: pub() });
+  test('남의 공개 정보', 'DENY', { p: '/r2pub/u2', data: pub({ rn: '[]' }), old: pub() }); }
 const df = extra => ({ nickname: 'tester', best: 12, fav: '', ti: 'fan', updatedAt: 'x', ...SK, ...extra });
 test('디펜스 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/r2df2/u1', data: df() });
 test('협동 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/r2co/u1', data: df({ mate: SK.deck }) });
