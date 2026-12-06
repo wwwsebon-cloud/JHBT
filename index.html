@@ -6071,6 +6071,9 @@ html body #screen-battle #pool .pcard.tlc .tlst { display:flex; align-items:cent
 html body #screen-battle #pool .pcard.tlc .tlst span { display:flex; align-items:center; gap:4px; } html body #screen-battle #pool .pcard.tlc .tlst svg { width:12px; height:12px; fill:currentColor; }
 html body #screen-battle #pool .pcard.tlc .tlcost { position:absolute; left:0; top:0; height:26px; padding:0 8px 0 7px; display:flex; align-items:center; gap:4px; background:var(--qi); color:var(--qp); font:normal 700 14px 'Chakra Petch', sans-serif; clip-path:polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); pointer-events:none; }
 html body #screen-battle #pool .pcard.tlc .tlcost svg { width:11px; height:11px; }
+html body #screen-battle #pool .pcard.tlc .tlcx { position:absolute; left:0; top:28px; height:18px; padding:0 6px; display:flex; align-items:center; background:#f04a14; color:#fff; font:normal 700 12px 'Chakra Petch', sans-serif; font-style:normal; z-index:2; } /* R3.17 물량 비용 딱지 */
+#field .tile.hot[data-pc]::after { content:attr(data-pc); position:absolute; left:50%; top:62%; transform:translate(-50%,-50%); padding:1px 6px; background:#f04a14; color:#fff; font:700 14px 'Chakra Petch', sans-serif; border-radius:2px; pointer-events:none; }
+#screen-battle .tokbar .tlw .r em.tlcw { color:#f04a14; }
 html body #screen-battle #pool .pcard.tlc .tlmg { position:absolute; left:50%; top:4px; transform:translateX(-50%); padding:1px 6px; background:var(--tla); color:#fff; font:700 10px 'Chakra Petch', sans-serif; border-radius:2px; pointer-events:none; }
 html body #screen-battle #pool .pcard.tlc .tlrk { position:absolute; left:6px; top:30px; font:normal 700 10px 'Chakra Petch', sans-serif; color:var(--qm); pointer-events:none; }
 html body #screen-battle:not(.reels) #pool .pcard.tlc .pinfo { position:absolute !important; left:auto !important; right:2px !important; top:2px !important; width:30px !important; height:30px !important; padding:0 !important; margin:0 !important; display:flex !important; align-items:center; justify-content:center; background:none !important; border:0 !important; box-shadow:none !important; color:inherit !important; font-size:0 !important; z-index:2; }
@@ -19119,7 +19122,13 @@ const r1 = x => Math.round(x * 10) / 10; // 토큰은 소수 첫째 자리까지
 const tokF = x => String(r1(x || 0));
 const TOK_COST = { /* R3.4 build 7: 토큰 1 지후 → 2 (토큰 1 없음) */ /* R3.14 build 13: 신칸센 5 → 6 · 핵미사일 4 → 3 · 보호막 4 → 3 */ train: 6, sun: 8, /* R3.7: 태양 6 → 8 · 불사조 4 → 6 */ tyrant: 5, dj: 5, weather: 5, monolith: 5, dragon: 4, phoenix: 4, gumiho: 3, /* R3.10 build 7: 불사조 6 → 4 · 구미호 4 → 3 */ lonely: 4, stopj: 4, slot: 4, scythe: 3, nuke: 3, barrier: 3, wolf: 4, biker: 4, cactus: 3, /* R3.12 build 7: 낫 4 → 3 */ jaws: 3, revive: 3, reaper: 4, /* R3.9 build 5: 사신 3 → 4 */ /* R3.1 build 4: 3 → 4 · 4 → 5 · 폭주족 4 · 선인장 · 죠스 · 부활 · 사신 3 */ taegeuk: 2, radiation: 2, growth: 2, gift: 1.5, /* R3.10 build 10: 1 → 1.5 · R3.5 build 3: 2 → 1 */ archaeo: 2, god: 4, /* R3.6 build 6: 3 → 4 · R3.2 build 12: 갓 1 → 3 · 태양 5 → 6 */ burglar: 2, phase: 2, frog: 2, ruin: 2 };
 const TOK_ONCE = ['orchestra']; // R3.1 잠수함: 경기에서 한 번 놓으면 빈 칸에 새로 놓을 때 토큰 99 (S.placedOnce)
-const tokCost = (id, side, nw) => nw && side && TOK_ONCE.includes(id) && S.placedOnce && S.placedOnce[side] && S.placedOnce[side][id] ? 99 : side && S.cheap && S.cheap[side] ? 1 /* R3.11 슬롯머신 [대박 세일] */ : (CHARS[id] && CHARS[id].tok) || TOK_COST[id] || 2;
+const tokCost0 = (id, side, nw) => nw && side && TOK_ONCE.includes(id) && S.placedOnce && S.placedOnce[side] && S.placedOnce[side][id] ? 99 : side && S.cheap && S.cheap[side] ? 1 /* R3.11 슬롯머신 [대박 세일] */ : (CHARS[id] && CHARS[id].tok) || TOK_COST[id] || 2;
+// R3.17 물량 비용: 판에 있는 내 지후가 FROM 마리째부터 새로 놓을 때마다 그 지후 가격의 K 씩 더 (2토큰 = 2 · 2 · 2.4 · 2.8 …) · 합체는 그대로 · 디펜스 · 성뿌수기 · 샌드박스 · 튜토리얼 제외
+const CROWD = { FROM: 3, K: 0.2 };
+const crowdN = side => S.place && S.place[side] ? S.place[side].filter(Boolean).length : 0;
+const crowdOn = () => tokOn() && !TUT.on && !(S.arc && S.arc.kind === 'tutorial');
+const crowdK = side => crowdOn() ? 1 + CROWD.K * Math.max(0, crowdN(side) + 2 - CROWD.FROM) : 1; /* 다음에 새로 놓는 지후의 배율 */
+const tokCost = (id, side, nw) => { const b = tokCost0(id, side, nw); return nw && side && b < 99 && !(S.cheap && S.cheap[side]) && crowdOn() ? r1(b * crowdK(side)) : b; };
 const tokOn = () => !!(S.tok && S.place) && !isCw() && !sandboxLike();
 const canPay = (side, id, nw) => !tokOn() || S.tok[side] >= tokCost(id, side, nw);
 const tokPay = (side, id, nw) => { if (tokOn()) S.tok[side] = Math.max(0, r1(S.tok[side] - tokCost(id, side, nw))); };
@@ -19180,13 +19189,13 @@ function tlSetup() { const s = $('screen-battle'), acts = s && s.querySelector('
 }
 function tlRefresh() { try { if (S && S.lives) renderLives(); if (S && S.pool) renderPool(); if (S && S.phase === 'deploy') tokBar(); UB.key = ''; const p = $('tlPop'); if (p && !tlOn()) p.hidden = true; } catch (e) {} }
 function tlWallet(me, mx) { const pp = Array.from({ length: TOK.MAX_INC }, (_, i) => `<i class="${i < S.inc[me] ? 'on' : ''}"></i>`).join('');
-  return `<div class="tlw"><div class="t"><span>${tlCoin()}<b>${tokF(S.tok[me])}</b></span><span class="r"><em>+${tokInc(me)}<span class="pc"> / 라운드</span></em><span role="img" aria-label="토큰 업그레이드 ${S.inc[me]}단계">${pp}</span></span></div><div class="b"><button type="button" id="btnTokUp" class="${canUp(me) ? '' : 'off'}"><span class="l pc"><b>수입 업그레이드</b><small>${mx ? 'MAX' : '+1 / 라운드'}</small></span>${mx ? '<span class="c mo">MAX</span>' : `<span class="c">${tlCoin(1)}${upCost(me)}</span>`}<span class="mo">수입</span></button><button type="button" id="btnTokRr" class="${canRr(me) && !TUT.on ? '' : 'off'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg><b class="pc">리롤</b><small class="pc">${TOK.RR_COST} · ${S.rr[me]}/${TOK.RR}</small><span class="c mo">${TOK.RR_COST}</span><span class="mo">리롤</span></button></div></div>`; }
+  return `<div class="tlw"><div class="t"><span>${tlCoin()}<b>${tokF(S.tok[me])}</b></span><span class="r"><em>+${tokInc(me)}<span class="pc"> / 라운드</span></em>${crowdK(me) > 1 ? `<em class="tlcw">다음 +${Math.round((crowdK(me) - 1) * 100)}%</em>` : ''}<span role="img" aria-label="토큰 업그레이드 ${S.inc[me]}단계">${pp}</span></span></div><div class="b"><button type="button" id="btnTokUp" class="${canUp(me) ? '' : 'off'}"><span class="l pc"><b>수입 업그레이드</b><small>${mx ? 'MAX' : '+1 / 라운드'}</small></span>${mx ? '<span class="c mo">MAX</span>' : `<span class="c">${tlCoin(1)}${upCost(me)}</span>`}<span class="mo">수입</span></button><button type="button" id="btnTokRr" class="${canRr(me) && !TUT.on ? '' : 'off'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg><b class="pc">리롤</b><small class="pc">${TOK.RR_COST} · ${S.rr[me]}/${TOK.RR}</small><span class="c mo">${TOK.RR_COST}</span><span class="mo">리롤</span></button></div></div>`; }
 function tlCard(id, i, me, deploy) { const c = CHARS[id], mi = mergeTile(me, id), m = mi != null, el = enhOf(me, id), st = enhStat(c, el), rn = tlRn(c), sk = c.skill, k = i + ':' + id;
-  const rg = [1, 2, 3].map(n => `<i class="tld${n <= rn ? ' on' : ''}"></i>`).join(''), hp = st.hp.toLocaleString(), atk = c.noAttack ? '—' : String(st.atk), cost = tokCost(id, me, !m);
+  const rg = [1, 2, 3].map(n => `<i class="tld${n <= rn ? ' on' : ''}"></i>`).join(''), hp = st.hp.toLocaleString(), atk = c.noAttack ? '—' : String(st.atk), cfull = tokCost(id, me, !m), cost = cfull >= 99 ? cfull : tokCost(id, me), cx = m || cfull >= 99 ? 0 : r1(cfull - cost); /* R3.17 물량 비용: 기본 가격 + 딱지 */
   const six = sk ? (sk.type === 'cooldown' && sk.cd ? ['쿨타임', sk.cd + '초'] : sk.type === 'sec' && sk.need ? ['충전', sk.need + '초'] : sk.need ? ['SP', sk.need] : null) : null;
   const bs = [['체력', hp], ['공격', atk], ['간격', c.atkSpeed ? c.atkSpeed + '초' : '—'], ['사거리', typeof c.range === 'number' ? c.range : '근접'], ['이동', c.speed != null ? c.speed : '—'], six || (c.shield ? ['쉴드', c.shield] : ['토큰', cost])];
   const strip = h => String(h || '').replace(/<[^>]*>/g, ''), ds = strip(sk && sk.desc ? sk.desc : c.passive) || strip(c.passive), nm = esc(shortName(id)), inf = `<button type="button" class="pinfo" data-info="${id}" aria-label="${esc(c.name)} 도감">i</button>`;
-  return `<div class="pcard tlc r-${c.rarity}${S.pick === i ? ' on' : ''}${playable(me, id) ? '' : ' dead'}${deploy ? '' : ' picked'}${m ? ' can-mg' : ''}${TLF[k] ? ' tlf' : ''}" data-i="${i}"><div class="tlin"><div class="tlfa"><span class="tlpp">${pic(skinS(me, id))}</span><b class="tlnm">${nm}</b><span class="tlch"><span class="rl">${esc(c.role)}</span><span class="rg"><span aria-hidden="true">${rg}</span>${TL_RNG[rn]}</span></span><span class="tlst"><span>${TL_HEART}${hp}</span><span>${TL_SWORD}${atk}</span></span>${tokOn() ? `<i class="tlcost">${tlCoin(1)}${cost}</i>` : ''}${m ? '<span class="tlmg">Lv↑</span>' : ''}${el > 1 ? `<em class="tlrk">${rkN(el)}</em>` : ''}${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="뒤집어서 상세 스탯 보기"><i></i></button><i class="tlrb"></i></div><div class="tlbk"><span class="h"><b>${nm}</b><small>${esc(c.role)} · ${TL_RNG[rn]}</small></span><span class="tlbs">${bs.map(x => `<span>${x[0]}<b>${esc(String(x[1]))}</b></span>`).join('')}</span><hr><span class="tlds">${esc(ds)}</span>${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="앞면으로"><i></i></button></div></div></div>`; }
+  return `<div class="pcard tlc r-${c.rarity}${S.pick === i ? ' on' : ''}${playable(me, id) ? '' : ' dead'}${deploy ? '' : ' picked'}${m ? ' can-mg' : ''}${TLF[k] ? ' tlf' : ''}" data-i="${i}"><div class="tlin"><div class="tlfa"><span class="tlpp">${pic(skinS(me, id))}</span><b class="tlnm">${nm}</b><span class="tlch"><span class="rl">${esc(c.role)}</span><span class="rg"><span aria-hidden="true">${rg}</span>${TL_RNG[rn]}</span></span><span class="tlst"><span>${TL_HEART}${hp}</span><span>${TL_SWORD}${atk}</span></span>${tokOn() ? `<i class="tlcost">${tlCoin(1)}${cost}</i>${cx > 0 ? `<i class="tlcx">+${tokF(cx)}</i>` : ''}` : ''}${m ? '<span class="tlmg">Lv↑</span>' : ''}${el > 1 ? `<em class="tlrk">${rkN(el)}</em>` : ''}${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="뒤집어서 상세 스탯 보기"><i></i></button><i class="tlrb"></i></div><div class="tlbk"><span class="h"><b>${nm}</b><small>${esc(c.role)} · ${TL_RNG[rn]}</small></span><span class="tlbs">${bs.map(x => `<span>${x[0]}<b>${esc(String(x[1]))}</b></span>`).join('')}</span><hr><span class="tlds">${esc(ds)}</span>${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="앞면으로"><i></i></button></div></div></div>`; }
 function tlFlip(i) { const k = i + ':' + S.pool[i]; TLF[k] = !TLF[k]; if (Object.keys(TLF).length > 40) for (const x in TLF) if (x !== k) delete TLF[x]; const el = document.querySelector(`#pool .pcard[data-i="${i}"]`); if (el) el.classList.toggle('tlf', !!TLF[k]); }
 function tlIntro(spec, bg) { const who = (s, k) => `<div class="tli-w ${k}"><span class="ey">${spec ? (s === 'a' ? 'HOST' : 'GUEST') : s === ME() ? 'ALLY' : 'ENEMY'}</span><b class="nk">${esc(S.nick[s])}</b><span class="mt">${S.lvl && S.lvl[s] != null ? `<em class="tlirk">${rkEmbC(rankOf(S.lvl[s]), 56)}RANK ${rankOf(S.lvl[s])}</em>` : ''}<span class="it-ttl" data-s="${s}">${titleHtml(((S.pf || {})[s] || {}).ti)}</span></span></div><div class="tli-d ${k}">${S.deck[s].map((id, i) => `<span style="--i:${i}">${pic(skinS(s, id))}${rkDot(s, id)}</span>`).join('')}</div>`;
   const rays = Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i * 25.7 + 6).toFixed(1)}deg; --w:${i % 3 === 0 ? 130 : i % 3 === 1 ? 70 : 96}"></i>`).join('');
@@ -19463,7 +19472,7 @@ function tapTile(t) {
   if (S.pick != null) {
     const id = S.pool[S.pick];
     if (p && p.id === id) { if (!stackable(p, id)) return tip(`${CHARS[id].name}은(는) 이미 최대 레벨(Lv${maxLv(id)})이에요.`); banner(id === 'forge' ? '⚒ 강화 시도!' : `${CHARS[id].name} Lv.${p.lv + 1}!`); return commitAct({ k: 'm', id, t }); }
-    if (!p) { if (!canPlaceNew(me, id)) return tip('빈 칸이 없어요. 같은 지후에 겹쳐 레벨업하세요.'); if (!canPay(me, id, true)) return tip(`<b>${CHARS[id].name}</b>는 이미 놓았어요 · 다시 놓으려면 토큰 <b>${tokCost(id, me, true)}</b>`); if (wouldOver(me, id)) return tip(`<b>${CHARS[id].name}</b>는 출격제한 ${OVL_LIM[id]} · 더 놓을 수 없어요`); /* R3.15: 넘겨 놓기 금지 (예전: 놓되 패시브 · 스킬 없음) */ return commitAct({ k: 'p', id, t }); } /* R2.34 */
+    if (!p) { if (!canPlaceNew(me, id)) return tip('빈 칸이 없어요. 같은 지후에 겹쳐 레벨업하세요.'); if (!canPay(me, id, true)) return tip(tokCost0(id, me, true) >= 99 ? `<b>${CHARS[id].name}</b>는 이미 놓았어요 · 다시 놓으려면 토큰 <b>${tokCost(id, me, true)}</b>` : `토큰이 모자라요 · 새로 놓으려면 <b>${tokCost(id, me, true)}</b> (합체는 <b>${tokCost(id, me)}</b>)`); if (wouldOver(me, id)) return tip(`<b>${CHARS[id].name}</b>는 출격제한 ${OVL_LIM[id]} · 더 놓을 수 없어요`); /* R3.15: 넘겨 놓기 금지 (예전: 놓되 패시브 · 스킬 없음) */ return commitAct({ k: 'p', id, t }); } /* R2.34 */
     return tip('이 칸에는 다른 지후가 있어요. 빈 칸이나 같은 지후를 누르세요.');
   }
   // 자리 옮기기 (전작 v42HandleUnitTap · v42HandleFieldTap): 내 지후 → 다른 칸 (지후가 있으면 맞바꾼다)
@@ -19613,7 +19622,7 @@ function botDeployOne() { // R2.12.2: 페르소나대로 (예전 규칙 = std)
   let placeable = pool.filter(id => botPlace('e', id)); const merges = pool.filter(id => mergeTile('e', id) != null);
   if (!placeable.length && !merges.length) { botFuse(1); placeable = pool.filter(id => botPlace('e', id)); if (!placeable.length) return; } // R2.13.1: 둘 곳이 없으면 같은 지후를 합쳐 자리를 만든 뒤 둔다 (건너뛰지 않게)
   const mf = Pp.mf ?? 0.5; // R2.19: 합체 성향(mf)이 따로 없는 페르소나는 50% 로 레벨업 · 50% 로 새로 놓기 (왕초보 · 물량 0 · 합체 0.9 · 초고수 · 방어적 · 초보는 그대로)
-  const wantMerge = merges.length && (!placeable.length || (mf && rng() < mf) || (Pp.pro && merges.some(id => (TIER_SC[id] ?? 50) >= 65 && S.place.e[mergeTile('e', id)].lv < 3)));
+  const wantMerge = merges.length && (!placeable.length || (mf && rng() < mf) || rng() < crowdK('e') - 1 /* R3.17 물량 비용 */ || (Pp.pro && merges.some(id => (TIER_SC[id] ?? 50) >= 65 && S.place.e[mergeTile('e', id)].lv < 3)));
   if (!wantMerge && placeable.length) { const id = Pp.miss && rng() < Pp.miss ? botRand(placeable) : Pp.pick(placeable), row = Pp.row(id), t = botTile('e', id, row == null ? null : row); if (t != null) { botPay(id, true); placeAt('e', t, id); artPlaced('e', t, id, S._bpV, true); return; } } // R2.21: 칸은 botTile (인접)
   if (!merges.length) return;
   const mid = Pp.pro ? merges.map(id => ({ id, k: (TIER_SC[id] ?? 50) + S.place.e[mergeTile('e', id)].lv * 10 })).sort((x, y) => y.k - x.k)[0].id : Pp.pick(merges);
@@ -19645,7 +19654,7 @@ function renderField() {
       const { x, y } = tileXY(side, t), hid = oppHidden(side), p = viewPlace(side)[t];
       const tile = document.createElement('div');
       tile.className = 'tile ' + (mine ? 'ally' : 'enemy') + (mine && pick && !p && canPlaceNew(me, pick) ? ' hot' : '') + (mine && S.moveSel === t ? ' sel' : '') + (S.evOn && S.evf && S.evf[side].vet && S.evf[side].vet.includes(t) ? ' ev-vet' : '');
-      tile.dataset.side = side; tile.dataset.tile = t;
+      tile.dataset.side = side; tile.dataset.tile = t; if (mine && pick && !p && tokOn()) { const pc = tokCost(pick, me, true); if (pc < 99 && pc > tokCost(pick, me)) tile.dataset.pc = tokF(pc); } /* R3.17 물량 비용: 빈 칸에 실제 값 */
       tile.style.left = (x - ts.w / 2) + 'px'; tile.style.top = (y - ts.h / 2) + 'px'; tile.style.width = ts.w + 'px'; tile.style.height = ts.h + 'px';
       f.appendChild(tile);
       if (!p) continue;
@@ -24344,7 +24353,7 @@ function runBoot(acc) { // R2.12.3: 단계마다 실제 일을 기다린다 · �
 }
 // ═════════ 일반전 로딩 (TIP) ═════════
 const TIPS = [
-  '유닛을 합치는 것보다 더 많이 소환하는게 더 이득일 때도 있어요.',
+  '3마리째부터 새로 놓는 지후는 가격이 20%씩 올라요. 합체는 그대로예요.',
   '암살 지후는 순간이동 할 때 은신해요.',
   '친구 · 채팅에서 친구에게 친선전을 신청할 수 있어요.',
   '지난 시즌 기록은 리더보드 명예의 전당에서 볼 수 있어요.',
@@ -25578,8 +25587,9 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.17', date: '2026.12.06', title: '유물 하향', build: [1, 1], hl: [{ t: '유물 12종 하향', s: 'MK1 · MK2 · 적금 등' }, { t: '설명창 유물 표시 삭제', s: '효과는 그대로' }], sections: [
+  { v: 'R3.17', date: '2026.12.06', title: '물량 비용 · 유물 하향', build: [1, 1], hl: [{ t: '3마리째부터 배치 비용 증가', s: '20%씩 · 합체 제외' }, { t: '유물 12종 하향', s: 'MK1 · MK2 · 적금 등' }], sections: [
     { k: 'system', items: [
+      { tag: 'new', t: '3마리째부터 배치 비용 증가', s: '20%씩 · 합체 제외' },
       { tag: 'dn', t: '유물 12종 수치 하향', s: 'MK1 · MK2 · 적금 등' },
       { tag: 'chg', t: '설명창 유물 표시 삭제', s: '효과는 그대로' },
     ] },
