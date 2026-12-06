@@ -10,6 +10,12 @@ P_HTML = os.path.join(ROOT, 'index.html')
 P_ATTR = os.path.join(ROOT, 'docs', 'rune-attr-draft.md')
 P_EX = os.path.join(ROOT, 'docs', 'rune-exclusive.md')
 BEGIN, END = '// RUNE-DATA-BEGIN', '// RUNE-DATA-END'
+# 구현된 특수전용 기능 줄 (R3.17 build 7~): (전용 표의 글 정규식, 화면 글, 열쇠) · 값은 신화 기준이라 등급 배율이 붙는다 · 전투는 u.rnF[열쇠] (runeUnit)
+# 새 지후의 특수전용을 구현하면 여기에 한 줄 → 뽑기에 나온다 (없으면 ok: false = 아직 구현 안 됨)
+FN = [
+    (r'^세금 \+([\d.]+)%p$', '세금 +{v}%p', 'taxP'),  # 세무 지후
+    (r'^\[세금\] 적에게 피해 \+([\d.]+)%$', '[세금] 적에게 피해 +{v}%', 'taxD'),  # 세무 지후
+]
 ST = {'공격력': 'atk', '체력': 'hp', '공속': 'aspd', '공격속도': 'aspd', '이속': 'spd', '이동속도': 'spd', 'SP': 'sp'}
 
 
@@ -39,6 +45,11 @@ def stat_line(k, txt):
     if m:  # 칸 수는 등급 배율 없음
         v = float(m.group(1)); v = int(v) if v == int(v) else v
         return {'k': k, 't': '사거리 +' + str(v) + '칸', 'v': v, 'st': 'rngF', 'ok': True}
+    for pat, t, st in FN:
+        m = re.match(pat, txt)
+        if m:
+            v = float(m.group(1)); v = int(v) if v == int(v) else v
+            return {'k': k, 't': t, 'v': v, 'st': st, 'ok': True}
     return {'k': k, 't': txt, 'ok': False}
 
 
