@@ -41,6 +41,32 @@ const T = {
     ok(s.c1 && s.du === 15, '별가루 10 → 별쪼가리 1');
     ok(s.n0 && s.n1, 'normProfile 이 룬 칸을 채우고 망가진 값을 거른다');
   },
+  async battle(g) {
+    const r = await g.js(`(() => {
+      const R = profile.rune, chem = RSUBJ.indexOf('화학'), mk = o => Object.assign({ id: R.nid++, g: 1, sj: chem, ln: [], ex: null }, o), mu = id => makeUnit('a', id, 1, 0, 0);
+      S.arc = null; S.rn = null; const a0 = effAtk(mu('fire')), r1 = mk({ ln: [[0, 10]] });
+      S.rn = { a: [r1], e: [] }; const a1 = effAtk(mu('fire')), e1 = effAtk(makeUnit('e', 'fire', 1, 0, 0));
+      const oid = Object.keys(RSJ).find(id => RSJ[id] !== chem && CHARS[id] && !CHARS[id].metal);
+      S.rn = null; const o0 = effAtk(mu(oid)); S.rn = { a: [r1], e: [] }; const o1 = effAtk(mu(oid));
+      const mid = Object.keys(CHARS).find(id => CHARS[id].metal && RSJ[id] != null);
+      S.rn = null; const m0 = mu(mid).maxHp; S.rn = { a: [mk({ sj: RSJ[mid], ln: [[1, 50]] })], e: [] }; const m1 = mu(mid).maxHp;
+      const ex = () => mk({ g: 4, sj: RSJ.lonely, ex: { t: 'lonely', k: 's0', m: 1 } });
+      S.rn = null; const l0 = mu('lonely').maxHp; S.rn = { a: [ex()], e: [] }; const l1 = mu('lonely').maxHp; S.rn = { a: [ex(), ex()], e: [] }; const l2 = mu('lonely').maxHp;
+      S.arc = { kind: 'tower' }; const tw = runeOn(); S.arc = null; S.rn = null;
+      return { a0, a1, e1, o0, o1, m0, m1, l0, l1, l2, chem: RSJ.fire === chem, tw }; })()`);
+    ok(r.chem, '불 지후는 화학');
+    ok(Math.abs(r.a1 / r.a0 - 1.1) < 1e-9, `같은 과목 공격력 +10% (${r.a0} → ${r.a1})`);
+    ok(r.e1 === r.a0, '상대 진영은 내 룬을 안 받음');
+    ok(r.o1 === r.o0, '다른 과목 지후는 그대로');
+    ok(r.m1 === r.m0, '메탈 지후는 체력 줄 무시');
+    ok(r.l1 === Math.round(r.l0 * 1.45), `고독 특수전용 체력 +45% (${r.l0} → ${r.l1})`);
+    ok(r.l2 === r.l1, '같은 전용 줄 두 개는 한 번만');
+    ok(r.tw === false, '지후의 탑은 룬 없음');
+    const s = await g.js(`(() => { profile.level = Math.max(profile.level, RK.LV * 2); const R = profile.rune; const x = { id: R.nid++, g: 2, sj: RSJ.fire, ln: [[0, 5]], ex: null }; R.inv = [x]; R.bd = [x.id, 0, 0, 0, 0]; return 1; })()`);
+    await g.start();
+    const m = await g.js(`({ on: runeOn(), n: S.rn && S.rn.a.length, cp: S.rn && S.rn.a[0] !== profile.rune.inv[0] })`);
+    ok(m.on && m.n === 1 && m.cp, '일반전 시작 때 내 판이 복사됨');
+  },
 };
 
 (async () => {

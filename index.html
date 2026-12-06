@@ -16470,7 +16470,7 @@ function makeUnit(side, id, lv, x, y) {
   if (side === 'e' && S.arc && S.arc.kind === 'tutorial' && TUT_EBUFF[S.round]) { const k = TUT_EBUFF[S.round]; u.maxHp = Math.round(u.maxHp * (k.hp || k)); u.atk = Math.round(u.atk * (k.atk || k)); } /* R3.14 build 14: 체력 · 공격력 배율 따로 */ // 튜토리얼: 져야 하는 라운드의 봇 (밸런스가 바뀌어도 각본대로)
   if (side === 'e' && S.weak) { if (!c.metal) u.maxHp = Math.max(1, Math.round(u.maxHp * CFG.EASY_MULT)); /* R3.10 build 2: 메탈 지후 체력은 레벨 · 랭크로만 */ u.atk = Math.round(u.atk * CFG.EASY_MULT); } // 초보자 보호 중 봇 약화 (소환체 포함)
   if (side === 'e' && S.arc && S.arc.kind === 'tower' && (S.arc.floor | 0) >= 15) { const k = 1 + 0.1 * ((S.arc.floor | 0) - 14); if (!c.metal) u.maxHp = Math.max(1, Math.round(u.maxHp * k)); u.atk = Math.round(u.atk * k); } // R2.26 지후의 탑 15층부터 봇 체력 · 공격력 ×1.1 · ×1.2 · ×1.3 …
-  if (S.art && (side === S.artSide || S.artB) && !c.castle) artUnit(u); /* R3.4 build 6 유물: 프로틴 · 나노카메라 · 서포트 부적 */
+  if (S.art && (side === S.artSide || S.artB) && !c.castle) artUnit(u); /* R3.4 build 6 유물: 프로틴 · 나노카메라 · 서포트 부적 */ if (S.rn && runeOn()) runeUnit(u); /* R3.17 룬 */
   if (c.hpLock) { u.maxHp = Math.max(1, Math.round(b.hp)); u.maxShield = 0; } /* R3.14 build 13 샌즈 */ u.baseMaxHp = u.maxHp; u.hp = u.maxHp; u.shield = u.maxShield; u.mass = physMass(u); u.invMass = c.immobile || c.speed === 0 ? 0 : 1 / u.mass; // 움직이지 않는 지후는 밀리지도 않는다 (R3.2 build 2: 이동속도 0 인 낚시 지후도 · 넉백은 받는다)
   if (c.air) { u.dfFly = true; S.airN = true; } /* R3.9 build 4 공중 유닛 */ if (S.bls) blsMake(u); /* R3.9 build 5 축복 */ if (c !== c0) u.picSrc = c.portrait; else if (S.skin && S.skin[side] && hasKey(SKINS, S.skin[side][id]) && SKINS[S.skin[side][id]].c === id) { u.skin = S.skin[side][id]; u.picSrc = SKINS[u.skin].portrait; } /* R3.10 build 9 스킨 */
   else if (SUMMONS[id] && S.skin && S.skin[side]) { const own = Object.values(S.skin[side]).find(k => hasKey(SKINS, k) && SKINS[k].sub && SKINS[k].sub[id]); if (own) u.picSrc = PORTRAITS[SKINS[own].sub[id]]; } /* R3.11 build 7: 스킨의 소환수 그림 (RC 드론) */
@@ -16500,8 +16500,8 @@ function pickFoe(u) {
 }
 function blocked(u) { return u.st.stun > 0 || u.st.freeze > 0 || u.st.ban > 0 || u.st.sleep > 0; } // [수면] (R2.10) // [밴] (랜덤 이벤트): 아무것도 못 한다
 function buffSum(u, k) { let n = 0; const rv = u.def.stainless; for (const key in u.buffs) { const v = u.buffs[key][k] || 0; n += rv && v < 0 && k !== 'taken' && k !== 'tk' ? -v : v; } return n; } /* R3.5: 받는 피해 감소 (tk 음수) 는 뒤집지 않는다 */ // R2.30 스테인리스: 깎는 버프는 반대로 (공격력 · 공격속도 · 이동속도 감소 → 증가 · 받는 피해는 stRev 가 이미 반대로)
-function effAtk(u) { return u.atk * Math.max(0.05, Math.max(0, 1 + buffSum(u, 'atk')) * (u.st.frost > 0 ? 0.9 : 1) * (u.st.drowsy > 0 ? 0.7 : 1) * (u.st.vweak > 0 ? 0.85 : 1) * (u.vAtk ? 1 - 0.005 * u.vAtk : 1)) * (1 + 0.1 * (u.wn || 0) + 0.02 * (u.wn6 || 0) + 0.01 * (u.wnL || 0)) /* R2.37 build 3: 와인 공격력 8 → 10% */ * (u.st.rage > 0 ? 1.5 : 1) /* 잠수함: 2 → 1.5 (롤백) */ * burnK(u) * (u.def.atkMult ? u.def.atkMult(u) : 1) * (u.comboMult || 1) * (1 + relV(u.side, 'atk')) * dfK(u, 'atk') * (S.art ? artAtkM(u) : 1) * (S.bls ? blsAtk(u) : 1); /* R3.4 build 6 유물 · R3.9 build 5 축복 */ } // R2.8: 공격력 감소는 최대 95% · R2.17 유물
-function aspdRate(u) { if (u.def.fixAspd) return 1; if (u.def.noLvAspd) return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0)); /* R3.14 build 13 포식: 레벨 공격속도 없음 · build 14: 늘리고 낮추는 효과 모두 받는다 */ /* R2.36 build 7: 랜턴 · 빔 지후는 공격속도가 어떤 경우에도 변하지 않는다 */ return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + lvAspd(u) + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0)); }
+function effAtk(u) { return u.atk * Math.max(0.05, Math.max(0, 1 + buffSum(u, 'atk')) * (u.st.frost > 0 ? 0.9 : 1) * (u.st.drowsy > 0 ? 0.7 : 1) * (u.st.vweak > 0 ? 0.85 : 1) * (u.vAtk ? 1 - 0.005 * u.vAtk : 1)) * (1 + 0.1 * (u.wn || 0) + 0.02 * (u.wn6 || 0) + 0.01 * (u.wnL || 0)) /* R2.37 build 3: 와인 공격력 8 → 10% */ * (u.st.rage > 0 ? 1.5 : 1) /* 잠수함: 2 → 1.5 (롤백) */ * burnK(u) * (u.def.atkMult ? u.def.atkMult(u) : 1) * (u.comboMult || 1) * (1 + relV(u.side, 'atk')) * dfK(u, 'atk') * (S.art ? artAtkM(u) : 1) * (S.bls ? blsAtk(u) : 1) * (u.rnM ? runeAtk(u) : 1); /* R3.4 build 6 유물 · R3.9 build 5 축복 · R3.17 룬 */ } // R2.8: 공격력 감소는 최대 95% · R2.17 유물
+function aspdRate(u) { if (u.def.fixAspd) return 1; if (u.def.noLvAspd) return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0) + (u.rnM ? runeAsp(u) : 0)); /* R3.14 build 13 포식: 레벨 공격속도 없음 · build 14: 늘리고 낮추는 효과 모두 받는다 */ /* R2.36 build 7: 랜턴 · 빔 지후는 공격속도가 어떤 경우에도 변하지 않는다 */ return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + lvAspd(u) + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0) + (u.rnM ? runeAsp(u) : 0)); /* R3.17 룬 */ }
 const lvAspd = u => S.arc && S.arc.kind === 'tutorial' ? 0 : CFG.LV_ASPD * Math.max(0, (u.lv || 1) - 1); // R2.37 build 3: 레벨마다 공격속도 +25% // 공격속도 버프: 쿨이 그만큼 빨리 준다
 function baseInterval(u) { const a = u.def.ivOf ? u.def.ivOf(u) : u.atkSpeed; /* R3.4 build 8 솔렘라멘트 [장례] · [구원] */ return u.st.rage > 0 && !u.def.fixAspd ? a / 1.8 : a; } // [광폭화] 공격 속도 +80% (R3.12 build 7) · 예전 +70% (R3.1 build 4 · 예전 30%) (R2.11.4 · 예전 간격 0.65초)
 // 코인 지후 시세 (R2.22.1 리워크): 10분 칸마다 시세 배율 0.3 ~ 4배 · 진짜 코인처럼 — 장세 (상승 · 하락 · 횡보 · 광기) 가 몇 시간씩 이어지고 · 비율로 오르내리고 (복리) · 칸마다 1% 펌핑 (+30~80%) / 떡락 (−30~60%) · 기준 0.85 쪽으로 약하게 끌려온다 (5년 시뮬 평균 1.00배 · 중간값 0.83 · 2배 이상 6.6% · 0.5배 이하 12%)
@@ -16897,7 +16897,7 @@ function gridNear(x, y, r, fn) {
 function moveToward(u, tx, ty, mul, tgt) {
   if (u.def.immobile || u.def.speed === 0) { u.desVx = 0; u.desVy = 0; return; }
   const angle = Math.atan2(ty - u.y, tx - u.x);
-  const dc = dfSlowCap(u), sk = Math.max(0.2, 1 + buffSum(u, 'spd')) * (u.st.vweak > 0 ? 0.8 : 1) * (1 + relV(u.side, 'spd')) * dfK(u, 'spd') * (S.art ? artSpd(u) : 1) * (S.bls ? blsSpd(u) : 1) * (dc && u.st.frost > 0 && !u.slowImm ? 0.6 : 1), sp = Math.max(35, u.speed * (mul || 1) * (dc ? Math.max(DF2.SLOW_MIN, sk) : sk)); /* R3.15: 디펜스 적은 감속 합계 최대 30% (동상도 여기서) */ // 순풍 (R2.10) · 비 · 약화 (독)
+  const dc = dfSlowCap(u), sk = Math.max(0.2, 1 + buffSum(u, 'spd')) * (u.st.vweak > 0 ? 0.8 : 1) * (1 + relV(u.side, 'spd')) * dfK(u, 'spd') * (S.art ? artSpd(u) : 1) * (S.bls ? blsSpd(u) : 1) * (u.rnM ? runeSpd(u) : 1) /* R3.17 룬 */ * (dc && u.st.frost > 0 && !u.slowImm ? 0.6 : 1), sp = Math.max(35, u.speed * (mul || 1) * (dc ? Math.max(DF2.SLOW_MIN, sk) : sk)); /* R3.15: 디펜스 적은 감속 합계 최대 30% (동상도 여기서) */ // 순풍 (R2.10) · 비 · 약화 (독)
   let vx = Math.cos(angle) * sp, vy = Math.sin(angle) * sp;
   const fx = Math.cos(angle), fy = Math.sin(angle), look = 58 * WS / (60 / 45); // 전작 58px (60px 격자 기준)
   let sx = 0, sy = 0, avoidX = 0, avoidY = 0, avoidW = 0;
@@ -17542,7 +17542,7 @@ function df2Step(dt) { if (S.cw.co) return coStep(dt); /* 협동 디펜스 */ //
 // ── 내 지후: 소환 자리 · 자동 합체 · 아래 카드 · 토큰판 ──
 // c.ros = [{ id, lv, t (소환 자리 칸), uid (전장 유닛), dead }] · 최대 DF2.MAX
 function df2Put(r, x, y, quiet) { // 로스터 한 줄을 전장에 (x, y) · quiet: 연출 없이 (웨이브마다 새로 태어날 때)
-  const me = S.cw.me, u = makeUnit(me, r.id, r.lv, x, y), f = S.fast ? null : $('field');
+  RN_K = r.t >= TILES ? 'm' : ''; const me = S.cw.me, u = makeUnit(me, r.id, r.lv, x, y), f = S.fast ? null : $('field'); RN_K = ''; /* R3.17 룬: 협동 동료 지후는 동료 판 */
   if (overSet(S.cw.ros).has(S.cw.ros.indexOf(r))) ovlUnit(u); u.tile = r.t; u.df2A = true; if (r.t >= TILES) u.coP = 1; /* 협동: 동료 지후 */ r.uid = u.uid; r.dead = false; ultInit(u, null); if (r.wn) u.wn = r.wn; if (r.wnL) u.wnL = r.wnL; if (r.wn6) u.wn6 = r.wn6; /* R3.7 build 2 와인 */ coUpMake(u, r); /* R3.10 build 11 영구 업그레이드 */
   if (f) { u.el = unitEl(u); f.appendChild(u.el); drawUnit(u); } S.units.push(u);
   if (u.def.onStart) try { u.def.onStart(u, A); } catch (e) { stepErr(u, e); } if (u.def.dfKeep) try { u.def.dfKeep(u, r); } catch (e) { stepErr(u, e); } /* R3.6 build 3 */ if (f && !quiet) deployFx(u, 'drop'); return u;
@@ -19011,7 +19011,7 @@ function matchBase(extra) { // 봇전 · 친선전 공통 경기 상태
   if (!(extra && extra.replay)) { RP.rounds = []; S.replay = null; document.body.classList.remove('replaying'); }
   Object.assign(S, { phase: 'intro', round: 1, rk: 0, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES }, place: { a: emptyPlace(), e: emptyPlace() },
     units: [], shots: [], lines: [], zones: [], time: 0, pool: [], pick: null, moveSel: null, ops: [], speed: 1, speedManual: false, hist: [], stats: [], net: null, coinSlot: Math.floor(Date.now() / 600000) /* R2.29: 봇전도 경기 시작 시세로 고정 (리플레이가 다시 볼 때 시세로 바뀌던 것) */, dmShown: false, fast: false, specWinner: null,
-    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ scU: null, /* R3.13 build 4 강령술사 필살기 영혼 피해 누적 { 진영: 값 } */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, botPlus: false, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
+    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ scU: null, /* R3.13 build 4 강령술사 필살기 영혼 피해 누적 { 진영: 값 } */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, rn: null /* R3.17 룬 */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, botPlus: false, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
 }
 let EV_NEXT = false; // R2.26: 아케이드 「이벤트 모드」를 누르면 다음 일반전 한 판만 이벤트 모드 (보상 그대로 · 입장료 없음)
 const deckNeedMsg = () => `덱에 지후 5기를 채워야 시작할 수 있어요 (지금 ${profile.deck.filter(owned).length} / 5)`;
@@ -19023,7 +19023,7 @@ function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ // o: �
   matchBase(o ? { deck: o.decks(), evOn: false, arc: o.arc, persona, ...(o.lives ? { maxLives: o.lives, lives: { a: o.lives, e: o.lives } } : {}) } : { deck: { a: deck.slice(0, 5), e: nb > 0 ? botPersonaDeck(persona, true) : botTierDeck(persona, bd) /* R3.5 build 6: 모든 레벨 난이도로 */ }, ...(CFG.EV_ENABLED && (EV_NEXT || profile.evOn) ? { evOn: true, maxLives: CFG.EV_LIVES, lives: { a: CFG.EV_LIVES, e: CFG.EV_LIVES } } : profile.level >= CFG.LIVES4_LV ? { maxLives: 4, lives: { a: 4, e: 4 } } : {}), /* R2.37 build 3: Lv5 부터 일반전 라이프 4 */ persona, botD: bd, weak: nb > 0 }); S.skin = { [ME()]: skinMap() }; /* R3.10 build 9 스킨 */ EV_NEXT = false; // R2.23 이벤트 모드: 하트 4 · R2.26: 일반전은 늘 클래식 · 이벤트 모드는 아케이드에서 (EV_NEXT)
   if (DEV_HOST) console.info('[bot] 난이도', bd, 'persona', persona, BOT_P[persona] && BOT_P[persona].name);
   if (o && o.setup) o.setup(); // 샌드박스: 배치를 미리 채운다
-  S.enh = enhMatch(o); // R2.15 지후 강화 (리플레이는 시작 상태에 같이 남는다)
+  S.enh = enhMatch(o); S.rn = !o || (o.arc && o.arc.kind === 'defense') ? { a: runeBoard(), e: [], m: null } : null; /* R3.17 룬 (상대 · 동료 판은 runeBot) */ // R2.15 지후 강화 (리플레이는 시작 상태에 같이 남는다)
   S.nick = { a: profile.nick || '나', e: (o && o.nick) || BOT_NAMES[Math.floor(rng() * BOT_NAMES.length)] };
   S.lvl = { a: profile.level, e: o && o.lvl != null ? o.lvl : Math.max(1, profile.level + Math.floor(rng() * 7) - 3) }; // 봇 레벨: 내 레벨 ±3 (경쟁전은 드래프트 때 정한 상대)
   S.pf = { a: { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title }, e: { fr: botFrame(S.lvl.e), ph: S.deck.e[0] } }; // 프로필 테두리 · 사진
@@ -19424,7 +19424,7 @@ function evDiaper() { // R2.36 build 2 기저귀: 소환체를 뺀 지후가 3�
     if (s === ME() && !S.fast) banner('🧷 기저귀!'); }
 }
 const evTaken = t => (S.evOn ? 1 + evN(t.side, 'star') / 100 : 1); // 개싸움 (내가 고름): 받는 피해 · R2.36 build 2: 약점공략은 치명타 피해로
-const evSp = u => (1 + relV(u.side, 'sp')) /* 고고학자 에너지 드링크 */ * (S.evOn && S.evc && S.evc[u.side] && S.evc[u.side].mana ? 1 + S.evc[u.side].mana / 100 : 1) * (dfHas(u, 'mana') ? 1.15 : 1) * (S.vAsh && S.vAsh.length && ashIn(u) ? VC.SPK : 1) * (S.art ? artSpM(u) : 1) * (u.dfSpT > S.time ? 0.4 : 1) * (S.bls ? 1 + blsV(u.side, 'sp') : 1); /* R3.6 무선충전 지후: SP 충전 −60% */  /* R3.3 build 7 [화산재]: SP 충전 −50% · R3.4 build 6 배터리 */ // 마력의 힘: SP 충전 배율
+const evSp = u => (1 + relV(u.side, 'sp')) /* 고고학자 에너지 드링크 */ * (S.evOn && S.evc && S.evc[u.side] && S.evc[u.side].mana ? 1 + S.evc[u.side].mana / 100 : 1) * (dfHas(u, 'mana') ? 1.15 : 1) * (S.vAsh && S.vAsh.length && ashIn(u) ? VC.SPK : 1) * (S.art ? artSpM(u) : 1) * (u.dfSpT > S.time ? 0.4 : 1) * (S.bls ? 1 + blsV(u.side, 'sp') : 1) * (u.rnM ? runeSp(u) : 1); /* R3.17 룬 */ /* R3.6 무선충전 지후: SP 충전 −60% */  /* R3.3 build 7 [화산재]: SP 충전 −50% · R3.4 build 6 배터리 */ // 마력의 힘: SP 충전 배율
 // ── 라운드 ──
 function startRound() {
   blsUi(); /* R3.9 build 5 축복 버튼: 새 경기면 숨긴다 */
@@ -24560,6 +24560,22 @@ function runeDis(id) { const R = profile.rune, i = R.inv.findIndex(r => r.id ===
 function runeEq(id) { const R = profile.rune; if (!R.inv.some(r => r.id === id) || R.bd.includes(id)) return false; const k = R.bd.indexOf(0); if (k < 0) return false; R.bd[k] = id; return true; }
 function runeUneq(k) { const R = profile.rune; if (!(k >= 0 && k < RUNE.BD) || !R.bd[k]) return false; R.bd[k] = 0; return true; }
 function runeDust2Sh() { const R = profile.rune; if (R.du < RUNE.DUST) return false; alWhy('별가루 바꾸기'); R.du -= RUNE.DUST; R.sh++; return true; }
+// ── 전투 적용 (S.rn = { a: 내 판, e: 상대 판, m: 협동 동료 판 } · 경기 시작 때 복사 · rpSnap 에 같이 남는다)
+// 일반 줄 = 그 과목 지후 모두 (합산) · 전용 줄 = 그 지후만 (같은 줄은 큰 값 하나) · 수치는 % · F 로 끝나는 줄 (사거리 · 고정 이속) 은 칸 단위로 등급 배율 없음
+let RN_K = ''; /* 협동 동료 지후를 만드는 동안 'm' (df2Put) */
+const runeOn = () => !!S.rn && (!S.arc || S.arc.kind === 'defense'); /* 일반전 · 친선전 · 온라인 · 디펜스 · 협동만 */
+const runeBoard = () => { const R = profile.rune; return runeOpen() ? R.bd.map(id => R.inv.find(x => x.id === id)).filter(Boolean).map(x => JSON.parse(JSON.stringify(x))) : []; };
+function runeMods(k, id) { const o = { atk: 0, hp: 0, aspd: 0, spd: 0, sp: 0, rngF: 0, spdF: 0, ex: [] }, L = S.rn && S.rn[k]; if (!L || !L.length) return o;
+  const b = (CHARS[id] && CHARS[id].rankOf) || id, sj = RSJ[b], best = {};
+  for (const r of L) { if (!r) continue; if (r.sj === sj) for (const l of r.ln) { const st = RUNE.STK[l[0]]; if (st) o[st] += l[1]; }
+    if (r.ex && r.ex.t === b) { const l = (REX[b] || []).find(x => x.k === r.ex.k && x.ok); if (l) { const v = String(l.st).endsWith('F') ? l.v : l.v * r.ex.m; if (!best[l.k] || best[l.k].v < v) best[l.k] = { l, v }; } } }
+  for (const k2 in best) { const { l, v } = best[k2]; o.ex.push(k2); for (const st of [].concat(l.st)) o[st] = (o[st] || 0) + v; }
+  return o; }
+function runeUnit(u) { const c = u.def; if (c.castle || !CHARS[u.id]) return; const m = runeMods(RN_K || u.side, u.id);
+  if (m.hp && !c.metal && !c.hpLock) u.maxHp = Math.max(1, Math.round(u.maxHp * (1 + m.hp / 100))); /* 메탈 지후 체력은 레벨 · 랭크로만 */
+  if (m.rngF) u.range += m.rngF * CFG.CELL; if (m.spdF) u.speed += m.spdF * CFG.CELL;
+  if (m.atk || m.aspd || m.spd || m.sp) u.rnM = { a: m.atk / 100, s: m.aspd / 100, v: m.spd / 100, p: m.sp / 100 }; }
+const runeAtk = u => 1 + u.rnM.a, runeAsp = u => u.rnM.s, runeSpd = u => 1 + u.rnM.v, runeSp = u => 1 + u.rnM.p; /* u.rnM 이 있을 때만 부른다 */
 
 // ═════════ R3.4 build 6 유물 ═════════
 // 곡괭이 (profile.items.pickaxe) 1개 = 무작위 유물 하나 · profile.art[id] = 모은 개수 (= 레벨 · 최대 ART_MAX) · 최대 레벨 유물은 더 나오지 않는다
@@ -29272,7 +29288,7 @@ function tlgBag(ids, seed, extra = []) { // 고르게 뽑기 (run.js schedule �
 function tlgFight(A, E, seed, lv) { // harness.js fight 와 같다 (+ 레벨 · 정체 판정은 바로 예상 우세로)
   rng = mulberry32(seed >>> 0); TLG.fin = null;
   { const f = $('field'); if (f) for (const el of [...f.children]) if (!el.classList.contains('tile') && !el.classList.contains('rowlab')) el.remove(); }
-  Object.assign(S, { phase: 'combat', time: 0, started: false, lastDmgAt: 0, stallEnded: false, odds: [], timed: [], units: [], shots: [], lines: [], zones: [], barriers: [], fast: true, net: null, replay: null, rel: null, relLog: [], relAcc: 0, clover: { a: 0, e: 0 }, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, scU: null, bls: null, cheap: null, njF: null, airN: false, airW: null /* R3.10 */, speed: 1, deaths: 0, place: { a: [], e: [] }, roundStart: null, prop: { a: [], e: [] }, deck: { a: A.slice(), e: E.slice() }, enh: null, weak: false, arc: { kind: 'sandbox' }, cw: null, paused: false });
+  Object.assign(S, { phase: 'combat', time: 0, started: false, lastDmgAt: 0, stallEnded: false, odds: [], timed: [], units: [], shots: [], lines: [], zones: [], barriers: [], fast: true, rn: null, net: null, replay: null, rel: null, relLog: [], relAcc: 0, clover: { a: 0, e: 0 }, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, scU: null, bls: null, cheap: null, njF: null, airN: false, airW: null /* R3.10 */, speed: 1, deaths: 0, place: { a: [], e: [] }, roundStart: null, prop: { a: [], e: [] }, deck: { a: A.slice(), e: E.slice() }, enh: null, weak: false, arc: { kind: 'sandbox' }, cw: null, paused: false });
   const TID = new Map();
   for (const [side, ids] of [['a', A], ['e', E]]) for (const [id, t] of tlgPlace(ids)) { const q = tileXY(side, t), u = makeUnit(side, id, lv, q.x, q.y); u.tile = t; S.place[side][t] = { id, lv }; S.units.push(u); TID.set(u.uid, id); }
   let win = null, timed = false;
