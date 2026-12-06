@@ -9,21 +9,21 @@ const T = {
   async engine(g) {
     const r = await g.js(`(() => {
       profile.level = Math.max(profile.level, RK.LV * 2); const R = profile.rune; R.sh = 1e6; R.d0 = '2000-1-1'; R.fav = -1; R.inv = []; R.bd = [0,0,0,0,0];
-      const cnt = [0,0,0,0,0,0,0], bad = []; let exAlways = true, heroLegC = true, okOnly = true, lnOk = true;
+      const cnt = [0,0,0,0,0,0,0], bad = []; let exAlways = true, heroLegC = true, okOnly = true, lnOk = true, lgEx = 0, lgSp = 0;
       for (let i = 0; i < 20000; i++) { const st = runeStarNew(); runeTapAll(st); const { rune: x } = runeFinish(st); cnt[x.g]++;
         if (x.g >= 4 && !x.ex) exAlways = false;
-        if (x.ex && x.g < 4 && x.ex.k[0] !== 'c') heroLegC = false;
+        if (x.ex && x.g < 3 && x.ex.k[0] !== 'c') heroLegC = false; if (x.ex && x.g === 3) { lgEx++; if (x.ex.k[0] !== 'c') lgSp++; }
         if (x.ex && !(REX[x.ex.t] || []).some(l => l.k === x.ex.k && l.ok)) okOnly = false;
         if (x.ln.length !== RUNE.N[x.g] - (x.g < 4 && x.ex ? 1 : 0)) lnOk = false;
         if (R.inv.length > 90) R.inv = []; }
       R.d0 = todayKey(); let g6 = 0; for (let i = 0; i < 1000; i++) { const st = runeStarNew(); runeTapAll(st); if (runeFinish(st).rune.g === 6) g6++; R.inv = []; }
       R.d0 = '2000-1-1'; R.fav = 3; let my = 0, mf = 0, lg = 0, lf = 0;
       for (let i = 0; i < 20000; i++) { const st = runeStarNew(); runeTapAll(st); const x = runeFinish(st).rune; if (x.g >= 4) { my++; if (x.sj === 3) mf++; } else if (x.g === 3) { lg++; if (x.sj === 3) lf++; } R.inv = []; }
-      return { pct: cnt.map(c => c / 200), exAlways, heroLegC, okOnly, lnOk, g6, fav: mf / my, favLeg: lf / lg }; })()`);
+      return { pct: cnt.map(c => c / 200), lgSp: lgSp / Math.max(1, lgEx), exAlways, heroLegC, okOnly, lnOk, g6, fav: mf / my, favLeg: lf / lg }; })()`);
     const FIN = [25, 31.61, 22.6, 15, 4.29, 1.43, 0.07];
     r.pct.forEach((p, i) => ok(Math.abs(p - FIN[i]) <= (i === 6 ? 0.2 : 1.0), `등급 ${i} 비율 ${p.toFixed(2)}% (목표 ${FIN[i]})`));
     ok(r.exAlways, '신화 이상은 전용이 늘 있음');
-    ok(r.heroLegC, '영웅 · 전설 전용은 공용 줄만');
+    ok(r.heroLegC, '영웅 전용은 공용 줄만'); ok(r.lgSp >= 0.05 && r.lgSp <= 0.16, `전설 전용 중 특수전용 ${(r.lgSp * 100).toFixed(1)}% (목표 10%)`);
     ok(r.okOnly, '구현 안 된 특수전용은 안 나옴');
     ok(r.lnOk, '등급별 줄 수');
     ok(r.g6 === 0, `첫날 초월 0 (${r.g6})`);
@@ -121,13 +121,14 @@ const T = {
       const d1 = runeDaily(), s1 = R.sh, d2 = runeDaily(), s2 = R.sh;
       profile.dia = 1e6; R.buyD = ''; R.buyN = 0; const buys = [1, 2, 3, 4, 5, 6].map(() => runeBuy()), s3 = R.sh;
       let kb = 0; for (let i = 0; i < 1000; i++) kb += runeKb(1);
-      R.l10 = 0; profile.mail = []; const l1 = runeLaunch(), l2 = runeLaunch(), mails = profile.mail.filter(m => m.id === 'rune-launch'); const sh0 = R.sh; claimMail(mails[0]); claimMail(mails[0]);
+      R.l10 = 1; R.l1 = 0; profile.mail = [{ id: 'rune-launch', claimed: false, rewards: [{ kind: 'runeSh', amount: 10 }] }]; const l1 = runeLaunch(), l2 = runeLaunch(), old = profile.mail.some(m => m.id === 'rune-launch'), mails = profile.mail.filter(m => m.id === 'rune-launch1'); const sh0 = R.sh; claimMail(mails[0]); claimMail(mails[0]);
       const rows = (R.free = '2000-1-1', digRows().some(x => x.k === 'rune'));
-      return { d1, s1, d2, s2, buys, s3, kb: kb / 1000, l1, l2, n: mails.length, got: R.sh - sh0, txt: rewardText(mails[0].rewards), rows }; })()`);
+      R.l10 = 1; R.l1 = 0; const before = profile.mail.length, l3 = runeLaunch(), same = profile.mail.length === before; /* 10개를 이미 받은 사람 */
+      return { d1, s1, d2, s2, buys, s3, kb: kb / 1000, l1, l2, old, l3, same, n: mails.length, got: R.sh - sh0, txt: rewardText(mails[0].rewards), rows }; })()`);
     ok(r.d1 === 5 && r.s1 === 5 && r.d2 === 0 && r.s2 === 5, '하루 무료 별쪼가리 5 · 같은 날 한 번');
     ok(r.buys.slice(0, 5).every(Boolean) && r.buys[5] === false && r.s3 === 10, '◆ 로 하루 5번까지 사기 · 6번째 거절');
     ok(r.kb >= 0.03 && r.kb <= 0.07, `열쇠 상자 별쪼가리 ${(r.kb * 100).toFixed(1)}%`);
-    ok(r.l1 && !r.l2 && r.n === 1 && r.got === 10, '출시 우편 10 · 한 번만');
+    ok(r.l1 && !r.l2 && !r.old && r.n === 1 && r.got === 1, '출시 우편: 안 받은 10개 우편은 지우고 1개 · 한 번만'); ok(!r.l3 && r.same, '10개를 이미 받은 사람은 그대로');
     ok(/별쪼가리/.test(r.txt), '우편 보상 글: ' + r.txt);
     ok(r.rows, '오늘 도착에 별쪼가리 줄');
   },

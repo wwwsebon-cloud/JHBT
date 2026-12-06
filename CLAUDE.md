@@ -195,10 +195,10 @@
 
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
 - 데이터 표 `RSUBJ` (과목 15) · `RSJ` (지후 → 과목) · `REX` (지후 → 전용 줄 `{ k: c0 · c1 공용 / s0… 특수, t, v, st, ok }`) 는 **`python tools/rune-gen.py --write`** 가 `docs/rune-attr-draft.md` · `docs/rune-exclusive.md` 에서 만든다 (`RUNE-DATA-BEGIN` ~ `END` 손으로 고치지 말 것) · `ok: false` 는 아직 구현 안 된 특수전용 = 뽑기에 안 나온다.
-- 상수 `RUNE` (탭 확률 · 줄 수 · 배율 · 별가루 · 하루 무료 · 상점 · 봇 2% · 열쇠 상자 5%) · 프로필 `profile.rune` (`runeNorm` · 서버 규칙 변경 없음 = payload 통째) · 추첨은 `er('rune:…')` · 엔진 함수는 `save()` 를 안 부른다 (화면이 부른다).
+- 상수 `RUNE` (탭 확률 · 줄 수 · 배율 · 별가루 · 하루 무료 · 상점 · 봇 2% · 열쇠 상자 5% · 전설 전용 줄이 특수전용일 확률 `LSP` 10% (그 과목에 구현된 특수전용이 없으면 공용 → 실제 약 5%) · 신학 아이콘은 `theo2.svg`) · 프로필 `profile.rune` (`runeNorm` · 서버 규칙 변경 없음 = payload 통째) · 추첨은 `er('rune:…')` · 엔진 함수는 `save()` 를 안 부른다 (화면이 부른다).
 - 전투: `S.rn = { a, e, m }` (경기 시작 때 복사 · `rpSnap` 에 남음) · `runeOn()` = 일반전 · 친선전 (방 규칙 `rn`) · 디펜스 · 협동만 · `makeUnit` → `runeUnit` (체력 · 사거리 · `u.rnM` 배율 → `effAtk` · `aspdRate` · `moveToward` · `evSp`) · 메탈 · 샌즈 체력 제외 · 협동 동료는 `RN_K = 'm'` (`df2Put`) · **새 시뮬 경로는 `S.rn` 을 null 로 비운다** (`matchBase` · `tlgFight` · `harness.js`).
 - 봇 `runeBot` (내 판 흉내 · Math.random 은 판을 만들 때만) · 친선전 `fmX` 의 `n` (`runePack` / `runeUnpack` · 받은 판은 등급 최대값으로 검사) · **온라인 일반전 (`omatch`) 은 룬 없음** (준비물 칸이 없다 · 넣으려면 규칙 `omatch` · `mmq` 에 칸 + 게시).
-- 받는 곳: `runeDaily` (하루 5 · 오늘 도착 · 룬 화면을 열 때) · `runeBuy` (룬 탭 ◆300 하루 5번) · 일일 퀘스트 모두 완료 +1 · `runeKb` (열쇠 상자 5%) · `runeLaunch` (출시 우편 10 · 우편 보상 종류 `runeSh`).
+- 받는 곳: `runeDaily` (하루 5 · 오늘 도착 · 룬 화면을 열 때) · `runeBuy` (룬 탭 ◆300 하루 5번) · 일일 퀘스트 모두 완료 +1 · `runeKb` (열쇠 상자 5%) · `runeLaunch` (출시 우편 1 · 잠수함으로 10 → 1 · 안 받은 10개 우편 `rune-launch` 은 지우고 `rune-launch1` · 우편 보상 종류 `runeSh`).
 - 화면: 별 부르기 `#runeGa` (`runeGaOpen` · 1280×720 무대를 줄여 씀 · 연출은 성능 규칙 예외 · 별 지후 그림 `icons/rune/star-sky.webp` 는 시안 전용 그림 (투명 · 연보라 선)) · 룬 탭 `#runePg` (`runePgOpen` · 카드 `runeCard` (**`rpCard` 는 채팅 리플레이 카드 이름이라 쓰지 않는다**) · 폰에서는 고른 카드 위 `.rp-qe` 로 바로 장착 · 가로 폰은 한 화면 두 칸 · 분해는 두 번 누름) · 로비 메뉴 `rune` (랭크 2 전 자물쇠) · 지후 상세 과목 `runeSjIc` · 지후 탭 카드 그림 오른쪽 아래 과목 아이콘 (`.u4-cc .art .sj`) · 과목 아이콘 `icons/rune/*.svg`.
 - 시험: `node tools/aitest/rune-test.js <engine|battle|ui|net|reward> [스크린샷 폴더]`.
 
