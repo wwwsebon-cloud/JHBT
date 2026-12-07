@@ -89,7 +89,7 @@
 - **「딸깍 패치」 탭**: 지후 검색 → 기본 스탯 · 토큰 · 상수 · 도우미 함수 · 필살기의 숫자와 설명 글 (passive · skill.desc · CHAR_INFO · 랭크 S) → 고치면 글자 위치 그대로 넣고 (`core.js` `apply`) → 주석 · 문법 검사 (실패하면 되돌림) → 잠수함 / build +1 (그날 패치노트에 「추가 패치 (build N)」) / 새 버전 → main 커밋 → (푸시).
   - 숫자 이름은 앞뒤 코드로 짐작 (`guess` · 줄임말 `ABBR`) · 사용자가 이름을 누르면 바꿔 `tools/patcher/labels.json` 에 저장 (커밋한다).
   - 지후의 도우미는 「이 지후 근처에서만 쓰는 이름」 (함수 10번 · 상수 45번 이하 · 두 단계) → 공용 함수 숫자는 안 나온다 (일부러).
-- **「배포 · 공지」 탭** (`jobs.js` · 한 번에 하나 · 기록을 0.7초마다 가져감): 지금 상태 (버전 · 안 올린 커밋 · 커밋 안 된 파일 · 인포그래픽 미리보기) · 한 번에 (인포그래픽 → 커밋 → 푸시 → 규칙) · 인포그래픽 (**자동판 = notes2json 남색 클래식** · 이미 있으면 「덮어쓰기」를 켜야 다시 · 내가 만든 덱이면 끈 채로) · 푸시 · 규칙 (차이 보기 / 게시) · 공지 (디스코드 · Threads · 인스타 · 하루 총정리 → **미리보기를 본 뒤에만 「이대로 올리기」**) · 티어리스트 (**정밀 · 간이** 고르기 · 일꾼 5개까지 · `tools/tierlist/tier.js` · apply · make · shot · 커밋 · 예상 시간과 완성 시각 · 속도 기록 `tools/patcher/tier-rate.json` (git 밖) · 없으면 `TIER_DEF`).
+- **「배포 · 공지」 탭** (`jobs.js` · 한 번에 하나 · 기록을 0.7초마다 가져감): 지금 상태 (버전 · 안 올린 커밋 · 커밋 안 된 파일 · 인포그래픽 미리보기) · 한 번에 (인포그래픽 → 커밋 → 푸시 → 규칙) · 인포그래픽 (**자동판 = notes2json 남색 클래식** · 이미 있으면 「덮어쓰기」를 켜야 다시 · 내가 만든 덱이면 끈 채로) · 푸시 · 규칙 (차이 보기 / 게시) · 공지 (디스코드 · Threads · 인스타 · 하루 총정리 → **미리보기를 본 뒤에만 「이대로 올리기」**) · 티어리스트 (**정밀 · 간이** 고르기 · 「바뀐 지후만」 (기본 켬 · 지난 정밀 폴더 `tools/patcher/tier-last.json` (git 밖) 로 `--reuse`) · 일꾼 5개까지 · `tools/tierlist/tier.js` · apply · make · shot · 커밋 · 예상 시간과 완성 시각 · 속도 기록 `tools/patcher/tier-rate.json` (git 밖) · 없으면 `TIER_DEF`).
 - 시험은 다른 포트로: `PORT=8798 NO_OPEN=1 node tools/patcher/server.js` · 적용 시험은 worktree 에서 `JHBT_BRANCH=<브랜치>` (main 이 아닌 브랜치 허용) · 진짜 게시 · 공지 버튼은 시험에서 누르지 않는다 (미리보기 · `--dry` 만).
 
 ## 큰 작업 나누기 (세션 · 브랜치)
@@ -100,6 +100,7 @@
 
 ## 브라우저 시험 (AI 시험 모드 · 잠수함 R3.9)
 - **먼저 「꼭 지킬 것」 14번**: 짧게 한 번에 끝낸다 (여러 화면 · 반복 측정을 늘리지 않는다).
+- **헤드리스 크롬은 닫을 때 프로세스 트리째** (`killTree` · taskkill /T · 예전에는 렌더러가 남아 40개 넘게 쌓여 PC 가 느려졌다) · 시작할 때 주인 node 가 죽은 크롬을 치운다 (`sweepOrphans`).
 - **도구는 `node tools/aitest/ai.js` 하나** — 서버를 따로 켜지 않는다 (저장소를 직접 띄움) · 헤드리스 크롬 (소리 끔 · 바깥 주소 차단 · 새 프로필 · 1280×720) · `index.html?ai=1` → 로비 준비 (`window.__aiReady`) 까지 약 2초.
   - 첫 로딩: `node tools/aitest/ai.js` → `{"ready":true,"loadMs":…,"errors":[]}` (「꼭 지킬 것」 6번은 이걸로).
   - 게임 안 코드: `--js "S.phase"` · `--file t.js` (전역 `S` · `profile` · `CHARS` … 그대로 · 마지막 식 값) · `--shot <scratchpad>/a.png` · `--q "bench=4&ids=satj"` · `--wait 3000` · `--size 412x915`.
@@ -116,8 +117,11 @@
 
 ## 시뮬 · 티어
 - **간이 · 정밀 두 가지** (R3.10 · `tools/tierlist/README.md` 맨 위): `node tools/tierlist/tier.js quick <폴더>` (한 판 5:5 · 약 4분) · `node tools/tierlist/tier.js precise <폴더>` (**한 경기** · 토큰 · 라운드를 넘어 쌓이는 능력 반영 · 적응형 표본 · 2,700경기 약 6분) → 끝나면 agg 까지 → `python tools/tierlist/apply.py <폴더> <버전> <날짜>` → make · shot. 서버를 안 켠다 · **일꾼 5개까지** (사용자 허용 · 12개는 PC 가 멈췄다) · 이어하기 됨. 공개 티어표는 정밀.
+- **Node 엔진 (2026-12-07 · 기본)**: 일꾼은 크롬이 아니라 Node 프로세스 (`sim-worker.js` · `sim-pool.js` `simWorker` · 게임 스크립트를 가짜 DOM (`sim-node.js` · 모든 것을 삼키는 Proxy · 타이머 없음) 위에서 `vm.runInThisContext` · 일꾼 약 120MB · 0.2초에 켜짐 · 결과는 크롬과 같다 · 크롬보다 약 2배 빠름) · 우선순위 「낮음」 · 일꾼 수 `autoWorkers` (요청 · CPU−2 · 남은 메모리 −1.5GB) · 예전 크롬은 `--engine chrome`. **sim 프로세스 안에서는 `console.log` 가 게임 것으로 바뀐다** → `process.stdout.write`. 가짜 DOM 에서 새 오류가 나면 `makeStub` 에 그 모양을 더한다.
+- **바뀐 지후만 다시 재기** (`--reuse <지난 폴더>` · ⑤): 지후 지문 `tools/tierlist/fp.js` (정의 · 랭크 S · 토큰 · 그 지후만 쓰는 도우미 · 모든 정밀 실행이 `fp.json` 을 남긴다) 가 같은 지후 10기로만 된 지난 경기를 가져온다 · 그중 60경기를 지금 코드로 다시 돌려 95% 이상 같아야 쓴다 (엔진 · 봇이 바뀌면 전체) · 새 경기는 `--max-new` (바뀐 지후 × 100 · 400 이상).
+- **결정성**: 경기 결과가 같은 일꾼의 앞 경기에 따라 달라지면 안 된다 → 라운드 열쇠 (`rk:round`) 로 지우는 상태 (화산재 `vAsh` · 태극 `tgQ` · 세금 `tax` …) 는 `matchBase` · `tlgFight` · `harness.js` 에서 비운다 · 시각에 따라 바뀌는 값 (동전 시세 `S.coinSlot`) 은 시드로 · 확인은 일꾼 수를 바꿔 같은 300경기가 모두 같은지.
 - **클라우드 (리눅스)**: `tools/tierlist/run.sh <버전> [판수=1600] [병렬=4] [부트스트랩=100]`.
-- 방식: 간이 = 무작위 10기 5:5 · Lv1 · 60초 · 남은 체력 차이 / 정밀 = 같은 덱으로 라이프 3 경기 · 양쪽 초고수 봇 (`botTok` · 카드는 TIER_SC 로 고름) · 라운드 점수 (남은 체력) 평균 · 공통 Bradley-Terry (`bt.js`) · k-평균 · 진영 바꿔 두 번 · 부트스트랩 · 지난 `TIER_SC` 와 비교 ▲▼. **봇 배치 · 라운드 흐름 (`botTok` · `beginCombat` · `endRound`) 을 바꾸면 `tools/tierlist/match.js` 도 본다.**
+- 방식: 간이 = 무작위 10기 5:5 · Lv1 · 60초 · 남은 체력 차이 / 정밀 = 같은 덱으로 라이프 3 경기 · 양쪽 초고수 봇 (`botTok` · R3.17 build 7~: **시뮬 동안 카드 고르기 점수를 모두 50** (지난 `TIER_SC` 로 고르면 높은 지후는 몰아 쓰고 낮은 지후는 안 놓아 점수가 점수를 만들었다 · 화산 31 ↔ 94) · **모두 랭크 S** (`S.enh._` 3 · 필살기는 봇이 못 씀)) · 라운드 점수 (남은 체력) 평균 · 공통 Bradley-Terry (`bt.js`) · k-평균 · 진영 바꿔 두 번 · 부트스트랩 · 지난 `TIER_SC` 와 비교 ▲▼. **봇 배치 · 라운드 흐름 (`botTok` · `beginCombat` · `endRound`) 을 바꾸면 `tools/tierlist/match.js` 도 본다.**
 - `TIER_SC`: SS 90~100 · S 80~89 · A 65~79 · B 40~64 · C 20~39 · D 0~19 · 없으면 50. **티어표 그림은 숫자 1 ~ 6 티어 여섯 줄** (R3.10 build 6 · 사용자 · SS → 1 … D → 6 · S 를 나누지 않는다 · 색 빨강 · 보라 · 파랑 · 은 · 동 · 갈색) · **티어 자르기는 크기 목표가 있는 k-평균** (`bt.js` `breaks` · 1 · 6티어 약 8기 (152기 기준 비율) · 나머지 고르게 · 무게 `TIER_SIZE_W` 0.05 = 점수가 크게 벌어지는 곳도 본다 · 0 이면 예전) · 한 판으로 못 재는 지후는 ? (`UNKNOWN`) · 2티어 이상 ▲▲ · ▼▼ · 토큰 5 이상 금색 딱지.
 - 같은 버전을 이어서 돌리면 agg 전에 `TIER_SC` 를 지난 티어표 값으로 되돌린다. **메커니즘을 바꾸는 중에 돌린 시뮬은 무효.**
 - `apply.py` 가 `TIER_SC` · `infographics/tier-<버전>.json` · `tools/tierlist/history/` 를 쓴다.

@@ -15,11 +15,30 @@
 //   g.tap(선택자) 는 진짜 마우스로 누른다 (가려져 있으면 무엇이 가렸는지 돌려준다) · g.click(선택자) 는 el.click()
 //   g.until("S.phase === 'combat'") 게임 안 식이 참이 될 때까지 · g.start() 로비 「전투 시작」 → 인트로 → 배치 단계까지
 'use strict';
-const http = require('http'), net = require('net'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
+const http = require('http'), net = require('net'), fs = require('fs'), path = require('path'), os = require('os'), { spawn, spawnSync, execFileSync } = require('child_process');
 const REPO = path.resolve(__dirname, '../..');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
+
+// 크롬 뒷정리 (2026-12-07): ch.kill() 은 맨 위 크롬만 끄고 렌더러 · GPU 자식은 남았다 → 시험을 여러 번 하면 40개 넘게 쌓여 메모리를 다 먹었다.
+// 그래서: 끌 때는 자식까지 통째로 (taskkill /T) · 이 node 가 끝날 때 (오류 · Ctrl+C 포함) 연 크롬을 모두 · 처음 열 때 주인 node 가 죽은 jhbt-ai 크롬을 치운다.
+const LIVE = new Set();
+function killTree(ch) { if (!ch || ch.__dead) return; ch.__dead = true; LIVE.delete(ch); try { if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(ch.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); else process.kill(-ch.pid, 'SIGKILL'); } catch (e) { try { ch.kill('SIGKILL'); } catch (e2) {} } }
+let hooked = false;
+function hookExit() { if (hooked) return; hooked = true; const all = () => { for (const ch of [...LIVE]) killTree(ch); };
+  process.on('exit', all); for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(sig, () => { all(); process.exit(130); });
+  process.on('uncaughtException', e => { all(); console.error(e); process.exit(1); }); }
+let swept = false;
+function sweepOrphans() { // 프로필 이름 jhbt-ai-<node pid>-… → 그 node 가 없으면 그 크롬은 주인이 없다
+  if (swept || process.platform !== 'win32') return; swept = true;
+  try { const out = execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -like '*jhbt-ai-*' } | ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }"], { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+    const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return false; } }; let n = 0;
+    for (const line of out.split(/\r?\n/)) { const m = line.match(/^(\d+) .*jhbt-ai-(\d+)-/); const old = !m && line.match(/^(\d+) .*jhbt-ai-\d+-\d{13}/); /* 예전 이름 (주인 표시 없음) 도 치운다 */
+      const pid = m ? +m[1] : old ? +old[1] : 0; if (!pid) continue; if (m && +m[2] === process.pid) continue; if (m && alive(+m[2])) continue; try { process.kill(pid); n++; } catch (e) {} }
+    if (n) console.error(`  주인 없는 시험 크롬 ${n}개를 정리했어요`);
+    for (const d of fs.readdirSync(os.tmpdir())) if (/^jhbt-ai-/.test(d)) { const m = d.match(/^jhbt-ai-(\d+)-\d+-\d+$/); if (m && (+m[1] === process.pid || alive(+m[1]))) continue; try { fs.rmSync(path.join(os.tmpdir(), d), { recursive: true, force: true }); } catch (e) {} }
+  } catch (e) {} }
 
 function freePort() { return new Promise(r => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }); }
 function serve() { // 저장소 정적 서버 (127.0.0.1 · 빈 포트)
@@ -34,11 +53,13 @@ function serve() { // 저장소 정적 서버 (127.0.0.1 · 빈 포트)
 async function aiOpen(o = {}) {
   const [W, H] = String(o.size || '1280x720').split('x').map(Number), t0 = Date.now();
   const srv = await serve(), port = srv.address().port, dbg = await freePort();
-  const dir = path.join(os.tmpdir(), 'jhbt-ai-' + dbg + '-' + Date.now());
+  sweepOrphans(); hookExit();
+  const dir = path.join(os.tmpdir(), 'jhbt-ai-' + process.pid + '-' + dbg + '-' + Date.now()); /* 주인 node pid 를 이름에 (sweepOrphans) */
   const ch = spawn(CHROME, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--window-size=' + W + ',' + H, '--remote-debugging-port=' + dbg, '--user-data-dir=' + dir,
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank'], { stdio: 'ignore' });
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'].concat(o.lite ? ['--disable-gpu', '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--blink-settings=imagesEnabled=false'] : [], ['about:blank']), { stdio: 'ignore', windowsHide: true }); /* lite: 시뮬 일꾼 (그림 · GPU 없음) */
+  LIVE.add(ch); if (o.low) try { os.setPriority(ch.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) {} /* low: 다른 프로그램이 먼저 (자식은 우선순위를 물려받는다) */
   let tabs; for (let i = 0; i < 80 && !tabs; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${dbg}/json`)).json(); } catch (e) { await sleep(250); } }
-  if (!tabs) { ch.kill(); srv.close(); throw new Error('크롬을 열지 못했어요 (CHROME 경로: ' + CHROME + ')'); }
+  if (!tabs) { killTree(ch); srv.close(); throw new Error('크롬을 열지 못했어요 (CHROME 경로: ' + CHROME + ')'); }
   const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   let id = 0; const pend = {}, errors = [];
   ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; return; }
@@ -66,7 +87,7 @@ async function aiOpen(o = {}) {
     },
     async clip(file, x, y, w, h) { const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x, y, width: w, height: h, scale: 1 } }); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); return file; }, // 페이지 좌표의 한 칸만 (화면 밖도) · pn-shot.js
     async shot(file) { const r = await send('Page.captureScreenshot', { format: 'png' }); const f = path.resolve(file || path.join(os.tmpdir(), 'jhbt-ai-' + Date.now() + '.png')); fs.writeFileSync(f, Buffer.from(r.result.data, 'base64')); return f; },
-    close() { try { ws.close(); } catch (e) {} ch.kill(); srv.close(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} }, 1500); },
+    close() { try { ws.close(); } catch (e) {} killTree(ch); srv.close(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} }, 1500); },
   };
   return g;
 }
