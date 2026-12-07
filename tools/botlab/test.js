@@ -41,6 +41,10 @@ t('vbm-determ', () => assert.deepStrictEqual(ev(`vbMatch({ k: 'old', d: 7 }, { k
 t('vbm-old-order', () => { let w = 0; for (let s = 0; s < 60; s++) { const r = ev(`vbMatch({ k: 'old', d: 10 }, { k: 'old', d: 1 }, ${s})`); if (r.w === 'a') w++; } assert.ok(w >= 45, 'D10 이 D1 을 60판 중 ' + w); });
 t('vbm-no-leak', () => { ev(`vbMatch({ k: 'old', d: 9 }, { k: 'old', d: 2 }, 3)`); assert.deepStrictEqual(ev(`[S.botD, S.persona, S.phase]`), [0, 'pro', 'idle']); }); /* tlgCore 가 남기는 값 그대로 */
 
+// ── Task 3: 리그 실행기 ──
+t('league-pair', () => { const d = tmp(); run(['pair', d, '--a', 'old:6', '--e', 'old:6', '--games', '8', '--workers', '2']); const L = lines(d + '/games.jsonl'); assert.strictEqual(L.length, 8); assert.ok(/승률/.test(read(d + '/summary.md'))); });
+t('league-resume', () => { const d = tmp(); run(['pair', d, '--a', 'old:2', '--e', 'old:8', '--games', '4', '--workers', '1']); run(['pair', d, '--a', 'old:2', '--e', 'old:8', '--games', '8', '--workers', '1']); assert.strictEqual(lines(d + '/games.jsonl').length, 8); });
+
 // ── 실행 ──
 if (require.main === module) {
   const args = process.argv.slice(2);
