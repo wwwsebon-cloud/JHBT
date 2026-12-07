@@ -8,7 +8,8 @@ const { loadKey, accessToken, call } = require('./sa');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8')
   .replace(/request\.resource\.data\.(updatedAt|at|created) is timestamp/g, 'true')
-  .replace(/request\.resource\.data\.(updatedAt|at|created) == request\.time/g, 'true');
+  .replace(/request\.resource\.data\.(updatedAt|at|created) == request\.time/g, 'true')
+  .replace(/(^|[^.w])d.at == request.time/g, '$1true'); /* mmDoc (대기열) */
 
 const DB = '/databases/(default)/documents', NOW = '2026-12-01T03:00:00Z';
 const SEASON = Math.floor((Date.parse(NOW) - 1792767600000) / 1209600000) + 1;
@@ -60,6 +61,14 @@ test('순위 덱 스킨이 글자가 아님', 'DENY', { method: 'create', p: '/r
   test('룬 판이 글자가 아님', 'DENY', { p: '/r2pub/u1', data: pub({ rn: 1 }), old: pub() });
   test('룬 판이 너무 김', 'DENY', { p: '/r2pub/u1', data: pub({ rn: 'x'.repeat(1201) }), old: pub() });
   test('남의 공개 정보', 'DENY', { p: '/r2pub/u2', data: pub({ rn: '[]' }), old: pub() }); }
+/* R3.17 build 10 일반전 매칭 (가상 유저 · 사람끼리): 대기열 문서에 준비물 x · 레이팅 r */
+{ const mq = extra => ({ n: 'tester', deck: ['matrix', 'rain', 'bbgun', 'reaper', 'c4'], lv: 5, fr: 'none', ph: 'matrix', st: 'wait', at: 'x', ...extra });
+  test('대기열 올리기 (예전 화면)', 'ALLOW', { method: 'create', p: '/mmq/u1', data: mq() });
+  test('대기열 올리기 + 준비물 · 레이팅', 'ALLOW', { method: 'create', p: '/mmq/u1', data: mq({ x: '{"b":1}', r: 1450 }) });
+  test('대기열 고치기 (내 문서 · 준비물)', 'ALLOW', { p: '/mmq/u1', data: mq({ x: '{"b":2}', r: 1460 }), old: mq({ x: '{"b":1}', r: 1450 }) });
+  test('대기열 준비물이 너무 김', 'DENY', { method: 'create', p: '/mmq/u1', data: mq({ x: 'x'.repeat(3001) }) });
+  test('대기열 레이팅이 숫자 아님', 'DENY', { method: 'create', p: '/mmq/u1', data: mq({ r: '1450' }) });
+  test('남의 대기열', 'DENY', { method: 'create', p: '/mmq/u2', data: mq({ x: '{}', r: 1 }) }); }
 const df = extra => ({ nickname: 'tester', best: 12, fav: '', ti: 'fan', updatedAt: 'x', ...SK, ...extra });
 test('디펜스 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/r2df2/u1', data: df() });
 test('협동 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/r2co/u1', data: df({ mate: SK.deck }) });

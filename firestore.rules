@@ -797,8 +797,9 @@ service cloud.firestore {
     }
     // R3.4 build 7 일반전 온라인 매칭: 대기열 mmq/<uid> · 경기 omatch/<id> (+ msgs)
     function mmDoc(d) {
-      return d.keys().hasOnly(['n', 'deck', 'lv', 'fr', 'ph', 'st', 'mid', 'by', 'at'])
+      return d.keys().hasOnly(['n', 'deck', 'lv', 'fr', 'ph', 'st', 'mid', 'by', 'at', 'x', 'r'])
         && d.n is string && d.n.size() <= 12 && validDeck(d.deck) && d.lv is int
+        && (!('x' in d) || (d.x is string && d.x.size() <= 3000)) && (!('r' in d) || d.r is int)
         && d.st in ['wait', 'matched'] && d.at == request.time;
     }
     match /mmq/{uid} {
@@ -817,7 +818,10 @@ service cloud.firestore {
     match /omatch/{id} {
       allow get: if request.auth != null && (request.auth.uid == resource.data.host || request.auth.uid == resource.data.guest);
       allow create: if request.auth != null && !banned()
-        && request.resource.data.keys().hasOnly(['host', 'guest', 'hostName', 'guestName', 'hostDeck', 'guestDeck', 'status', 'seed', 'cs', 'at'])
+        && request.resource.data.keys().hasOnly(['host', 'guest', 'hostName', 'guestName', 'hostDeck', 'guestDeck', 'status', 'seed', 'cs', 'at', 'hostX', 'guestX', 'hostR', 'guestR'])
+        && (!('hostX' in request.resource.data) || (request.resource.data.hostX is string && request.resource.data.hostX.size() <= 3000))
+        && (!('guestX' in request.resource.data) || (request.resource.data.guestX is string && request.resource.data.guestX.size() <= 3000))
+        && (!('hostR' in request.resource.data) || request.resource.data.hostR is int) && (!('guestR' in request.resource.data) || request.resource.data.guestR is int)
         && request.resource.data.host == request.auth.uid
         && request.resource.data.guest is string && request.resource.data.guest != request.auth.uid
         && getAfter(/databases/$(database)/documents/mmq/$(request.resource.data.guest)).data.mid == id
