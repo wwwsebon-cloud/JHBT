@@ -6554,6 +6554,7 @@ html body.u4-on #screen-battle.h4.tl:not(.reels):not(.cw) .hud .r3pf .lives .tlr
 #runeGa .rg-call { position:absolute; left:490px; width:300px; bottom:46px; display:flex; flex-direction:column; align-items:center; gap:12px; }
 #runeGa .rg-call button:first-child { width:300px; height:68px; border:0; border-radius:3px; background:#fff; color:#0b0c24; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 6px 0 #f04a14; } #runeGa .rg-call button:first-child b { font-family:'Do Hyeon',sans-serif; font-weight:400; font-size:30px; line-height:1; } #runeGa .rg-call button:first-child span { font-size:13px; color:#555; margin-top:4px; }
 #runeGa button:disabled { opacity:.45; cursor:default; } #runeGa .ln { border:0; background:none; color:rgba(255,255,255,.75); font-size:13px; text-decoration:underline; }
+#runeGa .rg-tkp .go { grid-column:1 / -1; height:44px; border:2px solid #fff; background:#fff; color:#111; font-weight:700; } #runeGa .rg-tkp small { grid-column:1 / -1; } #runeGa .rg-chips .tk b { color:#ffd76a; } /* R3.17 build 10 획득권 */
 #runeGa .rg-favp, #runeGa .rg-odds { position:absolute; right:32px; top:84px; z-index:3; width:360px; box-sizing:border-box; padding:12px; border:2px solid rgba(255,255,255,.75); border-radius:3px; background:rgba(5,6,26,.92); }
 #runeGa .rg-favp { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; } #runeGa .rg-favp button { height:40px; padding:0 4px; display:flex; align-items:center; justify-content:center; gap:4px; border:1px solid rgba(255,255,255,.4); border-radius:3px; background:transparent; color:#fff; font-size:13px; } #runeGa .rg-favp button.on { background:#fff; color:#0b0c24; } #runeGa .rg-favp img { width:16px; height:16px; filter:invert(1); } #runeGa .rg-favp button.on img { filter:none; } #runeGa .rg-favp small { grid-column:1 / -1; font-size:12px; color:rgba(255,255,255,.7); }
 .rg-pol { grid-column:1 / -1; display:flex; align-items:center; gap:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,.25); color:#fff; font-size:13px; }
@@ -25008,17 +25009,20 @@ function runeExPick(sj, g) { /* 그 과목 지후 → 그 지후의 고를 수 �
   let L = Object.keys(RSJ).filter(id => RSJ[id] === sj && can(id).length); if (!L.length && w === 's') { w = 'c'; L = Object.keys(RSJ).filter(id => RSJ[id] === sj && can(id).length); } if (!L.length) return null;
   const t = L[Math.floor(er('rune:ex') * L.length)], C = can(t), l = C[Math.floor(er('rune:ex') * C.length)];
   return { t, k: l.k, m: RUNE.EXM[g] }; }
-function runeMake(g, pt) { const R = profile.rune, hi = g >= RUNE.FAVG, fv = R.fav >= 0; /* R3.17 build 9: 천장 pt · 픽뚫 R.pg · 연마제 R.pol */
-  const free = hi && fv && (pt || R.pg), sj = free || (hi && fv && er('rune:fav') < RUNE.FAV + R.pol / 100) ? R.fav : Math.floor(er('rune:sj') * RSUBJ.length);
-  if (hi && !free) R.pol = 0; if (hi && fv) R.pg = sj === R.fav ? 0 : 1; if (hi && (!fv || sj === R.fav)) R.pc = 0;
+function runeMake(g, pt, sjF) { const R = profile.rune, hi = g >= RUNE.FAVG, fv = R.fav >= 0, fx = Number.isInteger(sjF); /* sjF = 획득권 과목 고정 (천장 · 픽뚫 · 연마제 그대로) */ /* R3.17 build 9: 천장 pt · 픽뚫 R.pg · 연마제 R.pol */
+  const free = hi && fv && (pt || R.pg), sj = fx ? sjF : free || (hi && fv && er('rune:fav') < RUNE.FAV + R.pol / 100) ? R.fav : Math.floor(er('rune:sj') * RSUBJ.length);
+  if (!fx) { if (hi && !free) R.pol = 0; if (hi && fv) R.pg = sj === R.fav ? 0 : 1; if (hi && (!fv || sj === R.fav)) R.pc = 0; }
   const hasEx = g >= 4 || (RUNE.EXP[g] > 0 && er('rune:ex') < RUNE.EXP[g]), ex = hasEx ? runeExPick(sj, g) : null;
   const n = RUNE.N[g] - (g < 4 && ex ? 1 : 0), ln = [];
   for (let i = 0; i < n; i++) { const s = Math.floor(er('rune:ln') * 5); ln.push([s, r1(RUNE.PP[g] * (0.7 + 0.6 * er('rune:ln')) * RUNE.U[s])]); }
   return { id: R.nid++, g, sj, ln, ex }; }
-function runeFinish(st) { const R = profile.rune; alWhy('룬 받기'); const rune = runeMake(st.g, st.pt); R.star = null;
+function runeFinish(st) { const R = profile.rune; alWhy('룬 받기'); const rune = runeMake(st.g, st.pt); R.star = null; return runeKeep(rune); }
+function runeKeep(rune) { const R = profile.rune; /* 보관 · 일반 자동 분해 · 가득이면 별가루 */
   if (rune.g === 0 && R.auto) { R.du += RUNE.DU[0]; return { rune, dis: 1 }; }
   if (R.inv.length >= RUNE.INV) { R.du += RUNE.DU[rune.g]; return { rune, dis: 2 }; }
   R.inv.push(rune); return { rune, dis: 0 }; }
+function runeTk(sj) { const R = profile.rune; if (!runeOpen() || (R.tk | 0) < 1 || R.star || !Number.isInteger(sj) || sj < 0 || sj >= RSUBJ.length) return null; /* R3.17 build 10 선택 과목 신화 룬 획득권 */
+  alWhy('신화 획득권'); R.tk--; return runeKeep(runeMake(4, 0, sj)); }
 function runePolAdd(n) { const R = profile.rune, k = Math.min(n | 0, R.du, RUNE.POL - R.pol); if (R.fav < 0 || R.pg || k <= 0) return 0; alWhy('연마제'); R.du -= k; R.pol += k; return k; } /* R3.17 build 9 연마제: 별가루 1 = 다음 신화 이상 관심 과목 +1%p */
 function rune5() { const R = profile.rune; if (!runeOpen() || R.star || (R.sh | 0) < 5) return null; const L = []; /* R3.17 build 9 5번 부르기: 별을 모두 누른 결과 */
   for (let i = 0; i < 5; i++) { const st = runeStarNew(); runeTapAll(st); L.push(runeFinish(st)); } return L; }
@@ -25088,7 +25092,7 @@ const STAR_I = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.9 6
 const DUST_I = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="8" r="1.6"></circle><circle cx="14" cy="5" r="1.2"></circle><circle cx="18" cy="12" r="1.8"></circle><circle cx="9" cy="16" r="1.4"></circle><circle cx="15" cy="19" r="1"></circle></svg>';
 
 // 별 부르기: idle → fall (0.7초) → slow (1.9초) → close (탭 4번 · 오르면 다시 4번) → res
-const RG = { ph: 'idle', st: null, res: null, T: [], up: 0, shk: 0, odds: false, fav: false };
+const RG = { ph: 'idle', st: null, res: null, T: [], up: 0, shk: 0, odds: false, fav: false, tk: false, tkS: -1 };
 function rgLater(f, ms) { RG.T.push(setTimeout(f, ms)); }
 function rgScene() { let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; let st = '', du = '';
   for (let i = 0; i < 150; i++) { const z = r() < 0.12 ? 2.6 : r() < 0.4 ? 1.7 : 1.1, y = Math.pow(r(), 1.5) * 470; st += `<i style="left:${(r() * 1280) | 0}px;top:${y | 0}px;width:${z}px;height:${z}px;animation-duration:${(2.5 + r() * 4).toFixed(1)}s;animation-delay:${(-r() * 6).toFixed(1)}s"></i>`; }
@@ -25100,22 +25104,25 @@ const rgOrbit = () => Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 6.
 const rgSparks = top => Array.from({ length: 34 }, (_, i) => { const a = i / 34 * 6.283 + (i % 3) * 0.2, d = 220 + (i * 53 % 230), z = 3 + (i * 7 % 6); return `<i class="c${top ? (i % 3 ? 3 : 0) : i % 4 === 3 ? 2 : i % 4 === 0 ? 0 : 1}" style="width:${z}px;height:${z * 3}px;border-radius:${z}px;rotate:${(a * 57.3 + 90) | 0}deg;--dx:${(Math.cos(a) * d) | 0}px;--dy:${(Math.sin(a) * d) | 0}px;animation-duration:${(0.7 + (i % 5) * 0.08).toFixed(2)}s"></i>`; }).join('');
 function runeGaOpen() { if (!runeOpen()) return banner('계정 랭크 2 부터 열려요'); let el = $('runeGa');
   if (!el) { el = document.createElement('div'); el.id = 'runeGa'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '별 부르기'); el.innerHTML = `<div class="rg-st">${rgScene()}</div>`; document.body.appendChild(el); el.addEventListener('click', rgClick); window.addEventListener('resize', rgFit); }
-  runeDaily(); el.hidden = false; RG.T.forEach(clearTimeout); RG.T = []; RG.odds = RG.fav = false; RG.up = RG.shk = 0; RG.res = null;
+  runeDaily(); el.hidden = false; RG.T.forEach(clearTimeout); RG.T = []; RG.odds = RG.fav = RG.tk = false; RG.up = RG.shk = 0; RG.res = null;
   const R = profile.rune; if (R.star) { RG.st = R.star; RG.ph = 'close'; } else { RG.st = null; RG.ph = 'idle'; } rgFit(); rgRender(); if (RG.st && runeDone(RG.st)) rgFinish(); } /* 여는 중이던 별은 이어서 */
 function rgFit() { const el = $('runeGa'); if (!el || el.hidden) return; el.style.setProperty('--rgk', Math.min(innerWidth / 1280, innerHeight / 720).toFixed(4)); }
 function rgClose() { const el = $('runeGa'); if (el) el.hidden = true; RG.T.forEach(clearTimeout); RG.T = []; if (RG.ph !== 'close') RG.ph = 'idle'; u2Render(); const p = $('runePg'); if (p && !p.hidden) rpRender(); }
 function rgCall() { if (RG.ph !== 'idle' && RG.ph !== 'res' && RG.ph !== 'r5') return; const st = runeStarNew(); if (!st) return banner('별쪼가리가 모자라요'); save();
-  RG.st = st; RG.res = null; RG.up = RG.shk = 0; RG.odds = RG.fav = false; RG.ph = 'fall'; rgRender(); rgLater(() => { RG.ph = 'slow'; rgRender(); }, 700); rgLater(() => { RG.ph = 'close'; rgRender(); }, 2600); }
+  RG.st = st; RG.res = null; RG.up = RG.shk = 0; RG.odds = RG.fav = RG.tk = false; RG.ph = 'fall'; rgRender(); rgLater(() => { RG.ph = 'slow'; rgRender(); }, 700); rgLater(() => { RG.ph = 'close'; rgRender(); }, 2600); }
 function rgCall5() { if (RG.ph !== 'idle' && RG.ph !== 'res' && RG.ph !== 'r5') return; const L = rune5(); if (!L) return banner('별쪼가리가 모자라요'); save(); /* R3.17 build 9 */
   L.forEach(f => { if (f.rune.g >= 3) postEvent('gacha', f.rune.ex ? f.rune.ex.t : '', 'rune' + f.rune.g + ':' + f.rune.sj); });
-  RG.r5 = L; RG.res = null; RG.up = RG.shk = 0; RG.odds = RG.fav = false; RG.st = { g: Math.max(...L.map(f => f.rune.g)), left: 0 }; RG.ph = 'r5'; rgRender(); }
+  RG.r5 = L; RG.res = null; RG.up = RG.shk = 0; RG.odds = RG.fav = RG.tk = false; RG.st = { g: Math.max(...L.map(f => f.rune.g)), left: 0 }; RG.ph = 'r5'; rgRender(); }
+function rgTk() { if (RG.ph !== 'idle' && RG.ph !== 'res' && RG.ph !== 'r5') return; const f = runeTk(RG.tkS); if (!f) return banner('획득권을 쓸 수 없어요'); save(); /* R3.17 build 10 */
+  postEvent('gacha', f.rune.ex ? f.rune.ex.t : '', 'rune' + f.rune.g + ':' + f.rune.sj); RG.tk = false; RG.tkS = -1; RG.st = { g: f.rune.g, left: 0 }; RG.res = f; RG.r5 = null; RG.up = RG.shk = 0; RG.ph = 'res'; rgRender(); }
 function rgFinish() { const g = RG.st.g; RG.ph = 'wait'; rgLater(() => { const f = runeFinish(RG.st); save(); if (f.rune.g >= 3) postEvent('gacha', f.rune.ex ? f.rune.ex.t : '', 'rune' + f.rune.g + ':' + f.rune.sj); /* 잠수함: 전설 이상 룬 소식 */ RG.res = f; RG.ph = 'res'; rgRender(); }, g >= 4 ? 1500 : 1000); }
 function rgTap(all) { if (RG.ph !== 'close' || !RG.st) return; const g0 = RG.st.g;
   if (all) runeTapAll(RG.st); else runeTap(RG.st); save();
   if (RG.st.g > g0) { RG.up++; RG.shk = 0; if (RG.st.g >= 4) { const s = document.querySelector('#runeGa .rg-st'); if (s) { s.classList.remove('qk'); void s.offsetWidth; s.classList.add('qk'); } } } else RG.shk++;
   rgRender(); if (runeDone(RG.st)) rgFinish(); }
 function rgClick(e) { const b = e.target.closest('[data-rg]'); if (!b) return; const k = b.dataset.rg;
-  if (k === 'x') rgClose(); else if (k === 'call') rgCall(); else if (k === 'c5') rgCall5(); else if (k === 'tap') rgTap(false); else if (k === 'all') rgTap(true); else if (k === 'odds') { RG.odds = !RG.odds; RG.fav = false; rgRender(); } else if (k === 'fav') { RG.fav = !RG.fav; RG.odds = false; rgRender(); }
+  if (k === 'x') rgClose(); else if (k === 'call') rgCall(); else if (k === 'c5') rgCall5(); else if (k === 'tap') rgTap(false); else if (k === 'all') rgTap(true); else if (k === 'odds') { RG.odds = !RG.odds; RG.fav = RG.tk = false; rgRender(); } else if (k === 'fav') { RG.fav = !RG.fav; RG.odds = RG.tk = false; rgRender(); }
+  else if (k === 'tk') { RG.tk = !RG.tk; RG.odds = RG.fav = false; RG.tkS = -1; rgRender(); } else if (k.startsWith('tk:')) { RG.tkS = +k.slice(3); rgRender(); } else if (k === 'tkgo') rgTk();
   else if (k.startsWith('fv:')) { profile.rune.fav = +k.slice(3); save(); RG.fav = false; rgRender(); } else if (k.startsWith('pl:')) { if (runePolAdd(+k.slice(3))) save(); rgRender(); } else if (k === 'pg') { rgClose(); runePgOpen(); } }
 function rgRender() { const el = $('runeGa'); if (!el || el.hidden) return; const R = profile.rune, ph = RG.ph, st = RG.st, g = st ? st.g : 0, c = RUNE.C[g], ep = g >= 4;
   el.style.setProperty('--gc', c); el.style.setProperty('--gd', RUNE_GD[g]); el.style.setProperty('--ga', c + '55');
@@ -25141,8 +25148,8 @@ ${x ? `<div class="ex"><div style="animation-delay:${(1.45 + n * 0.22).toFixed(2
   else fx.innerHTML = '';
   if (ph === 'idle') { const od = runeOdds(R.d0 === todayKey() || !R.d0 ? 5 : 6);
     ui.innerHTML = `<div class="rg-top"><button type="button" class="rg-bk" data-rg="x" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></button><div><small>STARFALL</small><b>별 부르기</b></div></div>
-<div class="rg-chips"><button type="button" data-rg="fav"><span>관심 과목</span><b>${R.fav >= 0 ? RSUBJ[R.fav] : '없음'}</b>${R.fav >= 0 && (R.pg || R.pol) ? `<em>${R.pg ? '확정' : '+' + R.pol + '%'}</em>` : ''}</button><div><span>천장</span><b>${R.pc}/${RUNE.PITY}</b></div><div>${STAR_I}<b>${R.sh}</b></div></div>
-${RG.fav ? runeFavHtml('rg') : ''}${RG.odds ? `<div class="rg-odds" role="dialog" aria-label="확률">${RUNE.G.map((n, i) => `<p><span class="g${i}">${n}</span><b>${od[i] ? (od[i] * 100).toFixed(2) + '%' : '—'}</b></p>`).join('')}<small>${R.d0 === todayKey() || !R.d0 ? '처음 룬을 연 날은 불멸까지' : '별을 누르면 4번 안에 등급이 오를 수 있어요'}</small></div>` : ''}
+<div class="rg-chips"><button type="button" data-rg="fav"><span>관심 과목</span><b>${R.fav >= 0 ? RSUBJ[R.fav] : '없음'}</b>${R.fav >= 0 && (R.pg || R.pol) ? `<em>${R.pg ? '확정' : '+' + R.pol + '%'}</em>` : ''}</button><div><span>천장</span><b>${R.pc}/${RUNE.PITY}</b></div><div>${STAR_I}<b>${R.sh}</b></div>${R.tk > 0 ? `<button type="button" class="tk" data-rg="tk"><span>신화 획득권</span><b>${R.tk}</b></button>` : ''}</div>
+${RG.fav ? runeFavHtml('rg') : ''}${RG.tk && R.tk > 0 ? `<div class="rg-favp rg-tkp" role="dialog" aria-label="신화 획득권">${RSUBJ.map((n, i) => `<button type="button" data-rg="tk:${i}" class="${RG.tkS === i ? 'on' : ''}"><img src="${runeIcSrc(i)}" alt="">${n}</button>`).join('')}${RG.tkS >= 0 ? `<button type="button" class="go" data-rg="tkgo">${RSUBJ[RG.tkS]} 신화 받기</button>` : '<small>과목을 고르면 그 과목 신화 룬을 받아요</small>'}</div>` : ''}${RG.odds ? `<div class="rg-odds" role="dialog" aria-label="확률">${RUNE.G.map((n, i) => `<p><span class="g${i}">${n}</span><b>${od[i] ? (od[i] * 100).toFixed(2) + '%' : '—'}</b></p>`).join('')}<small>${R.d0 === todayKey() || !R.d0 ? '처음 룬을 연 날은 불멸까지' : '별을 누르면 4번 안에 등급이 오를 수 있어요'}</small></div>` : ''}
 <div class="rg-call"><button type="button" data-rg="call"${R.sh < 1 ? ' disabled' : ''}><b>별 부르기</b><span>${R.sh < 1 ? '별쪼가리가 없어요' : '별쪼가리 1'}</span></button><button type="button" class="x5" data-rg="c5"${R.sh < 5 ? ' disabled' : ''}>5번 부르기 · 별쪼가리 5</button><button type="button" class="ln" data-rg="odds">확률 보기</button></div>`; }
   else if (ph !== 'res' && ph !== 'r5') ui.innerHTML = '';
 }
