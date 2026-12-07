@@ -55,8 +55,8 @@ class TestCheck(unittest.TestCase):
     def test_banned_phrases(self):
         for t in ['그 누구보다 빠르게 달리며 적을 벱니다.', '적을 낚는다고 합니다. 그래서 다들 피하며 도망갑니다.', '그는 언제나 맨 앞에 서서 동료를 지킵니다.', '(패시브) 일반 공격이 주변 적에게 퍼집니다.']:
             f, _ = self.run1({'passive': F(t)}); self.assertTrue(f, t)
-    def test_flav_identity_fails(self):
-        f, _ = self.run1({'flav': F('반창고를 좋아하는 지후입니다.')}); self.assertTrue(self.has(f, 'x flav'))
+    def test_flav_forbidden(self):
+        f, _ = self.run1({'flav': F('나 지후는 버팁니다.')}); self.assertTrue(self.has(f, '첫 줄'))
     def test_short_sentence_warns_list_line_not(self):
         _, w = self.run1({'passive': F('공격하지 않습니다. 3초마다 카드 두 장을 뽑아 공격하거나 아군을 돕습니다.')})
         self.assertTrue(self.has(w, '짧은'))
@@ -69,13 +69,6 @@ class TestCheck(unittest.TestCase):
         f, _ = self.run1(d, base, {'x': {'drop': ['1100'], 'add': []}}); self.assertEqual(f, [])
         f, _ = self.run1({'passive': F('라운드가 시작되고 2초 뒤 순간이동하며 1초 동안 숨고 1100% 피해를 7번 줍니다.')}, base)
         self.assertTrue(self.has(f, '7'))
-    def test_flav_global(self):
-        vc = _vc()
-        E = {i: {'flav': F(t)} for i, t in enumerate(['가 지후는 달립니다!', '나 지후는 뜁니다!', '다 지후는 걷습니다.', '라 지후는 달려요.'])}
-        _, w = vc.check(E, {i: {} for i in E}, {})
-        self.assertTrue(self.has(w, '느낌표')); self.assertTrue(self.has(w, '해요'))
-        E = {i: {'flav': F(f'{n} 지후는 언제나 적을 노립니다.')} for i, n in enumerate('가나다')}
-        _, w = vc.check(E, {i: {} for i in E}, {}); self.assertTrue(self.has(w, '언제나'))
 
 def _va():
     sp = importlib.util.spec_from_file_location('va', os.path.join(D, 'voice-apply.py'))
@@ -90,13 +83,14 @@ class TestApply(unittest.TestCase):
         s2 = _va().apply(fx(), {'ids': {'a1': {'passive': '새 문구'}}})
         E = extract(s2); self.assertEqual(E['a1']['passive']['v'], '새 문구')
         self.assertEqual(E['a2']['passive']['v'], '같은 문구 <b>1.2칸</b>입니다.')
-    def test_info_newline_and_flav_insert(self):
-        s2 = _va().apply(fx(), {'ids': {'a3': {'info': [['카드', '3초마다 뽑으며\n♠: 1']]}, 'a2': {'flav': '나 지후는 버팁니다.'}}})
+    def test_info_newline(self):
+        s2 = _va().apply(fx(), {'ids': {'a3': {'info': [['카드', '3초마다 뽑으며\n♠: 1']]}}})
         E = extract(s2)
         self.assertEqual(plain(E['a3']['info']['v'][0][1]), '3초마다 뽑으며\n♠: 1')
         self.assertIn("\\n", E['a3']['info']['v'][0][1])
-        self.assertEqual(E['a2']['flav']['v'], '나 지후는 버팁니다.')
-        self.assertIn("name: '나 지후', flav: '나 지후는 버팁니다.', rarity", s2)
+    def test_flav_rejected(self):
+        with self.assertRaises(ValueError):
+            _va().apply(fx(), {'ids': {'a2': {'flav': '나 지후는 버팁니다.'}}})
     def test_raw_count_mismatch_raises(self):
         with self.assertRaises(ValueError):
             _va().apply(fx(), {'ids': {'a1': {'passive': '새'}}, 'raw': [['없는 글', '바뀜', 1]]})
