@@ -45,6 +45,15 @@ t('vbm-no-leak', () => { ev(`vbMatch({ k: 'old', d: 9 }, { k: 'old', d: 2 }, 3)`
 t('league-pair', () => { const d = tmp(); run(['pair', d, '--a', 'old:6', '--e', 'old:6', '--games', '8', '--workers', '2']); const L = lines(d + '/games.jsonl'); assert.strictEqual(L.length, 8); assert.ok(/승률/.test(read(d + '/summary.md'))); });
 t('league-resume', () => { const d = tmp(); run(['pair', d, '--a', 'old:2', '--e', 'old:8', '--games', '4', '--workers', '1']); run(['pair', d, '--a', 'old:2', '--e', 'old:8', '--games', '8', '--workers', '1']); assert.strictEqual(lines(d + '/games.jsonl').length, 8); });
 
+// ── Task 4: 뇌 A 한 수 ──
+t('vb-safe', () => { const r = ev(`(() => { let bad = 0; for (let s = 0; s < 80; s++) { const m = vbMatch({ k: 'vb', prof: vbProf(s % 5 / 4, VB_STYLE.plain) }, { k: 'old', d: 5 }, s); if (m.w === 'err' || S.tok.a < 0 || S.tok.e < 0) bad++; } return { bad }; })()`); assert.strictEqual(r.bad, 0); });
+t('vb-ends', () => assert.ok(ev(`(() => { matchBase({ deck: { a: pubIds().slice(0, 5), e: pubIds().slice(5, 10) }, persona: 'pro' }); S.tok.e = 30; S.end = { a: false, e: false }; let n = 0; const p = vbProf(0.7, {}); while (n < 60 && vbTok(p)) n++; return n < 60 && S.tok.e >= 0 && S.end.e; })()`)));
+t('vb-determ', () => { const q = `vbMatch({ k: 'vb', prof: vbProf(0.6, VB_STYLE.merge) }, { k: 'old', d: 6 }, 21)`; assert.deepStrictEqual(ev(q), ev(q)); });
+t('vb-swap', () => { let a = 0, n = 0; for (let s = 0; s < 200; s++) { const r = ev(`vbMatch({ k: 'vb', prof: vbProf(0.5, {}) }, { k: 'vb', prof: vbProf(0.5, {}) }, ${s})`); if (r.w !== 'draw') { n++; if (r.w === 'a') a++; } } assert.ok(a / n > 0.42 && a / n < 0.58, 'A 승률 ' + a / n); });
+t('vb-special', () => { for (const id of ['joker', 'loan', 'orchestra', 'forge', 'levelup', 'monolith']) { const r = ev(`vbMatch({ k: 'vb', prof: vbProf(0.8, {}), deck: [${J(id)}, ...pubIds().filter(x => x !== ${J(id)}).slice(0, 4)] }, { k: 'old', d: 5 }, 9)`); assert.ok(r.w !== 'err', id); } });
+t('vb-ms', () => { const ms = ev(`vbBench(200)`); out('    한 수 평균 ' + ms.toFixed(3) + 'ms'); assert.ok(ms < 3, '한 수 평균 ms ' + ms); });
+t('vb-row-varies', () => { const A = ev(`(() => { const A = {}; for (let s = 0; s < 30; s++) { vbMatch({ k: 'vb', prof: vbProf(0.7, {}) }, { k: 'old', d: 5 }, s); for (const [k, v] of Object.entries(S.vbLog.a.row)) A[k] = (A[k] || [0, 0, 0]).map((x, i) => x + v[i]); } return A; })()`), f = r => r[0] / (r[0] + r[1] + r[2]), tk = A['탱커'], as = A['어쌔신'] || [0, 0, 1]; assert.ok(f(tk) > 0.6, '탱커는 대체로 전열 ' + tk); assert.ok(f(tk) < 0.97, '늘 전열은 아님 ' + tk); assert.ok(f(as) < 0.2, '어쌔신은 전열이 드묾 ' + as); }); /* 전열은 3칸뿐이라 「탱커 > 나머지 합」 대신 비율로 */
+
 // ── 실행 ──
 if (require.main === module) {
   const args = process.argv.slice(2);
