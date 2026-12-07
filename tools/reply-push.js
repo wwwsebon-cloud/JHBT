@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path');
 const { HOME, flag, loadKey, accessToken, call } = require('./sa');
 
-const LOG = path.join(HOME, 'reply-push.json'), LOCK = path.join(HOME, 'reply-push.lock'), LAST = path.join(HOME, 'reply-push-last.txt'), DAY = 86400000, KEEP = 7 * DAY, AGAIN = 3600000;
+const LOG = path.join(HOME, 'reply-push.json'), LOCK = path.join(HOME, 'reply-push.lock'), LAST = path.join(HOME, 'reply-push-last.txt'), SINCE = path.join(HOME, 'reply-push-since.txt'), DAY = 86400000, KEEP = 7 * DAY, AGAIN = 3600000;
 const MSG = { title: '개발자가 답장을 보냈어요', body: '고객지원의 「받은 답장」에서 확인해 보세요.' }, LINK = 'https://jihoobattle.kr/';
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore';
 
@@ -26,10 +26,13 @@ function lock() { // 다른 창 (패치기 · 작업 스케줄러) 이 확인하
 }
 async function token(sa) { if (!TK || Date.now() > TK.until) TK = { v: await accessToken(sa, SCOPE), until: Date.now() + 50 * 60000 }; return TK.v; }
 const due = (log, r) => !log[r.id] || r.at - log[r.id] > AGAIN;
+// 읽기 한도 (Firestore 무료 하루 5만): 예전엔 1분마다 최근 7일 답장을 모두 읽었다 (답장 12개 × 1,440번 = 하루 약 1.7만 · 패치기까지 켜면 두 배)
+// → 마지막으로 다 보낸 시각 10분 전부터만 읽는다 (새 답장이 없으면 1번 · 답장을 고치면 at 이 새로 찍혀 다시 잡힌다 · 실패하면 그 시각을 안 옮겨 다음에 다시)
+const sinceGet = () => { try { const t = Number(fs.readFileSync(SINCE, 'utf8')); if (t > 0) return Math.max(t, Date.now() - KEEP); } catch (e) {} return Date.now() - KEEP; };
 
-async function replies(tk, base) { // 최근 7일 답장 (받는 uid 와 시각만)
+async function replies(tk, base, since) { // since 뒤의 답장 (받는 uid 와 시각만)
   const rows = await call(tk, 'POST', base + ':runQuery', { structuredQuery: { from: [{ collectionId: 'supReplies' }], select: { fields: [{ fieldPath: 'to' }, { fieldPath: 'at' }] },
-    where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { timestampValue: new Date(Date.now() - KEEP).toISOString() } } } } });
+    where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { timestampValue: new Date(since).toISOString() } } } } });
   return rows.filter(x => x.document).map(({ document: d }) => ({ id: d.name.split('/').pop(), at: Date.parse(d.fields.at.timestampValue), to: (d.fields.to.arrayValue.values || []).map(v => v.stringValue) }));
 }
 async function device(tk, base, uid) {
@@ -54,7 +57,8 @@ async function check({ dry = false } = {}) {
     const sa = loadKey(), tk = await token(sa), base = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`;
     let log = {}; if (fs.existsSync(LOG)) log = JSON.parse(fs.readFileSync(LOG, 'utf8')); // 기록이 깨졌으면 멈춘다 (모두에게 다시 보내지 않게)
     const save = () => { for (const k in log) if (Date.now() - log[k] > KEEP * 2) delete log[k]; fs.writeFileSync(LOG, JSON.stringify(log)); };
-    for (const r of (await replies(tk, base)).filter(x => due(log, x))) {
+    const t0 = Date.now(); /* 이번 확인 시각 (다 보냈으면 다음엔 이 10분 전부터) */
+    for (const r of (await replies(tk, base, sinceGet())).filter(x => due(log, x))) {
       R.n++;
       try {
         const devs = new Map(); for (const uid of r.to) { const d = await device(tk, base, uid); if (d) devs.set(d.token, d); } // 같은 기기에는 한 번만
@@ -64,6 +68,7 @@ async function check({ dry = false } = {}) {
         log[r.id] = r.at; save(); R.ok += sent; if (!sent) R.none++;
       } catch (e) { R.err++; R.why = String(e.message || e).slice(0, 200); }
     }
+    if (!dry && !R.err) try { fs.writeFileSync(SINCE, String(t0 - 10 * 60000)); } catch (e) {}
     return R;
   } finally { busy = false; if (held) try { fs.unlinkSync(LOCK); } catch (e) {} }
 }
