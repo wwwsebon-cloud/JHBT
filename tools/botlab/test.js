@@ -61,6 +61,9 @@ t('vb-blind', () => assert.strictEqual(ev(`vbCardScore('assassin', vbProf(0, {})
 t('vb-retry', () => { const q = `vbMatch({ k: 'vb', prof: vbProf(0.8, VB_STYLE.mover) }, { k: 'vb', prof: vbProf(0.8, {}) }, 77)`; assert.deepStrictEqual(ev(q), ev(q)); });
 t('vb-adapt', () => { const r = ev(`(() => { let mvL = 0, mvW = 0; for (let s = 0; s < 40; s++) { vbMatch({ k: 'vb', prof: vbProf(0.8, {}) }, { k: 'old', d: 7 }, s); mvL += S.vbLog.a.mvL || 0; mvW += S.vbLog.a.mvW || 0; } return { mvL, mvW }; })()`); assert.ok(r.mvL > r.mvW, '진 뒤에 더 바꾼다 ' + J(r)); });
 
+// ── 엔진 버그 (봇 리그가 찾은 것) ──
+t('eng-dk-nou', () => assert.strictEqual(ev(`(() => { matchBase({ deck: { a: pubIds().slice(0, 5), e: pubIds().slice(5, 10) }, persona: 'pro' }); S.fast = true; const X = makeUnit('a', 'shield', 1, 3, 3), E1 = makeUnit('e', 'fire', 1, 6, 3), Z = makeUnit('e', 'water', 1, 6, 5); S.units = [X, E1, Z]; X.dkL = [X, E1]; E1.st.nou = 5; dealDamage(Z, X, 100); S.units = []; S.phase = 'idle'; return 'ok'; })()`), 'ok')); /* 위습 [연결] 로 나눈 피해를 NO U 가 돌려주면 다시 나뉘어 끝없이 오갔다 */
+
 // ── 실행 ──
 if (require.main === module) {
   const args = process.argv.slice(2);
