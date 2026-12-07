@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.17"><meta name="jihoo-build" content="10"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.17"><meta name="jihoo-build" content="12"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -16264,8 +16264,9 @@ function authMsg(e) {
     default: return (e && e.message && !e.code) ? e.message : '잠시 후 다시 시도해 주세요.';
   }
 }
+let VU_NK = null; const vuNick = k => (VU_NK || (VU_NK = new Set(BOT_NAMES.map(nickKey)))).has(k); /* R3.17 build 11: 가상 유저 이름은 이미 있는 닉네임 */
 async function nickDoc(n) { const k = nickKey(n); if (!k) return null; try { const snap = await FB.sdk.getDoc(FB.sdk.doc(FB.db, 'nicknames', k)); return snap.exists() ? snap.data() : null; } catch (e) { return null; } }
-async function nickDocStrict(n) { const k = nickKey(n); if (!k) return null; let snap; try { snap = await bkTimed(FB.sdk.getDoc(FB.sdk.doc(FB.db, 'nicknames', k))); } catch (e) { throw new Error('닉네임을 확인하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.'); } return snap.exists() ? snap.data() : null; } /* R3.8 build 4: 가입 때는 확인 실패를 「없는 닉네임」으로 보지 않는다 */
+async function nickDocStrict(n) { const k = nickKey(n); if (!k) return null; if (vuNick(k)) return { owner: '_vu', nickname: String(n).trim() }; let snap; try { snap = await bkTimed(FB.sdk.getDoc(FB.sdk.doc(FB.db, 'nicknames', k))); } catch (e) { throw new Error('닉네임을 확인하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.'); } return snap.exists() ? snap.data() : null; } /* R3.8 build 4: 가입 때는 확인 실패를 「없는 닉네임」으로 보지 않는다 */
 async function claimNick() { // 로그인한 계정의 지금 닉네임을 등록하고 예전 등록은 지운다 (R1 과 같은 등록부)
   if (!isMember() || !profile.nick) return 'none';
   const k = nickKey(profile.nick), uid = myUid();
@@ -16990,7 +16991,7 @@ function dealDamage(src, t, amount, opts = {}) {
   if (t.spot1 && src && src !== t && src.side !== t.side && !opts.dot) { t.spot1 = false; amount *= 2; } /* R3.2 build 8 [포착]: 다음 처음 받는 피해 +100% */
   if (t.id === 'arcane' && !(t.st.spot > 0) && t.def.skill && src && src !== t && src.side !== t.side && !opts.dot && enh6(t) && rng() < 0.2) { if (!S.fast) dmgNum(t, '회피', { crit: true }); castSkill(t); return 0; } /* R2.37 build 3 랭크 6 아케인 [비전 반사]: 피하고 스킬 바로 (castSkill 이 SP 를 0 으로) */
   if (t.st.nou > 0 && !opts.reflect) { // NO U 지후 (R2.10.2): 받는 피해를 공격자에게 100% 돌려주고 자신은 받지 않는다
-    if (src && src !== t && src.alive) { if (src.st.nou > 0 && !opts.dot) { nouClash(src, t); return 0; } t.nouFrom = src; if (!S.fast && !opts.dot) dmgNum(t, 'NO U', { crit: true }); dealDamage(t, src, amount * (enh6(t) ? 1.5 : 1) /* R3.13 build 4 랭크 S [곱빼기]: 1.5배로 돌려준다 */, { reflect: true, noCrit: true, skill: true, dot: opts.dot }); }
+    if (src && src !== t && src.alive) { if (src.st.nou > 0 && !opts.dot) { nouClash(src, t); return 0; } t.nouFrom = src; if (!S.fast && !opts.dot) dmgNum(t, 'NO U', { crit: true }); dealDamage(t, src, amount * (enh6(t) ? 1.5 : 1) /* R3.13 build 4 랭크 S [곱빼기]: 1.5배로 돌려준다 */, { reflect: true, noCrit: true, skill: true, dot: opts.dot, dkx: opts.dkx /* R3.18: 위습 [연결] 로 나눠 받은 피해를 돌려줄 때는 다시 나누지 않는다 (끝없이 오가던 것) */ }); }
     return 0;
   }
   if (t.st.bubble > 0) { if (t.bub6 && rng() < 0.2) { if (!S.fast) dmgNum(t, '🫧 탱탱!', { crit: true }); return 0; } /* 랭크 6 [질긴 비눗방울]: 20% 안 터진다 */ t.st.bubble = 0; if (!S.fast) dmgNum(t, '🫧 톡!', { crit: true }); drawUnit(t); return 0; } // [버블]: 처음 받는 피해 한 번 무효
@@ -19450,7 +19451,7 @@ function matchBase(extra) { // 봇전 · 친선전 공통 경기 상태
   if (!(extra && extra.replay)) { RP.rounds = []; S.replay = null; document.body.classList.remove('replaying'); }
   Object.assign(S, { phase: 'intro', round: 1, rk: 0, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES }, place: { a: emptyPlace(), e: emptyPlace() },
     units: [], shots: [], lines: [], zones: [], time: 0, pool: [], pick: null, moveSel: null, ops: [], speed: 1, speedManual: false, hist: [], stats: [], net: null, coinSlot: Math.floor(Date.now() / 600000) /* R2.29: 봇전도 경기 시작 시세로 고정 (리플레이가 다시 볼 때 시세로 바뀌던 것) */, dmShown: false, fast: false, specWinner: null, loan: null, kn: null, vcK: null, vAsh: [], vLava: [], pzK: null, pz: [], tgQ: null, tax: null, /* 태극 · 세금도 · 화산재 · 용암 · 극지방 바닥은 라운드 열쇠 (rk:round) 로 지우는데 새 경기는 다시 1:1 → 지난 경기 화산재가 첫 6초 남았다 */
-    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ scU: null, /* R3.13 build 4 강령술사 필살기 영혼 피해 누적 { 진영: 값 } */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, rn: null /* R3.17 룬 */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, botPlus: false, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
+    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, vu: null, quitE: false, /* R3.17 build 10 가상 유저 */ _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ scU: null, /* R3.13 build 4 강령술사 필살기 영혼 피해 누적 { 진영: 값 } */ bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, rn: null /* R3.17 룬 */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, botPlus: false, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
 }
 let EV_NEXT = false; // R2.26: 아케이드 「이벤트 모드」를 누르면 다음 일반전 한 판만 이벤트 모드 (보상 그대로 · 입장료 없음)
 const deckNeedMsg = () => `덱에 지후 5기를 채워야 시작할 수 있어요 (지금 ${profile.deck.filter(owned).length} / 5)`;
@@ -19458,14 +19459,14 @@ function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ // o: �
   const deck = profile.deck.filter(owned);
   if (!o && deck.length < 5) { banner(deckNeedMsg()); show('deck'); renderDeck(); return; } // 덱 5기를 채워야 시작 (R2.3 build 2)
   rng = mulberry32((Date.now() ^ 0x9e3779b9) >>> 0); S.slowK = 0; /* 방어 실패 슬로우모션 중에 나가도 다음 판은 정상 속도 */
-  const nb = o ? 0 : newbieLeft(), bd = !o ? (nb > 0 ? 1 : botDPick()) : 0, persona = !o ? botStylePick(bd) : o.arc && o.arc.kind === 'tower' ? towerPersona(o.arc.floor) : 'std'; // R2.12.2 봇 페르소나 (비공개) · R2.13.1: 아케이드(튜토리얼 · 미러전 · 경쟁전 …)는 전형적만
-  matchBase(o ? { deck: o.decks(), evOn: false, arc: o.arc, persona, ...(o.lives ? { maxLives: o.lives, lives: { a: o.lives, e: o.lives } } : {}) } : { deck: { a: deck.slice(0, 5), e: nb > 0 ? botPersonaDeck(persona, true) : botTierDeck(persona, bd) /* R3.5 build 6: 모든 레벨 난이도로 */ }, ...(CFG.EV_ENABLED && (EV_NEXT || profile.evOn) ? { evOn: true, maxLives: CFG.EV_LIVES, lives: { a: CFG.EV_LIVES, e: CFG.EV_LIVES } } : profile.level >= CFG.LIVES4_LV ? { maxLives: 4, lives: { a: 4, e: 4 } } : {}), /* R2.37 build 3: Lv5 부터 일반전 라이프 4 */ persona, botD: bd, weak: nb > 0 }); S.skin = { [ME()]: skinMap() }; /* R3.10 build 9 스킨 */ EV_NEXT = false; // R2.23 이벤트 모드: 하트 4 · R2.26: 일반전은 늘 클래식 · 이벤트 모드는 아케이드에서 (EV_NEXT)
+  const nb = o ? 0 : newbieLeft(), VP = !o && nb <= 0 ? vuPick() : null /* R3.17 build 10 가상 유저 */, bd = !o ? (nb > 0 ? 1 : VP ? VP.d : botDPick()) : 0, persona = VP ? 'std' : !o ? botStylePick(bd) : o.arc && o.arc.kind === 'tower' ? towerPersona(o.arc.floor) : 'std'; // R2.12.2 봇 페르소나 (비공개) · R2.13.1: 아케이드(튜토리얼 · 미러전 · 경쟁전 …)는 전형적만
+  matchBase(o ? { deck: o.decks(), evOn: false, arc: o.arc, persona, ...(o.lives ? { maxLives: o.lives, lives: { a: o.lives, e: o.lives } } : {}) } : { deck: { a: deck.slice(0, 5), e: nb > 0 ? botPersonaDeck(persona, true) : VP ? VP.deck : botTierDeck(persona, bd) /* R3.5 build 6: 모든 레벨 난이도로 · R3.17 build 10: 가상 유저 덱 */ }, ...(CFG.EV_ENABLED && (EV_NEXT || profile.evOn) ? { evOn: true, maxLives: CFG.EV_LIVES, lives: { a: CFG.EV_LIVES, e: CFG.EV_LIVES } } : profile.level >= CFG.LIVES4_LV ? { maxLives: 4, lives: { a: 4, e: 4 } } : {}), /* R2.37 build 3: Lv5 부터 일반전 라이프 4 */ persona, botD: bd, weak: nb > 0 }); S.skin = { [ME()]: skinMap() }; /* R3.10 build 9 스킨 */ EV_NEXT = false; // R2.23 이벤트 모드: 하트 4 · R2.26: 일반전은 늘 클래식 · 이벤트 모드는 아케이드에서 (EV_NEXT)
   if (DEV_HOST) console.info('[bot] 난이도', bd, 'persona', persona, BOT_P[persona] && BOT_P[persona].name);
   if (o && o.setup) o.setup(); // 샌드박스: 배치를 미리 채운다
   S.enh = enhMatch(o); if (!o || (o.arc && o.arc.kind === 'defense')) { const a = runeBoard(); S.rn = { a, e: o ? [] : runeBot(S.botD, a, S.deck.e), m: o && o.arc.co ? runeBot(5, a, S.deck.e) : null }; } else S.rn = null; /* R3.17 룬: 봇 판 · 협동 동료 판 (협동은 S.deck.e 가 동료 덱) */ // R2.15 지후 강화 (리플레이는 시작 상태에 같이 남는다)
   S.nick = { a: profile.nick || '나', e: (o && o.nick) || BOT_NAMES[Math.floor(rng() * BOT_NAMES.length)] };
   S.lvl = { a: profile.level, e: o && o.lvl != null ? o.lvl : Math.max(1, profile.level + Math.floor(rng() * 7) - 3) }; // 봇 레벨: 내 레벨 ±3 (경쟁전은 드래프트 때 정한 상대)
-  S.pf = { a: { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title }, e: { fr: botFrame(S.lvl.e), ph: S.deck.e[0] } }; // 프로필 테두리 · 사진
+  S.pf = { a: { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title }, e: { fr: botFrame(S.lvl.e), ph: S.deck.e[0] } }; if (VP) vuSet(VP); /* R3.17 build 10: 이름 · 레벨 · 칭호 · 랭크 · 룬 · 유물은 그 사람 것 */ // 프로필 테두리 · 사진
   S.tutGo = !o && !S.net && (profile.tutGo | 0) > 0; /* R3.2 build 7: 튜토리얼 뒤 첫 일반전 */
   S.boost = boostActive(); /* R3.11: 아케이드도 */ // 부스트 중에 시작한 판은 끝날 때 꺼졌어도 받는다 (아케이드는 없음)
   liveMark(); // R2.13.1 build 2: 진행 중인 판 기록 (새로고침 · 강제 종료 → 다음 접속 때 패배)
@@ -19474,7 +19475,7 @@ function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ // o: �
   document.body.classList.toggle('reels-on', rv); $('screen-battle').classList.toggle('reels', rv);
   if (rv) { $('rlWin').className = 'rl-win'; $('rlAgain').classList.add('off'); $('rlIntro').classList.remove('show'); }
   const fx = !rv && !(o && o.arc && ['tutorial', 'sandbox', 'reels'].includes(o.arc.kind)), df = !!(o && o.arc && o.arc.kind === 'defense'), mm = fx && !df && !(o && o.arc && o.arc.kind === 'comp') ? 3500 + Math.random() * 2000 : 0; /* R3.15: 매칭 2~4 → 3.5~5.5초 (전장 준비가 3 → 1.5초) */ /* R2.36 build 5: 디펜스는 매칭 · 인트로 (상대 덱 5기) 없이 전장 로딩만 */ // R2.34: 매칭 연출 2~4초 (경쟁전은 이미 매칭 창이 있다) → 인트로 3초 → 전장 로딩 3초 (튜토리얼 · 샌드박스 · 릴스는 그대로)
-  show('battle'); renderIds(); renderLives(); renderField(); renderPool(); if (rv) reelsIntro(); else if (PVW) { /* 미리보기: 인트로 없이 (pvGo 가 바로 startRound) */ } else if (mm) mmShow(mm, showIntro); else if (!df) showIntro(); presencePing('battle'); /* R3.10 build 4: 초보자 보호는 표시하지 않는다 (배너 · 봇 이름표 · 로비 띠 · 환영 카드 · 도움말) */ // 봇이 일반 4 + 희귀 1
+  show('battle'); renderIds(); renderLives(); renderField(); renderPool(); if (rv) reelsIntro(); else if (PVW) { /* 미리보기: 인트로 없이 (pvGo 가 바로 startRound) */ } else if (mm) { mmShow(mm, showIntro); if (VP) vuNetStart(mm); /* R3.17 build 10: 매칭 화면 동안 사람도 찾는다 */ } else if (!df) showIntro(); presencePing('battle'); /* R3.10 build 4: 초보자 보호는 표시하지 않는다 (배너 · 봇 이름표 · 로비 띠 · 환영 카드 · 도움말) */ // 봇이 일반 4 + 희귀 1
   clearTimeout(newMatch.t); if (PVW) return; if (df) matchLoading(() => { if (S.phase === 'intro') startRound(); }); else if (!rv) newMatch.t = setTimeout(() => { if (S.phase !== 'intro') return; if (fx) matchLoading(() => { if (S.phase === 'intro') startRound(); }); else startRound(); }, mm + 3000); // 릴스: 인트로가 직접 (또는 자동으로) 시작한다
 }
 // ═════════ R3.0 전투 HUD (Limbus 풍 시안) ═════════
@@ -19537,8 +19538,8 @@ function renderIds() { // 왼쪽(A) = 나 · 오른쪽(E) = 상대
     const lv = S.lvl && S.lvl[s] != null ? S.lvl[s] : null;
     $('hudNick' + U).innerHTML = `${esc(S.nick[s])}${lv != null ? ` <em class="hrk">${rkEmbC(rankOf(lv), 24)}</em>` : ''}<span class="hud-ttl">${titleHtml(((S.pf || {})[s] || {}).ti)}</span>`; const pf = S.pf && S.pf[s] || {}; $('hudAv' + U).innerHTML = pfHtml(pf.fr, 40, pf.ph, { letter: S.nick[s], fc: s === ME() ? 'var(--ink)' : 'var(--red)', rtb: !!pf.rtb }); $('hudAv' + U).classList.toggle('pfn', !hasKey(FRAME, pf.fr) || pf.fr === 'none'); // R2.13: 초보자 보호 표시 (build 3: 이 주석이 줄 가운데에 있어 프로필 사진 코드가 삼켜졌던 것을 고침)
     const bn = (S.evf && S.evf[s] && S.evf[s].ban) || []; $('fdeck' + U).innerHTML = S.deck[s].map(id => `<span class="sg${bn.includes(id) ? ' banned' : ''}" style="--rc:${sigC(id)}; --rb:${sigBg(id)}" title="${CHARS[id].name}${bn.includes(id) ? ' · 밴' : ''}" data-cid="${id}">${pic(id)}${rkDot(s, id)}</span>`).join(''); /* [밴] 이벤트로 막힌 지후는 회색 + 금지 (R2.10) */ }); // 양쪽 덱 (전장 위 모서리) · 테두리는 지후 고유 색 (R2.6.1)
-  const spec = S.net && S.net.spec; $('r3Mt').textContent = S.net ? 'FRIENDLY MATCH' : S.arc ? R3_MT[S.arc.kind] || 'ARCADE' : 'NORMAL MATCH'; /* R3.0 */
-  $('hudMode').textContent = !S.net ? (S.arc ? ({ castle: '성뿌수기', defense: '디펜스', sandbox: '아케이드 · 샌드박스', reels: '아케이드 · 릴스 모드', mirror: '아케이드 · 미러전', random: '아케이드 · 랜덤전', tower: `지후의 탑 · ${S.arc.floor}층`, comp: '경쟁전 · 3판 2선승', tutorial: '튜토리얼' })[S.arc.kind] || '아케이드' : '일반전 · 봇') : spec ? '친선전 · 보상 없음' : '친선전 · 1:1';
+  const spec = S.net && S.net.spec; $('r3Mt').textContent = S.net && S.net.col !== 'omatch' ? 'FRIENDLY MATCH' : S.arc ? R3_MT[S.arc.kind] || 'ARCADE' : 'NORMAL MATCH'; /* R3.0 */
+  $('hudMode').textContent = !S.net ? (S.arc ? ({ castle: '성뿌수기', defense: '디펜스', sandbox: '아케이드 · 샌드박스', reels: '아케이드 · 릴스 모드', mirror: '아케이드 · 미러전', random: '아케이드 · 랜덤전', tower: `지후의 탑 · ${S.arc.floor}층`, comp: '경쟁전 · 3판 2선승', tutorial: '튜토리얼' })[S.arc.kind] || '아케이드' : '일반전') : spec ? '친선전 · 보상 없음' : S.net.col === 'omatch' ? '일반전' : '친선전 · 1:1'; /* R3.17 build 10 */
   $('flabA').firstChild.textContent = spec ? S.nick[ME()] + ' 진영' : '내 진영'; $('oddsLabA').textContent = spec ? S.nick[ME()] : '나'; $('oddsLabE').textContent = spec ? S.nick[OPP()] : S.net ? '상대' : S.nick[OPP()]; $('flabE').firstChild.textContent = `${S.nick[OPP()]} 진영`; $('btnQuit').title = $('btnQuit').ariaLabel = spec ? '관전 나가기' : '항복'; /* R3.0: 깃발 아이콘 그대로 */
 }
 const rkDot = (s, id) => S.enh ? `<i class="rkd">${rkN(enhOf(s, id))}</i>` : ''; // R2.18 build 8: 덱 초상화 모서리에 랭크 숫자 (랭크가 적용되는 판만)
@@ -19553,7 +19554,7 @@ function showIntro() {
 }
 const newbieLeft = () => { if (profile.nbOff) return 0; if (profile.nbEnd == null) profile.nbEnd = ((profile.wins | 0) + (profile.losses | 0)) >= CFG.NEWBIE_GAMES ? 1 : 0; /* R3.14 build 11: 이미 5판을 넘긴 계정은 보호가 끝난 채로 */ return profile.nbEnd ? 0 : Math.max(1, CFG.NEWBIE_WINS - (profile.nbW | 0)); }; // 초보자 보호: 남은 연승 (R3.14 build 11 · 일반전에서 5연승하면 저절로 끝 · 지면 0 부터 · 끄면(profile.nbOff · R2.13) 다시 못 켠다)
 async function newbieOff() { if (!newbieLeft()) return; if (!(await dlg({ icon: '🐣', title: '초보자 보호를 끌까요?', html: `<b>${CFG.NEWBIE_WINS}연승</b>하기 전까지 봇이 <b>왕초보</b> · 능력치 <b>${Math.round(CFG.EASY_MULT * 100)}%</b> · 일반 4 + 희귀 1 덱이에요.<br><b style="color:#ff8a80">한 번 끄면 다시 켤 수 없어요.</b>`, ok: '끄기', cancel: '그대로 두기' }))) return; profile.nbOff = 1; save(); banner('초보자 보호를 껐어요'); renderLobby(); if (window.__u2 && UI2.on) u2Render(); }
-function botDeck(newbie) { const ids = pubIds(); if (newbie) return [...A.pick(byRarity('common'), 4), ...A.pick(byRarity('rare'), 1)]; return A.pick(ids, Math.min(5, ids.length)); } // 초보자 보호: 일반 4 + 희귀 1
+function botDeck(newbie) { const ids = pubIds(); if (newbie) { const na = L => { const f = L.filter(id => CHARS[id].role !== '어쌔신'); return f.length >= 4 ? f : L; }; return [...A.pick(na(byRarity('common')), 4), ...A.pick(na(byRarity('rare')), 1)]; } /* R3.17 build 11: 초보자 보호 덱에 어쌔신 없음 (후열을 바로 노려 초보가 지던 것) */ return A.pick(ids, Math.min(5, ids.length)); } // 초보자 보호: 일반 4 + 희귀 1
 // ── 배치 판정 (전작 canPlaceNew · mergeTargetFor · poolCardPlayable) ──
 // R2.6.2: 배치 시간에는 상대의 배치 · 자리 옮기기를 숨긴다 — 상대 진영은 이번 라운드 시작 때 배치(roundStart)를 반투명으로 · 전투가 시작되면 공개 (관전자는 다 본다)
 const HIDE_PHASES = ['deploy', 'deploy-resolve', 'deploy-wait', 'event'];
@@ -19587,7 +19588,7 @@ const tokOn = () => !!(S.tok && S.place) && !isCw() && !sandboxLike();
 const canPay = (side, id, nw) => !tokOn() || S.tok[side] - (side === 'e' ? botLoanRes() : 0) >= tokCost(id, side, nw); /* R3.17 build 7 봇은 갚을 사채를 남긴다 */
 function botLoanRes() { /* D4 이상 봇 (난이도가 없는 판은 고수 성격): 상대 사채업자에게 진 빚을 이번 라운드에 갚을 수 있으면 그만큼 남기고 쓴다 · 못 갚을 만큼이면 평소대로 */
   if (S.net || TUT.on || !tokOn() || !S.loan) return 0; const q = S.loan.a; if (!q || !(q.d > 0)) return 0;
-  const d = S.botD | 0; if (d ? d < 4 : !botEff().pro) return 0;
+  const d = S.botD | 0; if (S.vbSk != null ? S.vbSk < 0.5 : d ? d < 4 : !botEff().pro) return 0; /* R3.18 뇌 A: 실력 0.5 이상만 */
   const k = (S.rk | 0) + ':' + (S.round | 0); if (q.rk !== k) { q.rk = k; q.rv = S.tok.e >= q.d - 1e-9 ? q.d : 0; } /* 라운드 첫 판단을 기억 (쓰는 동안 잔고가 줄어도 그대로) */
   return q.rv; }
 const tokPay = (side, id, nw) => { if (tokOn()) S.tok[side] = Math.max(0, r1(S.tok[side] - tokCost(id, side, nw))); };
@@ -19598,7 +19599,7 @@ function tokAct(side, up, rr) { // 상대 (친선전 · 관전) 행동의 업그
   for (let i = 0; i < Math.min(TOK.RR, rr | 0); i++) if (canRr(side)) { S.rr[side]--; S.tok[side] -= TOK.RR_COST; }
 }
 function tokRound() { // 라운드 시작: 토큰 지급 (50:50 재경기면 그 라운드 시작 때로 되돌린다)
-  S.end = { a: false, e: false }; S.pendUp = S.pendRr = 0; S.botPlus = botTokOn(); if (!tokOn()) return; /* botPlus: 봇 수입 = 유저 수입 + TOK.BOT_ADD (봇은 업그레이드를 사지 않는다 · 티어표 시뮬은 tokRound 를 안 거쳐 예전대로) */
+  S.end = { a: false, e: false }; S.pendUp = S.pendRr = 0; S.botPlus = botTokOn() && !S.vu; /* R3.17 build 10: 가상 유저는 업그레이드를 직접 산다 */ if (!tokOn()) return; /* botPlus: 봇 수입 = 유저 수입 + TOK.BOT_ADD (봇은 업그레이드를 사지 않는다 · 티어표 시뮬은 tokRound 를 안 거쳐 예전대로) */
   const taxRe = !!S.reTok; /* R3.17 build 7 50:50 재경기면 그 라운드의 세금은 없던 일 */
   if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.loan = o.ln || null; S.reTok = null; }
   else { S.tokPrev = { a: S.tok.a, e: S.tok.e }; /* R3.10 build 7 적금통장: 이전 라운드에 남은 토큰 */ ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s === 'e' && S.botPlus ? 'a' : s] | 0) /* 봇은 유저의 업그레이드 단계를 따른다 */ + (s === 'e' ? botTokAdd() : 0) + (isDeathmatch() ? TOK.DM : 0) + (S.bls ? blsV(s, 'tokR') : 0) + ((S.round | 0) <= 1 && S.art ? av('wallet', s) : 0) /* 지후의 지갑 */); }); artRoundTok(); } /* R3.4 build 6 적금통장 */
@@ -19620,7 +19621,7 @@ function tokSkip() { // 전투 시작: 이번 라운드 배치를 끝낸다 (남
   if (TUT.on) { if (TUT.allow !== 'skip') return; TUT.ev('tokSkip'); return; }
   commitAct({ k: 's', end: 1 });
 }
-function botTok() { // 봇 한 번: (가끔) 업그레이드 → 배치 하나 · 토큰을 썼으면 true · 못 쓰면 이번 라운드 끝
+function botTok() { if (S.vu) return vuTok(); /* R3.17 build 10: 가상 유저는 반칙 없는 뇌 A */ // 봇 한 번: (가끔) 업그레이드 → 배치 하나 · 토큰을 썼으면 true · 못 쓰면 이번 라운드 끝
   if (!tokOn()) { botDeployOne(); return false; }
   if (S.end.e) return false; const Pp = botEff();
   if (!S.botPlus && !Pp.noob && S.round <= 4 && S.tok.e >= upCost('e') + 2 + botLoanRes() && canUp('e') && rng() < (S.botD ? BOT_D[S.botD].up : Pp.pro ? 0.7 : 0.4)) { S.tok.e -= upCost('e'); S.inc.e++; }
@@ -19876,7 +19877,7 @@ function startRound() {
   blsUi(); /* R3.9 build 5 축복 버튼: 새 경기면 숨긴다 */
   if (isCw()) { artRoundSet(); return cwStart(); } // R2.33 성뿌수기: 배치 단계 없이 바로 · R3.4 build 6 유물
   CAM.follow = false; CAM.user = false; fitField(); hideRangeRing(); // 배치는 전장 전체
-  setTimeout(() => botMind.roundStart(), 0); // 전작 5.7: 라운드 시작 반응 (판 시작 인사 · 마지막 라이프 · 데스매치)
+  setTimeout(() => botMind.roundStart(), 0); if (S.vu) vuSurrender(); /* R3.17 build 10 */ // 전작 5.7: 라운드 시작 반응 (판 시작 인사 · 마지막 라이프 · 데스매치)
   S.rk++; // 라운드 진행 번호 (50:50 재경기도 하나씩) · 친선전 메시지 열쇠
   if (S.net && S.net.spec) S.fast = netEndKnown(); // 관전자: 이미 끝난 라운드는 연출 없이 따라잡는다
   S.phase = 'deploy'; S.relLog = []; relUi(); S.units = []; S.shots = []; clearFieldFx(); S.odds = []; S.deployN = 0; artRoundSet(); /* R3.4 build 6 유물 */ tokRound(); /* R3.1 build 2 토큰 지급 */
@@ -19966,7 +19967,7 @@ function commitAct(act, delay = 120) {
   if (S.arc && S.arc.kind === 'tutorial') return TUT.ev('acted', act); // 튜토리얼: 봇은 대본대로 (다음 단계는 튜토리얼이 진행)
   if (act.end) { for (let i = 0; i < 14 && botTok(); i++); if (S.end) S.end.e = true; } else botTok(); /* R3.1 build 2: 내가 배치를 끝내면 봇도 남은 토큰을 쓴다 */
   renderField();
-  setTimeout(nextDeploy, delay);
+  setTimeout(nextDeploy, delay + vuThink()); /* R3.17 build 10: 가상 유저 생각 시간 */
 }
 function botFuse(p = 0.6) { // 봇: 같은 종류 · 같은 레벨 둘을 합친다 (확률은 페르소나 · 자리를 비워 다음 배치로 하나 더)
   const L = S.place.e; for (let a = 0; a < TILES; a++) for (let b = a + 1; b < TILES; b++) if (canFuse(L[a], L[b])) { if (rng() < p) moveTile('e', a, b); return; }
@@ -20023,7 +20024,7 @@ function botDPick() { const L = clamp(profile.level | 0, 1, BOT_LV_C.length), c 
   const ds = Math.max((m.r - mmrLead - MMR.BASE) / MMR.STEP + 1, c - 0.5) /* R3.13 build 10: 레이팅이 늦게 올라도 레벨 곡선 − 0.5 아래로는 안 내려간다 (연패 구제는 그 아래로 내림) */ - (m.n < MMR.NEW ? (m.ls >= 4 ? 2 : m.ls >= 2 ? 1 : 0) : (m.ls >= 5 ? 2 : m.ls >= 3 ? 1 : 0)), /* R3.13 build 9: 처음 20판은 2연패부터 한 단계 낮춘다 */ w = []; let tot = 0; /* 목표 승률이 되는 난이도 (연패 구제) */
   for (let d = lo; d <= hi; d++) { const x = Math.exp(-Math.pow(d - ds, 2) / (2 * sd * sd)) + 1e-6 + (rk === 3 && d === 1 ? 0.12 : 0) /* R3.14 build 11: 랭크 3 에서 D1 을 조금 더 */; w.push(x); tot += x; }
   let r = Math.random() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return lo + i; } return hi; }
-function mmrUpdate(win) { if (!S.botD || S.weak || S.net) return; const m = mmr(), d = S.botD, p = mmrExpect(m.r, d), k = m.n < MMR.NEW ? MMR.K1 : MMR.K2, r0 = m.r;
+function mmrUpdate(win) { const hn = !!(S.net && S.net.ranked && !S.net.spec && S.net.opR > 0); if ((!S.botD && !hn) || S.weak || (S.net && !hn)) return; const m = mmr(), d = S.botD, p = hn ? 1 / (1 + Math.pow(10, (S.net.opR - m.r) / 400)) : S.vu ? 1 / (1 + Math.pow(10, (S.vu.r - m.r) / 400)) : mmrExpect(m.r, d) /* R3.17 build 10: 가상 유저 · 사람끼리는 그 레이팅으로 */, k = m.n < MMR.NEW ? MMR.K1 : MMR.K2, r0 = m.r;
   m.r = clamp(Math.round(r0 + k * ((win ? 1 : 0) - p)), MMR.MIN, MMR.MAX); m.n++; m.ls = win ? 0 : m.ls + 1; if (DEV_HOST) console.info('[mmr]', r0, '→', m.r, '(D' + d + ' 기대 ' + p.toFixed(2) + ')'); }
 // 봇 덱 통계 (서버 집계 · 익명 · botstats/<지후> 와 b_<덱 평균 티어 5점 구간> = { g<난이도> 판 수 · w<난이도> 봇이 이긴 판 수 } 에 increment) · 판이 끝날 때 한 번 묶어서 · 규칙이 없으면 (permission-denied) 조용히 끈다 · 개발 · 자동화 접속 · 이벤트 모드 · 초보자 보호 · 항복은 뺀다
 function botStat(win) { if (!S.botD || S.weak || S.net || S.evOn || S.quit || NOW.bsErr || liveTest() || !FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || !FB.sdk.writeBatch || !FB.sdk.increment) return;
@@ -20037,7 +20038,7 @@ function botStylePick(d) { const D = BOT_D[d]; if (D.base === 'noob' || D.base =
 function botEff() { const d = S.botD | 0, P = BOT_P[S.persona] || BOT_P.std; if (!d || P.noob || S.persona === 'rookie') return P; /* 난이도가 없으면 (아케이드 · 탑 …) 예전 성격 그대로 */
   const k = d + S.persona; if (S._pe && S._pe.k === k) return S._pe.v; const D = BOT_D[d], v = { ...P, miss: D.miss, pro: D.pro }; if (S.persona === 'std') { v.mf = D.mf; v.fuse = D.fuse; } else if (v.mf == null) v.mf = D.mf; S._pe = { k, v }; return v; }
 const botTokOn = () => !S.net && !TUT.on && !(S.arc && S.arc.kind === 'tutorial'); /* R3.13 build 9: 봇 수입 = 유저 수입 + 난이도 보너스 (낮은 난이도 · 초보자 보호는 0 · 높을수록 TOK.BOT_ADD 2 까지 · BOT_D 의 add) */
-const botTokAdd = () => { if (!botTokOn() || S.weak) return 0; const a = BOT_D[S.botD | 0] ? BOT_D[S.botD | 0].add : TOK.BOT_ADD; return (S.round | 0) >= 4 ? Math.max(0, a - 1) : a; }; /* R3.14 build 13: 모든 봇은 4라운드부터 추가 수입 −1 */ // R3.12 build 7: 모든 봇은 라운드마다 유저 수입 + TOK.BOT_ADD (예전: 난이도마다 0 ~ 2.5)
+const botTokAdd = () => { if (!botTokOn() || S.weak || S.vu) return 0; /* R3.17 build 10: 가상 유저는 추가 수입 없음 */ const a = BOT_D[S.botD | 0] ? BOT_D[S.botD | 0].add : TOK.BOT_ADD; return (S.round | 0) >= 4 ? Math.max(0, a - 1) : a; }; /* R3.14 build 13: 모든 봇은 4라운드부터 추가 수입 −1 */ // R3.12 build 7: 모든 봇은 라운드마다 유저 수입 + TOK.BOT_ADD (예전: 난이도마다 0 ~ 2.5)
 function botDeckRamp(key) { // R2.17.2: Lv.10 전에는 봇 덱 세기를 레벨에 맞춰 천천히 올린다 — 후보 16개를 티어 점수 합으로 줄 세워 분위 q (Lv.5 이하 10% → Lv.10 50% = 무작위와 같음) · 초고수(연승)는 그대로
   const L = profile.level | 0; if (L >= 10 || key === 'pro') return botPersonaDeck(key, false);
   const q = 0.1 + 0.4 * clamp((L - 5) / 5, 0, 1), sc = d => d.reduce((s, id) => s + (TIER_SC[id] ?? 50), 0);
@@ -20091,6 +20092,220 @@ function botDeployOne() { // R2.12.2: 페르소나대로 (예전 규칙 = std)
   if (countSide('e') >= CFG.MAX_UNITS ? rng() < (Pp.fuse ?? 0.6) : Pp.fuseAny && rng() < Pp.fuseAny) botFuse(1);
 }
 function botJoker() { const L = S.place.e, j = L.findIndex(p => p && p.id === 'joker'); if (j < 0) return; const ts = L.map((p, t) => p && p.id !== 'joker' ? t : -1).filter(t => t >= 0); if (!ts.length) return; const k = t => RARITY_ORDER[CHARS[L[t].id].rarity] * 1000 + L[t].lv * 100 + (TIER_SC[L[t].id] ?? 50); ts.sort((x, y) => k(y) - k(x)); moveTile('e', j, ts[0]); } // 봇 조커 (R2.21.1 · 모든 봇): 전투 직전에 무조건 변신 — 가장 등급 · 레벨 · 티어 높은 지후로 (배치 중엔 합치기만)
+// ═════════ R3.18 가상 유저 뇌 (VB · docs/superpowers/specs/2026-12-07-human-bot-design.md 6.3) ═════════
+// 반칙 없는 봇 뇌: 'e' 진영 한 수 (botTok 과 같은 계약) · 공짜 리롤 · 추가 토큰 · 「엉뚱한 카드 무작위」 실수 없음 · 무작위는 rng 만 (시뮬 결정성)
+// 실력 sk (0~1) = 잡음 크기 · 경제 계산의 정확도 · 시너지를 보는 정도 · 성향 w (−1~1) = 버릇 (경기마다 j 로 조금 흔들림)
+// 아직 어떤 게임 흐름에도 연결하지 않는다 (봇 리그 vbMatch 전용 · 단계 ③ 에서 일반전에)
+const VB = {
+  NOISE: 0.5, /* 판단 잡음 (× (1 − sk)) */ JIT: 0.25, /* 경기마다 성향 흔들림 */
+  STR: 1, LV: 0.9, /* 카드 세기 · 합체 (레벨 +1) 의 몫 */ MRG: 0.25, /* 합체 성향 1 일 때 더하는 값 */
+  ADJ: 0.35, /* 인접 시너지 (adjScore 차이 1 당) */ ROW: 0.35, /* 알맞은 줄에서 한 칸 멀 때 */ RJ: 0.7, /* 줄 고르기 흔들림 (R3.17 build 11: 0.55 → 0.7 · 한 줄에 몰리지 않게) */ TJ: 0.25, /* 칸 고르기 잡음 */
+  CROWD: 1.6, /* 물량 비용 배율 − 1 당 감점 */ SWARM: 0.5, /* 물량 성향 1 일 때 소환형 · 싼 지후 가점 */
+  ROUNDS: 4, /* 업그레이드 계산: 경기가 이만큼 간다고 본다 */ UPK: 1, /* 남은 라운드 × 수입 +1 이 값 × UPK 를 넘으면 산다 */
+  SAVE: 0.15, /* 끝내기 (저축) 기준점 · save 성향이 더한다 */ RR: 0.35, /* 가장 좋은 수가 이보다 낮으면 리롤을 생각 */
+  CT: 0.5, /* 상대 판 읽기 무게 (Task 5) */ B_SK: 0.7, /* 뇌 B 를 쓰는 실력 */ B_GAP: 0.1, /* 1등과 이만큼 안이면 결선 */
+};
+const VB_KEYS = ['merge', 'swarm', 'eco', 'save', 'front', 'move', 'reroll'];
+const VB_STYLE = { plain: {}, merge: { merge: 0.8, swarm: -0.3 }, swarm: { swarm: 0.8, merge: -0.4 }, eco: { eco: 0.8, save: 0.3 }, front: { front: 0.8 }, back: { front: -0.8 }, mover: { move: 0.8 } };
+function vbProf(sk, w) { const W = {}; VB_KEYS.forEach(k => { W[k] = clamp(+(w && w[k]) || 0, -1, 1); }); return { sk: clamp(+sk || 0, 0, 1), w: W, j: { ...W } }; }
+function vbJit(p) { const j = {}; VB_KEYS.forEach(k => { j[k] = clamp(p.w[k] + (rng() * 2 - 1) * VB.JIT, -1, 1); }); return { ...p, j }; } /* 경기 시작에 한 번 (사람도 그날그날 조금 다르다) */
+const vbNz = (p, k = 1) => (rng() * 2 - 1) * VB.NOISE * (1 - p.sk) * k;
+function vbCardScore(id, p, read, noNoise) { /* 이 카드를 하나 더 갖는 가치 (내 판 · 성향 · 상대 판 읽기는 Task 5) */
+  const c = CHARS[id], tier = (TIER_SC[id] ?? 50) / 50, rar = 0.6 + 0.35 * RARITY_ORDER[c.rarity], j = p.j || p.w;
+  let v = VB.STR * (p.sk * tier + (1 - p.sk) * rar); /* 잘하는 사람은 티어를 · 못하는 사람은 등급을 믿는다 */
+  if (j.swarm) v += VB.SWARM * j.swarm * ((c.role === '소환형' ? 1 : 0) + (tokCost0(id) <= 2 ? 0.5 : -0.2));
+  if (read) v += VB.CT * p.sk * vbCt(id, read); /* 잘하는 사람일수록 상대를 보고 고른다 */
+  if (!noNoise) v += vbNz(p);
+  return v;
+}
+function vbRead() { /* 상대 ('a') 판 읽기: 사람에게 보이는 것만 — 이번 라운드 시작 때 판 (S.roundStart · 지난 전투까지 공개) · 라이프 · 지난 라운드 결과 (몰래 놓은 S.place.a 는 안 본다) */
+  const L = (S.roundStart && S.roundStart.a) || [], m = S.vbMem, f = { rng: 0, mel: 0, asn: 0, tank: 0, aoe: 0, n: 0, lostLast: !!(m && m.last === 'l'), lives: S.lives ? S.lives.e : 0 };
+  L.forEach((q, t) => { const c = q && CHARS[q.id]; if (!c) return; f.n++; if (c.role === '어쌔신') f.asn++; if (c.role === '폭발형') f.aoe++; if (isRanged(q.id) && tileKind(t) >= 1) f.rng++; if (isMelee(q.id)) f.mel++; if (tileKind(t) === 0) f.tank += (c.hp || 0) * (1 + 0.25 * ((q.lv | 1) - 1)); });
+  return f; }
+function vbCt(id, f) { /* 상성 가산점 (VB.CT 배): 상대 후열 원거리 ↔ 어쌔신 · 상대 어쌔신 ↔ 탱커 (후열 원거리는 조금 덜) · 상대 근접 많음 ↔ 원거리 · 상대 전열이 두꺼움 ↔ 공격력 높은 지후 */
+  const c = CHARS[id]; let v = 0; f = { rng: 0, mel: 0, asn: 0, tank: 0, aoe: 0, ...f };
+  if (c.role === '어쌔신') v += 0.22 * f.rng - 0.06 * f.mel;
+  if (f.asn) v += (c.role === '탱커' ? 0.12 : 0) * f.asn - (isRanged(id) ? 0.05 * f.asn : 0);
+  if (isRanged(id)) v += 0.06 * f.mel; else if (isMelee(id)) v -= 0.03 * f.rng;
+  if (f.tank > 3000) v += (c.atk || 0) >= 150 ? 0.15 : -0.05;
+  return v; }
+function vbRowWant(id, p) { const j = p.j || p.w; return clamp(Math.round(roleRow(id) - 0.8 * j.front + (rng() * 2 - 1) * VB.RJ), 0, 2); } /* 알맞은 줄 (확률로 · 늘 같지 않다) */
+function vbTile(id, p, rd) { /* 빈 칸 중 가장 좋은 곳 · rd 상대 판 (범위 공격이 있으면 흩어 놓는다) */
+  const L = S.place.e, base = adjScore(L), want = vbRowWant(id, p), sa = 0.3 + 0.7 * p.sk; let best = null, bk = -Infinity;
+  for (let t = 0; t < TILES; t++) { if (L[t]) continue; const T = L.slice(); T[t] = { id, lv: 1 };
+    const k = (adjScore(T) - base) * VB.ADJ * sa - rowGap(Math.floor(t / CFG.COLS), want) * VB.ROW - Math.abs(t % CFG.COLS - (CFG.COLS - 1) / 2) * 0.1 + rng() * VB.TJ - (rd && rd.aoe ? 0.06 * rd.aoe * p.sk * vbNb(L, t) : 0);
+    if (k > bk) { bk = k; best = t; } }
+  return { t: best, adj: best == null ? 0 : (() => { const T = L.slice(); T[best] = { id, lv: 1 }; return adjScore(T) - base; })() };
+}
+const vbNb = (L, t) => { const r = Math.floor(t / CFG.COLS), c = t % CFG.COLS; let n = 0; for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const R = r + dr, C = c + dc; if (R >= 0 && C >= 0 && R < CFG.ROWS && C < CFG.COLS && L[R * CFG.COLS + C]) n++; } return n; }; /* 이웃 수 */
+function vbRound(p) { /* 라운드 첫 수 전: 이번 라운드에 상대를 볼지 · 졌으면 (또는 버릇으로) 자리 옮기기 */
+  const m = S.vbMem; if (!m || m.rk === S.rk) return; m.rk = S.rk; const j = p.j || p.w, L = S.vbCur;
+  m.see = rng() < 0.2 + 0.8 * p.sk; m.rd = m.see ? vbRead() : null;
+  const lost = m.last === 'l', won = m.last === 'w', n = lost ? Math.round((0.6 + 0.6 * j.move) * (1 + rng() * 2)) : rng() < 0.08 + 0.25 * Math.max(0, j.move) ? 1 : 0;
+  for (let k = 0; k < n; k++) { /* 알맞은 줄에서 가장 먼 지후 하나를 더 좋은 빈 칸으로 */
+    const own = S.place.e.map((q, t) => q ? { t, g: rowGap(Math.floor(t / CFG.COLS), vbRowWant(q.id, p)) + rng() * 0.8 } : null).filter(Boolean).sort((x, y) => y.g - x.g)[0]; if (!own) break;
+    const q = S.place.e[own.t], keep = S.place.e[own.t]; S.place.e[own.t] = null; const tl = vbTile(q.id, p, m.rd); S.place.e[own.t] = keep;
+    if (tl.t == null || tl.t === own.t) continue; moveTile('e', own.t, tl.t); if (L) { L.mv++; if (lost) L.mvL++; else if (won) L.mvW++; } }
+}
+function vbUpWant(p) { /* 수입 업그레이드: 남은 라운드 × 1 이 값보다 크면 · 실력이 낮을수록 eco 성향 쪽으로 쏠린다 */
+  if (!canUp('e') || S.tok.e - upCost('e') < botLoanRes()) return false; const j = p.j || p.w, m = S.vbMem;
+  if (m && m.upK !== S.rk) { m.upK = S.rk; m.upNo = (S.round | 0) <= 2 && rng() < (1 - p.sk) * 0.45 + Math.max(0, -j.eco) * 0.35; } if (m && m.upNo) return false; /* R3.17 build 11: 첫 업그레이드를 늦추는 사람 (라운드마다 한 번 정함) */
+  const left = VB.ROUNDS - (S.round | 0) + 1 + 2 * j.eco * (1 - 0.5 * p.sk) + vbNz(p, 2);
+  return left * VB.UPK > upCost('e') && S.tok.e - upCost('e') >= 2; }
+function vbPow(L, rd) { /* 뇌 B: 판 세기 어림 (짧은 가상 전투 대신 · 란체스터 제곱 법칙 = √(초당 피해 합 × 체력 합) · 상대 판과의 상성을 곱한다 · 판은 건드리지 않는다) */
+  let a = 0, h = 0; L.forEach((q, t) => { const c = q && CHARS[q.id]; if (!c) return; const k = 1 + CFG.LEVEL_ADD * ((q.lv | 1) - 1), ct = Math.max(0.5, 1 + (rd ? vbCt(q.id, rd) : 0));
+    a += (c.atk || 0) * k * ct / Math.max(0.3, c.atkSpeed || 1); h += (c.hp || 0) * k * ct * (tileKind(t) === 0 ? 1.15 : 1); });
+  return Math.sqrt(a * h); }
+function vbB(opts, p) { /* 뇌 B (결선): 실력 높은 가상 유저만 · 위 2~3개 수가 비슷할 때 상대의 공개된 판 (지난 전투) 과 붙여 본 어림으로 고른다 */
+  const b = opts[0], m = S.vbMem, rd = m && m.rd; if (!S.vu || p.sk < VB.B_SK || opts.length < 2 || S.fast || S.replay || !rd || !rd.n) return b;
+  const top = opts.filter(o => b.v - o.v <= VB.B_GAP).slice(0, 3); if (top.length < 2) return b;
+  let best = b, bp = -1; for (const o of top) { const T = S.place.e.map(q => q && { id: q.id, lv: q.lv | 1 }); if (o.k === 'new') T[o.t] = { id: o.id, lv: 1 }; else T[o.t].lv++;
+    const pw = vbPow(T, rd); if (pw > bp) { bp = pw; best = o; } }
+  if (S.vbCur && best !== b) S.vbCur.bB = (S.vbCur.bB | 0) + 1; return best; }
+function vbTok(p) { /* 'e' 진영 한 수 · 토큰을 썼거나 할 일이 있으면 true · 끝내면 false + S.end.e */
+  if (!tokOn()) return false; if (S.end.e) return false;
+  vbRound(p); const L = S.vbCur, j = p.j || p.w, rd = S.vbMem ? S.vbMem.rd : null;
+  if (vbUpWant(p)) { S.tok.e = r1(S.tok.e - upCost('e')); S.inc.e++; if (L) { L.up++; if (!L.fu) L.fu = S.round | 0; } return true; }
+  const pool = rollPool('e'); if (!pool.length) { S.end.e = true; if (L) L.end++; return false; }
+  { const jt = pool.includes('joker') ? mergeTile('e', 'joker') : null; if (jt != null && canPay('e', 'joker')) { botPay('joker'); levelUp('e', jt); artPlaced('e', jt, 'joker', S._bpV, false); if (L) L.mrg++; return true; } } /* 조커는 합친다 (예전 봇과 같다) */
+  const opts = [], seen = new Set();
+  for (const id of pool) { if (seen.has(id)) continue; seen.add(id); const cv = vbCardScore(id, p, rd);
+    if (botPlace('e', id)) { const tl = vbTile(id, p, rd); if (tl.t != null) opts.push({ k: 'new', id, t: tl.t, v: cv + tl.adj * VB.ADJ * (0.3 + 0.7 * p.sk) - VB.CROWD * (crowdK('e', id) - 1) - 0.08 * crowdN('e', id) }); }
+    const mt = mergeTile('e', id); if (mt != null && canPay('e', id)) { const lv = S.place.e[mt].lv | 1; opts.push({ k: 'mrg', id, t: mt, v: cv * VB.LV * (1 + 0.15 * (lv - 1) * p.sk) + VB.MRG * j.merge + vbNz(p, 0.5) }); } }
+  if (!opts.length) {
+    if (countSide('e') >= CFG.MAX_UNITS && S.place.e.some((a, x) => S.place.e.some((b, y) => x < y && canFuse(a, b)))) { botFuse(1); if (L) L.mv++; return true; } /* 꽉 찼으면 같은 지후를 합쳐 자리를 만든다 */
+    if (canRr('e') && S.tok.e - TOK.RR_COST >= 2 + botLoanRes() && rng() < 0.5 + 0.4 * p.sk) { S.rr.e--; S.tok.e = r1(S.tok.e - TOK.RR_COST); if (L) L.rr++; return true; }
+    S.end.e = true; if (L) L.end++; return false; }
+  opts.sort((x, y) => y.v - x.v); const b = vbB(opts, p); /* R3.17 build 11 뇌 B */
+  const rrH = S.vbMem && S.vbMem.rrK !== S.rk && (S.vbMem.rrK = S.rk, rng() < 0.05 + 0.25 * Math.max(0, j.reroll)); /* R3.17 build 11: 버릇 리롤 (라운드에 한 번 볼 때) */
+  if ((b.v < VB.RR * (1 + j.reroll) || rrH) && canRr('e') && S.tok.e - TOK.RR_COST >= 2 + botLoanRes() && rng() < 0.3 + 0.5 * p.sk) { S.rr.e--; S.tok.e = r1(S.tok.e - TOK.RR_COST); if (L) L.rr++; return true; } /* 좋은 카드가 없으면 리롤 */
+  if (b.v < VB.SAVE * (1 + j.save)) { S.end.e = true; if (L) L.end++; return false; } /* 이번엔 아낀다 */
+  if (b.k === 'new') { botPay(b.id, true); placeAt('e', b.t, b.id); artPlaced('e', b.t, b.id, S._bpV, true); if (L) { L.put++; vbLogRow(L, b.id, b.t); } }
+  else { botPay(b.id); levelUp('e', b.t); artPlaced('e', b.t, b.id, S._bpV, false); if (L) L.mrg++; }
+  return true;
+}
+function vbDeck(p) { /* 덱 5장 (rng): 첫 장은 세기 × 성향 · 나머지는 짝 점수 (인접 버프 · 같은 컬렉션 · 역할 균형) 를 더한 가중 추첨 · SS 는 3기까지 · 전열 1기는 꼭 */
+  const pool = pubIds().filter(id => !CHARS[id].special), out = [], j = p.j || p.w, k = -0.5 + 4 * p.sk; /* 티어 쏠림: 낮은 실력은 거의 고르게 · 높을수록 센 쪽 */
+  const col = id => COLS.filter(c => c[2].includes(id)).map(c => c[0]), ssN = () => out.filter(id => tierOf(id) === 'SS').length;
+  const base = id => { const c = CHARS[id], rr = roleRow(id); return k * ((TIER_SC[id] ?? 50) - 60) / 25 + (1 - p.sk) * 0.4 * RARITY_ORDER[c.rarity] /* 못하는 사람은 등급을 좋아한다 */
+    + j.swarm * ((c.role === '소환형' ? 1.2 : 0) + (c.rarity === 'common' ? 0.4 : 0)) + j.merge * (tokCost0(id) <= 2 ? 0.3 : -0.1) + j.front * (rr === 0 ? 0.3 : rr === 2 ? -0.3 : 0); };
+  const pair = id => { let v = 0; const cs = col(id), rr = roleRow(id), rows = out.map(roleRow);
+    for (const x of out) { if (ADJ_BUFF[x] || ADJ_BUFF[id]) v += 0.25; if (cs.some(c => col(x).includes(c))) v += 0.3; }
+    if (!rows.includes(0) && rr === 0) v += 0.8; if (rows.filter(r => r === rr).length >= 3) v -= 0.6; return v * (0.4 + 0.6 * p.sk); };
+  while (out.length < 5) { const c = pool.filter(id => !out.includes(id) && !(ssN() >= 3 && tierOf(id) === 'SS')); if (!c.length) break;
+    const w = c.map(id => Math.exp(base(id) + (out.length ? pair(id) : 0))), tot = w.reduce((x, y) => x + y, 0); let r = rng() * tot, i = 0; while (i < w.length - 1 && r >= w[i]) r -= w[i++]; out.push(c[i]); }
+  if (out.length === 5 && !out.some(id => roleRow(id) === 0)) { const keep = ssN() - (tierOf(out[4]) === 'SS' ? 1 : 0), f = pool.filter(id => roleRow(id) === 0 && !out.includes(id) && (keep < 3 || tierOf(id) !== 'SS')); if (f.length) out[4] = f[Math.floor(rng() * f.length)]; }
+  return out; }
+function vbBench(n) { /* 무작위 판에서 vbTok 한 번 평균 ms (시험용 · 상태는 버린다) */
+  const ids = pubIds().filter(id => !CHARS[id].special); let ms = 0;
+  for (let i = 0; i < n; i++) { rng = mulberry32(i + 1); const d = () => { const o = []; while (o.length < 5) { const id = ids[Math.floor(rng() * ids.length)]; if (!o.includes(id)) o.push(id); } return o; };
+    matchBase({ deck: { a: d(), e: d() }, persona: 'pro' }); S.tok = { a: 10, e: 6 + Math.floor(rng() * 12) }; S.round = 1 + Math.floor(rng() * 6); S.end = { a: false, e: false };
+    for (let k = 0; k < Math.floor(rng() * 9); k++) { const id = S.deck.e[Math.floor(rng() * 5)], t = Math.floor(rng() * TILES); if (!S.place.e[t]) S.place.e[t] = { id, lv: 1 + Math.floor(rng() * 3) }; }
+    S.roundStart = { a: S.place.a.map(q => q && { ...q }), e: S.place.e.map(q => q && { ...q }) };
+    const t0 = performance.now(); vbTok(vbProf(rng(), {})); ms += performance.now() - t0; }
+  S.phase = 'idle'; return ms / n; }
+// ═════════ R3.17 build 10 가상 유저 (VU · 사람 같은 봇 단계 ②~⑥ · 설계 docs/superpowers/specs/2026-12-07-human-bot-design.md) ═════════
+// 일반전 상대 = 가상 유저 (BOT_NAMES 한 이름 = 한 사람 · 모든 유저에게 같은 명단 · 서버 없음) · 실력 sk · 성향 · 주력 덱 2~3개 (주마다) · 레벨 · 랭크 · 룬 · 유물 · 칭호가 그 사람 것 (반칙 없음)
+// 뇌는 vbTok (반칙 없는 뇌 A) · 매칭은 유저 숨은 레이팅 (profile.mmr) 으로 기대 승률 VU.TARGET 근처 · 초보자 보호 · 아케이드 · 친선전은 예전 그대로
+// 같은 때 매칭 중인 사람이 있으면 사람끼리 (vuNet · omatch 흐름 · 매칭 시간은 그대로 · 규칙 게시 필요) · 생각 시간 · 항복 · 던지기 · 좌우 뒤집기 · 이모티콘 성격
+const VU = { SEED: 0x5eed17, TARGET: 0.47, SD: 110, LV_W: 3, EPOCH: Date.UTC(2026, 11, 8), RECENT: 'rejhbt-vu-recent', NET_R: 150, NET_FRESH: 9000,
+  SUR: 0.35, /* 가망 없는 판에서 항복하는 사람 비율의 위쪽 */ THROW: 0.04, /* 무례한 사람이 그런 판에서 배치를 건너뛸 확률 */ FLIP: 0.12, /* 진 뒤 좌우 뒤집기 (옮기기 성향이 더한다) */ THINK: [180, 900] /* 생각 시간 ms */ };
+const VU_D = [[0, 1.5], [0.05, 2], [0.15, 3.3], [0.25, 5], [0.5, 6.5], [0.55, 8], [0.65, 9], [1, 10]]; /* 실력 → 예전 난이도 (봇 리그 docs/botlab-p1.md (라)) */
+const vuDOf = sk => { for (let i = 1; i < VU_D.length; i++) { const [x0, y0] = VU_D[i - 1], [x1, y1] = VU_D[i]; if (sk <= x1) return y0 + (y1 - y0) * (sk - x0) / (x1 - x0 || 1); } return 10; };
+const vuR = sk => MMR.BASE + MMR.STEP * (vuDOf(sk) - 1); /* 매칭 레이팅 (예전 난이도와 같은 눈금) */
+const vuRng = (...k) => mulberry32(hashSeed(VU.SEED, ...k));
+const vuDays = () => { const p = String(todayKey()).split('-').map(Number); return Math.max(0, Math.floor((Date.UTC(p[0], (p[1] || 1) - 1, p[2] || 1) - VU.EPOCH) / 864e5)); };
+let VU_LIST = null;
+function vuList() { /* 명단 (한 번 · 고정 씨앗) */
+  if (VU_LIST) return VU_LIST; const T = ['manner', 'manner', 'cocky', 'timid'], ttl = ['fan', 'diligent', 'hero'].filter(id => TITLES.some(t => t.id === id));
+  VU_LIST = BOT_NAMES.map((name, i) => { const r = vuRng('u', i), lv0 = 1 + Math.floor(Math.pow(r(), 1.5) * 34), temper = T[Math.floor(r() * T.length)], w = {};
+    VB_KEYS.forEach(k => { w[k] = (r() * 2 - 1) * 0.45; }); if (r() < 0.6) { const k = VB_KEYS[Math.floor(r() * VB_KEYS.length)]; w[k] = (r() < 0.5 ? -1 : 1) * (0.6 + 0.3 * r()); } /* 버릇 하나는 조금 세게 */
+    const sk = clamp(0.1 + 0.55 * (lv0 / 35) + (r() - 0.5) * 0.6, 0, 1), emo = r(), e = emo < 0.25 ? 'none' : emo < (temper === 'cocky' ? 0.45 : 0.33) ? 'spam' : 'norm';
+    return { i, name, lv0, g: r() < 0.25 ? 0 : 0.03 + 0.12 * r(), sk, w, temper, emo: e, rude: temper === 'cocky' && r() < 0.35, sur: r() * VU.SUR, nd: r() < 0.4 ? 3 : 2, ti: r() < 0.3 && ttl.length ? ttl[Math.floor(r() * ttl.length)] : '' }; });
+  return VU_LIST; }
+const vuLv = u => Math.min(60, Math.floor(u.lv0 + u.g * vuDays()));
+function vuDecks(u) { /* 주력 덱 (주마다 다시 · 새 지후가 들어온다) · 뇌 A 덱 만들기 (vbDeck) 를 그 사람 씨앗으로 */
+  const wk = Math.floor(vuDays() / 7), key = wk + ':' + pubIds().length; if (u._dk && u._dk.k === key) return u._dk.v;
+  const r0 = rng, out = []; try { for (let k = 0; k < u.nd; k++) { rng = vuRng('d', u.i, wk, k); out.push(vbDeck(vbProf(u.sk, u.w))); } } finally { rng = r0; }
+  u._dk = { k: key, v: out }; return out; }
+function vuPick() { /* 기대 유저 승률이 목표 근처인 사람 (가끔 확실히 약하거나 센 사람) · 최근에 만난 사람은 조금 더 · 바로 전 사람은 빼고 */
+  const L = vuList(), m = mmr(), my = profile.level | 0, p = clamp(VU.TARGET + (m.ls >= 5 ? 0.12 : m.ls >= 3 ? 0.06 : 0), 0.05, 0.95), want = m.r + 400 * Math.log10((1 - p) / p);
+  let rec = []; try { rec = JSON.parse(localStorage.getItem(VU.RECENT) || '[]') || []; } catch (e) {}
+  let C = []; for (const lw of [VU.LV_W, VU.LV_W * 2, 99]) { C = L.filter(u => Math.abs(vuLv(u) - my) <= lw && u.i !== rec[0]); if (C.length >= 12) break; }
+  const w = C.map(u => (Math.exp(-Math.pow(vuR(u.sk) - want, 2) / (2 * VU.SD * VU.SD)) + 0.015) * (rec.includes(u.i) ? 1.6 : 1)), tot = w.reduce((a, b) => a + b, 0);
+  let x = Math.random() * tot, k = 0; while (k < C.length - 1 && x >= w[k]) x -= w[k++]; const u = C[k];
+  try { localStorage.setItem(VU.RECENT, JSON.stringify([u.i, ...rec.filter(v => v !== u.i)].slice(0, 6))); } catch (e) {}
+  const D = vuDecks(u), dk = Math.random() < 0.12 ? (() => { const r0 = rng; try { rng = mulberry32((Math.random() * 2 ** 31) >>> 0); return vbDeck(vbProf(u.sk, u.w)); } finally { rng = r0; } })() : D[Math.random() < 0.6 ? 0 : 1 + Math.floor(Math.random() * (D.length - 1))]; /* 가끔 다른 덱을 시험 */
+  return { u, lv: vuLv(u), r: vuR(u.sk), d: clamp(Math.round(vuDOf(u.sk)), 1, 10), deck: dk.slice() }; }
+function vuRanks(u, lv, ids) { /* 그 사람 계정의 랭크: 레벨 · 실력 (반칙 아님) */
+  const o = {}, r = vuRng('rk', u.i, lv); ids.forEach(id => { o[id] = clamp(Math.round(0.6 + lv / 14 + u.sk * 1.2 + (r() - 0.5) * 1.6), 1, ENH_MAX); }); return o; }
+function vuRunes(u, lv, deck) { /* 룬: 계정 랭크 2 부터 · 칸 수는 레벨 · 등급은 실력 (레이팅이 높을수록 좋은 룬) */
+  if (rankOf(lv) < 2) return []; const r = vuRng('rn', u.i, Math.floor(lv / 3)), n = clamp(Math.floor(lv / 7) + (u.sk > 0.6 ? 1 : 0), 1, RUNE.BD);
+  return runeBot(0, Array.from({ length: n }, () => ({ g: clamp(Math.floor(u.sk * 3 + lv / 30 + r() * 1.2), 0, 4) })), deck); }
+function vuArts(u, lv) { /* 유물: 개수는 레벨 · 레벨은 실력 */
+  const r = vuRng('ar', u.i, Math.floor(lv / 4)), ids = ART.map(a => a[0]).filter(id => !ART_OUT.has(id)), o = {}, n = clamp(Math.floor(lv / 4), 0, ids.length);
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  ids.slice(0, n).forEach(id => { o[id] = clamp(1 + Math.floor(lv / 10 + u.sk * 3 + r() * 2), 1, ART_MAX); }); return o; }
+function vuSkins(u, lv, deck) { /* 스킨: 레벨이 높을수록 많이 (상점 스킨만 · 이벤트 스킨은 빼고) · 그 사람 씨앗으로 늘 같다 */
+  const r = vuRng('sk', u.i, Math.floor(lv / 5)), o = {}; deck.forEach(id => { const L = Object.keys(SKINS).filter(k => SKINS[k].c === id && !SKINS[k].ev); if (L.length && r() < 0.08 + lv / 80) o[id] = L[Math.floor(r() * L.length)]; }); return o; }
+function vuSet(P) { /* newMatch: 판 상태 (matchBase · rng 뒤) */
+  const u = P.u, prof = vbJit(vbProf(u.sk, u.w));
+  S.vu = { i: u.i, sk: u.sk, r: P.r, prof, mem: {}, temper: u.temper, emo: u.emo, rude: u.rude, sur: u.sur, think: 0, gone: false, art: vuArts(u, P.lv) };
+  S.nick.e = u.name; S.lvl.e = P.lv; S.pf.e = { fr: botFrame(P.lv), ph: S.deck.e[0], ti: u.ti };
+  if (S.enh) S.enh.e = vuRanks(u, P.lv, S.deck.e); if (S.rn) S.rn.e = vuRunes(u, P.lv, S.deck.e); if (S.skin) S.skin.e = vuSkins(u, P.lv, S.deck.e); }
+function vuTok() { /* 봇 한 수 (botTok 대신) */
+  const V = S.vu; S.vbSk = V.sk; S.vbMem = V.mem; S.vbCur = null;
+  try { if (V.mem.rk !== S.rk) vuRoundOnce(V); if (V.skip) { S.end.e = true; return false; } return vbTok(V.prof); } finally { S.vbSk = null; S.vbMem = null; } }
+const vuHopeless = () => S.lives && S.lives.e <= 1 && S.lives.a >= 2 && S.round >= 3;
+function vuRoundOnce(V) { /* 라운드 첫 수 전: 던지기 (배치 건너뛰기) · 진 뒤 좌우 뒤집기 (vbRound 보다 먼저 · 기억 갱신은 vbRound) */
+  V.skip = V.rude && vuHopeless() && rng() < VU.THROW * 6; /* 무례한 사람 · 이길 가망이 없을 때만 */ if (V.skip && !V.rudeDone && rng() < 0.5) { V.rudeDone = true; vuRude(); } /* 가끔은 ㅗ 모양으로 (한 판에 한 번) */
+  if (V.mem.last === 'l' && rng() < VU.FLIP * (1 + Math.max(0, V.prof.j.move))) { const P = S.place.e, C = CFG.COLS;
+    for (let row = 0; row < CFG.ROWS; row++) { const a = row * C, b = a + C - 1; if (!!P[a] !== !!P[b]) moveTile('e', P[a] ? a : b, P[a] ? b : a); } } }
+function vuRude() { /* 무례한 배치: 화면에서 ㅗ 로 보이게 (맨 아래 칸 줄 전부 + 가운데 세로) · 빈 칸으로만 옮긴다 · 7기가 안 되면 안 함 */
+  const P = S.place.e, C = CFG.COLS; if (P.filter(Boolean).length < 7) return; const xy = t => tileXY('e', t);
+  const cols = [...Array(C).keys()].sort((a, b) => xy(b).y - xy(a).y), rows = [...Array(CFG.ROWS).keys()].sort((a, b) => xy(a * C).x - xy(b * C).x), mid = rows[Math.floor(rows.length / 2)];
+  const T = new Set([...rows.map(r => r * C + cols[0]), ...cols.slice(1).map(c => mid * C + c)]);
+  for (let t = 0; t < TILES; t++) { if (!P[t] || T.has(t)) continue; const to = [...T].find(x => !P[x]); if (to == null) break; moveTile('e', t, to); } }
+function vuRoundEnd(w) { if (S.vu) S.vu.mem.last = w === 'e' ? 'w' : w === 'a' ? 'l' : 'd'; } /* endRound: 뇌 A 의 「진 뒤 바꾸기」 */
+function vuThink() { /* 생각 시간: 대개 짧게 · 지고 있거나 큰일이면 길게 */
+  const V = S.vu; if (!V) return 0; const [a, b] = VU.THINK, hard = V.mem.last === 'l' || (S.lives && S.lives.e < S.lives.a); return Math.round(a + Math.random() * (b - a) + (hard && Math.random() < 0.35 ? 800 + Math.random() * 1700 : 0)); }
+function vuSurrender() { /* 라운드 배치 시작: 가망이 없으면 그 사람의 성격만큼 항복 (한 판에 한 번 판단) */
+  const V = S.vu; if (!V || V.gone || V.surD === S.round || !vuHopeless()) return; V.surD = S.round; if (Math.random() >= V.sur) return; V.gone = true;
+  setTimeout(() => { if (S.vu !== V || S.phase !== 'deploy') return; S.quitE = true; endMatch(true, '상대가 항복했어요'); }, 1200 + Math.random() * 2200); }
+// ── 사람끼리 (단계 ⑤): 일반전 매칭 화면 동안 대기열에 이름을 올리고 · 레이팅이 맞는 사람이 겹치면 그 사람과 (omatch) · 아니면 가상 유저 그대로 ──
+const VUN = { on: false, iv: 0, unsub: null, busy: false, end: 0, done: false };
+const vuNetOk = () => !!(FB.on && FB.sdk && FB.auth && FB.auth.currentUser && !liveTest() && !AI_TEST && !ACC.banned && profile.nick && navigator.onLine !== false && !(S.arc || S.net || S.weak));
+async function vuNetStart(ms) {
+  vuNetStop(); if (!vuNetOk()) return; const me = myUid(); VUN.on = true; VUN.done = false; VUN.end = Date.now() + Math.max(0, ms - 1500);
+  try { await FB.sdk.setDoc(mmRef(me), { n: (profile.nick || '지휘관').slice(0, 12), deck: S.deck.a.slice(0, 5), lv: profile.level | 0, fr: String(profile.frame || 'none').slice(0, 24), ph: CID_RE.test(favPic()) ? favPic() : S.deck.a[0], st: 'wait', x: fmX(), r: Math.round(mmr().r), at: FB.sdk.serverTimestamp() }); }
+  catch (e) { VUN.on = false; return; } /* 규칙 게시 전이면 조용히 가상 유저만 */
+  if (!VUN.on) { FB.sdk.deleteDoc(mmRef(me)).catch(() => {}); return; }
+  VUN.unsub = FB.sdk.onSnapshot(mmRef(me), snap => { const d = snap.exists() ? snap.data() : null; if (!VUN.on || !d || d.st !== 'matched' || !d.mid || d.by === me) return; vuNetJoin(d.mid); }, () => {});
+  VUN.iv = setInterval(vuNetTick, 1300); setTimeout(vuNetTick, 400); }
+function vuNetStop(keep) { const was = VUN.on || VUN.iv; VUN.on = false; clearInterval(VUN.iv); VUN.iv = 0; try { VUN.unsub && VUN.unsub(); } catch (e) {} VUN.unsub = null;
+  if (was && !keep && FB.on && FB.sdk && FB.auth && FB.auth.currentUser) FB.sdk.deleteDoc(mmRef(myUid())).catch(() => {}); }
+async function vuNetTick() {
+  if (!VUN.on || VUN.busy) return; if (Date.now() >= VUN.end || S.phase !== 'intro') return vuNetStop(); VUN.busy = true;
+  try { const sdk = FB.sdk, snap = await sdk.getDocs(sdk.query(sdk.collection(FB.db, 'mmq'), sdk.where('st', '==', 'wait'))), me = myUid(), my = mmr().r, recent = Array.isArray(profile.mmRecent) ? profile.mmRecent : [], L = [];
+    snap.forEach(d => { const x = d.data(), at = x.at && x.at.toMillis ? x.at.toMillis() : 0; if (d.id === me || !at || tNow() - at > VU.NET_FRESH || typeof x.x !== 'string' || typeof x.r !== 'number' || Math.abs(x.r - my) > VU.NET_R || recent.includes(d.id)) return; L.push({ uid: d.id, ...x, at }); });
+    L.sort((a, b) => a.at - b.at); if (L.length && VUN.on) await vuNetGrab(L[0]); } catch (e) {} finally { VUN.busy = false; } }
+async function vuNetGrab(o) { /* mmGrab 과 같고 준비물 (룬 · 유물 · 랭크) · 레이팅을 같이 */
+  const sdk = FB.sdk, me = myUid(), mref = sdk.doc(sdk.collection(FB.db, 'omatch')), id = mref.id, seed = crypto.getRandomValues(new Uint32Array(1))[0] & 0x7fffffff; let m = null;
+  try { await sdk.runTransaction(FB.db, async tx => { const a = await tx.get(mmRef(me)), b = await tx.get(mmRef(o.uid));
+      if (!a.exists() || !b.exists() || a.data().st !== 'wait' || b.data().st !== 'wait') throw new Error('taken'); const A = a.data(), B = b.data();
+      m = { host: me, guest: o.uid, hostName: String(A.n || '지휘관').slice(0, 12), guestName: String(B.n || '지휘관').slice(0, 12), hostDeck: A.deck, guestDeck: B.deck, hostX: String(A.x || ''), guestX: String(B.x || ''), hostR: Math.round(+A.r || 0), guestR: Math.round(+B.r || 0), status: 'playing', seed, cs: Math.floor(Date.now() / 600000), at: sdk.serverTimestamp() };
+      tx.set(mref, m); tx.update(mmRef(o.uid), { st: 'matched', mid: id, by: me, at: sdk.serverTimestamp() }); tx.update(mmRef(me), { st: 'matched', mid: id, by: me, at: sdk.serverTimestamp() }); }); }
+  catch (e) { return; }
+  if (!VUN.on || !m) return; vuNetFound({ id, ...m }, 'host'); }
+async function vuNetJoin(mid) { if (!VUN.on) return; VUN.on = false; let d = null;
+  for (let i = 0; i < 5 && !d; i++) { try { const s = await FB.sdk.getDoc(omRef(mid)); if (s.exists()) d = { id: mid, ...s.data() }; } catch (e) {} if (!d) await new Promise(r => setTimeout(r, 500)); }
+  if (d) vuNetFound(d, 'guest'); else vuNetStop(); }
+function vuNetFound(m, role) { /* 가상 유저 판을 거두고 (매칭 화면은 그대로) 사람끼리 판으로 */
+  if (VUN.done || S.phase !== 'intro' || $('mmOv').classList.contains('found')) { vuNetStop(); return; } VUN.done = true; vuNetStop(true);
+  const op = role === 'host' ? m.guest : m.host, R = (Array.isArray(profile.mmRecent) ? profile.mmRecent : []).filter(x => x !== op); R.unshift(op); profile.mmRecent = R.slice(0, 3);
+  clearTimeout(mmShow.t); clearInterval(mmShow.fv); clearInterval(MXQ.rv); clearTimeout(newMatch.t); clearTimeout(showIntro.t); clearInterval(S.timer); clearTimeout(S.later); if (profile.live) delete profile.live; save();
+  const el = $('mmOv'); el.classList.add('found'); $('mmTitle').textContent = '매칭 완료!'; $('mmName').textContent = role === 'host' ? m.guestName : m.hostName; const pd = role === 'host' ? m.guestDeck : m.hostDeck; if (pd && pd[0] && CHARS[pd[0]]) $('mmPic').innerHTML = pic(pd[0]); mmSides(true); sfx('place');
+  setTimeout(() => { mmStop(); if (FB.on && FB.sdk) FB.sdk.deleteDoc(mmRef(myUid())).catch(() => {}); startFriendly(m, role, { col: 'omatch', ranked: true }); }, 1300); }
 // ── 그리기 ──
 function renderLives() { const tl = tlOn(); [[ME(), 'A'], [OPP(), 'E']].forEach(([s, U]) => { const el = $('hudLives' + U); el.innerHTML = (tl && S.lvl && S.lvl[s] != null ? `<span class="tlrk">${rkEmbC(rankOf(S.lvl[s]), 30)}</span>` : '') + Array.from({ length: S.maxLives || CFG.LIVES }, (_, i) => (tl ? `<i class="tlh${i < S.lives[s] ? ' on' : ''}"></i>` : R3_HEART(i < S.lives[s]))).join(''); /* R3.0 하트 · R3.13 build 9 TUG LINE 은 마름모 */ el.dataset.lv = ''; }); evIcons(); }
 function setPhase(t) { // 가운데 필: 단계 이름 (전투 중엔 빨간 점) · 전투 화면 상태 (deploy 배치 · combat 전투)
@@ -20358,7 +20573,7 @@ function endRound(w, timedOut) {
   if (S.replay) { botMind.roundEnd(w); hideRangeRing(); S.phase = 'roundEnd'; S.shots.forEach(s => s.el && s.el.remove()); S.shots = []; clearFieldFx(); S.units.forEach(clearTelegraph); S.units.forEach(u => { (u.fx || []).forEach(e => e.remove()); u.fx = []; }); $('hudOdds').hidden = true;
     const R = S.replay, last = R.i >= R.rec.rounds.length - 1, who = w !== 'draw' && R.rec.shared ? esc((S.nick && S.nick[w]) || '') + ' ' : ''; R.lastW = w; setPhase(w === 'draw' ? '무승부' : who ? who + '라운드 승리' : w === ME() ? '라운드 승리' : '라운드 패배'); banner(w === 'draw' ? '무승부' : who ? '🏆 ' + who + '라운드 승리' : w === ME() ? '🏆 라운드 승리' : '라운드 패배');
     S.later = setTimeout(() => { if (S.replay !== R) return; if (R.live) { R.lend = true; return; } /* 잠수함 관전: 다음 소식을 기다린다 */ if (last) { R.done = true; rpCtlRender(); } else { R.i++; replayRound(); } }, 1800); return; } // R2.12.2 리플레이: 결과 · 보상 없이 다음 라운드 · R2.14 끝나면 컨트롤에 ↻ 처음부터 · 나가기
-  botMind.roundEnd(w); recordRoundStats(w, timedOut); hideRangeRing();
+  botMind.roundEnd(w); vuRoundEnd(w); recordRoundStats(w, timedOut); hideRangeRing();
   S.phase = 'roundEnd';
   S.shots.forEach(s => s.el.remove()); S.shots = []; clearFieldFx(); S.units.forEach(clearTelegraph); S.units.forEach(u => { (u.fx || []).forEach(e => e.remove()); u.fx = []; });
   setPhase('라운드 종료'); $('hudOdds').hidden = true;
@@ -22091,6 +22306,7 @@ const botMind = {
     const temps = Object.keys(BOT_TEMPER);
     this.temper = temps[Math.floor(Math.random() * temps.length)];
     this.chatty = emoRnd(0.75, 1.35); this.heat = 0; this.recent = []; this.quietUntil = 0;
+    if (S.vu) { this.temper = S.vu.temper; this.chatty = S.vu.emo === 'none' ? 0 : S.vu.emo === 'spam' ? 2.4 : emoRnd(0.7, 1.2); } /* R3.17 build 10: 가상 유저 성격 (안 씀 · 도배) */
   },
   mood(delta) { this.heat = clamp(this.heat * 0.8 + delta, -1, 1); },
   roundStart() {
@@ -23117,17 +23333,17 @@ function mmBot(asked) { // 대기열 봇: 상대가 없으면 (또는 물어보�
 function startFriendly(m, role, opt) { // opt: { col, ranked } — R3.4 build 7 온라인 일반전 (omatch · 보상 있음)
   const mRaw = m; /* R3.14 build 6: 규칙 · 준비물 JSON 은 netClean 전에 (따옴표가 지워진다 · 읽은 뒤 따로 거른다) */ m = netClean({ ...m, at: 0, createdAt: 0, updatedAt: 0 }); /* R3.8 build 4: 상대가 쓴 방 문서 */
   const spec = role === 'spec', deck = d => (Array.isArray(d) ? d : []).filter(id => hasKey(CHARS, id)).slice(0, 5);
-  const R = opt && opt.col === 'omatch' ? { ...FM_OLD } : fmRule(mRaw); /* R3.14 build 6 방장 규칙 (규칙이 없는 예전 방 · 온라인 일반전은 예전 그대로) */
+  const R = opt && opt.col === 'omatch' ? (mRaw.hostX && mRaw.guestX ? { ...FM_OLD, rk: 'own', art: 1, rn: 1 } : { ...FM_OLD }) : fmRule(mRaw); /* R3.17 build 10: 일반전에서 만난 사람끼리는 가상 유저 판과 같게 (랭크 · 유물 · 룬) */ /* R3.14 build 6 방장 규칙 (규칙이 없는 예전 방 · 온라인 일반전은 예전 그대로) */
   matchBase({ deck: { a: deck(m.hostDeck), e: deck(m.guestDeck) }, maxLives: R.hp, lives: { a: R.hp, e: R.hp } });
   if (!S.deck.a.length || !S.deck.e.length) { banner('덱 정보가 올바르지 않아요'); return; }
   S.slowK = 0; document.body.classList.remove('reels-on'); $('screen-battle').classList.remove('reels'); cwUi(false); /* R3.14 build 6: 디펜스를 한 뒤 친선전 화면이 디펜스처럼 남던 것 (newMatch 와 같게) */
   const Xa = fmXRead(mRaw.hostX, S.deck.a), Xe = fmXRead(mRaw.guestX, S.deck.e);
   S.enh = R.rk === 'own' ? { a: (Xa && Xa.r) || {}, e: (Xe && Xe.r) || {} } : R.rk === 'A' ? { a: { _: 1 }, e: { _: 1 } } : R.rk === 'SSS' ? { a: { _: ENH_MAX }, e: { _: ENH_MAX } } : null;
-  S.skin = { a: (Xa && Xa.s) || {}, e: (Xe && Xe.s) || {} }; S.rn = R.rn && !(opt && opt.ranked) ? { a: (Xa && Xa.n) || [], e: (Xe && Xe.n) || [], m: null } : null; /* R3.17 룬 (친선전 · 온라인 일반전은 준비물이 없어 끔) */
+  S.skin = { a: (Xa && Xa.s) || {}, e: (Xe && Xe.s) || {} }; S.rn = R.rn ? { a: (Xa && Xa.n) || [], e: (Xe && Xe.n) || [], m: null } : null; /* R3.17 룬 (친선전 · 온라인 일반전은 준비물이 없어 끔) */
   S.nick = { a: String(m.hostName || '방장').slice(0, 12), e: String(m.guestName || '참가자').slice(0, 12) };
   S.coinSlot = Number.isInteger(m.cs) ? m.cs : undefined;
   S.net = { id: m.id, role, me: role === 'guest' ? 'e' : 'a', spec, seed: Number(m.seed) >>> 0, host: m.host, guest: m.guest, acts: {}, ends: {}, last: Date.now(), done: false, col: (opt && opt.col) || 'matches', ranked: !!(opt && opt.ranked), art: R.art ? { a: (Xa && Xa.a) || {}, e: (Xe && Xe.a) || {} } : null, noUlt: !R.ult };
-  rng = mulberry32(hashSeed(S.net.seed, 'start')); S.evOn = false; // 친선전은 늘 클래식 (R2.23 · 이벤트 모드는 일반전만 · 예전엔 시드 맨 아래 비트)
+  S.net.opR = Math.round(+(role === 'host' ? mRaw.guestR : role === 'guest' ? mRaw.hostR : 0) || 0); /* R3.17 build 10 레이팅 */ rng = mulberry32(hashSeed(S.net.seed, 'start')); S.evOn = false; // 친선전은 늘 클래식 (R2.23 · 이벤트 모드는 일반전만 · 예전엔 시드 맨 아래 비트)
   S.lvl = { a: null, e: null }; if (!spec) S.lvl[S.net.me] = profile.level;
   S.pf = { a: { fr: 'none', ph: S.deck.a[0] }, e: { fr: 'none', ph: S.deck.e[0] } }; if (!spec) S.pf[S.net.me] = { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title };
   $('screen-battle').classList.toggle('spec', spec);
@@ -25259,7 +25475,7 @@ function artNow() { // 이번 판에 쓸 유물 (null = 적용 안 함)
   const m = {}; let n = 0; for (const id in artMap()) { const lv = artLv(id); if (lv > 0 && ART_BY[id]) { m[id] = lv; n++; } }
   return n ? m : null;
 }
-function artRoundSet() { if (S.replay) return; if (S.net) { const A = S.net.art, me = ME(), op = me === 'a' ? 'e' : 'a'; S.art = A ? A[me] || {} : null; S.artSide = me; S.artB = A ? A[op] || {} : null; S.artTF = S.artTF || 0; return; } /* R3.14 build 6 친선전: 두 사람의 유물 */ S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = !S.art ? null : S.artB && Object.keys(S.artB).length === Object.keys(S.art).length ? S.artB : artBot(S.art); }
+function artRoundSet() { if (S.replay) return; if (S.net) { const A = S.net.art, me = ME(), op = me === 'a' ? 'e' : 'a'; S.art = A ? A[me] || {} : null; S.artSide = me; S.artB = A ? A[op] || {} : null; S.artTF = S.artTF || 0; return; } /* R3.14 build 6 친선전: 두 사람의 유물 */ if (S.vu) { S.art = artNow() || (Object.keys(S.vu.art).length ? {} : null); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = S.art ? S.vu.art : null; return; } /* R3.17 build 10: 가상 유저는 자기 유물 (내 유물을 따라 하지 않는다) */ S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = !S.art ? null : S.artB && Object.keys(S.artB).length === Object.keys(S.art).length ? S.artB : artBot(S.art); }
 // ── 전투 효과 ──
 const artMine = u => !!S.art && (u.side === S.artSide || !!S.artB) && !u.def.castle; /* R3.12 build 7: 유물이 있는 진영 (봇도) */
 const artWin = side => !!(S.lives && S.lives[side] >= (S.maxLives || CFG.LIVES) && S.lives[side === 'a' ? 'e' : 'a'] === 1);
@@ -26269,7 +26485,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.17', date: '2026.12.06', title: '룬 시스템 · 별의 7일 · 신규 지후 6종 · 지후 설명 새로 씀', build: [1, 10], hl: [{ t: '신규 지후 6종', s: '세무 · 기사 둘 · 신호등 · 사채업자 · 저울' }, { t: '룬 시스템 출시', s: '출시 선물 별쪼가리 1' }, { t: '같은 지후 3마리째 비용 증가', s: '20%씩 · 합체 제외' }, { t: '별의 7일 이벤트', s: '선택 과목 신화 룬 획득권' }], sections: [
+  { v: 'R3.17', date: '2026.12.06', title: '룬 시스템 · 별의 7일 · 신규 지후 6종 · 일반전 매칭 개편', build: [1, 12], hl: [{ t: '신규 지후 6종', s: '세무 · 기사 둘 · 신호등 · 사채업자 · 저울' }, { t: '룬 시스템 출시', s: '출시 선물 별쪼가리 1' }, { t: '같은 지후 3마리째 비용 증가', s: '20%씩 · 합체 제외' }, { t: '별의 7일 이벤트', s: '선택 과목 신화 룬 획득권' }], sections: [
     { k: 'event', items: [
       { tag: 'new', t: '별의 7일 이벤트', s: '선택 과목 신화 룬' },
     ] },
@@ -26292,11 +26508,13 @@ const PATCH_NOTES = [
       { tag: 'new', t: '전장 전용 룬 표시', s: '체력바 옆 주황 다이아' },
       { tag: 'new', t: '유저 정보 룬 탭', s: '랭킹에서 룬 판 보기' },
       { tag: 'chg', t: '지후 설명 새로 씀', s: '간이 · 상세 · 랭크 S · 필살기' },
+      { tag: 'chg', t: '일반전 · 온라인 매칭 통합', s: '온라인 모드는 일반전으로' },
     ] },
     { k: 'fix', items: [
       { t: '채팅 리플레이 카드가 깨지던 문제' },
       { t: '지난 경기 화산재가 다음 경기 초반에 남던 문제' },
       { t: '세무 세금이 다음 경기로 넘어가던 문제' },
+      { t: '위습 연결과 NO U 반사가 만나면 멈추던 문제' },
     ] },
   ] },
   { v: 'R3.16', date: '2026.12.05', title: '디펜스 전장 정리 삭제 · 시즌 리더보드', build: [1, 3], hl: [{ t: '디펜스 전장 정리 삭제', s: '쌓인 효과 유지' }, { t: '디펜스 시즌 리더보드', s: '기록 초기화 · 지난 시즌 보기' }, { t: '디펜스 지후 판매', s: '들인 토큰의 절반' }], sections: [
@@ -29974,23 +30192,26 @@ const TLB = { // tools/tierlist/bt.js 와 같은 계산
     return { ids, s: S0, raw: s, se, tier: T, z };
   },
 };
-function tlgMatch(A, E, seed) { // 정밀: 한 경기 — 라운드마다 토큰 → 양쪽 초고수 봇 배치 (botTok · A 진영은 상태를 바꿔 끼워 같은 코드로) → 전투 (beginCombat · stepCombat · S.fast) → 라이프 −1 (시간 종료 50:50 은 같은 라운드 한 번 더)
+const TLG_SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf', 'loan', 'roundStart']; /* R3.17 build 7 사채 (봇 판단) · R3.18: 정밀 시뮬 · 봇 리그가 같이 쓴다 · roundStart = 뇌 A 의 상대 판 읽기 */ // 진영 칸: 봇 코드는 'e' 진영만 → A 진영은 바꿔 끼우고 되돌린다
+function tlgSwap() { for (const k of TLG_SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } }
+function tlgMatch(A, E, seed) { return tlgCore(A, E, seed, {}); } // 정밀: 한 경기 — 라운드마다 토큰 → 양쪽 초고수 봇 배치 (botTok · A 진영은 상태를 바꿔 끼워 같은 코드로) → 전투 (beginCombat · stepCombat · S.fast) → 라이프 −1 (시간 종료 50:50 은 같은 라운드 한 번 더)
+function tlgCore(A, E, seed, o) { /* R3.18 봇 리그: o { bot(side) 한 수 (그 진영이 'e' 로 바뀐 상태), add(side, 라운드) 추가 토큰, sc50 (false 면 진짜 TIER_SC), decks() 덱 (시드 뒤), enh, extra() 결과 x, before(side), after(side) } · 모두 생략하면 tlgMatch 그대로 */
   const res = { v: null }, fns = { beginFinalMoment, endRound, banner }, MR = Math.random; let ms = (seed ^ 0x5bd1e995) >>> 0;
   endRound = (w, timedOut) => { res.v = { w, timed: !!timedOut }; S.phase = 'roundEnd'; }; beginFinalMoment = w => { if (S.phase !== 'combat') return; res.v = { w, timed: false }; S.phase = 'roundEnd'; }; banner = () => {};
   Math.random = () => { ms = (ms + 0x6D2B79F5) >>> 0; let t = ms; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 전투 시드 · 놓을 때의 무작위도 고정
-  const SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf', 'loan'], /* R3.17 build 7 사채 (봇 판단) */ swap = () => { for (const k of SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } };
-  const bot = side => { if (side === 'e') return botTok(); swap(); try { return botTok(); } finally { swap(); } }, clone = L => L.map(p => p && { ...p }), dealt = {}, SC = [];
-  const SC0 = Object.assign({}, TIER_SC); Object.keys(TIER_SC).forEach(k => { TIER_SC[k] = 50; }); /* R3.17 build 7: 봇이 지난 티어 점수로 카드 · 합체를 고르면 점수가 점수를 만든다 (높으면 몰아 쓰고 낮으면 안 놓음) → 시뮬 동안은 모두 50 (끝나면 되돌림) */
+  const swap = tlgSwap;
+  const one = side => { if (o.before) o.before(side); try { return o.bot ? o.bot(side) : botTok(); } finally { if (o.after) o.after(side); } }, bot = side => { if (side === 'e') return one(side); swap(); try { return one(side); } finally { swap(); } }, clone = L => L.map(p => p && { ...p }), dealt = {}, SC = [];
+  const SC0 = Object.assign({}, TIER_SC); if (o.sc50 !== false) Object.keys(TIER_SC).forEach(k => { TIER_SC[k] = 50; }); /* R3.17 build 7: 봇이 지난 티어 점수로 카드 · 합체를 고르면 점수가 점수를 만든다 (높으면 몰아 쓰고 낮으면 안 놓음) → 시뮬 동안은 모두 50 (끝나면 되돌림) */
   try {
     rng = mulberry32(seed >>> 0);
-    matchBase({ deck: { a: A.slice(), e: E.slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
+    const dk = o.decks ? o.decks() : null; /* R3.18 봇 리그: 덱 뽑기도 시드로 */ matchBase({ deck: { a: (dk ? dk.a : A).slice(), e: (dk ? dk.e : E).slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
     S.coinSlot = COIN_EPOCH + 1 + (seed >>> 0) % 6000; /* 동전 시세는 경기 시작 시각 (10분 단위) 으로 정해져 시뮬이 시각에 따라 달라졌다 → 시드로 고정 (시세는 여전히 경기마다 다르다) */
-    Object.assign(S, { enh: { a: { _: 3 }, e: { _: 3 } }, /* R3.17 build 7: 모두 랭크 S (고유능력 · 솔렘라멘트 모드) · 필살기는 봇이 못 쓴다 */ art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
+    Object.assign(S, { enh: o.enh || { a: { _: 3 }, e: { _: 3 } }, /* R3.17 build 7: 모두 랭크 S (고유능력 · 솔렘라멘트 모드) · 필살기는 봇이 못 쓴다 */ art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
     let T = 0, draws = 0, re = 0;
     for (let r = 0; r < 20 && S.lives.a > 0 && S.lives.e > 0; r++) {
       S.rk++; S.phase = 'deploy'; S.units = []; S.shots = []; S.lines = []; S.zones = []; S.deployN = 0; S.end = { a: false, e: false };
       const taxRe = !!S.reTok; /* R3.17 build 7 50:50 재경기면 그 라운드의 세금은 없던 일 */
-      if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.loan = o.ln || null; S.reTok = null; } else ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (S.bls ? blsV(s, 'tokR') : 0)); }); // tokRound 와 같다 (봇 추가 토큰 · 유물 없음)
+      if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.loan = o.ln || null; S.reTok = null; } else ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (S.bls ? blsV(s, 'tokR') : 0) + (o.add ? o.add(s, S.round | 0) : 0)); }); // tokRound 와 같다 (봇 추가 토큰 · 유물 없음)
       if (taxRe) S.tax = null; else taxCollect(); /* R3.17 build 7 세무 지후 [세금] */
       S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr, ln: S.loan || null }); /* R3.17 build 7 사채업자 빚도 */
       ['a', 'e'].forEach(side => { S.place[side] = S.place[side].map(p => p && p.jk ? { id: 'joker', lv: p.lv, f: p.f } : p); });
@@ -30005,15 +30226,39 @@ function tlgMatch(A, E, seed) { // 정밀: 한 경기 — 라운드마다 토큰
       const rem = sd => { const L = [...tid.keys()].filter(u => u.side === sd); return L.length ? L.reduce((x, u) => x + (u.alive ? Math.max(0, Math.min(1, u.hp / (u.baseMaxHp || u.maxHp || 1))) : 0), 0) / L.length : 0; };
       SC.push(0.5 + (rem('a') - rem('e')) / 2); T += S.time; const { w, timed } = res.v;
       if (timed && w === 'draw' && re < 1) { re++; draws++; S.reTok = S.tokRS; S.place = { a: clone(S.roundStart.a), e: clone(S.roundStart.e) }; continue; }
-      re = 0; if (w === 'draw') draws++; if (w === 'a') S.lives.e--; else if (w === 'e') S.lives.a--; S.round++;
+      re = 0; if (w === 'draw') draws++; if (w === 'a') S.lives.e--; else if (w === 'e') S.lives.a--; S.round++; if (o.round) o.round(w); /* R3.18 봇 리그: 라운드 결과 (50:50 재경기는 위에서 continue) */
     }
     const L = CFG.LIVES, la = Math.max(0, S.lives.a), le = Math.max(0, S.lives.e);
-    return { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws,
-      rows: Object.entries(dealt).map(([k, v]) => { const [side, id] = k.split(':'); return { id, side, dealt: Math.round(v) }; }) };
+    const R = { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws,
+      rows: Object.entries(dealt).map(([k, v]) => { const [side, id] = k.split(':'); return { id, side, dealt: Math.round(v) }; }) }; if (o.extra) R.x = o.extra(); return R;
   } finally {
     endRound = fns.endRound; beginFinalMoment = fns.beginFinalMoment; banner = fns.banner; Math.random = MR; Object.assign(TIER_SC, SC0); S.phase = 'idle'; S.units = []; S.shots = []; S.lines = []; S.zones = [];
     const f = $('field'); if (f) f.querySelectorAll('.unit, .ufx').forEach(el => el.remove());
   }
+}
+// ═════════ R3.18 봇 리그 경기 (사람 같은 봇 단계 ① · tools/botlab/league.js) ═════════
+// 선수 P = { k: 'old', d: 난이도 1~10 } (예전 봇 · 그 난이도의 추가 토큰 · 기본 성격) | { k: 'vb', prof } (가상 유저 뇌 · 반칙 없음) · P.deck 이 있으면 그 덱
+// 진짜 TIER_SC · 둘 다 랭크 S · 유물 · 룬 없음 (반칙 중 토큰만 잰다) · 결과 = tlgMatch 모양 + x (진영마다 행동 기록) + dk (덱)
+const vbLogNew = () => ({ fu: 0, /* 첫 업그레이드 라운드 */ put: 0, mrg: 0, up: 0, rr: 0, mv: 0, mvL: 0, mvW: 0, end: 0, row: {} });
+function vbLogRow(L, id, t) { const r = CHARS[id] ? CHARS[id].role || '?' : '?', k = tileKind(t); (L.row[r] || (L.row[r] = [0, 0, 0]))[k]++; }
+function vbMatch(PA, PE, seed) {
+  const P = { a: PA, e: PE }, kp = {};
+  const deckOf = p => p.deck ? p.deck.slice() : p.k === 'vb' ? (typeof vbDeck === 'function' ? vbDeck(p.prof) : botTierDeck('std', 1 + Math.round(9 * p.prof.sk))) : botTierDeck(BOT_D[p.d].base, p.d);
+  S.vbLog = { a: vbLogNew(), e: vbLogNew() }; S.vb = { a: {}, e: {} }; /* 뇌 A 기억 (라운드 결과 · 이번 라운드에 본 상대 판) */
+  const o = {
+    sc50: false,
+    decks: () => { ['a', 'e'].forEach(s => { if (P[s].k === 'vb') P[s] = { ...P[s], prof: vbJit(P[s].prof) }; }); return { a: deckOf(P.a), e: deckOf(P.e) }; }, /* 성향 흔들림도 시드로 */
+    add: (s, r) => P[s].k === 'old' ? (r >= 4 ? Math.max(0, BOT_D[P[s].d].add - 1) : BOT_D[P[s].d].add) : 0, /* botTokAdd 와 같은 식 */
+    before: side => { const p = P[side]; kp.L = S.vbLog[side]; kp.pl = S.place.e.map(q => q && { id: q.id, lv: q.lv }); kp.inc = S.inc.e;
+      if (p.k === 'old') { kp.d = S.botD; kp.ps = S.persona; S.botD = p.d; S.persona = BOT_D[p.d].base; S._pe = null; } else { S.vbSk = p.prof.sk; S.vbCur = kp.L; S.vbMem = S.vb[side]; } },
+    after: side => { const p = P[side], L = kp.L;
+      if (p.k === 'old') { S.botD = kp.d; S.persona = kp.ps; S._pe = null; S.place.e.forEach((q, t) => { const w = kp.pl[t]; if (q && !w) { L.put++; vbLogRow(L, q.id, t); } else if (q && w && q.id === w.id && q.lv > w.lv) L.mrg++; }); if (S.inc.e > kp.inc) { L.up += S.inc.e - kp.inc; if (!L.fu) L.fu = S.round | 0; } }
+      else { S.vbSk = null; S.vbCur = null; S.vbMem = null; } },
+    bot: side => P[side].k === 'old' ? botTok() : vbTok(P[side].prof),
+    round: w => { ['a', 'e'].forEach(s => { S.vb[s].last = w === 'draw' ? 'd' : w === s ? 'w' : 'l'; }); },
+    extra: () => JSON.parse(JSON.stringify(S.vbLog)),
+  };
+  const r = tlgCore(null, null, seed, o); r.dk = { a: S.deck.a.slice(), e: S.deck.e.slice() }; return r;
 }
 const tlgCan = () => !$('screen-battle').classList.contains('active') && !['combat', 'deploy', 'final', 'roundEnd'].includes(S.phase) && !TUT.on;
 async function tlgRun() {
@@ -30932,13 +31177,12 @@ function u4Extra(v) {
   const deck = [0, 1, 2, 3, 4].map(i => { const id = profile.deck[i], c = id && CHARS[id], n = c ? (RAR[c.rarity] || 1) : 0; return { has: !!c, none: !c, src: c ? u2Img(skinKey(id)) /* R3.10 build 10: 로비 가운데 덱도 스킨 */ : '', name: c ? c.name : '', rk: c ? rkN(enhLv(id)) : '', w: U4_W[i], dl: (i * 0.05).toFixed(2) + 's', on: '■'.repeat(n), off: '■'.repeat(4 - n) }; });
   const nav = u.nav.filter(n => n.t !== '전투').map((n, i) => Object.assign({}, n, { ix: String(i + 1).padStart(2, '0') }));
   const ev = !!(profile.evOn && CFG.EV_ENABLED);
-  const mm = !!profile.mmOn, co = !!profile.coOn && !mm, df = !!profile.dfOn && !mm && !co; /* 협동 디펜스 */
+  const mm = false /* R3.17 build 10: 온라인은 일반전에 합침 */, co = !!profile.coOn && !mm, df = !!profile.dfOn && !mm && !co; /* 협동 디펜스 */
   /* R3.8 build 2: 게임 모드 [제목, 영문, 설명, 아이콘, 대표 지후, 선택됨, 고르기] */
   const pickMode = go => () => { UI2.st.u4md = false; go(); };
   const gmList = [
-    ['일반전', 'STANDARD', '봇 대전', U3_D.battle, 'sword', !ev && !mm && !df && !co, () => { profile.dfOn = false; profile.coOn = false; profile.mmOn = false; profile.evOn = false; save(); u2Render(); }],
+    ['일반전', 'STANDARD', '1 대 1', U3_D.battle, 'sword', !ev && !mm && !df && !co, () => { profile.dfOn = false; profile.coOn = false; profile.mmOn = false; profile.evOn = false; save(); u2Render(); }],
     CFG.EV_ENABLED && ['이벤트 모드', 'EVENT', `하트 ${CFG.EV_LIVES}, 보상 ×${CFG.EV_REWARD}`, U3_D.recruit, 'joker', ev && !mm && !df && !co, () => { profile.dfOn = false; profile.coOn = false; profile.mmOn = false; profile.evOn = true; save(); u2Render(); }],
-    ['온라인', 'ONLINE', '유저 대전', U4_GLOBE, 'portal', mm, () => mmModeSet(true)],
     ['디펜스', 'DEFENSE', `최고 W${profile.dfBeta | 0} · ⚡1`, U3_D.dfrw, 'guardian', df, () => dfModeSet()],
     ['협동 디펜스', 'CO-OP', `최고 W${profile.coBest | 0} · ⚡1`, U3_D.dfrw, 'shield', co, () => coModeSet()], /* 협동 디펜스 */
     ['친선전', 'FRIENDLY', '방 만들기 · 친구 초대', U4_GLOBE, 'dealer', false, () => fmLobbyOpen()], /* R3.14 build 6: 고르면 바로 로비 (모드는 그대로) */
@@ -32392,7 +32636,7 @@ function nickStep() { // R2.13 첫 실행 마지막 단계 (build 3 새 화면):
     const ph = $('nsPush'); if (ph && !ph.closest('[hidden]')) { if (ph.checked) { try { Notification.requestPermission(); } catch (e) {} } else profile.pushAsk = 1; ph.disabled = true; } /* R3.10 build 4: 누른 순간에 물어야 창이 뜬다 · 보상 · 토큰은 로비 (pushLobby) · 끄면 다시 묻지 않는다 */
     try { localStorage.setItem('rejhbt-pv', '1'); } catch (e) {} /* 개인정보 처리방침 안내를 본 기록 */
     busy = true; go.disabled = true; go.textContent = '확인 중…';
-    const d = FB.on ? await nickDoc(n) : null; busy = false; go.textContent = '지후왕국 입장 →';
+    const d = vuNick(nickKey(n)) ? { owner: '_vu' } /* R3.17 build 11 */ : FB.on ? await nickDoc(n) : null; busy = false; go.textContent = '지후왕국 입장 →';
     if (d && d.owner !== myUid()) { msg.textContent = '다른 계정이 쓰는 닉네임이에요'; msg.className = 'bad'; go.disabled = false; return; }
     sent = true; profile.nick = n; profile.nickN = 0; if (!profile.updRw) profile.updRw = gameVersion(); if (!profile.updB) profile.updB = updKey(); // 새로 온 사람은 이번 버전 업데이트 보상 없음 (첫 지급은 튜토리얼 우편)
     if (!profile.joinPosted) { profile.joinPosted = 1; discordNotify({ type: 'join' }); newsWelcome(); } // R2.13 build 4: 게스트도 디스코드 가입 알림
@@ -32646,7 +32890,7 @@ async function changeNick(n) {
   if (nickBad(n)) throw new Error('쓸 수 없는 말이 들어 있어요.'); if (n.includes('/')) throw new Error('「/」는 쓸 수 없어요.'); if (nickRule(n)) throw new Error(nickRule(n) + '.');
   const left = nickLeft(); if (left > 0) throw new Error(`닉네임은 24시간에 한 번 바꿀 수 있어요 · ${Math.ceil(left / 3600000)}시간 뒤`);
   if (!free && (profile.gold || 0) < NICK_GOLD) throw new Error(`골드가 부족해요 · ● ${NICK_GOLD}`);
-  if (isMember()) { const d = await nickDoc(n); if (d && d.owner !== myUid()) throw new Error('다른 계정이 쓰는 닉네임이에요.'); }
+  if (vuNick(nickKey(n)) && nickKey(n) !== nickKey(profile.nick)) throw new Error('다른 계정이 쓰는 닉네임이에요.'); /* R3.17 build 11 */ if (isMember()) { const d = await nickDoc(n); if (d && d.owner !== myUid()) throw new Error('다른 계정이 쓰는 닉네임이에요.'); }
   if (!free) profile.gold -= NICK_GOLD;
   profile.nick = n; profile.nickN = (profile.nickN || 0) + 1; profile.nickAt = Date.now(); save(); renderLobby();
   if (isMember()) { claimNick(); lbPush(); accRemember(); }
