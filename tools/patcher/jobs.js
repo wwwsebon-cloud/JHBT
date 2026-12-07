@@ -87,22 +87,30 @@ async function pendingPost({ log, run, opt }) { // 안 올린 버전 · build �
 // 티어 시뮬 속도 기록 (종류 · 일꾼 수마다 초당 판 · 경기) — 다음 예상 시간에 쓴다 · R3.10 build 6: 간이 (q) · 정밀 (p · 한 경기) · tools/tierlist/tier.js (서버 없이 · 일꾼 5개까지)
 const RATE_F = path.join(__dirname, 'tier-rate.json'), TIER_FIXED = 50; /* 브라우저 켜기 · 집계 · 그림 (초) */
 const tierRate = () => { try { const r = JSON.parse(fs.readFileSync(RATE_F, 'utf8')); return r; } catch (e) { return {}; } };
+const LAST_F = path.join(__dirname, 'tier-last.json'); /* 지난 정밀 시뮬 폴더 (바뀐 지후만 다시 재기 · git 밖) */
 const TIER_DEF = { q: 3.4, p: 1.5 }; // 일꾼 하나의 초당 판 · 경기 (이 PC · 일꾼 5 실측 간이 17 · 정밀 7.5)
 function tierEstimate(games, workers, kind = 'p') { const r = tierRate(), k = kind === 'q' ? 'q' : 'p', w = Math.max(1, Math.min(5, workers | 0)), eff = r[k + 'w' + w] || TIER_DEF[k] * w; return { sec: Math.round(games / eff + TIER_FIXED), rate: eff, measured: !!r[k + 'w' + w] }; }
 async function tier({ log, run, opt, progress }) {
   if (!mainOnly(log)) return false;
   const { v } = meta(), K = opt.kind === 'q' ? 'q' : 'p', games = Math.max(100, +opt.games || (K === 'p' ? 2700 : 3200)), N = Math.max(1, Math.min(5, +opt.workers || 5)), W = path.join(os.tmpdir(), 'jhbt-tier-' + Date.now()); fs.mkdirSync(W, { recursive: true });
+  let last = ''; try { last = JSON.parse(fs.readFileSync(LAST_F, 'utf8')).dir; } catch (e) {}
+  const RE = K === 'p' && opt.reuse !== false && last && fs.existsSync(path.join(last, 'fp.json')) ? last : ''; /* 바뀐 지후만: 지난 정밀 폴더가 있을 때만 */
+  if (K === 'p' && opt.reuse !== false && !RE) log('지난 정밀 기록이 없어 전체를 잽니다 (다음부터 바뀐 지후만)');
   const U = K === 'p' ? '경기' : '판', est = tierEstimate(games, N, K); log(`${K === 'p' ? '정밀' : '간이'} · 일꾼 ${N}개 · ${games}${U} · 예상 약 ${Math.ceil(est.sec / 60)}분`);
   const P = progress({ phase: '준비', done: 0, total: games, workers: N, eta: est.sec, t0: Date.now(), unit: U });
-  const F = path.join(W, K === 'p' ? 'pm.jsonl' : 't5_0.jsonl'), count = () => { try { return (fs.readFileSync(F, 'utf8').match(/\n/g) || []).length; } catch (e) { return 0; } };
+  const RUF = path.join(W, 'reuse.json'), ru = () => { try { return JSON.parse(fs.readFileSync(RUF, 'utf8')); } catch (e) { return null; } };
+  const F = path.join(W, K === 'p' ? 'pm.jsonl' : 't5_0.jsonl'), count = () => { let n = 0; try { n = (fs.readFileSync(F, 'utf8').match(/\n/g) || []).length; } catch (e) { return 0; }
+    const r = RE && ru(); if (r && r.n) { n -= r.n; P.total = Math.min(games, Math.max(400, r.changed.length * 100)); } return n; }; /* 가져온 경기는 빼고 새 경기만 센다 (목표도 그만큼) */
   let tFirst = 0, nFirst = 0, tLast = 0, nLast = 0;
   const tick = setInterval(() => { const n = count(), now = Date.now(); if (n > 0 && !tFirst) { tFirst = now; nFirst = n; } if (n > nLast) { nLast = n; tLast = now; }
-    const rate = tFirst && nLast > nFirst ? (nLast - nFirst) / ((tLast - tFirst) / 1000 || 1) : est.rate; if (P.phase === '집계 · 티어표 그림' || P.phase === '끝') return; Object.assign(P, { phase: !n ? '브라우저 켜는 중' : n >= games ? '집계' : '시뮬', done: Math.min(games, n), rate, eta: Math.round((games - n) / Math.max(0.1, rate) + 35) }); }, 1000);
+    const T = P.total, rate = tFirst && nLast > nFirst ? (nLast - nFirst) / ((tLast - tFirst) / 1000 || 1) : est.rate; if (P.phase === '집계 · 티어표 그림' || P.phase === '끝') return; Object.assign(P, { phase: !n ? (RE ? '지난 기록 확인 중' : '일꾼 켜는 중') : n >= T ? '집계' : '시뮬', done: Math.min(T, n), rate, eta: Math.round((T - n) / Math.max(0.1, rate) + 35) }); }, 1000);
   try {
-    const args = K === 'p' ? ['precise', W, '--max', String(games), '--games', String(Math.max(2, Math.round(games * 0.45 / 2) * 2)), '--batch', '500', '--workers', String(N)] : ['quick', W, '--games', String(games), '--workers', String(N)];
+    const args = K === 'p' ? ['precise', W, '--max', String(games), '--games', String(Math.max(2, Math.round(games * 0.45 / 2) * 2)), '--batch', '500', '--workers', String(N), ...(RE ? ['--reuse', RE] : [])] : ['quick', W, '--games', String(games), '--workers', String(N)];
     let ok = await runCmd('node', ['tools/tierlist/tier.js', ...args], log); if (!ok) { log('시뮬이 멈췄어요 — 이어서 한 번 더'); ok = await runCmd('node', ['tools/tierlist/tier.js', ...args], log); } if (!ok) return false;
     if (tFirst && nLast > nFirst + 20) { const r = tierRate(), rate = (nLast - nFirst) / ((tLast - tFirst) / 1000 || 1), key = K + 'w' + N; r[key] = r[key] ? (r[key] + rate) / 2 : rate; try { fs.writeFileSync(RATE_F, JSON.stringify(r)); } catch (e) {} }
-    Object.assign(P, { phase: '집계 · 티어표 그림', done: games, eta: 25 });
+    if (K === 'p') { try { if (last && last !== W && last.startsWith(os.tmpdir())) fs.rmSync(last, { recursive: true, force: true }); fs.writeFileSync(LAST_F, JSON.stringify({ dir: W, v, at: Date.now() })); } catch (e) {} } /* 다음 번 「바뀐 지후만」 의 기준 */
+    const r = ru(); if (r) log(r.n ? `바뀐 · 신규 지후 ${r.changed.length}기만 새로 · 지난 ${r.n}경기 가져옴 (검사 ${r.check})` : `전체를 쟀어요 (${r.why})`);
+    Object.assign(P, { phase: '집계 · 티어표 그림', done: P.total, eta: 25 });
     for (const [c, a] of [['python', ['tools/tierlist/apply.py', W, v, todayKST()]], ['python', ['infographics/make.py', `infographics/tier-${v}.json`]], ['python', ['infographics/shot.py', `infographics/tier-${v}*.html`]]]) if (!(await run(c, a))) return false;
     const pngs = fs.readdirSync(path.join(ROOT, 'infographics')).filter(f => f.startsWith(`tier-${v}`) && f.endsWith('.png')); log('티어표 그림: ' + pngs.join(' · '));
     await run('git', ['add', 'index.html', 'tools/tierlist/history', '--', `infographics/tier-${v}*`]);
