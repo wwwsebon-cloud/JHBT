@@ -20137,7 +20137,7 @@ function vbUpWant(p) { /* 수입 업그레이드: 남은 라운드 × 1 이 값�
 function vbTok(p) { /* 'e' 진영 한 수 · 토큰을 썼거나 할 일이 있으면 true · 끝내면 false + S.end.e */
   if (!tokOn()) return false; if (S.end.e) return false;
   vbRound(p); const L = S.vbCur, j = p.j || p.w, rd = S.vbMem ? S.vbMem.rd : null;
-  if (vbUpWant(p)) { S.tok.e = r1(S.tok.e - upCost('e')); S.inc.e++; if (L) L.up++; return true; }
+  if (vbUpWant(p)) { S.tok.e = r1(S.tok.e - upCost('e')); S.inc.e++; if (L) { L.up++; if (!L.fu) L.fu = S.round | 0; } return true; }
   const pool = rollPool('e'); if (!pool.length) { S.end.e = true; if (L) L.end++; return false; }
   { const jt = pool.includes('joker') ? mergeTile('e', 'joker') : null; if (jt != null && canPay('e', 'joker')) { botPay('joker'); levelUp('e', jt); artPlaced('e', jt, 'joker', S._bpV, false); if (L) L.mrg++; return true; } } /* 조커는 합친다 (예전 봇과 같다) */
   const opts = [], seen = new Set();
@@ -30076,7 +30076,7 @@ function tlgCore(A, E, seed, o) { /* R3.18 봇 리그: o { bot(side) 한 수 (�
 // ═════════ R3.18 봇 리그 경기 (사람 같은 봇 단계 ① · tools/botlab/league.js) ═════════
 // 선수 P = { k: 'old', d: 난이도 1~10 } (예전 봇 · 그 난이도의 추가 토큰 · 기본 성격) | { k: 'vb', prof } (가상 유저 뇌 · 반칙 없음) · P.deck 이 있으면 그 덱
 // 진짜 TIER_SC · 둘 다 랭크 S · 유물 · 룬 없음 (반칙 중 토큰만 잰다) · 결과 = tlgMatch 모양 + x (진영마다 행동 기록) + dk (덱)
-const vbLogNew = () => ({ put: 0, mrg: 0, up: 0, rr: 0, mv: 0, mvL: 0, mvW: 0, end: 0, row: {} });
+const vbLogNew = () => ({ fu: 0, /* 첫 업그레이드 라운드 */ put: 0, mrg: 0, up: 0, rr: 0, mv: 0, mvL: 0, mvW: 0, end: 0, row: {} });
 function vbLogRow(L, id, t) { const r = CHARS[id] ? CHARS[id].role || '?' : '?', k = tileKind(t); (L.row[r] || (L.row[r] = [0, 0, 0]))[k]++; }
 function vbMatch(PA, PE, seed) {
   const P = { a: PA, e: PE }, kp = {};
@@ -30089,7 +30089,7 @@ function vbMatch(PA, PE, seed) {
     before: side => { const p = P[side]; kp.L = S.vbLog[side]; kp.pl = S.place.e.map(q => q && { id: q.id, lv: q.lv }); kp.inc = S.inc.e;
       if (p.k === 'old') { kp.d = S.botD; kp.ps = S.persona; S.botD = p.d; S.persona = BOT_D[p.d].base; S._pe = null; } else { S.vbSk = p.prof.sk; S.vbCur = kp.L; S.vbMem = S.vb[side]; } },
     after: side => { const p = P[side], L = kp.L;
-      if (p.k === 'old') { S.botD = kp.d; S.persona = kp.ps; S._pe = null; S.place.e.forEach((q, t) => { const w = kp.pl[t]; if (q && !w) { L.put++; vbLogRow(L, q.id, t); } else if (q && w && q.id === w.id && q.lv > w.lv) L.mrg++; }); if (S.inc.e > kp.inc) L.up += S.inc.e - kp.inc; }
+      if (p.k === 'old') { S.botD = kp.d; S.persona = kp.ps; S._pe = null; S.place.e.forEach((q, t) => { const w = kp.pl[t]; if (q && !w) { L.put++; vbLogRow(L, q.id, t); } else if (q && w && q.id === w.id && q.lv > w.lv) L.mrg++; }); if (S.inc.e > kp.inc) { L.up += S.inc.e - kp.inc; if (!L.fu) L.fu = S.round | 0; } }
       else { S.vbSk = null; S.vbCur = null; S.vbMem = null; } },
     bot: side => P[side].k === 'old' ? botTok() : vbTok(P[side].prof),
     round: w => { ['a', 'e'].forEach(s => { S.vb[s].last = w === 'draw' ? 'd' : w === s ? 'w' : 'l'; }); },

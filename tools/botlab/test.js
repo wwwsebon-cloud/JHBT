@@ -71,6 +71,9 @@ t('vbd-spread', () => { const n = ev(`(() => { const s = new Set(); for (let i =
 // ── 엔진 버그 (봇 리그가 찾은 것) ──
 t('eng-dk-nou', () => assert.strictEqual(ev(`(() => { matchBase({ deck: { a: pubIds().slice(0, 5), e: pubIds().slice(5, 10) }, persona: 'pro' }); S.fast = true; const X = makeUnit('a', 'shield', 1, 3, 3), E1 = makeUnit('e', 'fire', 1, 6, 3), Z = makeUnit('e', 'water', 1, 6, 5); S.units = [X, E1, Z]; X.dkL = [X, E1]; E1.st.nou = 5; dealDamage(Z, X, 100); S.units = []; S.phase = 'idle'; return 'ok'; })()`), 'ok')); /* 위습 [연결] 로 나눈 피해를 NO U 가 돌려주면 다시 나뉘어 끝없이 오갔다 */
 
+// ── Task 7: 사람다움 지표 ──
+t('league-series', () => { const d = tmp(); run(['series', d, '--p', 'vb:0.6:merge', '--n', '6', '--opp', 'old:5', '--workers', '2']); const s = read(d + '/summary.md'); for (const k of ['합체율', '첫 업그레이드', '줄 분포', '자리 옮기기']) assert.ok(s.includes(k), k); });
+
 // ── 실행 ──
 if (require.main === module) {
   const args = process.argv.slice(2);
