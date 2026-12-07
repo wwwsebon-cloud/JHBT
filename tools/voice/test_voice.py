@@ -2,7 +2,7 @@
 import os, sys, unittest
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
 FX = os.path.join(D, 'fixture.html')
-from voice_lib import extract, plain, nums
+from voice_lib import extract, plain, nums, numset
 
 def fx():
     return open(FX, encoding='utf-8', newline='').read()
@@ -29,3 +29,50 @@ class TestExtract(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+import importlib.util
+def _vc():
+    sp = importlib.util.spec_from_file_location('vc', os.path.join(D, 'voice-check.py'))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+def F(v): return {'v': v, 'a': 0, 'b': 0}
+
+class TestCheck(unittest.TestCase):
+    def run1(self, d, base=None, allow=None):
+        vc = _vc(); E = {'x': d}
+        b = base if base is not None else {'x': numset(d)}
+        return vc.check(E, b, allow or {})
+    def has(self, lst, word): return any(word in x for x in lst)
+
+    def test_middot_fails(self):
+        f, w = self.run1({'passive': F('공격력이 오르고 · 속도가 빨라집니다.')})
+        self.assertTrue(self.has(f, 'x passive'))
+    def test_fragment_fails_but_sp_clause_ok(self):
+        f, _ = self.run1({'desc': F('<b>SP 5</b>. 대상에게 화상을 입히며 화상은 겹쳐 쌓입니다.')})
+        self.assertTrue(self.has(f, '조각'))
+        f, _ = self.run1({'desc': F('SP 5를 모으면 대상에게 화상을 입히며 화상은 겹쳐 쌓입니다.')})
+        self.assertEqual(f, [])
+    def test_banned_phrases(self):
+        for t in ['그 누구보다 빠르게 달리며 적을 벱니다.', '적을 낚는다고 합니다. 그래서 다들 피하며 도망갑니다.', '그는 언제나 맨 앞에 서서 동료를 지킵니다.', '(패시브) 일반 공격이 주변 적에게 퍼집니다.']:
+            f, _ = self.run1({'passive': F(t)}); self.assertTrue(f, t)
+    def test_flav_identity_fails(self):
+        f, _ = self.run1({'flav': F('반창고를 좋아하는 지후입니다.')}); self.assertTrue(self.has(f, 'x flav'))
+    def test_short_sentence_warns_list_line_not(self):
+        _, w = self.run1({'passive': F('공격하지 않습니다. 3초마다 카드 두 장을 뽑아 공격하거나 아군을 돕습니다.')})
+        self.assertTrue(self.has(w, '짧은'))
+        _, w = self.run1({'info': F([['♠ 공격', '둘째 장에 따라 효과가 달라지며 아래처럼 나뉩니다.\\n♠: 150% 피해\\n♣: 120% 피해']])})
+        self.assertFalse(self.has(w, '짧은'))
+    def test_number_diff(self):
+        base = {'x': {'passive': ['2', '1', '1100']}}
+        d = {'passive': F('라운드가 시작되고 2초 뒤 순간이동하며 첫 공격은 1초 안에 큰 피해를 줍니다.')}
+        f, _ = self.run1(d, base); self.assertTrue(self.has(f, '1100'))
+        f, _ = self.run1(d, base, {'x': {'drop': ['1100'], 'add': []}}); self.assertEqual(f, [])
+        f, _ = self.run1({'passive': F('라운드가 시작되고 2초 뒤 순간이동하며 1초 동안 숨고 1100% 피해를 7번 줍니다.')}, base)
+        self.assertTrue(self.has(f, '7'))
+    def test_flav_global(self):
+        vc = _vc()
+        E = {i: {'flav': F(t)} for i, t in enumerate(['가 지후는 달립니다!', '나 지후는 뜁니다!', '다 지후는 걷습니다.', '라 지후는 달려요.'])}
+        _, w = vc.check(E, {i: {} for i in E}, {})
+        self.assertTrue(self.has(w, '느낌표')); self.assertTrue(self.has(w, '해요'))
+        E = {i: {'flav': F(f'{n} 지후는 언제나 적을 노립니다.')} for i, n in enumerate('가나다')}
+        _, w = vc.check(E, {i: {} for i in E}, {}); self.assertTrue(self.has(w, '언제나'))
