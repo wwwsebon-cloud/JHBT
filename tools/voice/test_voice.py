@@ -76,3 +76,27 @@ class TestCheck(unittest.TestCase):
         self.assertTrue(self.has(w, '느낌표')); self.assertTrue(self.has(w, '해요'))
         E = {i: {'flav': F(f'{n} 지후는 언제나 적을 노립니다.')} for i, n in enumerate('가나다')}
         _, w = vc.check(E, {i: {} for i in E}, {}); self.assertTrue(self.has(w, '언제나'))
+
+def _va():
+    sp = importlib.util.spec_from_file_location('va', os.path.join(D, 'voice-apply.py'))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+class TestApply(unittest.TestCase):
+    def test_quote_escaped_and_roundtrips(self):
+        t = "지후's 새 글은 \\ 하나를 씁니다."
+        s2 = _va().apply(fx(), {'ids': {'a3': {'passive': t}}})
+        self.assertEqual(plain(extract(s2)['a3']['passive']['v']), t)
+    def test_only_that_id_changes(self):
+        s2 = _va().apply(fx(), {'ids': {'a1': {'passive': '새 문구'}}})
+        E = extract(s2); self.assertEqual(E['a1']['passive']['v'], '새 문구')
+        self.assertEqual(E['a2']['passive']['v'], '같은 문구 <b>1.2칸</b>입니다.')
+    def test_info_newline_and_flav_insert(self):
+        s2 = _va().apply(fx(), {'ids': {'a3': {'info': [['카드', '3초마다 뽑으며\n♠: 1']]}, 'a2': {'flav': '나 지후는 버팁니다.'}}})
+        E = extract(s2)
+        self.assertEqual(plain(E['a3']['info']['v'][0][1]), '3초마다 뽑으며\n♠: 1')
+        self.assertIn("\\n", E['a3']['info']['v'][0][1])
+        self.assertEqual(E['a2']['flav']['v'], '나 지후는 버팁니다.')
+        self.assertIn("name: '나 지후', flav: '나 지후는 버팁니다.', rarity", s2)
+    def test_raw_count_mismatch_raises(self):
+        with self.assertRaises(ValueError):
+            _va().apply(fx(), {'ids': {'a1': {'passive': '새'}}, 'raw': [['없는 글', '바뀜', 1]]})
