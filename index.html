@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R3.17"><meta name="jihoo-build" content="10"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R3.17"><meta name="jihoo-build" content="11"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
@@ -16248,8 +16248,9 @@ function authMsg(e) {
     default: return (e && e.message && !e.code) ? e.message : '잠시 후 다시 시도해 주세요.';
   }
 }
+let VU_NK = null; const vuNick = k => (VU_NK || (VU_NK = new Set(BOT_NAMES.map(nickKey)))).has(k); /* R3.17 build 11: 가상 유저 이름은 이미 있는 닉네임 */
 async function nickDoc(n) { const k = nickKey(n); if (!k) return null; try { const snap = await FB.sdk.getDoc(FB.sdk.doc(FB.db, 'nicknames', k)); return snap.exists() ? snap.data() : null; } catch (e) { return null; } }
-async function nickDocStrict(n) { const k = nickKey(n); if (!k) return null; let snap; try { snap = await bkTimed(FB.sdk.getDoc(FB.sdk.doc(FB.db, 'nicknames', k))); } catch (e) { throw new Error('닉네임을 확인하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.'); } return snap.exists() ? snap.data() : null; } /* R3.8 build 4: 가입 때는 확인 실패를 「없는 닉네임」으로 보지 않는다 */
+async function nickDocStrict(n) { const k = nickKey(n); if (!k) return null; if (vuNick(k)) return { owner: '_vu', nickname: String(n).trim() }; let snap; try { snap = await bkTimed(FB.sdk.getDoc(FB.sdk.doc(FB.db, 'nicknames', k))); } catch (e) { throw new Error('닉네임을 확인하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.'); } return snap.exists() ? snap.data() : null; } /* R3.8 build 4: 가입 때는 확인 실패를 「없는 닉네임」으로 보지 않는다 */
 async function claimNick() { // 로그인한 계정의 지금 닉네임을 등록하고 예전 등록은 지운다 (R1 과 같은 등록부)
   if (!isMember() || !profile.nick) return 'none';
   const k = nickKey(profile.nick), uid = myUid();
@@ -19537,7 +19538,7 @@ function showIntro() {
 }
 const newbieLeft = () => { if (profile.nbOff) return 0; if (profile.nbEnd == null) profile.nbEnd = ((profile.wins | 0) + (profile.losses | 0)) >= CFG.NEWBIE_GAMES ? 1 : 0; /* R3.14 build 11: 이미 5판을 넘긴 계정은 보호가 끝난 채로 */ return profile.nbEnd ? 0 : Math.max(1, CFG.NEWBIE_WINS - (profile.nbW | 0)); }; // 초보자 보호: 남은 연승 (R3.14 build 11 · 일반전에서 5연승하면 저절로 끝 · 지면 0 부터 · 끄면(profile.nbOff · R2.13) 다시 못 켠다)
 async function newbieOff() { if (!newbieLeft()) return; if (!(await dlg({ icon: '🐣', title: '초보자 보호를 끌까요?', html: `<b>${CFG.NEWBIE_WINS}연승</b>하기 전까지 봇이 <b>왕초보</b> · 능력치 <b>${Math.round(CFG.EASY_MULT * 100)}%</b> · 일반 4 + 희귀 1 덱이에요.<br><b style="color:#ff8a80">한 번 끄면 다시 켤 수 없어요.</b>`, ok: '끄기', cancel: '그대로 두기' }))) return; profile.nbOff = 1; save(); banner('초보자 보호를 껐어요'); renderLobby(); if (window.__u2 && UI2.on) u2Render(); }
-function botDeck(newbie) { const ids = pubIds(); if (newbie) return [...A.pick(byRarity('common'), 4), ...A.pick(byRarity('rare'), 1)]; return A.pick(ids, Math.min(5, ids.length)); } // 초보자 보호: 일반 4 + 희귀 1
+function botDeck(newbie) { const ids = pubIds(); if (newbie) { const na = L => { const f = L.filter(id => CHARS[id].role !== '어쌔신'); return f.length >= 4 ? f : L; }; return [...A.pick(na(byRarity('common')), 4), ...A.pick(na(byRarity('rare')), 1)]; } /* R3.17 build 11: 초보자 보호 덱에 어쌔신 없음 (후열을 바로 노려 초보가 지던 것) */ return A.pick(ids, Math.min(5, ids.length)); } // 초보자 보호: 일반 4 + 희귀 1
 // ── 배치 판정 (전작 canPlaceNew · mergeTargetFor · poolCardPlayable) ──
 // R2.6.2: 배치 시간에는 상대의 배치 · 자리 옮기기를 숨긴다 — 상대 진영은 이번 라운드 시작 때 배치(roundStart)를 반투명으로 · 전투가 시작되면 공개 (관전자는 다 본다)
 const HIDE_PHASES = ['deploy', 'deploy-resolve', 'deploy-wait', 'event'];
@@ -20082,11 +20083,11 @@ function botJoker() { const L = S.place.e, j = L.findIndex(p => p && p.id === 'j
 const VB = {
   NOISE: 0.5, /* 판단 잡음 (× (1 − sk)) */ JIT: 0.25, /* 경기마다 성향 흔들림 */
   STR: 1, LV: 0.9, /* 카드 세기 · 합체 (레벨 +1) 의 몫 */ MRG: 0.25, /* 합체 성향 1 일 때 더하는 값 */
-  ADJ: 0.35, /* 인접 시너지 (adjScore 차이 1 당) */ ROW: 0.35, /* 알맞은 줄에서 한 칸 멀 때 */ RJ: 0.55, /* 줄 고르기 흔들림 */ TJ: 0.25, /* 칸 고르기 잡음 */
+  ADJ: 0.35, /* 인접 시너지 (adjScore 차이 1 당) */ ROW: 0.35, /* 알맞은 줄에서 한 칸 멀 때 */ RJ: 0.7, /* 줄 고르기 흔들림 (R3.17 build 11: 0.55 → 0.7 · 한 줄에 몰리지 않게) */ TJ: 0.25, /* 칸 고르기 잡음 */
   CROWD: 1.6, /* 물량 비용 배율 − 1 당 감점 */ SWARM: 0.5, /* 물량 성향 1 일 때 소환형 · 싼 지후 가점 */
   ROUNDS: 4, /* 업그레이드 계산: 경기가 이만큼 간다고 본다 */ UPK: 1, /* 남은 라운드 × 수입 +1 이 값 × UPK 를 넘으면 산다 */
   SAVE: 0.15, /* 끝내기 (저축) 기준점 · save 성향이 더한다 */ RR: 0.35, /* 가장 좋은 수가 이보다 낮으면 리롤을 생각 */
-  CT: 0.5, /* 상대 판 읽기 무게 (Task 5) */
+  CT: 0.5, /* 상대 판 읽기 무게 (Task 5) */ B_SK: 0.7, /* 뇌 B 를 쓰는 실력 */ B_GAP: 0.1, /* 1등과 이만큼 안이면 결선 */
 };
 const VB_KEYS = ['merge', 'swarm', 'eco', 'save', 'front', 'move', 'reroll'];
 const VB_STYLE = { plain: {}, merge: { merge: 0.8, swarm: -0.3 }, swarm: { swarm: 0.8, merge: -0.4 }, eco: { eco: 0.8, save: 0.3 }, front: { front: 0.8 }, back: { front: -0.8 }, mover: { move: 0.8 } };
@@ -20131,9 +20132,20 @@ function vbRound(p) { /* 라운드 첫 수 전: 이번 라운드에 상대를 �
     if (tl.t == null || tl.t === own.t) continue; moveTile('e', own.t, tl.t); if (L) { L.mv++; if (lost) L.mvL++; else if (won) L.mvW++; } }
 }
 function vbUpWant(p) { /* 수입 업그레이드: 남은 라운드 × 1 이 값보다 크면 · 실력이 낮을수록 eco 성향 쪽으로 쏠린다 */
-  if (!canUp('e') || S.tok.e - upCost('e') < botLoanRes()) return false; const j = p.j || p.w;
+  if (!canUp('e') || S.tok.e - upCost('e') < botLoanRes()) return false; const j = p.j || p.w, m = S.vbMem;
+  if (m && m.upK !== S.rk) { m.upK = S.rk; m.upNo = (S.round | 0) <= 2 && rng() < (1 - p.sk) * 0.45 + Math.max(0, -j.eco) * 0.35; } if (m && m.upNo) return false; /* R3.17 build 11: 첫 업그레이드를 늦추는 사람 (라운드마다 한 번 정함) */
   const left = VB.ROUNDS - (S.round | 0) + 1 + 2 * j.eco * (1 - 0.5 * p.sk) + vbNz(p, 2);
   return left * VB.UPK > upCost('e') && S.tok.e - upCost('e') >= 2; }
+function vbPow(L, rd) { /* 뇌 B: 판 세기 어림 (짧은 가상 전투 대신 · 란체스터 제곱 법칙 = √(초당 피해 합 × 체력 합) · 상대 판과의 상성을 곱한다 · 판은 건드리지 않는다) */
+  let a = 0, h = 0; L.forEach((q, t) => { const c = q && CHARS[q.id]; if (!c) return; const k = 1 + CFG.LEVEL_ADD * ((q.lv | 1) - 1), ct = Math.max(0.5, 1 + (rd ? vbCt(q.id, rd) : 0));
+    a += (c.atk || 0) * k * ct / Math.max(0.3, c.atkSpeed || 1); h += (c.hp || 0) * k * ct * (tileKind(t) === 0 ? 1.15 : 1); });
+  return Math.sqrt(a * h); }
+function vbB(opts, p) { /* 뇌 B (결선): 실력 높은 가상 유저만 · 위 2~3개 수가 비슷할 때 상대의 공개된 판 (지난 전투) 과 붙여 본 어림으로 고른다 */
+  const b = opts[0], m = S.vbMem, rd = m && m.rd; if (!S.vu || p.sk < VB.B_SK || opts.length < 2 || S.fast || S.replay || !rd || !rd.n) return b;
+  const top = opts.filter(o => b.v - o.v <= VB.B_GAP).slice(0, 3); if (top.length < 2) return b;
+  let best = b, bp = -1; for (const o of top) { const T = S.place.e.map(q => q && { id: q.id, lv: q.lv | 1 }); if (o.k === 'new') T[o.t] = { id: o.id, lv: 1 }; else T[o.t].lv++;
+    const pw = vbPow(T, rd); if (pw > bp) { bp = pw; best = o; } }
+  if (S.vbCur && best !== b) S.vbCur.bB = (S.vbCur.bB | 0) + 1; return best; }
 function vbTok(p) { /* 'e' 진영 한 수 · 토큰을 썼거나 할 일이 있으면 true · 끝내면 false + S.end.e */
   if (!tokOn()) return false; if (S.end.e) return false;
   vbRound(p); const L = S.vbCur, j = p.j || p.w, rd = S.vbMem ? S.vbMem.rd : null;
@@ -20148,8 +20160,9 @@ function vbTok(p) { /* 'e' 진영 한 수 · 토큰을 썼거나 할 일이 있�
     if (countSide('e') >= CFG.MAX_UNITS && S.place.e.some((a, x) => S.place.e.some((b, y) => x < y && canFuse(a, b)))) { botFuse(1); if (L) L.mv++; return true; } /* 꽉 찼으면 같은 지후를 합쳐 자리를 만든다 */
     if (canRr('e') && S.tok.e - TOK.RR_COST >= 2 + botLoanRes() && rng() < 0.5 + 0.4 * p.sk) { S.rr.e--; S.tok.e = r1(S.tok.e - TOK.RR_COST); if (L) L.rr++; return true; }
     S.end.e = true; if (L) L.end++; return false; }
-  opts.sort((x, y) => y.v - x.v); const b = opts[0];
-  if (b.v < VB.RR * (1 + j.reroll) && canRr('e') && S.tok.e - TOK.RR_COST >= 2 + botLoanRes() && rng() < 0.3 + 0.5 * p.sk) { S.rr.e--; S.tok.e = r1(S.tok.e - TOK.RR_COST); if (L) L.rr++; return true; } /* 좋은 카드가 없으면 리롤 */
+  opts.sort((x, y) => y.v - x.v); const b = vbB(opts, p); /* R3.17 build 11 뇌 B */
+  const rrH = S.vbMem && S.vbMem.rrK !== S.rk && (S.vbMem.rrK = S.rk, rng() < 0.05 + 0.25 * Math.max(0, j.reroll)); /* R3.17 build 11: 버릇 리롤 (라운드에 한 번 볼 때) */
+  if ((b.v < VB.RR * (1 + j.reroll) || rrH) && canRr('e') && S.tok.e - TOK.RR_COST >= 2 + botLoanRes() && rng() < 0.3 + 0.5 * p.sk) { S.rr.e--; S.tok.e = r1(S.tok.e - TOK.RR_COST); if (L) L.rr++; return true; } /* 좋은 카드가 없으면 리롤 */
   if (b.v < VB.SAVE * (1 + j.save)) { S.end.e = true; if (L) L.end++; return false; } /* 이번엔 아낀다 */
   if (b.k === 'new') { botPay(b.id, true); placeAt('e', b.t, b.id); artPlaced('e', b.t, b.id, S._bpV, true); if (L) { L.put++; vbLogRow(L, b.id, b.t); } }
   else { botPay(b.id); levelUp('e', b.t); artPlaced('e', b.t, b.id, S._bpV, false); if (L) L.mrg++; }
@@ -20217,19 +20230,26 @@ function vuArts(u, lv) { /* 유물: 개수는 레벨 · 레벨은 실력 */
   const r = vuRng('ar', u.i, Math.floor(lv / 4)), ids = ART.map(a => a[0]).filter(id => !ART_OUT.has(id)), o = {}, n = clamp(Math.floor(lv / 4), 0, ids.length);
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   ids.slice(0, n).forEach(id => { o[id] = clamp(1 + Math.floor(lv / 10 + u.sk * 3 + r() * 2), 1, ART_MAX); }); return o; }
+function vuSkins(u, lv, deck) { /* 스킨: 레벨이 높을수록 많이 (상점 스킨만 · 이벤트 스킨은 빼고) · 그 사람 씨앗으로 늘 같다 */
+  const r = vuRng('sk', u.i, Math.floor(lv / 5)), o = {}; deck.forEach(id => { const L = Object.keys(SKINS).filter(k => SKINS[k].c === id && !SKINS[k].ev); if (L.length && r() < 0.08 + lv / 80) o[id] = L[Math.floor(r() * L.length)]; }); return o; }
 function vuSet(P) { /* newMatch: 판 상태 (matchBase · rng 뒤) */
   const u = P.u, prof = vbJit(vbProf(u.sk, u.w));
   S.vu = { i: u.i, sk: u.sk, r: P.r, prof, mem: {}, temper: u.temper, emo: u.emo, rude: u.rude, sur: u.sur, think: 0, gone: false, art: vuArts(u, P.lv) };
   S.nick.e = u.name; S.lvl.e = P.lv; S.pf.e = { fr: botFrame(P.lv), ph: S.deck.e[0], ti: u.ti };
-  if (S.enh) S.enh.e = vuRanks(u, P.lv, S.deck.e); if (S.rn) S.rn.e = vuRunes(u, P.lv, S.deck.e); }
+  if (S.enh) S.enh.e = vuRanks(u, P.lv, S.deck.e); if (S.rn) S.rn.e = vuRunes(u, P.lv, S.deck.e); if (S.skin) S.skin.e = vuSkins(u, P.lv, S.deck.e); }
 function vuTok() { /* 봇 한 수 (botTok 대신) */
   const V = S.vu; S.vbSk = V.sk; S.vbMem = V.mem; S.vbCur = null;
   try { if (V.mem.rk !== S.rk) vuRoundOnce(V); if (V.skip) { S.end.e = true; return false; } return vbTok(V.prof); } finally { S.vbSk = null; S.vbMem = null; } }
 const vuHopeless = () => S.lives && S.lives.e <= 1 && S.lives.a >= 2 && S.round >= 3;
 function vuRoundOnce(V) { /* 라운드 첫 수 전: 던지기 (배치 건너뛰기) · 진 뒤 좌우 뒤집기 (vbRound 보다 먼저 · 기억 갱신은 vbRound) */
-  V.skip = V.rude && vuHopeless() && rng() < VU.THROW * 6; /* 무례한 사람 · 이길 가망이 없을 때만 */
+  V.skip = V.rude && vuHopeless() && rng() < VU.THROW * 6; /* 무례한 사람 · 이길 가망이 없을 때만 */ if (V.skip && !V.rudeDone && rng() < 0.5) { V.rudeDone = true; vuRude(); } /* 가끔은 ㅗ 모양으로 (한 판에 한 번) */
   if (V.mem.last === 'l' && rng() < VU.FLIP * (1 + Math.max(0, V.prof.j.move))) { const P = S.place.e, C = CFG.COLS;
     for (let row = 0; row < CFG.ROWS; row++) { const a = row * C, b = a + C - 1; if (!!P[a] !== !!P[b]) moveTile('e', P[a] ? a : b, P[a] ? b : a); } } }
+function vuRude() { /* 무례한 배치: 화면에서 ㅗ 로 보이게 (맨 아래 칸 줄 전부 + 가운데 세로) · 빈 칸으로만 옮긴다 · 7기가 안 되면 안 함 */
+  const P = S.place.e, C = CFG.COLS; if (P.filter(Boolean).length < 7) return; const xy = t => tileXY('e', t);
+  const cols = [...Array(C).keys()].sort((a, b) => xy(b).y - xy(a).y), rows = [...Array(CFG.ROWS).keys()].sort((a, b) => xy(a * C).x - xy(b * C).x), mid = rows[Math.floor(rows.length / 2)];
+  const T = new Set([...rows.map(r => r * C + cols[0]), ...cols.slice(1).map(c => mid * C + c)]);
+  for (let t = 0; t < TILES; t++) { if (!P[t] || T.has(t)) continue; const to = [...T].find(x => !P[x]); if (to == null) break; moveTile('e', t, to); } }
 function vuRoundEnd(w) { if (S.vu) S.vu.mem.last = w === 'e' ? 'w' : w === 'a' ? 'l' : 'd'; } /* endRound: 뇌 A 의 「진 뒤 바꾸기」 */
 function vuThink() { /* 생각 시간: 대개 짧게 · 지고 있거나 큰일이면 길게 */
   const V = S.vu; if (!V) return 0; const [a, b] = VU.THINK, hard = V.mem.last === 'l' || (S.lives && S.lives.e < S.lives.a); return Math.round(a + Math.random() * (b - a) + (hard && Math.random() < 0.35 ? 800 + Math.random() * 1700 : 0)); }
@@ -26424,7 +26444,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R3.17', date: '2026.12.06', title: '룬 시스템 · 신규 지후 6종 · 일반전 매칭 개편', build: [1, 10], hl: [{ t: '신규 지후 6종', s: '세무 · 기사 둘 · 신호등 · 사채업자 · 저울' }, { t: '룬 시스템 출시', s: '출시 선물 별쪼가리 1' }, { t: '같은 지후 3마리째 비용 증가', s: '20%씩 · 합체 제외' }, { t: '유물 12종 하향', s: 'MK1 · MK2 · 적금 등' }], sections: [
+  { v: 'R3.17', date: '2026.12.06', title: '룬 시스템 · 신규 지후 6종 · 일반전 매칭 개편', build: [1, 11], hl: [{ t: '신규 지후 6종', s: '세무 · 기사 둘 · 신호등 · 사채업자 · 저울' }, { t: '룬 시스템 출시', s: '출시 선물 별쪼가리 1' }, { t: '같은 지후 3마리째 비용 증가', s: '20%씩 · 합체 제외' }, { t: '유물 12종 하향', s: 'MK1 · MK2 · 적금 등' }], sections: [
     { k: 'char', items: [
       { id: 'taxj', t: '세무 지후', s: '영웅 · 보조형' },
       { id: 'bknight', t: '흑기사 지후', s: '전설 · 하이브리드' },
@@ -32571,7 +32591,7 @@ function nickStep() { // R2.13 첫 실행 마지막 단계 (build 3 새 화면):
     const ph = $('nsPush'); if (ph && !ph.closest('[hidden]')) { if (ph.checked) { try { Notification.requestPermission(); } catch (e) {} } else profile.pushAsk = 1; ph.disabled = true; } /* R3.10 build 4: 누른 순간에 물어야 창이 뜬다 · 보상 · 토큰은 로비 (pushLobby) · 끄면 다시 묻지 않는다 */
     try { localStorage.setItem('rejhbt-pv', '1'); } catch (e) {} /* 개인정보 처리방침 안내를 본 기록 */
     busy = true; go.disabled = true; go.textContent = '확인 중…';
-    const d = FB.on ? await nickDoc(n) : null; busy = false; go.textContent = '지후왕국 입장 →';
+    const d = vuNick(nickKey(n)) ? { owner: '_vu' } /* R3.17 build 11 */ : FB.on ? await nickDoc(n) : null; busy = false; go.textContent = '지후왕국 입장 →';
     if (d && d.owner !== myUid()) { msg.textContent = '다른 계정이 쓰는 닉네임이에요'; msg.className = 'bad'; go.disabled = false; return; }
     sent = true; profile.nick = n; profile.nickN = 0; if (!profile.updRw) profile.updRw = gameVersion(); if (!profile.updB) profile.updB = updKey(); // 새로 온 사람은 이번 버전 업데이트 보상 없음 (첫 지급은 튜토리얼 우편)
     if (!profile.joinPosted) { profile.joinPosted = 1; discordNotify({ type: 'join' }); newsWelcome(); } // R2.13 build 4: 게스트도 디스코드 가입 알림
@@ -32825,7 +32845,7 @@ async function changeNick(n) {
   if (nickBad(n)) throw new Error('쓸 수 없는 말이 들어 있어요.'); if (n.includes('/')) throw new Error('「/」는 쓸 수 없어요.'); if (nickRule(n)) throw new Error(nickRule(n) + '.');
   const left = nickLeft(); if (left > 0) throw new Error(`닉네임은 24시간에 한 번 바꿀 수 있어요 · ${Math.ceil(left / 3600000)}시간 뒤`);
   if (!free && (profile.gold || 0) < NICK_GOLD) throw new Error(`골드가 부족해요 · ● ${NICK_GOLD}`);
-  if (isMember()) { const d = await nickDoc(n); if (d && d.owner !== myUid()) throw new Error('다른 계정이 쓰는 닉네임이에요.'); }
+  if (vuNick(nickKey(n)) && nickKey(n) !== nickKey(profile.nick)) throw new Error('다른 계정이 쓰는 닉네임이에요.'); /* R3.17 build 11 */ if (isMember()) { const d = await nickDoc(n); if (d && d.owner !== myUid()) throw new Error('다른 계정이 쓰는 닉네임이에요.'); }
   if (!free) profile.gold -= NICK_GOLD;
   profile.nick = n; profile.nickN = (profile.nickN || 0) + 1; profile.nickAt = Date.now(); save(); renderLobby();
   if (isMember()) { claimNick(); lbPush(); accRemember(); }
