@@ -35,6 +35,12 @@ const GOLD = fs.existsSync(GF) ? JSON.parse(read(GF)) : [];
 t('tlg-golden', () => { assert.ok(GOLD.length === 20, '황금 값이 없다'); for (const c of GOLD) assert.deepStrictEqual(ev(`tlgMatch(${J(c.a)}, ${J(c.e)}, ${c.seed})`), c.r); });
 t('tlg-core-same', () => { const c = GOLD[0]; assert.deepStrictEqual(ev(`tlgCore(${J(c.a)}, ${J(c.e)}, ${c.seed}, {})`), c.r); });
 
+// ── Task 2: 리그 경기 vbMatch ──
+t('vbm-old-shape', () => { const r = ev(`vbMatch({ k: 'old', d: 5 }, { k: 'old', d: 5 }, 11)`); assert.ok(['a', 'e', 'draw'].includes(r.w)); assert.strictEqual(r.dk.a.length, 5); assert.ok(r.x.a.put > 0); });
+t('vbm-determ', () => assert.deepStrictEqual(ev(`vbMatch({ k: 'old', d: 7 }, { k: 'old', d: 3 }, 5)`), ev(`vbMatch({ k: 'old', d: 7 }, { k: 'old', d: 3 }, 5)`)));
+t('vbm-old-order', () => { let w = 0; for (let s = 0; s < 60; s++) { const r = ev(`vbMatch({ k: 'old', d: 10 }, { k: 'old', d: 1 }, ${s})`); if (r.w === 'a') w++; } assert.ok(w >= 45, 'D10 이 D1 을 60판 중 ' + w); });
+t('vbm-no-leak', () => { ev(`vbMatch({ k: 'old', d: 9 }, { k: 'old', d: 2 }, 3)`); assert.deepStrictEqual(ev(`[S.botD, S.persona, S.phase]`), [0, 'pro', 'idle']); }); /* tlgCore 가 남기는 값 그대로 */
+
 // ── 실행 ──
 if (require.main === module) {
   const args = process.argv.slice(2);

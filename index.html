@@ -29973,6 +29973,29 @@ function tlgCore(A, E, seed, o) { /* R3.18 봇 리그: o { bot(side) 한 수 (�
     const f = $('field'); if (f) f.querySelectorAll('.unit, .ufx').forEach(el => el.remove());
   }
 }
+// ═════════ R3.18 봇 리그 경기 (사람 같은 봇 단계 ① · tools/botlab/league.js) ═════════
+// 선수 P = { k: 'old', d: 난이도 1~10 } (예전 봇 · 그 난이도의 추가 토큰 · 기본 성격) | { k: 'vb', prof } (가상 유저 뇌 · 반칙 없음) · P.deck 이 있으면 그 덱
+// 진짜 TIER_SC · 둘 다 랭크 S · 유물 · 룬 없음 (반칙 중 토큰만 잰다) · 결과 = tlgMatch 모양 + x (진영마다 행동 기록) + dk (덱)
+const vbLogNew = () => ({ put: 0, mrg: 0, up: 0, rr: 0, mv: 0, mvL: 0, mvW: 0, end: 0, row: {} });
+function vbLogRow(L, id, t) { const r = CHARS[id] ? CHARS[id].role || '?' : '?', k = tileKind(t); (L.row[r] || (L.row[r] = [0, 0, 0]))[k]++; }
+function vbMatch(PA, PE, seed) {
+  const P = { a: PA, e: PE }, kp = {};
+  const deckOf = p => p.deck ? p.deck.slice() : p.k === 'vb' ? (typeof vbDeck === 'function' ? vbDeck(p.prof) : botTierDeck('std', 1 + Math.round(9 * p.prof.sk))) : botTierDeck(BOT_D[p.d].base, p.d);
+  S.vbLog = { a: vbLogNew(), e: vbLogNew() };
+  const o = {
+    sc50: false,
+    decks: () => ({ a: deckOf(P.a), e: deckOf(P.e) }),
+    add: (s, r) => P[s].k === 'old' ? (r >= 4 ? Math.max(0, BOT_D[P[s].d].add - 1) : BOT_D[P[s].d].add) : 0, /* botTokAdd 와 같은 식 */
+    before: side => { const p = P[side]; kp.L = S.vbLog[side]; kp.pl = S.place.e.map(q => q && { id: q.id, lv: q.lv }); kp.inc = S.inc.e;
+      if (p.k === 'old') { kp.d = S.botD; kp.ps = S.persona; S.botD = p.d; S.persona = BOT_D[p.d].base; S._pe = null; } else { S.vbSk = p.prof.sk; S.vbCur = kp.L; } },
+    after: side => { const p = P[side], L = kp.L;
+      if (p.k === 'old') { S.botD = kp.d; S.persona = kp.ps; S._pe = null; S.place.e.forEach((q, t) => { const w = kp.pl[t]; if (q && !w) { L.put++; vbLogRow(L, q.id, t); } else if (q && w && q.id === w.id && q.lv > w.lv) L.mrg++; }); if (S.inc.e > kp.inc) L.up += S.inc.e - kp.inc; }
+      else { S.vbSk = null; S.vbCur = null; } },
+    bot: side => P[side].k === 'old' ? botTok() : vbTok(P[side].prof),
+    extra: () => JSON.parse(JSON.stringify(S.vbLog)),
+  };
+  const r = tlgCore(null, null, seed, o); r.dk = { a: S.deck.a.slice(), e: S.deck.e.slice() }; return r;
+}
 const tlgCan = () => !$('screen-battle').classList.contains('active') && !['combat', 'deploy', 'final', 'roundEnd'].includes(S.phase) && !TUT.on;
 async function tlgRun() {
   if (TLG.run) return; if (!tlgCan()) { TLG.msg = '로비에서만 돌릴 수 있어요'; return tlgDraw(); }
