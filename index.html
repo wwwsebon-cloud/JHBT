@@ -21022,14 +21022,14 @@ function renderComp() {
 $('cpBack').addEventListener('click', () => openTab('arcade'));
 $('compBody').addEventListener('click', e => { if (e.target.closest('#cpStart')) return compStart(); if (e.target.closest('#cpLb')) { lbTab = 'comp'; openTab('lb'); } });
 // 봇 학습 (R2.7.2): 모든 유저의 일반전 덱 · 경쟁전 밴픽 · 승패 (r2picks/<uid> · 내 몫은 profile.cstat) → 픽률 · 승률이 높은 지후 점수
-const CSTAT = { at: 0, score: null };
+const CSTAT = { at: 0, score: null, rem: null, rAt: 0 };
 function cstatAdd(o) { const st = profile.cstat; Object.entries(o).forEach(([k, ids]) => (ids || []).forEach(id => { if (CHARS[id]) st[k][id] = (st[k][id] || 0) + 1; })); save(); cstatPush(); }
 async function cstatPush() { if (!FB.on || ACC.banned || FB.noPicks) return; try { await FB.sdk.setDoc(FB.sdk.doc(FB.db, 'r2picks', FB.uid), { ...profile.cstat, updatedAt: FB.sdk.serverTimestamp() }); } catch (e) { if (e && e.code === 'permission-denied') FB.noPicks = true; } }
 async function cstatLoad() {
   if (CSTAT.score && Date.now() - CSTAT.at < 600000) return;
   const agg = { picks: {}, pwins: {}, bans: {}, norm: {}, nwins: {} }, add = d => Object.keys(agg).forEach(k => Object.entries((d && d[k]) || {}).forEach(([id, n]) => { if (CHARS[id]) agg[k][id] = (agg[k][id] || 0) + Math.min(100000, Number(n) || 0); }));
   add(profile.cstat);
-  try { if (await fbInit()) { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2picks'), FB.sdk.limit(300))); snap.forEach(d => { if (d.id !== FB.uid) add(d.data()); }); } } catch (e) {}
+  try { if (CSTAT.rem && Date.now() - CSTAT.rAt < 3600000) CSTAT.rem.forEach(add); /* 잠수함 (읽기 한도): 다른 유저 통계는 받은 것을 1시간 쓴다 (내 통계는 늘 새로) */ else if (await fbInit()) { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2picks'), FB.sdk.limit(300))), rem = []; snap.forEach(d => { if (d.id !== FB.uid) rem.push(d.data()); }); CSTAT.rem = rem; CSTAT.rAt = Date.now(); rem.forEach(add); } } catch (e) {}
   const ids = Object.keys(CHARS), pop = id => (agg.picks[id] || 0) + (agg.norm[id] || 0) + 2 * (agg.bans[id] || 0), maxPop = Math.max(1, ...ids.map(pop));
   CSTAT.score = Object.fromEntries(ids.map(id => { const g = (agg.picks[id] || 0) + (agg.norm[id] || 0), w = (agg.pwins[id] || 0) + (agg.nwins[id] || 0); return [id, pop(id) / maxPop + (w + 3) / (g + 6) + 0.08 * RARITY_ORDER[CHARS[id].rarity]]; })); // 픽률(밴은 2배) + 승률(보정) + 등급 조금
   CSTAT.at = Date.now();
@@ -22329,7 +22329,7 @@ function watchChat() {
   if (ON.chatOn || !FB.on) return; ON.chatOn = true;
   const sdk = FB.sdk, redraw = () => { if ($('screen-social').classList.contains('active') && SOC.tab === 'chat') renderSocial(); };
   sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'chat'), sdk.orderBy('at', 'desc'), sdk.limit(60)), snap => { SOC.chat = snap.docs.map(d => d.data()).reverse(); redraw(); }, () => { SOC.chat = null; redraw(); });
-  sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'events'), sdk.orderBy('at', 'desc'), sdk.limit(20)), snap => { SOC.events = snap.docs.map(d => d.data()); redraw(); }, () => {});
+  newsWatch(); /* 잠수함 (읽기 한도): 소식은 로비 구독 (newsWatch) 하나를 같이 쓴다 · 예전엔 events 20개를 따로 한 번 더 구독했다 */
 }
 function eventLine(e) { // R1 기록의 이벤트(랭크 · 승급 등)는 보여 주지 않는다
   const n = esc(String(safeNick(e.nickname) || '?'));
@@ -26161,9 +26161,11 @@ function crRegister() { // 한 판이라도 하면 USERS 에 닉네임 (uid 마�
   FB.sdk.setDoc(FB.sdk.doc(FB.db, 'r2users', u.uid), { nickname: n.slice(0, 12), at: FB.sdk.serverTimestamp() }).then(() => { profile.crKey = key; save(); CR.users = null; }).catch(() => {}); // 규칙 게시 전이면 조용히 (다음 판에 다시)
 }
 async function crUsers() {
-  if (CR.users && Date.now() - CR.usersAt < 300000) return CR.users; if (!(await fbInit())) return null;
+  if (CR.users && Date.now() - CR.usersAt < 300000) return CR.users;
+  try { const c = JSON.parse(localStorage.getItem('rejhbt-crusers') || 'null'); if (c && Array.isArray(c.L) && Date.now() - c.t < 86400000) { CR.users = c.L; CR.usersAt = Date.now(); return c.L; } } catch (e) {} /* 잠수함 (읽기 한도): 크레딧을 열 때마다 유저 문서를 모두 읽지 않게 하루 동안 기기에 */
+  if (!(await fbInit())) return null;
   try { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2users'), FB.sdk.orderBy('at', 'asc'), FB.sdk.limit(3000))); const seen = new Set(), L = [];
-    snap.docs.forEach(d => { const n = String(d.data().nickname || '').trim().slice(0, 12); if (n && !seen.has(n.toLowerCase()) && !hasBad(n)) { seen.add(n.toLowerCase()); L.push(n); } }); CR.users = L; CR.usersAt = Date.now(); return L; } catch (e) { return null; }
+    snap.docs.forEach(d => { const n = String(d.data().nickname || '').trim().slice(0, 12); if (n && !seen.has(n.toLowerCase()) && !hasBad(n)) { seen.add(n.toLowerCase()); L.push(n); } }); CR.users = L; CR.usersAt = Date.now(); try { localStorage.setItem('rejhbt-crusers', JSON.stringify({ t: Date.now(), L })); } catch (e) {} return L; } catch (e) { return null; }
 }
 function openCredits() {
   avGive('av_credit');
@@ -30299,6 +30301,10 @@ function lbHeader() {
   $('lbSub').textContent = lbRk(lbTab) ? `랭크 · 시즌 ${lbTab === 'rank' ? compSeason().number : lbTab.slice(2)}` : lbTab === 'hall' ? '지후배틀(R1) 마지막 레벨' : lbTab === 'cp' ? '시즌 R2 · 전투력' : lbTab === 'wins' ? '시즌 R2 · 봇전 승리' : lbTab === 'pt' ? '접속 시간' : lbTab === 'tower' ? '지후의 탑 · 최고 층' : lbTab === 'def' ? '디펜스 (레거시) · 최고 웨이브' : lbDfS(lbTab) ? `디펜스 · ${lbTab === 'ds0' ? '태초 시즌' : '시즌 ' + (lbTab === 'df2' ? compSeason().number : lbTab.slice(2))}` : lbTab === 'co' ? '협동 디펜스 · 최고 웨이브' : lbTab === 'comp' ? `경쟁전 · 시즌 ${compSeason().number}` : '시즌 R2';
   $('lbNote').textContent = lbTab === 'df2' ? `이번 시즌 최고 웨이브 · 시즌 끝까지 ${rkLeft()}` : /^ds\d/.test(lbTab) ? '지난 시즌 최종 순위' : lbTab === 'rank' ? `트로피 순 · 시즌 끝까지 ${rkLeft()} · 1~3위 우편 보상` : /^ss\d/.test(lbTab) ? '지난 시즌 최종 순위' : lbTab === 'comp' ? `이번 시즌 상위 ${LB_TOP}명 · 시즌이 끝나면 순위 보상 (1위 ◆5,000 · 전설 5)` : lbTab === 'tower' ? `상위 ${LB_TOP}명 · 아케이드 지후의 탑에서 오른 최고 층` : lbIsDf(lbTab) ? `상위 ${LB_TOP}명 · 도달한 최고 웨이브` : lbTab === 'hall' ? `R1 레벨 상위 ${LB_TOP}명 · 더 이상 바뀌지 않아요` : lbTab === 'pt' ? `상위 ${LB_TOP}명 · 게임 화면을 켜 둔 시간` : lbTab === 'cp' ? `상위 ${LB_TOP}명 · 보유 지후 (등급 × 랭크) · 레벨 · 승리 · 경쟁전 티어 · 탑을 합친 수치` : lbTab === 'level' ? `상위 ${LB_TOP}명 · 모두 Lv.0 부터 · 레벨업마다 ◆${CFG.LEVEL_REWARD}` : `상위 ${LB_TOP}명 · 봇전 누적 승리`;
 }
+// 잠수함 (읽기 한도): 리더보드 탭마다 받은 순위를 3분 둔다 · 내 기록 (트로피 · 경쟁전 · 디펜스 · 탑 · 레벨 · 꾸미기) 이 바뀌면 다시 받는다
+const LBC = {}, LBC_TTL = 180000;
+function lbSig() { try { const p = profile; return JSON.stringify([p.nick, p.level, p.tro, p.wins, p.losses, p.comp && p.comp.tp, p.dfBest, p.dfS, p.coBest, p.tower && p.tower.best, p.frame, p.title, p.fav, p.deck]); } catch (e) { return String(Math.random()); } }
+function lbKeep(tab, sig, rows, me, h) { LBC[tab] = { at: Date.now(), sig, rows, h }; lbShow(rows, me, h); }
 async function lbLoad() {
   mqEvent('lb'); lbEtcSync(); // 메인 퀘스트: 리더보드 구경하기
   const list = $('lbList'), conn = $('lbConn'), tab = lbTab;
@@ -30308,12 +30314,13 @@ async function lbLoad() {
     const ok = await fbInit();
     if (!ok) throw new Error(FB.err);
     conn.textContent = '온라인';
+    const sig = lbSig(), lc = LBC[tab]; if (lc && Date.now() - lc.at < LBC_TTL && lc.sig === sig) { if (lbTab !== tab) return; lbShow(lc.rows, myUid(), lc.h); return; } /* 잠수함 (읽기 한도): 시즌 순위는 탭을 열 때마다 문서를 수백 개씩 읽는다 → 3분 안에 다시 열면 받아 둔 것 */
     if (tab === 'hall') { // R1 레벨 리더보드 (읽기만)
       const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'leaderboard'), FB.sdk.orderBy('level', 'desc'), FB.sdk.limit(LB_TOP)));
       const rows = []; snap.forEach(d => rows.push({ uid: d.id, data: d.data() }));
       rows.sort((a, b) => (b.data.level - a.data.level) || ((b.data.wins || 0) - (a.data.wins || 0)));
       if (lbTab !== tab) return;
-      lbShow(rows, myUid(), true);
+      lbKeep(tab, sig, rows, myUid(), true);
       return;
     }
     if (lbRk(tab)) { /* R3.13 build 11 랭크 시즌 (r2rank · 이번 시즌 rank · 지난 시즌 ss<번호>) */
@@ -30323,33 +30330,33 @@ async function lbLoad() {
         try { const have = new Set(rows.map(r => r.uid)), snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2lb'), FB.sdk.orderBy('level', 'desc'), FB.sdk.limit(LB_TOP)));
           snap.forEach(d => { const x = d.data(); if (have.has(d.id) || !x || !x.nickname || !(Number(x.level) >= 1)) return; const rk = rankOf(x.level); rows.push({ uid: d.id, data: { nickname: x.nickname, tr: rkTro(rk), rk, season: se, wins: 0, losses: 0, fav: x.fav, frame: x.frame, ti: x.ti, deck: x.deck, dr: x.dr } }); });
           rows.sort((a, b) => ((b.data.tr || 0) - (a.data.tr || 0)) || ((b.data.rk || 0) - (a.data.rk || 0)) || ((b.data.wins || 0) - (a.data.wins || 0))); } catch (e) { console.warn('[rejhbt] 랭크 탭 미접속자 채우기 실패', e); } }
-      if (lbTab !== tab) return; lbShow(rows.slice(0, LB_TOP), myUid()); return;
+      if (lbTab !== tab) return; lbKeep(tab, sig, rows.slice(0, LB_TOP), myUid()); return;
     }
     if (tab === 'comp') { // 경쟁전 (R2.7.2 · r2comp · 이번 시즌만)
       await compPush(); if (FB.noComp) throw new Error('경쟁전 리더보드 규칙을 아직 게시하지 않았어요');
       const se = compSeason().number, snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2comp'), FB.sdk.where('season', '==', se), FB.sdk.limit(1000))); // 이번 시즌만 (색인 없이 · 정렬은 여기서)
-      const rows = []; snap.forEach(d => rows.push({ uid: d.id.split('_')[1], data: d.data() })); rows.sort((a, b) => (b.data.tp || 0) - (a.data.tp || 0)); if (lbTab !== tab) return; lbShow(rows.slice(0, LB_TOP), myUid()); return;
+      const rows = []; snap.forEach(d => rows.push({ uid: d.id.split('_')[1], data: d.data() })); rows.sort((a, b) => (b.data.tp || 0) - (a.data.tp || 0)); if (lbTab !== tab) return; lbKeep(tab, sig, rows.slice(0, LB_TOP), myUid()); return;
     }
     if (tab === 'def') { // R2.34 디펜스 (r2def · 최고 웨이브)
       FB.noDef = false; await dfPush(); /* R2.35 build 8: 예전엔 한 번 거절되면 (규칙 게시 전에 판이 끝남) 새로고침할 때까지 「규칙 게시 안 됨」 이었다 */
       const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2def'), FB.sdk.orderBy('best', 'desc'), FB.sdk.limit(LB_TOP)));
-      const rows = []; snap.forEach(d => rows.push({ uid: d.id, data: d.data() })); if (lbTab !== tab) return; lbShow(rows, myUid()); if (FB.defErr) u2Toast(`내 디펜스 기록을 올리지 못했어요 (${FB.defErr})`); return;
+      const rows = []; snap.forEach(d => rows.push({ uid: d.id, data: d.data() })); if (lbTab !== tab) return; lbKeep(tab, sig, rows, myUid()); if (FB.defErr) u2Toast(`내 디펜스 기록을 올리지 못했어요 (${FB.defErr})`); return;
     }
     if (lbDfS(tab)) { /* R3.16 디펜스 시즌 리더보드 (이번 시즌 · 지난 시즌 · 색인 없이 · 정렬은 여기서) */
-      if (tab === 'ds0') { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2df2'), FB.sdk.orderBy('best', 'desc'), FB.sdk.limit(LB_TOP))); const rows = []; snap.forEach(d => { const x = d.data(); if (!dfVoid(d.id, x.best)) rows.push({ uid: d.id, data: x }); }); if (lbTab !== tab) return; lbShow(rows, myUid()); return; } /* 태초 시즌 = 시즌 전 기록 (더 바뀌지 않음) */
+      if (tab === 'ds0') { const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2df2'), FB.sdk.orderBy('best', 'desc'), FB.sdk.limit(LB_TOP))); const rows = []; snap.forEach(d => { const x = d.data(); if (!dfVoid(d.id, x.best)) rows.push({ uid: d.id, data: x }); }); if (lbTab !== tab) return; lbKeep(tab, sig, rows, myUid()); return; } /* 태초 시즌 = 시즌 전 기록 (더 바뀌지 않음) */
       const se = tab === 'df2' ? compSeason().number : +tab.slice(2); if (tab === 'df2') await dfNewPush(false);
       const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2dfs'), FB.sdk.where('season', '==', se), FB.sdk.limit(1000)));
-      const rows = []; snap.forEach(d => { const x = d.data(), uid = d.id.split('_')[1]; if (!dfVoid(uid, x.best)) rows.push({ uid, data: x }); }); rows.sort((a, b) => (b.data.best || 0) - (a.data.best || 0)); if (lbTab !== tab) return; lbShow(rows.slice(0, LB_TOP), myUid()); return;
+      const rows = []; snap.forEach(d => { const x = d.data(), uid = d.id.split('_')[1]; if (!dfVoid(uid, x.best)) rows.push({ uid, data: x }); }); rows.sort((a, b) => (b.data.best || 0) - (a.data.best || 0)); if (lbTab !== tab) return; lbKeep(tab, sig, rows.slice(0, LB_TOP), myUid()); return;
     }
     if (tab === 'df2' || tab === 'co') { /* R3.11 지금 디펜스 · 협동 디펜스 */
       await dfNewPush(tab === 'co');
       const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, tab === 'co' ? 'r2co' : 'r2df2'), FB.sdk.orderBy('best', 'desc'), FB.sdk.limit(LB_TOP)));
-      const rows = []; snap.forEach(d => { const x = d.data(); if (tab === 'co' || !dfVoid(d.id, x.best)) rows.push({ uid: d.id, data: x }); }); /* 무효 기록은 뺀다 */ if (lbTab !== tab) return; lbShow(rows, myUid()); return;
+      const rows = []; snap.forEach(d => { const x = d.data(); if (tab === 'co' || !dfVoid(d.id, x.best)) rows.push({ uid: d.id, data: x }); }); /* 무효 기록은 뺀다 */ if (lbTab !== tab) return; lbKeep(tab, sig, rows, myUid()); return;
     }
     if (tab === 'tower') { // 지후의 탑 (R2.7.2 · r2tower)
       FB.noTower = false; await towerPush(); /* R2.35 build 8 */
       const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2tower'), FB.sdk.orderBy('best', 'desc'), FB.sdk.limit(LB_TOP)));
-      const rows = []; snap.forEach(d => rows.push({ uid: d.id, data: d.data() })); if (lbTab !== tab) return; lbShow(rows, myUid()); if (FB.towerErr) u2Toast(`내 탑 기록을 올리지 못했어요 (${FB.towerErr})`); return;
+      const rows = []; snap.forEach(d => rows.push({ uid: d.id, data: d.data() })); if (lbTab !== tab) return; lbKeep(tab, sig, rows, myUid()); if (FB.towerErr) u2Toast(`내 탑 기록을 올리지 못했어요 (${FB.towerErr})`); return;
     }
     await lbPush(); // 내 기록부터 최신으로 (덱 · 대표 지후 포함)
     if (tab === 'cp' && FB.noCp) throw new Error('전투력 리더보드 규칙을 아직 게시하지 않았어요');
@@ -30362,7 +30369,7 @@ async function lbLoad() {
     else if (tab === 'cp') rows.sort((a, b) => ((b.data.cp || 0) - (a.data.cp || 0)) || ((b.data.level || 0) - (a.data.level || 0)));
     else rows.sort((a, b) => (b.data.wins - a.data.wins) || ((a.data.losses || 0) - (b.data.losses || 0)));
     if (lbTab !== tab) return;
-    lbShow(rows, myUid());
+    lbKeep(tab, sig, rows, myUid());
   } catch (err) {
     conn.textContent = '오프라인';
     if (err && err.code === 'permission-denied') { list.innerHTML = `<div class="lbrow msg">이 리더보드의 서버 규칙이 아직 반영되지 않았어요<br><span style="opacity:.6">Firebase 콘솔에 firestore.rules 전체를 게시했는지 확인해 주세요 · 게시 뒤 1분쯤 걸릴 수 있어요</span></div>`; return; } /* R2.35 build 8 */
@@ -31729,7 +31736,7 @@ function newsComp(win, tp0, before, after, diff) { // 경쟁전: 승급 · 이�
   if (next < COMP_TIER_NAMES.length && tp0 + Math.round(compWinTp(before.index) * compDiff(diff)) >= COMP_TIER_POINTS[next]) postEvent('almost', COMP_TIER_NAMES[next], '');
 }
 function newsWatch() { if (NEWS.on || !FB.on || !FB.sdk) return; NEWS.on = true; const sdk = FB.sdk;
-  sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'events'), sdk.orderBy('at', 'desc'), sdk.limit(50 /* R3.12 build 7: 30 → 50 (레벨업이 전체 탭에서 빠진 만큼) */)), snap => { NEWS.list = snap.docs.map(d => d.data()).filter(e => newsLine(e)); u2Render(); }, () => {}); }
+  sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'events'), sdk.orderBy('at', 'desc'), sdk.limit(50 /* R3.12 build 7: 30 → 50 (레벨업이 전체 탭에서 빠진 만큼) */)), snap => { const raw = snap.docs.map(d => d.data()); NEWS.list = raw.filter(e => newsLine(e)); SOC.events = raw.slice(0, 20); /* 소셜 채팅 화면의 소식 줄도 여기서 */ u2Render(); try { if ($('screen-social').classList.contains('active') && SOC.tab === 'chat') renderSocial(); } catch (e) {} }, () => {}); }
 const NOW = { n: 0, at: 0, err: false, busy: false, t: 0 }; // R3.1 잠수함 실시간 동접: 모든 접속자 (게스트 포함) 가 1분마다 pulse/<uid> { at } · 최근 150초 안의 수 (getCountFromServer · firestore.rules pulse list 필요)
 setInterval(() => { if (document.visibilityState === 'visible' && profile) profile.playM = (profile.playM | 0) + 1; }, 60000); // R3.7 접속 시간 (분 · 리더보드 pt)
 function nowPulse() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.err || NOW.hold || NOW.away) return; presTok(); /* R3.11: 닫을 때 쓸 열쇠 */ if (liveTest()) { liveBeat(); return; } /* R3.4 build 7: 테스트 접속은 수에서 뺀다 (개발자 도구 목록과 같게) */ FB.sdk.setDoc(FB.sdk.doc(FB.db, 'pulse', FB.auth.currentUser.uid), { at: FB.sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }); liveBeat(); presBeat(); }
@@ -31740,7 +31747,7 @@ function liveBeat(force) { if (NOW.liveErr || !FB.on || !FB.sdk || !FB.auth || !
   FB.sdk.setDoc(FB.sdk.doc(FB.db, 'live', FB.auth.currentUser.uid), Object.assign({ n: String(profile.nick || '').slice(0, 12), w, lv: profile.level | 0, m: isMember(), at: FB.sdk.serverTimestamp() }, (() => { visitMark(profile); const v = profile.visit || {}; return { vn: v.n | 0, pv: Math.floor(v.prev || 0), gp: v.prev ? Math.floor(v.last - v.prev) : 0, f: Math.floor(v.f || 0), old: !!v.old, pf: visitPlat()[1].slice(0, 24), ap: !!(profile.plat && profile.plat.a), src: String(profile.src || '').slice(0, 32), ...(NOW.noTst ? {} : { tst: liveTest() }), ...(!NOW.noTst && liveAi() ? { ai: true } : {}) }; })())).catch(e => { if (e && e.code === 'permission-denied') { if (!NOW.noTst) { NOW.noTst = true; NOW.liveAt = 0; liveBeat(); } else NOW.liveErr = true; } }); } /* 예전 규칙 (tst 없음) 이면 tst 를 빼고 한 번 더 */
 setInterval(() => { if (NOW.t && !document.hidden && alWhere().slice(0, 16) !== NOW.liveW) liveBeat(true); }, 5000); /* 화면이 바뀌면 */
 /* R3.11 접속 신호: 계정이 바뀌기 직전 · 게임을 닫을 때 내 접속 문서를 바로 지운다 (firestore.rules delete · 게시 전이면 조용히 실패 → WIN 뒤에 빠진다) */
-const PRES = { COLS: ['pulse', 'pres', 'presence', 'live'], WIN: 90000 /* 이 시간 안에 신호가 있으면 접속 중 */, BEAT: 40000 /* 신호 간격 */, POLL: 30000 /* 접속자 수 다시 세기 · 잠수함: 읽기 한도 때문에 10초 → 30초 */ };
+const PRES = { COLS: ['pulse', 'pres', 'presence', 'live'], WIN: 90000 /* 이 시간 안에 신호가 있으면 접속 중 */, BEAT: 40000 /* 신호 간격 */, POLL: 60000 /* 접속자 수 다시 세기 · 잠수함: 읽기 한도 때문에 10초 → 30초 → 60초 */ };
 const presMobile = () => { try { return IS_APP || matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 function presHold(on) { clearTimeout(NOW.holdT); NOW.hold = on; if (on) NOW.holdT = setTimeout(() => { NOW.hold = false; }, 8000); } /* 지우고 로그인이 바뀌는 동안은 신호를 보내지 않는다 */
 function presDrop() { const u = FB.auth && FB.auth.currentUser; if (!FB.on || !u || ACC.kicked) return Promise.resolve(); presHold(true);
