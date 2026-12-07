@@ -61,6 +61,13 @@ t('vb-blind', () => assert.strictEqual(ev(`vbCardScore('assassin', vbProf(0, {})
 t('vb-retry', () => { const q = `vbMatch({ k: 'vb', prof: vbProf(0.8, VB_STYLE.mover) }, { k: 'vb', prof: vbProf(0.8, {}) }, 77)`; assert.deepStrictEqual(ev(q), ev(q)); });
 t('vb-adapt', () => { const r = ev(`(() => { let mvL = 0, mvW = 0; for (let s = 0; s < 40; s++) { vbMatch({ k: 'vb', prof: vbProf(0.8, {}) }, { k: 'old', d: 7 }, s); mvL += S.vbLog.a.mvL || 0; mvW += S.vbLog.a.mvW || 0; } return { mvL, mvW }; })()`); assert.ok(r.mvL > r.mvW, '진 뒤에 더 바꾼다 ' + J(r)); });
 
+// ── Task 6: 덱 만들기 ──
+t('vbd-valid', () => { const L = ev(`Array.from({ length: 200 }, (_, i) => { rng = mulberry32(i); return vbDeck(vbProf(i % 11 / 10, {})); })`), SS = new Set(ev(`pubIds().filter(id => tierOf(id) === 'SS')`)); for (const d of L) { assert.strictEqual(new Set(d).size, 5); assert.ok(d.filter(id => SS.has(id)).length <= 3); } });
+t('vbd-front', () => assert.strictEqual(ev(`Array.from({ length: 200 }, (_, i) => { rng = mulberry32(i); const d = vbDeck(vbProf(0.5, {})); return d.some(id => roleRow(id) === 0); }).every(Boolean)`), true));
+t('vbd-skill', () => { const m = sk => ev(`(() => { let t = 0; for (let i = 0; i < 200; i++) { rng = mulberry32(i); t += vbDeck(vbProf(${sk}, {})).reduce((x, id) => x + (TIER_SC[id] ?? 50), 0); } return t / 1000; })()`); const a = m(0), b = m(0.5), c = m(1); out(`    평균 티어 점수 ${a.toFixed(1)} · ${b.toFixed(1)} · ${c.toFixed(1)}`); assert.ok(c > b && b > a); });
+t('vbd-style', () => { const c = st => ev(`(() => { let n = 0; for (let i = 0; i < 200; i++) { rng = mulberry32(i); n += vbDeck(vbProf(0.5, VB_STYLE.${st})).filter(id => CHARS[id].role === '소환형').length; } return n; })()`); const s = c('swarm'), p = c('plain'); assert.ok(s > p * 1.5, s + ' vs ' + p); });
+t('vbd-spread', () => { const n = ev(`(() => { const s = new Set(); for (let i = 0; i < 100; i++) { rng = mulberry32(i); s.add(vbDeck(vbProf(0.9, {})).slice().sort().join()); } return s.size; })()`); assert.ok(n >= 60, '높은 실력도 덱이 다양하다 ' + n); });
+
 // ── 엔진 버그 (봇 리그가 찾은 것) ──
 t('eng-dk-nou', () => assert.strictEqual(ev(`(() => { matchBase({ deck: { a: pubIds().slice(0, 5), e: pubIds().slice(5, 10) }, persona: 'pro' }); S.fast = true; const X = makeUnit('a', 'shield', 1, 3, 3), E1 = makeUnit('e', 'fire', 1, 6, 3), Z = makeUnit('e', 'water', 1, 6, 5); S.units = [X, E1, Z]; X.dkL = [X, E1]; E1.st.nou = 5; dealDamage(Z, X, 100); S.units = []; S.phase = 'idle'; return 'ok'; })()`), 'ok')); /* 위습 [연결] 로 나눈 피해를 NO U 가 돌려주면 다시 나뉘어 끝없이 오갔다 */
 

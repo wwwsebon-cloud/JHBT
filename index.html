@@ -20155,6 +20155,18 @@ function vbTok(p) { /* 'e' 진영 한 수 · 토큰을 썼거나 할 일이 있�
   else { botPay(b.id); levelUp('e', b.t); artPlaced('e', b.t, b.id, S._bpV, false); if (L) L.mrg++; }
   return true;
 }
+function vbDeck(p) { /* 덱 5장 (rng): 첫 장은 세기 × 성향 · 나머지는 짝 점수 (인접 버프 · 같은 컬렉션 · 역할 균형) 를 더한 가중 추첨 · SS 는 3기까지 · 전열 1기는 꼭 */
+  const pool = pubIds().filter(id => !CHARS[id].special), out = [], j = p.j || p.w, k = -0.5 + 4 * p.sk; /* 티어 쏠림: 낮은 실력은 거의 고르게 · 높을수록 센 쪽 */
+  const col = id => COLS.filter(c => c[2].includes(id)).map(c => c[0]), ssN = () => out.filter(id => tierOf(id) === 'SS').length;
+  const base = id => { const c = CHARS[id], rr = roleRow(id); return k * ((TIER_SC[id] ?? 50) - 60) / 25 + (1 - p.sk) * 0.4 * RARITY_ORDER[c.rarity] /* 못하는 사람은 등급을 좋아한다 */
+    + j.swarm * ((c.role === '소환형' ? 1.2 : 0) + (c.rarity === 'common' ? 0.4 : 0)) + j.merge * (tokCost0(id) <= 2 ? 0.3 : -0.1) + j.front * (rr === 0 ? 0.3 : rr === 2 ? -0.3 : 0); };
+  const pair = id => { let v = 0; const cs = col(id), rr = roleRow(id), rows = out.map(roleRow);
+    for (const x of out) { if (ADJ_BUFF[x] || ADJ_BUFF[id]) v += 0.25; if (cs.some(c => col(x).includes(c))) v += 0.3; }
+    if (!rows.includes(0) && rr === 0) v += 0.8; if (rows.filter(r => r === rr).length >= 3) v -= 0.6; return v * (0.4 + 0.6 * p.sk); };
+  while (out.length < 5) { const c = pool.filter(id => !out.includes(id) && !(ssN() >= 3 && tierOf(id) === 'SS')); if (!c.length) break;
+    const w = c.map(id => Math.exp(base(id) + (out.length ? pair(id) : 0))), tot = w.reduce((x, y) => x + y, 0); let r = rng() * tot, i = 0; while (i < w.length - 1 && r >= w[i]) r -= w[i++]; out.push(c[i]); }
+  if (out.length === 5 && !out.some(id => roleRow(id) === 0)) { const keep = ssN() - (tierOf(out[4]) === 'SS' ? 1 : 0), f = pool.filter(id => roleRow(id) === 0 && !out.includes(id) && (keep < 3 || tierOf(id) !== 'SS')); if (f.length) out[4] = f[Math.floor(rng() * f.length)]; }
+  return out; }
 function vbBench(n) { /* 무작위 판에서 vbTok 한 번 평균 ms (시험용 · 상태는 버린다) */
   const ids = pubIds().filter(id => !CHARS[id].special); let ms = 0;
   for (let i = 0; i < n; i++) { rng = mulberry32(i + 1); const d = () => { const o = []; while (o.length < 5) { const id = ids[Math.floor(rng() * ids.length)]; if (!o.includes(id)) o.push(id); } return o; };
