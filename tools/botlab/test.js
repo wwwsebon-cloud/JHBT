@@ -1,0 +1,51 @@
+// 봇 리그 시험 (사람 같은 봇 단계 ① · docs/superpowers/plans/2026-12-07-human-bot-p1.md)
+//   node tools/botlab/test.js              모든 시험
+//   node tools/botlab/test.js 이름 이름     그 시험만
+//   node tools/botlab/test.js --make-golden 고치기 전 tlgMatch 결과 20개를 golden-tlg.json 에 (한 번만)
+// 게임은 Node 가짜 DOM 위에서 켠다 (tools/tierlist/sim-node.js) · sim 안에서는 console.log 가 게임 것이라 process.stdout.write 를 쓴다
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), assert = require('assert'), { spawnSync } = require('child_process');
+const { simOpen } = require('../tierlist/sim-node.js');
+const out = s => process.stdout.write(s + '\n');
+const J = v => JSON.stringify(v);
+let G = null;
+const open = () => G || (G = simOpen());
+function ev(code) { const g = open(), v = g.ev(`JSON.stringify(${code})`); if (g.errors.length) { const e = g.errors.splice(0); throw new Error('게임 오류: ' + e.slice(0, 3).join(' / ')); } return v === undefined || v === null ? v : JSON.parse(v); }
+const GF = path.join(__dirname, 'golden-tlg.json');
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'botlab-'));
+const read = f => fs.readFileSync(f, 'utf8');
+const lines = f => (fs.existsSync(f) ? read(f).split('\n').filter(Boolean) : []);
+function run(args) { const r = spawnSync(process.execPath, [path.join(__dirname, 'league.js'), ...args], { encoding: 'utf8', timeout: 600000 }); if (r.status !== 0) throw new Error('league.js 실패: ' + (r.stderr || '').slice(-600)); return r.stdout; }
+
+const T = [];
+const t = (name, fn) => T.push({ name, fn });
+
+// ── 황금 값 (tlgCore 로 떼어 내기 전 tlgMatch 결과) ──
+function makeGolden() {
+  const ids = ev(`pubIds().filter(id => !CHARS[id].special).sort()`), n = ids.length, L = [];
+  let s = 12345; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  for (let i = 0; i < 10; i++) {
+    const pick = []; while (pick.length < 10) { const id = ids[Math.floor(r() * n)]; if (!pick.includes(id)) pick.push(id); }
+    for (const seed of [1000 + i, 2000 + i]) { const a = pick.slice(0, 5), e = pick.slice(5); L.push({ a, e, seed, r: ev(`tlgMatch(${J(a)}, ${J(e)}, ${seed})`) }); }
+  }
+  fs.writeFileSync(GF, JSON.stringify(L, null, 1)); out('황금 값 ' + L.length + '개 → ' + GF);
+}
+const GOLD = fs.existsSync(GF) ? JSON.parse(read(GF)) : [];
+
+t('tlg-golden', () => { assert.ok(GOLD.length === 20, '황금 값이 없다'); for (const c of GOLD) assert.deepStrictEqual(ev(`tlgMatch(${J(c.a)}, ${J(c.e)}, ${c.seed})`), c.r); });
+t('tlg-core-same', () => { const c = GOLD[0]; assert.deepStrictEqual(ev(`tlgCore(${J(c.a)}, ${J(c.e)}, ${c.seed}, {})`), c.r); });
+
+// ── 실행 ──
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  if (args.includes('--make-golden')) { makeGolden(); process.exit(0); }
+  const pick = args.length ? T.filter(x => args.includes(x.name)) : T;
+  let ok = 0, bad = 0;
+  for (const x of pick) {
+    const t0 = Date.now();
+    try { x.fn(); ok++; out(`PASS ${x.name} (${Date.now() - t0}ms)`); }
+    catch (e) { bad++; out(`FAIL ${x.name}: ${String(e && e.message || e).slice(0, 400)}`); }
+  }
+  out(`${ok} / ${ok + bad} 통과`); process.exit(bad ? 1 : 0);
+}
+module.exports = { t, ev, J, run, tmp, read, lines };

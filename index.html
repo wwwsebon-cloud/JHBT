@@ -29929,23 +29929,26 @@ const TLB = { // tools/tierlist/bt.js 와 같은 계산
     return { ids, s: S0, raw: s, se, tier: T, z };
   },
 };
-function tlgMatch(A, E, seed) { // 정밀: 한 경기 — 라운드마다 토큰 → 양쪽 초고수 봇 배치 (botTok · A 진영은 상태를 바꿔 끼워 같은 코드로) → 전투 (beginCombat · stepCombat · S.fast) → 라이프 −1 (시간 종료 50:50 은 같은 라운드 한 번 더)
+const TLG_SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf', 'loan']; /* R3.17 build 7 사채 (봇 판단) · R3.18: 정밀 시뮬 · 봇 리그가 같이 쓴다 */ // 진영 칸: 봇 코드는 'e' 진영만 → A 진영은 바꿔 끼우고 되돌린다
+function tlgSwap() { for (const k of TLG_SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } }
+function tlgMatch(A, E, seed) { return tlgCore(A, E, seed, {}); } // 정밀: 한 경기 — 라운드마다 토큰 → 양쪽 초고수 봇 배치 (botTok · A 진영은 상태를 바꿔 끼워 같은 코드로) → 전투 (beginCombat · stepCombat · S.fast) → 라이프 −1 (시간 종료 50:50 은 같은 라운드 한 번 더)
+function tlgCore(A, E, seed, o) { /* R3.18 봇 리그: o { bot(side) 한 수 (그 진영이 'e' 로 바뀐 상태), add(side, 라운드) 추가 토큰, sc50 (false 면 진짜 TIER_SC), decks() 덱 (시드 뒤), enh, extra() 결과 x, before(side), after(side) } · 모두 생략하면 tlgMatch 그대로 */
   const res = { v: null }, fns = { beginFinalMoment, endRound, banner }, MR = Math.random; let ms = (seed ^ 0x5bd1e995) >>> 0;
   endRound = (w, timedOut) => { res.v = { w, timed: !!timedOut }; S.phase = 'roundEnd'; }; beginFinalMoment = w => { if (S.phase !== 'combat') return; res.v = { w, timed: false }; S.phase = 'roundEnd'; }; banner = () => {};
   Math.random = () => { ms = (ms + 0x6D2B79F5) >>> 0; let t = ms; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 전투 시드 · 놓을 때의 무작위도 고정
-  const SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf', 'loan'], /* R3.17 build 7 사채 (봇 판단) */ swap = () => { for (const k of SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } };
-  const bot = side => { if (side === 'e') return botTok(); swap(); try { return botTok(); } finally { swap(); } }, clone = L => L.map(p => p && { ...p }), dealt = {}, SC = [];
-  const SC0 = Object.assign({}, TIER_SC); Object.keys(TIER_SC).forEach(k => { TIER_SC[k] = 50; }); /* R3.17 build 7: 봇이 지난 티어 점수로 카드 · 합체를 고르면 점수가 점수를 만든다 (높으면 몰아 쓰고 낮으면 안 놓음) → 시뮬 동안은 모두 50 (끝나면 되돌림) */
+  const swap = tlgSwap;
+  const one = side => { if (o.before) o.before(side); try { return o.bot ? o.bot(side) : botTok(); } finally { if (o.after) o.after(side); } }, bot = side => { if (side === 'e') return one(side); swap(); try { return one(side); } finally { swap(); } }, clone = L => L.map(p => p && { ...p }), dealt = {}, SC = [];
+  const SC0 = Object.assign({}, TIER_SC); if (o.sc50 !== false) Object.keys(TIER_SC).forEach(k => { TIER_SC[k] = 50; }); /* R3.17 build 7: 봇이 지난 티어 점수로 카드 · 합체를 고르면 점수가 점수를 만든다 (높으면 몰아 쓰고 낮으면 안 놓음) → 시뮬 동안은 모두 50 (끝나면 되돌림) */
   try {
     rng = mulberry32(seed >>> 0);
-    matchBase({ deck: { a: A.slice(), e: E.slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
+    const dk = o.decks ? o.decks() : null; /* R3.18 봇 리그: 덱 뽑기도 시드로 */ matchBase({ deck: { a: (dk ? dk.a : A).slice(), e: (dk ? dk.e : E).slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
     S.coinSlot = COIN_EPOCH + 1 + (seed >>> 0) % 6000; /* 동전 시세는 경기 시작 시각 (10분 단위) 으로 정해져 시뮬이 시각에 따라 달라졌다 → 시드로 고정 (시세는 여전히 경기마다 다르다) */
-    Object.assign(S, { enh: { a: { _: 3 }, e: { _: 3 } }, /* R3.17 build 7: 모두 랭크 S (고유능력 · 솔렘라멘트 모드) · 필살기는 봇이 못 쓴다 */ art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
+    Object.assign(S, { enh: o.enh || { a: { _: 3 }, e: { _: 3 } }, /* R3.17 build 7: 모두 랭크 S (고유능력 · 솔렘라멘트 모드) · 필살기는 봇이 못 쓴다 */ art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
     let T = 0, draws = 0, re = 0;
     for (let r = 0; r < 20 && S.lives.a > 0 && S.lives.e > 0; r++) {
       S.rk++; S.phase = 'deploy'; S.units = []; S.shots = []; S.lines = []; S.zones = []; S.deployN = 0; S.end = { a: false, e: false };
       const taxRe = !!S.reTok; /* R3.17 build 7 50:50 재경기면 그 라운드의 세금은 없던 일 */
-      if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.loan = o.ln || null; S.reTok = null; } else ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (S.bls ? blsV(s, 'tokR') : 0)); }); // tokRound 와 같다 (봇 추가 토큰 · 유물 없음)
+      if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.loan = o.ln || null; S.reTok = null; } else ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (S.bls ? blsV(s, 'tokR') : 0) + (o.add ? o.add(s, S.round | 0) : 0)); }); // tokRound 와 같다 (봇 추가 토큰 · 유물 없음)
       if (taxRe) S.tax = null; else taxCollect(); /* R3.17 build 7 세무 지후 [세금] */
       S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr, ln: S.loan || null }); /* R3.17 build 7 사채업자 빚도 */
       ['a', 'e'].forEach(side => { S.place[side] = S.place[side].map(p => p && p.jk ? { id: 'joker', lv: p.lv, f: p.f } : p); });
@@ -29963,8 +29966,8 @@ function tlgMatch(A, E, seed) { // 정밀: 한 경기 — 라운드마다 토큰
       re = 0; if (w === 'draw') draws++; if (w === 'a') S.lives.e--; else if (w === 'e') S.lives.a--; S.round++;
     }
     const L = CFG.LIVES, la = Math.max(0, S.lives.a), le = Math.max(0, S.lives.e);
-    return { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws,
-      rows: Object.entries(dealt).map(([k, v]) => { const [side, id] = k.split(':'); return { id, side, dealt: Math.round(v) }; }) };
+    const R = { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws,
+      rows: Object.entries(dealt).map(([k, v]) => { const [side, id] = k.split(':'); return { id, side, dealt: Math.round(v) }; }) }; if (o.extra) R.x = o.extra(); return R;
   } finally {
     endRound = fns.endRound; beginFinalMoment = fns.beginFinalMoment; banner = fns.banner; Math.random = MR; Object.assign(TIER_SC, SC0); S.phase = 'idle'; S.units = []; S.shots = []; S.lines = []; S.zones = [];
     const f = $('field'); if (f) f.querySelectorAll('.unit, .ufx').forEach(el => el.remove());
