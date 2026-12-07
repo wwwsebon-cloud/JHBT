@@ -32,7 +32,8 @@ const CASES = {
   const g0 = q('0-' + idx(0, 'sdG')); wnMatch('df', false, 0); T(q('0-' + idx(0, 'sdG')) === g0, '0웨이브가 셈');
   S.replay = 1; wnMatch('normal', true); S.replay = null; T(q('0-' + idx(0, 'sdG')) === g0, '리플레이가 셈');
   R.sh = (R.sh | 0) + 1; R.star = null; runeStarNew(); R.star = null; T(q('0-' + idx(0, 'sdS')) === 1, 'sdS 없음');
-  const o = wnEv; let n = 0; wnEv = t => { if (t === 'def') n++; }; e7Add('sdD'); wnEv = o; T(n === 0, '겨울 def 가 셈');`,
+  const o = wnEv; let n = 0; wnEv = t => { if (t === 'def') n++; }; e7Add('sdD'); wnEv = o; T(n === 0, '겨울 def 가 셈');
+  const o2 = rtbqAdd, o3 = wnEv; let m = 0; rtbqAdd = t => { if (t === 'login') m++; }; wnEv = t => { if (t === 'login') m++; }; fresh(); SD7.t0 = D0(0); e7Login(); rtbqAdd = o2; wnEv = o3; T(!!e7St() && (e7St().q['0-0'] | 0) === 1 && m === 0, '접속 퀘스트가 다른 이벤트로 넘어감 ' + m);`,
   tk: `
   lv2(); R.star = null; R.tk = 1; R.pc = 7; R.pol = 12; R.pg = 1; R.inv = []; R.bd = [0, 0, 0, 0, 0];
   const f = runeTk(5); T(f && f.rune.g === 4 && f.rune.sj === 5, '획득권 룬 이상'); T(R.tk === 0, 'tk 안 줄어듦');

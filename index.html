@@ -24948,13 +24948,13 @@ const e7Pts = () => { const e = e7St(); let p = 0; if (e) SD7.Q.forEach((L, d) =
 function e7Ready() { if (!e7Live()) return 0; const e = e7St(), D = e7Day(), pts = e7Pts(); let n = 0;
   SD7.Q.forEach((L, d) => { if (d <= D) L.forEach((q, i) => { const id = e7Qid(d, i); if (!e.got[id] && (e.q[id] || 0) >= q[1]) n++; }); });
   SD7.B.forEach((p, k) => { if (pts >= p && !e.box.includes(k)) n++; }); return n; }
-function e7Add(type, n = 1, max) { // 열린 날의 퀘스트에 진행도 (max: 큰 값만)
-  { const k = { keyBox: 'keyBox', rankUp: 'rankUp', shopBuy: 'buy' }[type]; if (k) mqEvent(k, n); } /* R3.11 메인 퀘스트 */
-  try { evqAdd(type, n, max); } catch (er) {} try { wnEv(type, n, max); } catch (er) {} /* R3.12 겨울 이벤트 */ /* R3.3 build 3 이벤트 퀘스트 */ try { rtbqAdd(type, n, max); } catch (er) {} /* R3.8 build 8 복귀 퀘스트 */
+function e7Add(type, n = 1, max, own) { // 열린 날의 퀘스트에 진행도 (max: 큰 값만 · own: 다른 이벤트 퀘스트로 안 넘김)
+  if (!own) { const k = { keyBox: 'keyBox', rankUp: 'rankUp', shopBuy: 'buy' }[type]; if (k) mqEvent(k, n); } /* R3.11 메인 퀘스트 */
+  if (!own) try { evqAdd(type, n, max); } catch (er) {} if (!own) try { wnEv(type, n, max); } catch (er) {} /* R3.12 겨울 이벤트 */ /* R3.3 build 3 이벤트 퀘스트 */ if (!own) try { rtbqAdd(type, n, max); } catch (er) {} /* R3.8 build 8 복귀 퀘스트 */
   if (S.replay || !e7Live()) return; const e = e7St(), D = e7Day(); let ch = false;
   SD7.Q.forEach((L, d) => { if (d <= D) L.forEach((q, i) => { if (q[0] !== type) return; const id = e7Qid(d, i), v = e.q[id] || 0; if (e.got[id] || v >= q[1]) return; const nv = Math.min(q[1], max ? Math.max(v, n) : v + n); if (nv !== v) { e.q[id] = nv; ch = true; } }); });
   if (ch && type !== 'kills') save(); }
-function e7Login() { if (!e7Show()) return; e7Start(); if (!e7Live()) return; const e = e7St(), k = todayKey(); if (!newDay(e.lg)) return; e.lg = k; e7Add('login'); save(); } // 날마다 한 번 (켤 때 · 로비)
+function e7Login() { if (!e7Show()) return; e7Start(); if (!e7Live()) return; const e = e7St(), k = todayKey(); if (!newDay(e.lg)) return; e.lg = k; e7Add('login', 1, false, true); save(); } // 날마다 한 번 (켤 때 · 로비)
 const E7 = { sel: null };
 function openE7() { e7Login(); E7.sel = Math.min(6, e7Day()); renderE7(); openModal('e7Modal'); }
 function e7Pop() { // R3.2 build 8: 튜토리얼이 처음 끝나면 (마치거나 건너뛰고 로비에 오면) 7일간의 여정을 한 번 자동으로 · profile.e7Pop
