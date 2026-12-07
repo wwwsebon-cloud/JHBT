@@ -29932,10 +29932,11 @@ function tlgMatch(A, E, seed) { // 정밀: 한 경기 — 라운드마다 토큰
   Math.random = () => { ms = (ms + 0x6D2B79F5) >>> 0; let t = ms; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // 전투 시드 · 놓을 때의 무작위도 고정
   const SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf', 'loan'], /* R3.17 build 7 사채 (봇 판단) */ swap = () => { for (const k of SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } };
   const bot = side => { if (side === 'e') return botTok(); swap(); try { return botTok(); } finally { swap(); } }, clone = L => L.map(p => p && { ...p }), dealt = {}, SC = [];
+  const SC0 = Object.assign({}, TIER_SC); Object.keys(TIER_SC).forEach(k => { TIER_SC[k] = 50; }); /* R3.17 build 7: 봇이 지난 티어 점수로 카드 · 합체를 고르면 점수가 점수를 만든다 (높으면 몰아 쓰고 낮으면 안 놓음) → 시뮬 동안은 모두 50 (끝나면 되돌림) */
   try {
     rng = mulberry32(seed >>> 0);
     matchBase({ deck: { a: A.slice(), e: E.slice() }, evOn: false, arc: null, persona: 'pro', botD: 0, weak: false });
-    Object.assign(S, { enh: null, art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
+    Object.assign(S, { enh: { a: { _: 3 }, e: { _: 3 } }, /* R3.17 build 7: 모두 랭크 S (고유능력 · 솔렘라멘트 모드) · 필살기는 봇이 못 쓴다 */ art: null, nick: { a: 'A', e: 'E' }, lvl: { a: 1, e: 1 }, pf: { a: {}, e: {} }, tutGo: false, boost: false, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES } });
     let T = 0, draws = 0, re = 0;
     for (let r = 0; r < 20 && S.lives.a > 0 && S.lives.e > 0; r++) {
       S.rk++; S.phase = 'deploy'; S.units = []; S.shots = []; S.lines = []; S.zones = []; S.deployN = 0; S.end = { a: false, e: false };
@@ -29961,7 +29962,7 @@ function tlgMatch(A, E, seed) { // 정밀: 한 경기 — 라운드마다 토큰
     return { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws,
       rows: Object.entries(dealt).map(([k, v]) => { const [side, id] = k.split(':'); return { id, side, dealt: Math.round(v) }; }) };
   } finally {
-    endRound = fns.endRound; beginFinalMoment = fns.beginFinalMoment; banner = fns.banner; Math.random = MR; S.phase = 'idle'; S.units = []; S.shots = []; S.lines = []; S.zones = [];
+    endRound = fns.endRound; beginFinalMoment = fns.beginFinalMoment; banner = fns.banner; Math.random = MR; Object.assign(TIER_SC, SC0); S.phase = 'idle'; S.units = []; S.shots = []; S.lines = []; S.zones = [];
     const f = $('field'); if (f) f.querySelectorAll('.unit, .ufx').forEach(el => el.remove());
   }
 }
