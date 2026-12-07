@@ -15998,7 +15998,7 @@ function runeNorm(r) { const o = r && typeof r === 'object' ? r : {}, N = v => M
   const inv = (Array.isArray(o.inv) ? o.inv : []).filter(okR).slice(0, RUNE.INV).map(x => ({ id: x.id, g: x.g, sj: x.sj, ln: x.ln.map(l => [l[0], l[1]]), ex: x.ex ? { t: x.ex.t, k: x.ex.k, m: x.ex.m } : null })), ids = new Set(inv.map(x => x.id));
   const bd = Array.from({ length: RUNE.BD }, (_, i) => { const v = Array.isArray(o.bd) ? o.bd[i] : 0; return ids.has(v) ? v : 0; }).map((v, i, a) => a.indexOf(v) === i ? v : 0);
   const st = o.star && typeof o.star === 'object' && Number.isInteger(o.star.g) && o.star.g >= 0 && o.star.g <= 6 ? { g: o.star.g, left: Math.min(4, N(o.star.left)), pt: o.star.pt ? 1 : 0 } : null;
-  return { sh: N(o.sh), du: N(o.du), inv, bd, fav: Number.isInteger(o.fav) && o.fav >= 0 && o.fav < RSUBJ.length ? o.fav : -1, d0: typeof o.d0 === 'string' ? o.d0.slice(0, 12) : '', free: typeof o.free === 'string' ? o.free.slice(0, 12) : '', auto: o.auto === 0 ? 0 : 1, buyD: typeof o.buyD === 'string' ? o.buyD.slice(0, 12) : '', buyN: Math.min(99, N(o.buyN)), nid: Math.max(N(o.nid), 1, ...inv.map(x => x.id + 1)), star: st, l10: o.l10 ? 1 : 0, l1: o.l1 ? 1 : 0, pc: Math.min(RUNE.PITY - 1, N(o.pc)), pol: Math.min(RUNE.POL, N(o.pol)), pg: o.pg ? 1 : 0 }; }
+  return { sh: N(o.sh), du: N(o.du), inv, bd, fav: Number.isInteger(o.fav) && o.fav >= 0 && o.fav < RSUBJ.length ? o.fav : -1, d0: typeof o.d0 === 'string' ? o.d0.slice(0, 12) : '', free: typeof o.free === 'string' ? o.free.slice(0, 12) : '', auto: o.auto === 0 ? 0 : 1, buyD: typeof o.buyD === 'string' ? o.buyD.slice(0, 12) : '', buyN: Math.min(99, N(o.buyN)), nid: Math.max(N(o.nid), 1, ...inv.map(x => x.id + 1)), star: st, l10: o.l10 ? 1 : 0, l1: o.l1 ? 1 : 0, pc: Math.min(RUNE.PITY - 1, N(o.pc)), pol: Math.min(RUNE.POL, N(o.pol)), pg: o.pg ? 1 : 0, tk: Math.min(99, N(o.tk)) /* R3.17 build 10 선택 과목 신화 룬 획득권 */ }; }
 function normProfile(p) {
   p = Object.assign(freshProfile(), p && p.v === 1 ? p : {}); xkStash(p); /* R2.29: 이 버전이 모르는 지후 · 아이템 · 테두리 (새 버전에서 얻은 것) 를 맡겨 둔다 */ // R2.12.2: 새 프로필도 아래 정리 · 금고를 거친다 (예전엔 그대로 돌려줘서 tower · comp 등이 없어 새 로비가 멈췄다)
   if (!p.xp2) { const L = Math.max(1, p.level | 0), o = Math.round(100 * Math.pow(1.05, L - 1)), n = 100 + 10 * (L - 1); p.xp = Math.max(0, Math.min(n - 1, Math.round((Number(p.xp) || 0) / o * n))); p.xp2 = 1; } /* R3.13 build 11: 경험치 곡선이 등차로 바뀜 · 레벨은 그대로 · 이번 레벨 진행 비율만 옮긴다 */
@@ -16034,7 +16034,7 @@ function normProfile(p) {
   p.evOn = p.evOn === true; // R2.36 build 5: 로비 이벤트 모드 토글 (켜 두면 일반전이 이벤트 모드)
   p.updB = typeof p.updB === 'string' ? p.updB.slice(0, 24) : ''; p.updRw = typeof p.updRw === 'string' ? p.updRw.slice(0, 20) : ''; // 업데이트 보상을 받은 버전 (R2.7)
   p.items = Object.fromEntries(Object.entries(p.items && typeof p.items === 'object' ? p.items : {}).filter(([k]) => ITEMS[k]).map(([k, v]) => [k, nat(v)]));
-  p.rune = runeNorm(p.rune); /* R3.17 룬 */
+  p.rune = runeNorm(p.rune); /* R3.17 룬 */ p.e7s = e7sNorm(p.e7s); /* R3.17 build 10 별의 7일 */
   p.art = Object.fromEntries(Object.entries(p.art && typeof p.art === 'object' ? p.art : {}).filter(([k]) => /^[a-zA-Z0-9]{1,16}$/.test(k)).map(([k, v]) => [k, clamp(Math.floor(Number(v)) || 0, 0, 99)]).filter(([, v]) => v > 0)); // R3.4 build 6 유물 (id → 모은 개수)
   if (!p.sx10) { Object.keys(p.shards).forEach(id => { p.shards[id] *= 10; }); if (p.items.glowLegend) p.items.glowLegend *= 10; p.sx10 = 1; } // R2.15: 조각 · 빛나는 전설조각 ×10 (딱 한 번 · 서버 기록도 불러올 때 같은 규칙)
   p.frames = ['none', ...new Set((Array.isArray(p.frames) ? p.frames : []).filter(id => id !== 'none' && hasKey(FRAME, id)))]; if (!p.frames.includes(p.frame)) p.frame = 'none'; // 테두리
@@ -23974,7 +23974,7 @@ const EVH = { tab: 'bingo', flip: -1, cap: null, toastT: 0 };
 function evtReady() { const R = {}; if (evtLive()) { const e = evt(), b = e.bg.b, tk = profile.items.bingoT | 0;
     R.bingo = (tk > 0 && (!b || !b.end) && (b || e.bg.n < BG.BOARDS)) || (b && b.end && e.bg.n < BG.BOARDS && tk > 0) ? 1 : 0;
     R.lotto = e.lot.g[stDay()] ? 0 : 1; R.shop = (e.sd.tk | 0) < 1 ? 1 : 0; R.quest = EVT_Q.filter(([, need], i) => !e.qg[i] && (e.qd[i] | 0) >= need).length; }
-  try { Object.assign(R, wnReady()); } catch (er) {} R.cap = (profile.items.capT | 0) > 0 ? 1 : 0; try { R.e7 = profile.ev7 && e7Live() ? e7Ready() : 0; } catch (er) { R.e7 = 0; } try { R.rtbq = rtbqReadyN(); } catch (er) { R.rtbq = 0; } return R; }
+  try { Object.assign(R, wnReady()); } catch (er) {} R.cap = (profile.items.capT | 0) > 0 ? 1 : 0; try { R.e7 = e7Live() ? e7Ready() : 0; } catch (er) { R.e7 = 0; } try { R.rtbq = rtbqReadyN(); } catch (er) { R.rtbq = 0; } return R; }
 const evtReadyN = () => { const R = evtReady(); let n = 0; for (const k in R) n += R[k] | 0; return n; };
 function evhList() { const L = [], e = evtLive() ? evt() : null, R = evtReady(); try { L.push(...wnList(R)); } catch (er) {}
   if (e) { const b = e.bg.b; L.push(['bingo', '지후 빙고', 'BINGO', `판 ${Math.max(1, e.bg.n)} / ${BG.BOARDS} · 🔢 ${profile.items.bingoT | 0}`, R.bingo, 'dice', '#c8102e']);
@@ -24927,39 +24927,47 @@ const E7_Q = [ // [종류, 목표, 포인트, 이름] · 종류는 e7Add 를 부
 ];
 const E7_BOX = [45, 90, 135, 180, 225, 270, 315]; // 하루 50P · 7일 350P
 const E7_ADD = [{ legend: 1 }, { gold: 3000 }, { dia: 500 }, { item: 'kitPro' }, { item: 'resetTicket' }, { item: 'glowLegend', n: 5 }, { item: 'legendPick' }]; // 상자 k 는 0 ~ k 를 모두 준다 (보상이 쌓인다)
-const e7Rw = k => E7_ADD.slice(0, k + 1).reduce((r, x) => { if (x.legend) r.legend = (r.legend || 0) + x.legend; if (x.gold) r.gold = (r.gold || 0) + x.gold; if (x.dia) r.dia = (r.dia || 0) + x.dia; if (x.item) r.items[x.item] = (r.items[x.item] || 0) + (x.n || 1); return r; }, { items: {} });
-const e7RwTxt = k => { const r = e7Rw(k); return [r.legend ? `랜덤 전설 지후 ×${r.legend}` : '', r.gold ? `골드 ${r.gold.toLocaleString()}` : '', r.dia ? `◆ ${r.dia.toLocaleString()}` : '', ...Object.entries(r.items).map(([i, n]) => (i === 'legendPick' ? '선택 전설 지후' : ITEMS[i].name) + (n > 1 ? ` ×${n}` : ''))].filter(Boolean).join(' · '); };
-const e7Day = () => Math.max(0, Math.round((dayStart() - (profile.ev7.s || dayStart())) / 86400000)); // 0 = 1일차
-const e7Live = () => false; /* R3.5 build 3: 7일간의 여정 종료 · 예전: profile.ev7.box.length < E7_BOX.length */ // R2.37 build 3: 기간 제한 없음 (상자 7개를 다 열면 끝 · 계정당 한 번)
+const SD7 = { id: 'sd7', n: '별의 7일', t0: Date.UTC(2026, 11, 7, 15) /* 12/8 0시 KST */, last: 14 /* 12/21 까지 시작 */, end: 21 /* 12/28 까지 받기 */, /* R3.17 build 10 별의 7일 · 예전 7일간의 여정 표 (E7_Q · E7_BOX · E7_ADD) 는 안 씀 */
+  Q: [[['login', 1, 10, '접속하기'], ['sdG', 1, 10, '게임 1판 하기'], ['sdS', 1, 10, '별 부르기 1번']], [['login', 1, 10, '접속하기'], ['sdG', 1, 10, '게임 1판 하기'], ['sdN', 1, 10, '일반전 1판 하기']], [['login', 1, 10, '접속하기'], ['sdG', 1, 10, '게임 1판 하기'], ['deploy', 10, 10, '지후 배치 · 소환 10번']], [['login', 1, 10, '접속하기'], ['sdG', 1, 10, '게임 1판 하기'], ['sdD', 1, 10, '디펜스나 협동 1판']], [['login', 1, 10, '접속하기'], ['sdG', 1, 10, '게임 1판 하기'], ['merge', 3, 10, '지후 합체 3번']], [['login', 1, 10, '접속하기'], ['sdG', 1, 10, '게임 1판 하기'], ['arcade', 1, 10, '아케이드 1판']], [['login', 1, 10, '접속하기'], ['sdG', 1, 10, '게임 1판 하기'], ['sdS', 1, 10, '별 부르기 1번']]],
+  B: [20, 40, 60, 80, 100, 120, 140], RW: [{ sh: 1 }, { du: 20 }, { sh: 2 }, { du: 30 }, { sh: 2 }, { sh: 3 }, { tk: 1 }] }; /* 퀘스트 종류 sd* 는 e7Add 가 겨울 · 이벤트 · 복귀 퀘스트에도 넘기므로 그쪽 이름과 겹치지 않게 */
+const e7Rw = k => SD7.RW[k] || {};
+const e7RwTxt = k => { const r = e7Rw(k); return r.sh ? `별쪼가리 ${r.sh}` : r.du ? `별가루 ${r.du}` : r.tk ? '선택 과목 신화 룬 획득권' : ''; };
+const sd7D = () => stDay() - Math.floor((SD7.t0 + ST_KST) / ST_DAY); /* 0 = 이벤트 첫날 */
+const e7St = () => (profile.e7s && profile.e7s[SD7.id]) || null;
+const e7Show = () => { const d = sd7D(); return d >= 0 && d < SD7.end; };
+function e7Start() { if (e7St() || !runeOpen()) return false; const d = sd7D(); if (!(d >= 0 && d < SD7.last)) return false; /* 랭크 2 이상 · 시작 가능 기간에 처음 접속한 날이 1일차 */
+  if (!profile.e7s || typeof profile.e7s !== 'object') profile.e7s = {}; profile.e7s[SD7.id] = { s: stDay(), q: {}, got: {}, box: [], lg: '' }; profile.e7Pop = 1; return true; }
+function e7sNorm(o) { const out = {}, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}; if (!o || typeof o !== 'object') return out;
+  Object.keys(o).slice(0, 8).forEach(k => { const x = o[k]; if (!/^[a-z0-9]{1,12}$/.test(k) || !x || typeof x !== 'object' || !Number.isInteger(x.s)) return; out[k] = { s: x.s, q: obj(x.q), got: obj(x.got), box: Array.isArray(x.box) ? x.box.filter(n => Number.isInteger(n) && n >= 0 && n < 7) : [], lg: typeof x.lg === 'string' ? x.lg.slice(0, 12) : '' }; }); return out; }
+const e7Day = () => { const e = e7St(); return e ? Math.max(0, stDay() - e.s) : 0; }; /* 0 = 1일차 */
+const e7Live = () => e7Show() && runeOpen() && !!e7St(); /* R3.17 build 10 별의 7일 */ /* R3.5 build 3: 7일간의 여정 종료 · 예전: profile.ev7.box.length < E7_BOX.length */ // R2.37 build 3: 기간 제한 없음 (상자 7개를 다 열면 끝 · 계정당 한 번)
 const e7Qid = (d, i) => `${d}-${i}`;
-const e7Pts = () => { let p = 0; E7_Q.forEach((L, d) => L.forEach((q, i) => { if (profile.ev7.got[e7Qid(d, i)]) p += q[2]; })); return p; };
-function e7Ready() { if (!e7Live()) return 0; const e = profile.ev7, D = e7Day(), pts = e7Pts(); let n = 0;
-  E7_Q.forEach((L, d) => { if (d <= D) L.forEach((q, i) => { const id = e7Qid(d, i); if (!e.got[id] && (e.q[id] || 0) >= q[1]) n++; }); });
-  E7_BOX.forEach((p, k) => { if (pts >= p && !e.box.includes(k)) n++; }); return n; }
+const e7Pts = () => { const e = e7St(); let p = 0; if (e) SD7.Q.forEach((L, d) => L.forEach((q, i) => { if (e.got[e7Qid(d, i)]) p += q[2]; })); return p; };
+function e7Ready() { if (!e7Live()) return 0; const e = e7St(), D = e7Day(), pts = e7Pts(); let n = 0;
+  SD7.Q.forEach((L, d) => { if (d <= D) L.forEach((q, i) => { const id = e7Qid(d, i); if (!e.got[id] && (e.q[id] || 0) >= q[1]) n++; }); });
+  SD7.B.forEach((p, k) => { if (pts >= p && !e.box.includes(k)) n++; }); return n; }
 function e7Add(type, n = 1, max) { // 열린 날의 퀘스트에 진행도 (max: 큰 값만)
   { const k = { keyBox: 'keyBox', rankUp: 'rankUp', shopBuy: 'buy' }[type]; if (k) mqEvent(k, n); } /* R3.11 메인 퀘스트 */
   try { evqAdd(type, n, max); } catch (er) {} try { wnEv(type, n, max); } catch (er) {} /* R3.12 겨울 이벤트 */ /* R3.3 build 3 이벤트 퀘스트 */ try { rtbqAdd(type, n, max); } catch (er) {} /* R3.8 build 8 복귀 퀘스트 */
-  if (!profile.ev7 || S.replay || !e7Live()) return; const e = profile.ev7, D = e7Day(); let ch = false;
-  E7_Q.forEach((L, d) => { if (d <= D) L.forEach((q, i) => { if (q[0] !== type) return; const id = e7Qid(d, i), v = e.q[id] || 0; if (e.got[id] || v >= q[1]) return; const nv = Math.min(q[1], max ? Math.max(v, n) : v + n); if (nv !== v) { e.q[id] = nv; ch = true; } }); });
+  if (S.replay || !e7Live()) return; const e = e7St(), D = e7Day(); let ch = false;
+  SD7.Q.forEach((L, d) => { if (d <= D) L.forEach((q, i) => { if (q[0] !== type) return; const id = e7Qid(d, i), v = e.q[id] || 0; if (e.got[id] || v >= q[1]) return; const nv = Math.min(q[1], max ? Math.max(v, n) : v + n); if (nv !== v) { e.q[id] = nv; ch = true; } }); });
   if (ch && type !== 'kills') save(); }
-function e7Login() { if (!profile.ev7 || !e7Live()) return; const k = todayKey(); if (!newDay(profile.ev7.lg)) return; profile.ev7.lg = k; e7Add('login'); save(); } // 날마다 한 번 (켤 때 · 로비)
+function e7Login() { if (!e7Show()) return; e7Start(); if (!e7Live()) return; const e = e7St(), k = todayKey(); if (!newDay(e.lg)) return; e.lg = k; e7Add('login'); save(); } // 날마다 한 번 (켤 때 · 로비)
 const E7 = { sel: null };
 function openE7() { e7Login(); E7.sel = Math.min(6, e7Day()); renderE7(); openModal('e7Modal'); }
 function e7Pop() { // R3.2 build 8: 튜토리얼이 처음 끝나면 (마치거나 건너뛰고 로비에 오면) 7일간의 여정을 한 번 자동으로 · profile.e7Pop
-  if (!profile.e7Pop) return; if (popCur()) { clearTimeout(e7Pop.t); e7Pop.t = setTimeout(e7Pop, 500); return; } profile.e7Pop = 0; save(); if (!profile.ev7 || !e7Live() || TUT.on) return; POPQ.e7 = true;
+  if (!profile.e7Pop) return; if (popCur()) { clearTimeout(e7Pop.t); e7Pop.t = setTimeout(e7Pop, 500); return; } profile.e7Pop = 0; save(); if (!e7Live() || TUT.on) return; POPQ.e7 = true;
   if (u3On()) { e7Login(); u2Set({ u3e7: Math.min(6, e7Day()) + 1 }); } else openE7(); }
-function renderE7() { const e = profile.ev7, D = e7Day(), pts = e7Pts(), sel = E7.sel == null ? Math.min(6, D) : E7.sel, left = 14 - D;
-  const bar = `<div class="e7-top"><div class="e7-pts"><b>${pts}</b>포인트</div><div class="e7-bar"><div class="e7-track"><i style="width:${Math.min(100, pts / E7_BOX[6] * 100)}%"></i></div>${E7_BOX.map((p, k) => { const got = e.box.includes(k), can = !got && pts >= p; return `<button class="e7-chest ${got ? 'got' : can ? 'can' : ''}${k <= 1 ? ' l' : k >= 5 ? ' r' : ''}" data-e7box="${k}" style="left:${(k + 1) / 7 * 100 - 3}%"><span class="ic">${got ? '📭' : can ? '🎁' : '📦'}</span><small>${p}</small><span class="tip"><b>${k + 1}번 상자 · ${p}P${got ? ' · 받음' : can ? ' · 받을 수 있어요' : ''}</b><br>${e7RwTxt(k).split(' · ').join('<br>')}</span></button>`; }).join('')}</div></div>`;
-  const days = `<div class="e7-days">${E7_Q.map((L, d) => { const lock = d > D, dot = !lock && L.some((q, i) => { const id = e7Qid(d, i); return !e.got[id] && (e.q[id] || 0) >= q[1]; }); return `<button class="e7-day${d === sel ? ' on' : ''}${lock ? ' lock' : ''}" data-e7day="${d}">${lock ? '🔒' : ''}${d + 1}일${dot ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
-  const qs = sel > D ? `<div class="e7-lock">🔒 ${sel - D}일 뒤에 열려요</div>` : E7_Q[sel].map((q, i) => { const id = e7Qid(sel, i), v = e.q[id] || 0, got = !!e.got[id], can = !got && v >= q[1];
+function renderE7() { const e = e7St(); if (!e) return; const D = e7Day(), pts = e7Pts(), sel = E7.sel == null ? Math.min(6, D) : E7.sel, left = 14 - D;
+  const bar = `<div class="e7-top"><div class="e7-pts"><b>${pts}</b>포인트</div><div class="e7-bar"><div class="e7-track"><i style="width:${Math.min(100, pts / SD7.B[6] * 100)}%"></i></div>${SD7.B.map((p, k) => { const got = e.box.includes(k), can = !got && pts >= p; return `<button class="e7-chest ${got ? 'got' : can ? 'can' : ''}${k <= 1 ? ' l' : k >= 5 ? ' r' : ''}" data-e7box="${k}" style="left:${(k + 1) / 7 * 100 - 3}%"><span class="ic">${got ? '📭' : can ? '🎁' : '📦'}</span><small>${p}</small><span class="tip"><b>${k + 1}번 상자 · ${p}P${got ? ' · 받음' : can ? ' · 받을 수 있어요' : ''}</b><br>${e7RwTxt(k).split(' · ').join('<br>')}</span></button>`; }).join('')}</div></div>`;
+  const days = `<div class="e7-days">${SD7.Q.map((L, d) => { const lock = d > D, dot = !lock && L.some((q, i) => { const id = e7Qid(d, i); return !e.got[id] && (e.q[id] || 0) >= q[1]; }); return `<button class="e7-day${d === sel ? ' on' : ''}${lock ? ' lock' : ''}" data-e7day="${d}">${lock ? '🔒' : ''}${d + 1}일${dot ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
+  const qs = sel > D ? `<div class="e7-lock">🔒 ${sel - D}일 뒤에 열려요</div>` : SD7.Q[sel].map((q, i) => { const id = e7Qid(sel, i), v = e.q[id] || 0, got = !!e.got[id], can = !got && v >= q[1];
     return `<div class="e7-q${got ? ' got' : can ? ' can' : ''}"><span class="pt">${q[2]}<small>P</small></span><span class="tx">${q[3]}<div class="pb"><i style="width:${Math.min(100, v / q[1] * 100)}%"></i></div><div class="n">${q[0] === 'dfWave' ? `최고 ${v} / ${q[1]}웨이브` : `${v} / ${q[1]}`}</div></span>${got ? '<span class="ok">✔</span>' : can ? `<button data-e7q="${id}">받기</button>` : '<span></span>'}</div>`; }).join('');
-  $('e7Body').innerHTML = `<div class="e7-sub">매일 새 퀘스트가 열려요 · 지난 날 퀘스트도 할 수 있어요</div>${bar}${days}${qs}<div class="e7-rw">상자는 앞 상자 보상까지 모두 담겨 있어요 · 상자를 누르면 내용을 볼 수 있어요</div>`; }
+  $('e7Body').innerHTML = `<div class="e7-sub">매일 새 퀘스트가 열려요 · 지난 날 퀘스트도 할 수 있어요</div>${bar}${days}${qs}<div class="e7-rw">상자를 누르면 보상을 볼 수 있어요</div>`; }
 function e7Tip(k) { document.querySelectorAll('#e7Body .e7-chest').forEach((c, i) => c.classList.toggle('tipon', i === k && !c.classList.contains('tipon'))); } // 누르면 (폰) 창 안 말풍선 · 한 번 더 누르면 닫힘
-function e7Claim(k) { const e = profile.ev7, pts = e7Pts(); if (e.box.includes(k) || pts < E7_BOX[k]) return e7Tip(k); /* R2.35 build 7: 예전엔 창 밖 토스트 */
-  const r = e7Rw(k); e.box.push(k); if (r.gold) profile.gold += r.gold; if (r.dia) profile.dia += r.dia; Object.entries(r.items).forEach(([i, n]) => { profile.items[i] = (profile.items[i] || 0) + n; });
-  const res = []; for (let i = 0; i < (r.legend || 0); i++) { const pool = byRarity('legend'), id = pool[Math.floor(er('e7') * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); res.push({ id, isNew, seenBefore: !isNew }); }
-  save(); sfx('buy'); renderMoney(); renderInv(); renderE7(); u2Render(); banner(`🎁 ${k + 1}번 상자 · ${e7RwTxt(k)}`);
-  if (res.length) { gachaLast = res; showReveal(res); } else if (r.items.legendPick) { closeModal('e7Modal'); useItem('legendPick'); } }
+function e7Claim(k) { const e = e7St(), pts = e7Pts(); if (!e || e.box.includes(k) || pts < SD7.B[k]) return e7Tip(k);
+  alWhy('별의 7일 상자'); const r = e7Rw(k), R = profile.rune; e.box.push(k); R.sh += r.sh | 0; R.du += r.du | 0; R.tk = (R.tk | 0) + (r.tk | 0); /* R3.17 build 10: 상자는 자기 보상만 */
+  save(); sfx('buy'); renderMoney(); renderInv(); renderE7(); u2Render(); banner(`🎁 ${k + 1}번 상자 · ${e7RwTxt(k)}`); }
 $('e7Modal').addEventListener('click', e => { const d = e.target.closest('[data-e7day]'), q = e.target.closest('[data-e7q]'), b = e.target.closest('[data-e7box]');
   if (!b) document.querySelectorAll('#e7Body .e7-chest.tipon').forEach(c => c.classList.remove('tipon'));
   if (d) { E7.sel = +d.dataset.e7day; renderE7(); return; }
@@ -31414,13 +31422,13 @@ function u3OvD(v, tabOf) {
       secs: cv.sections.map(sec => ({ t: pnSec(sec.title, cv.v), items: sec.items.map(it => ({ tag: PN_TAG[it.tag] || it.tag, tb: TB[it.tag] || '#9b958a', n: it.name, d: { html: it.desc } })) })) } };
   }
   if (s.u3e7) {
-    const e = profile.ev7, Dd = e7Day(), pts = e7Pts(), sel = s.u3e7 - 1;
-    const days = E7_Q.map((L, d) => { const lock = d > Dd, on = d === sel, dot = !lock && L.some((q, i) => { const id = e7Qid(d, i); return !e.got[id] && (e.q[id] || 0) >= q[1]; }); return { n: '0' + (d + 1), dot, op: lock ? 0.5 : 1, bg: on ? '#c8102e' : '#121115', bd: on ? '#c8102e' : '#2a2723', c: on ? '#fff' : lock ? '#4a4640' : '#d8d2c6', go: () => u2Set({ u3e7: d + 1 }) }; });
-    const qs = sel > Dd ? [] : E7_Q[sel].map((q, i) => { const id = e7Qid(sel, i), val = e.q[id] || 0, got = !!e.got[id], can = !got && val >= q[1], fr = s.u3e7f === id;
+    const e = e7St() || { q: {}, got: {}, box: [] }, Dd = e7Day(), pts = e7Pts(), sel = s.u3e7 - 1;
+    const days = SD7.Q.map((L, d) => { const lock = d > Dd, on = d === sel, dot = !lock && L.some((q, i) => { const id = e7Qid(d, i); return !e.got[id] && (e.q[id] || 0) >= q[1]; }); return { n: '0' + (d + 1), dot, op: lock ? 0.5 : 1, bg: on ? '#c8102e' : '#121115', bd: on ? '#c8102e' : '#2a2723', c: on ? '#fff' : lock ? '#4a4640' : '#d8d2c6', go: () => u2Set({ u3e7: d + 1 }) }; });
+    const qs = sel > Dd ? [] : SD7.Q[sel].map((q, i) => { const id = e7Qid(sel, i), val = e.q[id] || 0, got = !!e.got[id], can = !got && val >= q[1], fr = s.u3e7f === id;
       return { t: q[3], p: q[2], prog: q[0] === 'dfWave' ? `최고 ${val} / ${q[1]}웨이브` : `${Math.min(val, q[1])} / ${q[1]}`, w: Math.min(100, val / q[1] * 100).toFixed(0) + '%', got, can, wait: !got && !can, stCls: fr ? 'qs-stamp' : 'qs-seal-on', bg: can ? 'rgba(200,16,46,.1)' : '#121115', bd: can ? '#c8102e' : '#2a2723', tc: got ? '#6f6a62' : '#f3eee3', barC: got ? '#4a4640' : can ? '#c8102e' : '#e9c46a', pc: got ? '#4a4640' : '#e9c46a',
         go: () => { if (!can || sel > e7Day()) return; e.got[id] = 1; save(); sfx('ev_land'); u2Set({ u3e7f: id }); } }; });
-    const boxes = E7_BOX.map((pp, k) => { const got = e.box.includes(k), can = !got && pts >= pp; return { p: String(pp), can, ic: got ? '📭' : can ? '🎁' : '📦', flt: got ? 'grayscale(1)' : 'none', c: got ? '#4a4640' : can ? '#e9c46a' : '#6f6a62', bd: can ? '#e9c46a' : '#2a2723', tip: e7RwTxt(k), go: () => { if (can) { e7Claim(k); u2Render(); } else u2Toast(`${k + 1}번 상자 · ${e7RwTxt(k)}`); } }; });
-    return { en: '7 DAYS', t: '7일 이벤트', close: () => u2Set({ u3e7: null, u3e7f: null }), right: `POINT ${pts} / ${E7_BOX[6]}`, tabs: [], e7: { days, qs, boxes, lock: sel > Dd ? `${sel - Dd}일 뒤에 열려요` : '', tip: '상자는 앞 상자 보상까지 모두 담겨 있어요' } };
+    const boxes = SD7.B.map((pp, k) => { const got = e.box.includes(k), can = !got && pts >= pp; return { p: String(pp), can, ic: got ? '📭' : can ? '🎁' : '📦', flt: got ? 'grayscale(1)' : 'none', c: got ? '#4a4640' : can ? '#e9c46a' : '#6f6a62', bd: can ? '#e9c46a' : '#2a2723', tip: e7RwTxt(k), go: () => { if (can) { e7Claim(k); u2Render(); } else u2Toast(`${k + 1}번 상자 · ${e7RwTxt(k)}`); } }; });
+    return { en: 'STARFALL 7 DAYS', t: SD7.n, close: () => u2Set({ u3e7: null, u3e7f: null }), right: `POINT ${pts} / ${SD7.B[6]}`, tabs: [], e7: { days, qs, boxes, lock: sel > Dd ? `${sel - Dd}일 뒤에 열려요` : '', tip: '상자를 누르면 보상을 볼 수 있어요' } };
   }
   if (s.u3help) {
     const tab = MZ_NO[s.u3help] ? s.u3help : 'cover', T = MZ_TABS; /* R3.2 build 18 지후 매거진 */
