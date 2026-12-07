@@ -54,6 +54,13 @@ t('vb-special', () => { for (const id of ['joker', 'loan', 'orchestra', 'forge',
 t('vb-ms', () => { const ms = ev(`vbBench(200)`); out('    한 수 평균 ' + ms.toFixed(3) + 'ms'); assert.ok(ms < 3, '한 수 평균 ms ' + ms); });
 t('vb-row-varies', () => { const A = ev(`(() => { const A = {}; for (let s = 0; s < 30; s++) { vbMatch({ k: 'vb', prof: vbProf(0.7, {}) }, { k: 'old', d: 5 }, s); for (const [k, v] of Object.entries(S.vbLog.a.row)) A[k] = (A[k] || [0, 0, 0]).map((x, i) => x + v[i]); } return A; })()`), f = r => r[0] / (r[0] + r[1] + r[2]), tk = A['탱커'], as = A['어쌔신'] || [0, 0, 1]; assert.ok(f(tk) > 0.6, '탱커는 대체로 전열 ' + tk); assert.ok(f(tk) < 0.97, '늘 전열은 아님 ' + tk); assert.ok(f(as) < 0.2, '어쌔신은 전열이 드묾 ' + as); }); /* 전열은 3칸뿐이라 「탱커 > 나머지 합」 대신 비율로 */
 
+// ── Task 5: 상대 판 읽기 · 진 뒤 자리 바꾸기 ──
+t('vb-read', () => { const f = ev(`(() => { matchBase({ deck: { a: ['rifle', 'sniper', 'laser', 'shield', 'fire'], e: pubIds().slice(0, 5) }, persona: 'pro' }); S.vbMem = null; S.roundStart = { a: emptyPlace(), e: emptyPlace() }; S.roundStart.a[12] = { id: 'rifle', lv: 1 }; S.roundStart.a[13] = { id: 'laser', lv: 1 }; S.place.a[0] = { id: 'fire', lv: 1 }; return vbRead(); })()`); assert.strictEqual(f.rng, 2); assert.strictEqual(f.n, 2, '몰래 놓은 S.place.a 는 안 본다'); });
+t('vb-counter', () => { const r = ev(`vbCardScore('assassin', vbProf(1, {}), { rng: 4, mel: 0, asn: 0, tank: 0, aoe: 0, n: 4 }) - vbCardScore('assassin', vbProf(1, {}), { rng: 0, mel: 4, asn: 0, tank: 3000, aoe: 0, n: 4 })`); assert.ok(r > 0); });
+t('vb-blind', () => assert.strictEqual(ev(`vbCardScore('assassin', vbProf(0, {}), { rng: 4, n: 4 }, true) === vbCardScore('assassin', vbProf(0, {}), null, true)`), true));
+t('vb-retry', () => { const q = `vbMatch({ k: 'vb', prof: vbProf(0.8, VB_STYLE.mover) }, { k: 'vb', prof: vbProf(0.8, {}) }, 77)`; assert.deepStrictEqual(ev(q), ev(q)); });
+t('vb-adapt', () => { const r = ev(`(() => { let mvL = 0, mvW = 0; for (let s = 0; s < 40; s++) { vbMatch({ k: 'vb', prof: vbProf(0.8, {}) }, { k: 'old', d: 7 }, s); mvL += S.vbLog.a.mvL || 0; mvW += S.vbLog.a.mvW || 0; } return { mvL, mvW }; })()`); assert.ok(r.mvL > r.mvW, '진 뒤에 더 바꾼다 ' + J(r)); });
+
 // ── 실행 ──
 if (require.main === module) {
   const args = process.argv.slice(2);

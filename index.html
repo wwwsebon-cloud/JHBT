@@ -20097,16 +20097,38 @@ function vbCardScore(id, p, read, noNoise) { /* 이 카드를 하나 더 갖는 
   const c = CHARS[id], tier = (TIER_SC[id] ?? 50) / 50, rar = 0.6 + 0.35 * RARITY_ORDER[c.rarity], j = p.j || p.w;
   let v = VB.STR * (p.sk * tier + (1 - p.sk) * rar); /* 잘하는 사람은 티어를 · 못하는 사람은 등급을 믿는다 */
   if (j.swarm) v += VB.SWARM * j.swarm * ((c.role === '소환형' ? 1 : 0) + (tokCost0(id) <= 2 ? 0.5 : -0.2));
+  if (read) v += VB.CT * p.sk * vbCt(id, read); /* 잘하는 사람일수록 상대를 보고 고른다 */
   if (!noNoise) v += vbNz(p);
   return v;
 }
+function vbRead() { /* 상대 ('a') 판 읽기: 사람에게 보이는 것만 — 이번 라운드 시작 때 판 (S.roundStart · 지난 전투까지 공개) · 라이프 · 지난 라운드 결과 (몰래 놓은 S.place.a 는 안 본다) */
+  const L = (S.roundStart && S.roundStart.a) || [], m = S.vbMem, f = { rng: 0, mel: 0, asn: 0, tank: 0, aoe: 0, n: 0, lostLast: !!(m && m.last === 'l'), lives: S.lives ? S.lives.e : 0 };
+  L.forEach((q, t) => { const c = q && CHARS[q.id]; if (!c) return; f.n++; if (c.role === '어쌔신') f.asn++; if (c.role === '폭발형') f.aoe++; if (isRanged(q.id) && tileKind(t) >= 1) f.rng++; if (isMelee(q.id)) f.mel++; if (tileKind(t) === 0) f.tank += (c.hp || 0) * (1 + 0.25 * ((q.lv | 1) - 1)); });
+  return f; }
+function vbCt(id, f) { /* 상성 가산점 (VB.CT 배): 상대 후열 원거리 ↔ 어쌔신 · 상대 어쌔신 ↔ 탱커 (후열 원거리는 조금 덜) · 상대 근접 많음 ↔ 원거리 · 상대 전열이 두꺼움 ↔ 공격력 높은 지후 */
+  const c = CHARS[id]; let v = 0; f = { rng: 0, mel: 0, asn: 0, tank: 0, aoe: 0, ...f };
+  if (c.role === '어쌔신') v += 0.22 * f.rng - 0.06 * f.mel;
+  if (f.asn) v += (c.role === '탱커' ? 0.12 : 0) * f.asn - (isRanged(id) ? 0.05 * f.asn : 0);
+  if (isRanged(id)) v += 0.06 * f.mel; else if (isMelee(id)) v -= 0.03 * f.rng;
+  if (f.tank > 3000) v += (c.atk || 0) >= 150 ? 0.15 : -0.05;
+  return v; }
 function vbRowWant(id, p) { const j = p.j || p.w; return clamp(Math.round(roleRow(id) - 0.8 * j.front + (rng() * 2 - 1) * VB.RJ), 0, 2); } /* 알맞은 줄 (확률로 · 늘 같지 않다) */
-function vbTile(id, p) { /* 빈 칸 중 가장 좋은 곳 */
+function vbTile(id, p, rd) { /* 빈 칸 중 가장 좋은 곳 · rd 상대 판 (범위 공격이 있으면 흩어 놓는다) */
   const L = S.place.e, base = adjScore(L), want = vbRowWant(id, p), sa = 0.3 + 0.7 * p.sk; let best = null, bk = -Infinity;
   for (let t = 0; t < TILES; t++) { if (L[t]) continue; const T = L.slice(); T[t] = { id, lv: 1 };
-    const k = (adjScore(T) - base) * VB.ADJ * sa - rowGap(Math.floor(t / CFG.COLS), want) * VB.ROW - Math.abs(t % CFG.COLS - (CFG.COLS - 1) / 2) * 0.1 + rng() * VB.TJ;
+    const k = (adjScore(T) - base) * VB.ADJ * sa - rowGap(Math.floor(t / CFG.COLS), want) * VB.ROW - Math.abs(t % CFG.COLS - (CFG.COLS - 1) / 2) * 0.1 + rng() * VB.TJ - (rd && rd.aoe ? 0.06 * rd.aoe * p.sk * vbNb(L, t) : 0);
     if (k > bk) { bk = k; best = t; } }
   return { t: best, adj: best == null ? 0 : (() => { const T = L.slice(); T[best] = { id, lv: 1 }; return adjScore(T) - base; })() };
+}
+const vbNb = (L, t) => { const r = Math.floor(t / CFG.COLS), c = t % CFG.COLS; let n = 0; for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const R = r + dr, C = c + dc; if (R >= 0 && C >= 0 && R < CFG.ROWS && C < CFG.COLS && L[R * CFG.COLS + C]) n++; } return n; }; /* 이웃 수 */
+function vbRound(p) { /* 라운드 첫 수 전: 이번 라운드에 상대를 볼지 · 졌으면 (또는 버릇으로) 자리 옮기기 */
+  const m = S.vbMem; if (!m || m.rk === S.rk) return; m.rk = S.rk; const j = p.j || p.w, L = S.vbCur;
+  m.see = rng() < 0.2 + 0.8 * p.sk; m.rd = m.see ? vbRead() : null;
+  const lost = m.last === 'l', won = m.last === 'w', n = lost ? Math.round((0.6 + 0.6 * j.move) * (1 + rng() * 2)) : rng() < 0.08 + 0.25 * Math.max(0, j.move) ? 1 : 0;
+  for (let k = 0; k < n; k++) { /* 알맞은 줄에서 가장 먼 지후 하나를 더 좋은 빈 칸으로 */
+    const own = S.place.e.map((q, t) => q ? { t, g: rowGap(Math.floor(t / CFG.COLS), vbRowWant(q.id, p)) + rng() * 0.8 } : null).filter(Boolean).sort((x, y) => y.g - x.g)[0]; if (!own) break;
+    const q = S.place.e[own.t], keep = S.place.e[own.t]; S.place.e[own.t] = null; const tl = vbTile(q.id, p, m.rd); S.place.e[own.t] = keep;
+    if (tl.t == null || tl.t === own.t) continue; moveTile('e', own.t, tl.t); if (L) { L.mv++; if (lost) L.mvL++; else if (won) L.mvW++; } }
 }
 function vbUpWant(p) { /* 수입 업그레이드: 남은 라운드 × 1 이 값보다 크면 · 실력이 낮을수록 eco 성향 쪽으로 쏠린다 */
   if (!canUp('e') || S.tok.e - upCost('e') < botLoanRes()) return false; const j = p.j || p.w;
@@ -20114,13 +20136,13 @@ function vbUpWant(p) { /* 수입 업그레이드: 남은 라운드 × 1 이 값�
   return left * VB.UPK > upCost('e') && S.tok.e - upCost('e') >= 2; }
 function vbTok(p) { /* 'e' 진영 한 수 · 토큰을 썼거나 할 일이 있으면 true · 끝내면 false + S.end.e */
   if (!tokOn()) return false; if (S.end.e) return false;
-  const L = S.vbCur, j = p.j || p.w;
+  vbRound(p); const L = S.vbCur, j = p.j || p.w, rd = S.vbMem ? S.vbMem.rd : null;
   if (vbUpWant(p)) { S.tok.e = r1(S.tok.e - upCost('e')); S.inc.e++; if (L) L.up++; return true; }
   const pool = rollPool('e'); if (!pool.length) { S.end.e = true; if (L) L.end++; return false; }
   { const jt = pool.includes('joker') ? mergeTile('e', 'joker') : null; if (jt != null && canPay('e', 'joker')) { botPay('joker'); levelUp('e', jt); artPlaced('e', jt, 'joker', S._bpV, false); if (L) L.mrg++; return true; } } /* 조커는 합친다 (예전 봇과 같다) */
   const opts = [], seen = new Set();
-  for (const id of pool) { if (seen.has(id)) continue; seen.add(id); const cv = vbCardScore(id, p);
-    if (botPlace('e', id)) { const tl = vbTile(id, p); if (tl.t != null) opts.push({ k: 'new', id, t: tl.t, v: cv + tl.adj * VB.ADJ * (0.3 + 0.7 * p.sk) - VB.CROWD * (crowdK('e', id) - 1) - 0.08 * crowdN('e', id) }); }
+  for (const id of pool) { if (seen.has(id)) continue; seen.add(id); const cv = vbCardScore(id, p, rd);
+    if (botPlace('e', id)) { const tl = vbTile(id, p, rd); if (tl.t != null) opts.push({ k: 'new', id, t: tl.t, v: cv + tl.adj * VB.ADJ * (0.3 + 0.7 * p.sk) - VB.CROWD * (crowdK('e', id) - 1) - 0.08 * crowdN('e', id) }); }
     const mt = mergeTile('e', id); if (mt != null && canPay('e', id)) { const lv = S.place.e[mt].lv | 1; opts.push({ k: 'mrg', id, t: mt, v: cv * VB.LV * (1 + 0.15 * (lv - 1) * p.sk) + VB.MRG * j.merge + vbNz(p, 0.5) }); } }
   if (!opts.length) {
     if (countSide('e') >= CFG.MAX_UNITS && S.place.e.some((a, x) => S.place.e.some((b, y) => x < y && canFuse(a, b)))) { botFuse(1); if (L) L.mv++; return true; } /* 꽉 찼으면 같은 지후를 합쳐 자리를 만든다 */
@@ -30029,7 +30051,7 @@ function tlgCore(A, E, seed, o) { /* R3.18 봇 리그: o { bot(side) 한 수 (�
       const rem = sd => { const L = [...tid.keys()].filter(u => u.side === sd); return L.length ? L.reduce((x, u) => x + (u.alive ? Math.max(0, Math.min(1, u.hp / (u.baseMaxHp || u.maxHp || 1))) : 0), 0) / L.length : 0; };
       SC.push(0.5 + (rem('a') - rem('e')) / 2); T += S.time; const { w, timed } = res.v;
       if (timed && w === 'draw' && re < 1) { re++; draws++; S.reTok = S.tokRS; S.place = { a: clone(S.roundStart.a), e: clone(S.roundStart.e) }; continue; }
-      re = 0; if (w === 'draw') draws++; if (w === 'a') S.lives.e--; else if (w === 'e') S.lives.a--; S.round++;
+      re = 0; if (w === 'draw') draws++; if (w === 'a') S.lives.e--; else if (w === 'e') S.lives.a--; S.round++; if (o.round) o.round(w); /* R3.18 봇 리그: 라운드 결과 (50:50 재경기는 위에서 continue) */
     }
     const L = CFG.LIVES, la = Math.max(0, S.lives.a), le = Math.max(0, S.lives.e);
     const R = { w: la > le ? 'a' : le > la ? 'e' : 'draw', y: Math.round(SC.reduce((x, v) => x + v, 0) / Math.max(1, SC.length) * 1000) / 1000, yl: Math.round((0.5 + (la - le) / (2 * L)) * 1000) / 1000, rounds: S.round - 1, t: Math.round(T), draws,
@@ -30047,17 +30069,18 @@ function vbLogRow(L, id, t) { const r = CHARS[id] ? CHARS[id].role || '?' : '?',
 function vbMatch(PA, PE, seed) {
   const P = { a: PA, e: PE }, kp = {};
   const deckOf = p => p.deck ? p.deck.slice() : p.k === 'vb' ? (typeof vbDeck === 'function' ? vbDeck(p.prof) : botTierDeck('std', 1 + Math.round(9 * p.prof.sk))) : botTierDeck(BOT_D[p.d].base, p.d);
-  S.vbLog = { a: vbLogNew(), e: vbLogNew() };
+  S.vbLog = { a: vbLogNew(), e: vbLogNew() }; S.vb = { a: {}, e: {} }; /* 뇌 A 기억 (라운드 결과 · 이번 라운드에 본 상대 판) */
   const o = {
     sc50: false,
     decks: () => { ['a', 'e'].forEach(s => { if (P[s].k === 'vb') P[s] = { ...P[s], prof: vbJit(P[s].prof) }; }); return { a: deckOf(P.a), e: deckOf(P.e) }; }, /* 성향 흔들림도 시드로 */
     add: (s, r) => P[s].k === 'old' ? (r >= 4 ? Math.max(0, BOT_D[P[s].d].add - 1) : BOT_D[P[s].d].add) : 0, /* botTokAdd 와 같은 식 */
     before: side => { const p = P[side]; kp.L = S.vbLog[side]; kp.pl = S.place.e.map(q => q && { id: q.id, lv: q.lv }); kp.inc = S.inc.e;
-      if (p.k === 'old') { kp.d = S.botD; kp.ps = S.persona; S.botD = p.d; S.persona = BOT_D[p.d].base; S._pe = null; } else { S.vbSk = p.prof.sk; S.vbCur = kp.L; } },
+      if (p.k === 'old') { kp.d = S.botD; kp.ps = S.persona; S.botD = p.d; S.persona = BOT_D[p.d].base; S._pe = null; } else { S.vbSk = p.prof.sk; S.vbCur = kp.L; S.vbMem = S.vb[side]; } },
     after: side => { const p = P[side], L = kp.L;
       if (p.k === 'old') { S.botD = kp.d; S.persona = kp.ps; S._pe = null; S.place.e.forEach((q, t) => { const w = kp.pl[t]; if (q && !w) { L.put++; vbLogRow(L, q.id, t); } else if (q && w && q.id === w.id && q.lv > w.lv) L.mrg++; }); if (S.inc.e > kp.inc) L.up += S.inc.e - kp.inc; }
-      else { S.vbSk = null; S.vbCur = null; } },
+      else { S.vbSk = null; S.vbCur = null; S.vbMem = null; } },
     bot: side => P[side].k === 'old' ? botTok() : vbTok(P[side].prof),
+    round: w => { ['a', 'e'].forEach(s => { S.vb[s].last = w === 'draw' ? 'd' : w === s ? 'w' : 'l'; }); },
     extra: () => JSON.parse(JSON.stringify(S.vbLog)),
   };
   const r = tlgCore(null, null, seed, o); r.dk = { a: S.deck.a.slice(), e: S.deck.e.slice() }; return r;
