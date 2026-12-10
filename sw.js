@@ -576,6 +576,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith('/about/')) return; // 홍보 사이트 (jihoobattle.kr/about) 는 가로채지 않는다 · 게임 사본을 덮지 않게
   if (url.origin !== self.location.origin) {
     if (!FONT_HOSTS.includes(url.hostname) || url.pathname.includes('firebasejs')) return; // Firebase 등
     event.respondWith(hit(request.url).then(h => h || fetch(request).then(res => { if (res.ok || res.type === 'opaque') put(RT, request.url, res.clone()); return res; })));
