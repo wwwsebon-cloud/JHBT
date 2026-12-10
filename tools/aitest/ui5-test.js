@@ -29,6 +29,18 @@ const T = {
     ok(await g.js(`U5.on === false && localStorage.getItem('rejhbt-ui5') === '0' && !document.body.classList.contains('u5-on')`) === true, '?ui5=0 이면 꺼짐');
     ok(await g.js(`document.body.classList.contains('u4-dark')`) === true, 'ui5 를 끄면 ui4 다크 돌아옴');
   },
+  async parts(g, dir) {
+    const r = await g.js(`(() => { const box = document.createElement('div'); box.className = 'u5'; box.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:20px;display:flex;flex-wrap:wrap;gap:14px;width:900px';
+      box.innerHTML = '<button class="u5-btn y l">전투 시작</button><button class="u5-btn b m">덱</button><button class="u5-btn r s">나가기</button><button class="u5-btn g m" disabled>잠김</button><span class="u5-ttl" style="font-size:48px;color:#ffc21a">WIN</span><div class="u5-card r-legend"><div class="lv">Lv.5</div></div><div class="u5-cur">' + u5Ic('gem', 34) + '<b>1,234</b></div><div class="u5-cur gold">' + u5Ic('gold', 34) + '<b>56,000</b></div><div class="u5-rib" style="width:300px"><span class="u5-ttl">이벤트</span></div><span class="u5-toast">보상 <em>+300</em></span>' + Object.keys(U5_ICONS).map(k => u5Ic(k, 48)).join('');
+      document.body.appendChild(box); const cs = e => getComputedStyle(box.querySelector(e));
+      return { y: cs('.u5-btn.y').backgroundColor, h: cs('.u5-btn.l').height, ttl: cs('.u5-ttl').fontFamily, body: cs('.u5-btn').fontFamily, ic: box.querySelectorAll('.u5-ic svg').length, n: Object.keys(U5_ICONS).length, none: u5Ic('없는것') }; })()`);
+    ok(r.y === 'rgb(255, 194, 26)', `노랑 버튼 색 (${r.y})`); ok(r.h === '56px', `큰 버튼 56px (${r.h})`);
+    ok(/U5 Pop/.test(r.ttl) && /U5 Maple/.test(r.body), `글꼴 (${r.ttl} / ${r.body})`);
+    ok(r.ic === r.n + 2 && r.n >= 10, `아이콘 SVG (${r.ic})`); ok(r.none === '', '없는 아이콘은 빈 글');
+    await g.until(`document.fonts.check("20px 'U5 Pop'") && document.fonts.check("700 20px 'U5 Maple'")`, 8000);
+    ok(await g.js(`document.fonts.check("20px 'U5 Pop'") && document.fonts.check("700 20px 'U5 Maple'")`) === true, '글꼴 파일 받음');
+    if (dir) await g.clip(require('path').join(dir, 'ui5-parts.png'), 0, 0, 940, 330);
+  },
 };
 
 (async () => {
