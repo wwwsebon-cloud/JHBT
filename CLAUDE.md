@@ -203,6 +203,14 @@
 - **오늘 도착** (R3.10 build 4 · `#digest` · `digOpen` · `digRows`): 켤 때 · 입국 신청 뒤 (환영 `{ hello }`) 창 (업데이트 · 복귀 출석 · 출석 · 이벤트 공지 · 튜토리얼 우편) 을 한 장으로 · **아무 곳이나 누르면 모두 받고 닫힘** (지후 없는 우편은 바로 받음 `digMail`) · 「보기」는 그 창으로 · 아래 넘기기 버튼 `#popBar` 은 꺼 둠 (`popDraw` 의 `show = false`) · **켤 때 새 알림 · 보상을 만들면 `digRows` 에 한 줄**.
 - **켤 때 뜨는 창** (R3.8 build 7 · `// ═════════ R3.8 build 7 시작 팝업 줄`): 한 번에 하나 · 아래 같은 자리 버튼 `#popBar` 로 넘긴다 · **새 자동 팝업을 만들면 `popCur()` 에 더하고** 다른 창이 있으면 기다리게 (`attAuto` · `evbTick` · `e7Pop` 처럼) · 창 안의 같은 일 버튼은 `body.popq` 에서 숨김 (`.pop-own`) · 출석부는 받으면 바로 닫힘 (`attTake`).
 
+## ui5 (2026-12-10~ · 숨긴 채 옮기는 중 · 진행은 `docs/next.md` 「ui5 진행」 · 설계 `docs/superpowers/specs/2026-12-10-ui5-design.md`)
+- **새 기능 멈춤** (ui5 를 기본으로 켤 때까지 · 버그 수정만) · 레퍼런스 `C:\Users\User\Desktop\references\` (랜덤다이스 구버전 · 세로 UI 를 늘이지 말고 가로로 다시 짠다) · 시안은 Claude Design 캔버스 (몇 화면씩 묶어서) · 확정 값 `docs/ui5/README.md`.
+- 스위치 `?ui5=1` · `?ui5=0` (`localStorage rejhbt-ui5` · `U5.on` · `u5Use()`) · **옮긴 화면만** `U5_DONE` 에 열쇠 (`u5Key` = `main` · 탭 이름 · 창은 `ov:<영문 머리말>`) → `ui5Tpl` · 값 `sc.u5 = u5Extra(sc)` (오류면 그 차례는 ui4 · `u5Fail`) · `#ui2.u5m` · `body.u5-on` · **다크 없음** (ui4 다크 설정은 남긴다).
+- CSS `/* u5-css-begin */` ~ `end` (`--u5-*` 변수 · `u5-` 클래스 · 인라인 색 금지) · JS `// u5-js-begin` ~ `end` · 글꼴 `fonts/u5/` (ONE 모바일 POP = 제목 · 외곽선 `.u5-ttl` · 메이플스토리체 Bold = 나머지 · 약관상 파일을 고치지 않는다).
+- **아이콘은 임시 SVG** `U5_ICONS` (`use` · `size` · `core` 1 = 켜기 전에 그림 필요) · `u5Ic(id, px)` · 그림이 생기면 `icons/u5/<id>.webp` + `pic: 1` · **새 아이콘은 표에 한 줄** · 목록 `python tools/ui5-icons.py` (`--core` · `--sheet`) → `docs/ui5-icons.md` (사용자에게 그릴 목록으로 준다).
+- 숫자 세기 (익명) `fnHit(단계)` → `funnel/<처음 온 날>` · 스위치 `config/collect.fun` (처음 꺼짐 · 사용자가 켠다).
+- 시험 `node tools/aitest/ui5-test.js <switch|parts|funnel>` · 화면을 옮길 때마다 그 화면 열쇠로 시험 한 칸.
+
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
 - 데이터 표 `RSUBJ` (과목 15) · `RSJ` (지후 → 과목) · `REX` (지후 → 전용 줄 `{ k: c0 · c1 공용 / s0… 특수, t, v, st, ok }`) 는 **`python tools/rune-gen.py --write`** 가 `docs/rune-attr-draft.md` · `docs/rune-exclusive.md` 에서 만든다 (`RUNE-DATA-BEGIN` ~ `END` 손으로 고치지 말 것) · `ok: false` 는 아직 구현 안 된 특수전용 = 뽑기에 안 나온다 · 구현된 기능 줄은 `rune-gen.py` 의 `FN` 표 (R3.17 build 7 · 세무 `taxP` · `taxD`) → `runeUnit` 이 `u.rnF` 에 값.
 - 상수 `RUNE` (탭 확률 · 줄 수 · 배율 · 별가루 · 하루 무료 · 상점 · 봇 2% · 열쇠 상자 5% · 전설 전용 줄이 특수전용일 확률 `LSP` 10% (그 과목에 구현된 특수전용이 없으면 공용 → 실제 약 5%) · 신학 아이콘은 `theo2.svg`) · 프로필 `profile.rune` (`runeNorm` · 서버 규칙 변경 없음 = payload 통째) · 추첨은 `er('rune:…')` · 엔진 함수는 `save()` 를 안 부른다 (화면이 부른다).
