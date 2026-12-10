@@ -12,7 +12,7 @@ async function collectRaw(g) {
     const chars = ids.map(id => { const c = CHARS[id];
       return { id, name: c.name, rarity: c.rarity, role: c.role, roleTxt: roleTxt(c), color: (typeof SIG_C !== 'undefined' && SIG_C[id] ? String(SIG_C[id]).split(',')[0] : c.color),
         story: c.story || '', passive: typeof c.passive === 'string' ? c.passive : '', skill: c.skill && typeof c.skill.desc === 'string' ? c.skill.desc : '',
-        info: (CHAR_INFO[id] || []), hp: c.hp, atk: c.atk, atkSpeed: c.atkSpeed, range: c.range, speed: c.speed, portrait: PORTRAITS[id] || '' }; });
+        info: (CHAR_INFO[id] || []), hp: c.hp, atk: c.atk, atkSpeed: c.atkSpeed, range: c.range, speed: c.speed, portrait: (typeof c.portrait === 'string' ? c.portrait : '') || PORTRAITS[id] || '' }; });
     const notes = PATCH_NOTES.map(n => pnxNorm(n));
     return { chars, notes };
   })())`));
