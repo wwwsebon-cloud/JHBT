@@ -192,3 +192,10 @@ test('pcBoot: ?pc=0 이면 연출판 끔 (탭 동안 유지) · ?pc=1 이면 다
   const c = run('?pc=0', a.ss); assert.ok(!c.cls.has('pc')); assert.ok(!run('', c.ss).cls.has('pc'), '끈 것도 유지');
   assert.ok(run('?pc=1', c.ss).cls.has('pc')); assert.ok(run('').cls.has('pc'), '아무것도 없으면 켜짐');
 });
+test('render404: 검색 제외 · 404 · 홈 / 도감 / 플레이 · 길 잃은 지후 후보 (그림 있는 지후만)', () => {
+  const h = pages().render404(DEX());
+  assert.ok(h.includes('name="robots" content="noindex"')); assert.ok(h.includes('404'));
+  for (const href of ['href="/about/"', 'href="/about/dex/"', 'href="https://jihoobattle.kr/"']) assert.ok(h.includes(href), href);
+  const m = h.match(/<script type="application\/json" id="nfData">([\s\S]*?)<\/script>/); assert.ok(m, '후보 JSON');
+  const L = JSON.parse(m[1]); assert.ok(L.length >= 1); assert.ok(L.every(c => c.pic && c.name && c.id));
+});

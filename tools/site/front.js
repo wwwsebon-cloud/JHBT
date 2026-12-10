@@ -148,4 +148,26 @@ ${foot()}
 `;
 }
 
-module.exports = { renderHome, renderNews };
+// 없는 주소 (GitHub Pages 가 저장소 맨 위 404.html 을 보여 준다 · /about/ 밖 주소도) — 「4 · 지후 · 4」: 가운데 0 자리의 길 잃은 지후는 누르면 도망간다 (about/js/nf.js)
+function render404(dex) {
+  const { head, nav, foot, esc } = require('./pages.js');
+  const L = dex.filter(c => c.pic).map(c => ({ id: c.id, name: c.name, pic: c.pic, color: c.color })), c0 = L[0] || { id: '', name: '지후', pic: '', color: '#fff' };
+  return `${head({ title: '여기엔 아무도 없다 | 지후배틀', desc: '길 잃은 지후만 있다', url: `${SITE}/404.html`, image: null, css: ['nf'] }).replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">')}
+<body>
+${nav('')}
+<main id="main" class="nf">
+  <p class="eyebrow">PAGE NOT FOUND</p>
+  <div class="nf-404" aria-label="404"><span aria-hidden="true">4</span><button type="button" class="nf-j" id="nfJ" style="--jc:${esc(c0.color)}" aria-label="길 잃은 지후"><img src="${esc(c0.pic)}" alt="" width="256" height="256"></button><span aria-hidden="true">4</span></div>
+  <h1 class="h nf-t">여기엔<br>아무도 없다</h1>
+  <p class="nf-s" id="nfLine" aria-live="polite">${esc(c0.name)}도 여기서 길을 잃었다</p>
+  <p class="nf-a"><a class="btn" href="/about/">홈으로</a><a class="btn ghost" href="/about/dex/">도감</a><a class="btn ghost" href="${PLAY}">지금 플레이</a></p>
+</main>
+${foot()}
+<script type="application/json" id="nfData">${JSON.stringify(L).replace(/</g, '\\u003c')}</script>
+<script defer src="/about/js/nf.js"></script>
+</body>
+</html>
+`;
+}
+
+module.exports = { renderHome, renderNews, render404 };

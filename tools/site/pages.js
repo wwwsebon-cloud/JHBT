@@ -115,7 +115,8 @@ function writePages(aboutDir, dex, news) {
   for (const c of dex) { const dir = path.join(base, c.id); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), renderChar(c, dex)); }
   fs.writeFileSync(path.join(base, 'index.html'), renderList(dex));
   if (news) { const F = require('./front.js'); fs.writeFileSync(path.join(aboutDir, 'index.html'), F.renderHome(dex, news)); fs.mkdirSync(path.join(aboutDir, 'news'), { recursive: true }); fs.writeFileSync(path.join(aboutDir, 'news', 'index.html'), F.renderNews(news, dex)); }
+  fs.writeFileSync(path.join(aboutDir, '..', '404.html'), require('./front.js').render404(dex)); /* 저장소 맨 위 (사이트 전체의 없는 주소) */
   return dex.length;
 }
 
-module.exports = { renderHome: (...a) => require('./front.js').renderHome(...a), renderNews: (...a) => require('./front.js').renderNews(...a), renderChar, renderList, writePages, head, nav, foot, pic, esc, rich };
+module.exports = { render404: (...a) => require('./front.js').render404(...a), renderHome: (...a) => require('./front.js').renderHome(...a), renderNews: (...a) => require('./front.js').renderNews(...a), renderChar, renderList, writePages, head, nav, foot, pic, esc, rich };
