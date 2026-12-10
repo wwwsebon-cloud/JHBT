@@ -17,9 +17,11 @@
       Array.prototype.slice.call(n.childNodes).forEach(function (t) {
         if (t.nodeType !== 3 || !t.nodeValue.trim()) return;
         var f = document.createDocumentFragment();
-        t.nodeValue.split('').forEach(function (c) {
-          if (c === ' ') { f.appendChild(document.createTextNode(' ')); return; }
-          var s = document.createElement('span'); s.className = 'ch'; s.setAttribute('aria-hidden', 'true'); s.textContent = c; f.appendChild(s);
+        t.nodeValue.split(/( )/).forEach(function (w) { /* 낱말마다 묶는다 (좁은 화면에서 낱말 가운데가 줄바꿈되지 않게) */
+          if (!w) return; if (w === ' ') { f.appendChild(document.createTextNode(' ')); return; }
+          var wd = document.createElement('span'); wd.className = 'wd';
+          w.split('').forEach(function (c) { var s = document.createElement('span'); s.className = 'ch'; s.setAttribute('aria-hidden', 'true'); s.textContent = c; wd.appendChild(s); });
+          f.appendChild(wd);
         });
         n.replaceChild(f, t);
       });
@@ -29,7 +31,8 @@
 
   function init() {
     if (!window.SITE || !SITE.anim || !window.gsap) { root.classList.remove('pc'); return; } /* 연출을 못 하면 휴대폰판 배치로 */
-    var g = window.gsap, ST = window.ScrollTrigger;
+    var g = window.gsap, ST = window.ScrollTrigger, MOB = root.classList.contains('pcm'); /* 휴대폰 · 좁은 창 = 세로 배치 */
+    if (MOB && ST && ST.config) ST.config({ ignoreMobileResize: true }); /* 주소창이 나왔다 들어갈 때 다시 재지 않는다 */
     document.addEventListener('pointermove', function (e) { M.x = e.clientX; M.y = e.clientY; }, { passive: true });
     safe('fps', function () { /* ?pc=1 로 강제로 켰을 때만 FPS 표시 (렉 보기) */
       var on = false; try { on = sessionStorage.getItem('pcF') === '1'; } catch (e) {} if (!on) return;
@@ -157,7 +160,7 @@
       F.forEach(function (el, i) {
         // 글자 띠 (세로 32~68%) 를 비워 두고 위 · 아래 띠에 번갈아 · 가로로 고르게
         var half = Math.ceil(F.length / 2), k = i >> 1, top = i % 2 === 0, z = 0.25 + R() * 0.75;
-        var x = 6 + (k + 0.5) * (88 / half) + (R() - 0.5) * 6, y = top ? 10 + R() * 16 : 76 + R() * 14;
+        var x = 6 + (k + 0.5) * (88 / half) + (R() - 0.5) * 6, y = MOB ? (top ? 12 + R() * 9 : 84 + R() * 9) : (top ? 10 + R() * 16 : 76 + R() * 14); /* 세로 화면은 글자 · 버튼이 길어 띠를 더 바깥으로 */
         el.style.left = x + '%'; el.style.top = y + '%';
         el.style.setProperty('--z', z.toFixed(2)); el.dataset.z = z; el.style.zIndex = Math.round(z * 10);
         g.set(el, { xPercent: -50, yPercent: -50, rotation: (R() - 0.5) * 24 });
@@ -272,10 +275,12 @@
       var seed = 1, sc; do { sc = PB.battleScript(data, seed++); } while (sc.win !== 0 && seed < 200);
       // 자리 (가로 %, 세로 %): 앞 3 · 뒤 2
       var units = qa('.pb-u', S), at = units.map(function (u) { return [parseFloat(u.style.left), parseFloat(u.style.top)]; }); /* 자리는 HTML (front.js) */
+      var AX = MOB ? 1 : 0, PROP = MOB ? 'top' : 'left', FW = MOB ? -1 : 1; /* 세로 배치: 파랑은 아래 · 빨강은 위 (가로 자리를 돌린다) */
+      if (MOB) { at = at.map(function (p) { return [p[1], 100 - p[0]]; }); units.forEach(function (u, i) { u.style.left = at[i][0] + '%'; u.style.top = at[i][1] + '%'; }); }
       g.set(units, { xPercent: -50, yPercent: -50, x: 0, y: 0 });
       var start = document.createElement('p'); start.className = 'pb-start'; start.textContent = '전투 시작'; stage.appendChild(start);
       g.set(start, { xPercent: -50, yPercent: -50 });
-      var adv = at.map(function (p, i) { return p[0] + (data[i].side ? -5 : 5); });
+      var adv = at.map(function (p, i) { return p[AX] + (data[i].side ? -5 : 5) * FW; });
       var win = q('.pb-win', S); win.textContent = (sc.win ? '빨강' : '파랑') + ' 승리';
       var hp = data.map(function () { return 100; });
       var tl = g.timeline({ defaults: { ease: 'power2.out' }, scrollTrigger: { trigger: S, start: 'top top', end: '+=320%', pin: true, scrub: 0.6 } });
@@ -284,8 +289,8 @@
         .from(units, { y: -160, scale: 1.7, opacity: 0, rotation: function (i) { return (i % 2 ? 1 : -1) * 14; }, duration: 0.6, ease: 'bounce.out', stagger: 0.12 }, 0.4)
         .fromTo(start, { opacity: 0, scale: 2.4, filter: 'blur(10px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.4 }, 2)
         .to(start, { opacity: 0, scale: 0.7, duration: 0.3 }, 2.6)
-        .to(units, { left: function (i) { return adv[i] + '%'; }, duration: 0.6, ease: 'power1.inOut' }, 2.6);
-      units.forEach(function (u, i) { at[i][0] = adv[i]; });
+        .to(units, (function () { var o = { duration: 0.6, ease: 'power1.inOut' }; o[PROP] = function (i) { return adv[i] + '%'; }; return o; })(), 2.6);
+      units.forEach(function (u, i) { at[i][AX] = adv[i]; });
       var T0 = 3.3, n = sc.events.length, dt = Math.min(0.35, 9 / n);
       sc.events.forEach(function (ev, k) {
         var t = T0 + k * dt, a = at[ev.from], b = at[ev.to], col = data[ev.from].color;
@@ -294,7 +299,7 @@
         num.style.left = b[0] + '%'; num.style.top = (b[1] - 6) + '%'; fx.appendChild(num); g.set(num, { xPercent: -50, yPercent: -50 });
         hp[ev.to] -= ev.dmg;
         var dir = data[ev.from].side ? -1 : 1;
-        tl.to(units[ev.from], { x: dir * 14, duration: dt * 0.3, yoyo: true, repeat: 1, ease: 'power1.out' }, t)
+        tl.to(units[ev.from], MOB ? { y: -dir * 14, duration: dt * 0.3, yoyo: true, repeat: 1, ease: 'power1.out' } : { x: dir * 14, duration: dt * 0.3, yoyo: true, repeat: 1, ease: 'power1.out' }, t)
           .fromTo(shot, { left: a[0] + '%', top: a[1] + '%', opacity: 1, scale: 0.6 }, { left: b[0] + '%', top: b[1] + '%', scale: 1.2, duration: dt * 0.7, ease: 'power1.in', immediateRender: false }, t)
           .to(shot, { opacity: 0, scale: 3, duration: dt * 0.3 }, t + dt * 0.7)
           .fromTo(units[ev.to], { rotation: 0 }, { keyframes: { rotation: [-8, 6, 0] }, duration: dt * 0.5, immediateRender: false }, t + dt * 0.7)
@@ -314,7 +319,7 @@
         cur = i; var d = data[i], u = units[i], r = u.getBoundingClientRect(), sr = stage.getBoundingClientRect();
         tip.innerHTML = ''; var b = document.createElement('b'); b.textContent = d.name; var sm = document.createElement('small'); sm.textContent = d.rar + ' · ' + (d.side ? '빨강' : '파랑');
         var p = document.createElement('p'); p.style.margin = '6px 0 0'; p.textContent = d.skill; tip.appendChild(b); tip.appendChild(sm); tip.appendChild(p);
-        var left = Math.min(Math.max(r.left - sr.left + r.width / 2, 160), sr.width - 160);
+        var hw = Math.min(sr.width / 2, (tip.offsetWidth || 300) / 2 + 8), left = Math.min(Math.max(r.left - sr.left + r.width / 2, hw), sr.width - hw);
         var below = r.top - sr.top < 200; tip.classList.toggle('below', below); /* 위 공간이 모자라면 아래로 (무대가 잘라 낸다) */
         tip.style.left = left + 'px'; tip.style.top = (below ? r.bottom - sr.top : r.top - sr.top) + 'px'; tip.classList.add('on');
       }
@@ -386,7 +391,7 @@
       box.addEventListener('pointerleave', function () { if (!drag) g.to(top(), { rotationX: 0, rotationY: flip ? 180 : 0, duration: 0.6 }); });
       function release(e) {
         if (!drag) return; var d = drag; drag = null; var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
-        if (Math.abs(dx) > 140 || Math.abs(d.v) > 0.9) { next(dx > 0 ? 1 : -1); return; }
+        if (Math.abs(dx) > (MOB ? 80 : 140) || Math.abs(d.v) > 0.9) { next(dx > 0 ? 1 : -1); return; }
         if (Math.hypot(dx, dy) < 6) { doFlip(); return; }
         g.to(top(), { x: d.x, y: d.y, rotation: 0, duration: 0.7, ease: 'elastic.out(1, .5)' });
       }

@@ -88,19 +88,23 @@ test('home.css: 첫 문구는 320px 폰에서도 한 줄에 들어간다 (최소
 });
 
 // ── PC판 ──
-function pcBoot(q, reduce) { // head 의 판별 스크립트를 가짜 브라우저에서 돌린다
+function pcBoot(narrow, reduce, screen, touch = !!screen) { // head 의 판별 스크립트를 가짜 브라우저에서 돌린다 (narrow = 창 폭 767 이하)
   const h = pages().head({ title: 't', desc: 'd', url: 'u' }), m = h.match(/<script id="pcBoot">([\s\S]*?)<\/script>/);
   assert.ok(m, 'pcBoot 스크립트'); const added = [], cls = new Set();
-  const doc = { documentElement: { classList: { add: c => cls.add(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) }, addEventListener() {} };
-  vm.runInNewContext(m[1], { document: doc, window: { matchMedia: s => ({ matches: /reduce/.test(s) ? reduce : q }) } });
+  const doc = { documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) }, addEventListener() {} };
+  const win = { document: doc, screen, location: { search: '', reload() {} }, matchMedia: s => ({ matches: /reduce/.test(s) ? reduce : /max-width/.test(s) ? narrow : /coarse/.test(s) ? touch : /hover/.test(s) ? !touch : false, addEventListener() {} }) };
+  win.window = win; vm.runInNewContext(m[1], win);
   return { cls, added };
 }
-test('head: PC (넓은 화면 + 마우스) 면 html.pc 와 pc.css · pc.js', () => {
-  const r = pcBoot(true, false); assert.ok(r.cls.has('pc'));
+test('head: PC 든 휴대폰이든 연출판 (html.pc + pc.css · pc.js) · 휴대폰은 세로 배치 html.pcm', () => {
+  const r = pcBoot(false, false); assert.ok(r.cls.has('pc')); assert.ok(!r.cls.has('pcm'));
   assert.deepEqual(r.added.map(e => e.href || e.src).sort(), ['/about/css/pc.css', '/about/js/pc.js']);
+  const p = pcBoot(false, false, { width: 412, height: 915 }); assert.ok(p.cls.has('pc') && p.cls.has('pcm'), '휴대폰 (가로로 돌려도) = pcm');
+  const n = pcBoot(true, false); assert.ok(n.cls.has('pc') && n.cls.has('pcm'), '좁은 창 = pcm');
+  const l = pcBoot(false, false, { width: 1280, height: 720 }, false); assert.ok(!l.cls.has('pcm'), '배율 150% 노트북 (마우스) 은 PC 배치');
 });
-test('head: 휴대폰 · 움직임 줄이기면 PC 파일을 안 받는다', () => {
-  for (const [q, rd] of [[false, false], [true, true]]) { const r = pcBoot(q, rd); assert.equal(r.cls.size, 0); assert.equal(r.added.length, 0); }
+test('head: 움직임 줄이기면 연출 파일을 안 받는다', () => {
+  for (const sc of [undefined, { width: 390, height: 844 }]) { const r = pcBoot(false, true, sc); assert.equal(r.cls.size, 0); assert.equal(r.added.length, 0); }
 });
 const HOME = () => pages().renderHome(DEX(), NEWS());
 test('renderHome PC: 휴대폰 칸 · PC 칸 나눔', () => { const h = HOME();
@@ -136,8 +140,8 @@ function pcBoot2(q) { // pcBoot 를 matchMedia change · 스크립트 onerror �
   vm.runInNewContext(m[1], win);
   return { cls, added, mq, ev, win };
 }
-test('pcBoot: 창 크기가 PC ↔ 좁게 바뀌면 새로고침 · pc.js 를 못 받으면 html.pc 를 뗀다 · DOMContentLoaded 를 적어 둔다', () => {
-  const r = pcBoot2(true); assert.ok(r.mq.length >= 1); r.mq[0](); assert.equal(r.win.reloaded, 1);
+test('pcBoot: 창 폭이 767 을 넘나들면 새로고침 (PC 창만) · pc.js 를 못 받으면 html.pc 를 뗀다 · DOMContentLoaded 를 적어 둔다', () => {
+  const r = pcBoot2(false); assert.ok(r.mq.length >= 1); r.mq[0](); assert.equal(r.win.reloaded, 1);
   const s = r.added.find(e => e.src); assert.equal(typeof s.onerror, 'function'); s.onerror(); assert.ok(!r.cls.has('pc'));
   assert.equal(typeof r.ev.DOMContentLoaded, 'function'); r.ev.DOMContentLoaded(); assert.equal(r.win.__pcDcl, 1);
 });
@@ -174,7 +178,7 @@ test('site.js 안전장치: 숨겨진 칸 (display:none · 크기 0) 의 [data-r
   vm.runInNewContext(fs.readFileSync(path.join(REPO, 'about/js/site.js'), 'utf8'), win);
   assert.ok(cls.has('js-anim')); assert.equal(win.SITE.anim, true);
 });
-test('pcBoot: ?pc=1 이면 휴대폰에서도 PC판 (탭이 살아 있는 동안 유지) · ?pc=0 이면 끔', () => {
+test('pcBoot: ?pc=0 이면 연출판 끔 (탭 동안 유지) · ?pc=1 이면 다시 켬 (+ FPS)', () => {
   const run = (search, store) => {
     const h = pages().head({ title: 't', desc: 'd', url: 'u' }), m = h.match(/<script id="pcBoot">([\s\S]*?)<\/script>/);
     const cls = new Set(), added = [], ss = store || {};
@@ -183,7 +187,8 @@ test('pcBoot: ?pc=1 이면 휴대폰에서도 PC판 (탭이 살아 있는 동안
     win.document = { documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) }, addEventListener() {} };
     win.window = win; vm.runInNewContext(m[1], win); return { cls, added, ss };
   };
-  const a = run('?pc=1'); assert.ok(a.cls.has('pc')); assert.equal(a.added.length, 2);
+  const a = run('?pc=1'); assert.ok(a.cls.has('pc')); assert.equal(a.added.length, 2); assert.equal(a.ss.pcF, '1');
   const b = run('', a.ss); assert.ok(b.cls.has('pc'), '다음 페이지도 유지');
-  const c = run('?pc=0', a.ss); assert.ok(!c.cls.has('pc')); assert.ok(!run('', c.ss).cls.has('pc'));
+  const c = run('?pc=0', a.ss); assert.ok(!c.cls.has('pc')); assert.ok(!run('', c.ss).cls.has('pc'), '끈 것도 유지');
+  assert.ok(run('?pc=1', c.ss).cls.has('pc')); assert.ok(run('').cls.has('pc'), '아무것도 없으면 켜짐');
 });

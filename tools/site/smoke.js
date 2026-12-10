@@ -3,7 +3,7 @@
 // 마지막에 「움직임 줄이기」 로 홈을 열어 [data-rv] 가 모두 보이는지 (opacity 1)
 'use strict';
 const { aiOpen } = require('../aitest/ai.js');
-// --pc: 1440×900 (PC판 · html.pc 가 붙어야 한다) · 없으면 375×812 (휴대폰 · PC 파일을 받으면 안 된다)
+// --pc: 1440×900 (PC 배치) · 없으면 375×812 (휴대폰 세로 배치 html.pcm) — 둘 다 연출판 (html.pc + pc 파일)
 const PC = process.argv.includes('--pc'), ARGS = process.argv.slice(2).filter(a => a !== '--pc');
 const PATHS = ARGS.length ? ARGS : ['/about/', '/about/dex/', '/about/dex/fire/', '/about/dex/bknight/', '/about/news/'];
 const W = PC ? 1440 : 375, HGT = PC ? 900 : 812;
@@ -16,9 +16,9 @@ async function visit(g, p) {
   const r = await g.page(`(() => { let worst = 0, who = '';
     for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e); if (s.position === 'fixed') continue; let c = e.parentElement, clip = false; while (c && c !== document.body) { if (getComputedStyle(c).overflowX !== 'visible') { clip = true; break; } c = c.parentElement; } if (clip) continue; /* 가로 스크롤 칸 · 잘라 내는 칸 안은 넘쳐도 화면은 안 넘친다 */
       const b = e.getBoundingClientRect(); if (b.width && b.right > worst) { worst = b.right; who = e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''); } }
-    return { right: Math.round(worst), who, title: document.title, pc: document.documentElement.classList.contains('pc'), pcFile: performance.getEntriesByType('resource').some(x => x.name.includes('/about/js/pc.') || x.name.includes('/about/css/pc.')) }; })()`);
+    return { right: Math.round(worst), who, title: document.title, pc: document.documentElement.classList.contains('pc'), pcm: document.documentElement.classList.contains('pcm'), pcFile: performance.getEntriesByType('resource').some(x => x.name.includes('/about/js/pc.') || x.name.includes('/about/css/pc.')) }; })()`);
   const vw = await g.page('document.documentElement.clientWidth');
-  return { path: p, ms: Date.now() - t, overflow: r.right > vw + 1 ? { right: r.right, who: r.who } : false, title: r.title, pcOk: r.pc === PC && r.pcFile === PC, errors: g.errors.slice(0, 3) };
+  return { path: p, ms: Date.now() - t, overflow: r.right > vw + 1 ? { right: r.right, who: r.who } : false, title: r.title, pcOk: r.pc && r.pcFile && r.pcm === !PC, errors: g.errors.slice(0, 3) };
 }
 
 (async () => {
