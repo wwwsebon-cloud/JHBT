@@ -33,7 +33,7 @@ ${css.map(c => `<link rel="stylesheet" href="/about/css/${c}.css">`).join('\n')}
 function nav(cur) {
   const l = (href, t, k) => `<a class="l" href="${href}"${cur === k ? ' aria-current="page"' : ''}>${t}</a>`;
   return `<a class="skip" href="#main">본문으로</a>
-<nav class="sn" aria-label="사이트 메뉴"><a class="logo" href="/about/">지후배틀</a>${l('/about/', '홈', 'home')}${l('/about/dex/', '도감', 'dex')}${l('/about/news/', '소식', 'news')}<a class="btn sm" href="https://jihoobattle.kr/">플레이</a></nav>`;
+<nav class="sn" aria-label="사이트 메뉴"><a class="logo" href="/about/">지후배틀</a>${l('/about/', '홈', 'home')}${l('/about/dex/', '도감', 'dex')}${l('/about/news/', '소식', 'news')}<a class="btn sm" href="https://jihoobattle.kr/">겜하기</a></nav>`;
 }
 const foot = () => `<footer class="sf"><a href="/about/">홈</a><a href="/about/dex/">도감</a><a href="/about/news/">소식</a><a href="/privacy.html">개인정보 처리방침</a><a href="/terms.html">이용약관</a><p>RE : 지후배틀</p></footer>`;
 const pic = (c, cls = '') => c.pic ? `<div class="pt ${cls}"><img src="${esc(c.pic)}" alt="${esc(c.name)}" width="256" height="256" loading="lazy" decoding="async"></div>` : `<div class="pt none ${cls}" role="img" aria-label="${esc(c.name)}">${esc(String(c.name).slice(0, 1))}</div>`;

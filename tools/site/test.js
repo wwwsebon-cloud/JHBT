@@ -61,7 +61,7 @@ test('renderList: 모든 지후 카드 · 필터 속성', () => { const d = DEX(
 // ── 홈 · 소식 ──
 const NEWS = () => data().toNews(RAW());
 test('renderHome: 첫 문구 · 플레이 링크', () => { const h = pages().renderHome(DEX(), NEWS());
-  assert.match(h, />지후배틀 해라</); assert.ok(!h.includes('지후배틀 해라.')); assert.ok(h.includes('href="https://jihoobattle.kr/"'));
+  assert.ok(h.includes('>지후배틀이나\u200b해라</h1>')); assert.ok(h.includes('href="https://jihoobattle.kr/"'));
   assert.ok(h.includes('v3.17')); assert.ok(h.includes('/about/js/home.js')); });
 test('renderNews: 모든 버전 · 최신만 펼침', () => { const n = NEWS(), h = pages().renderNews(n, DEX());
   for (const x of n) assert.ok(h.includes(x.vShow)); assert.equal((h.match(/<details[^>]* open/g) || []).length, 1);
@@ -198,4 +198,14 @@ test('render404: 검색 제외 · 404 · 홈 / 도감 / 플레이 · 길 잃은 
   for (const href of ['href="/about/"', 'href="/about/dex/"', 'href="https://jihoobattle.kr/"']) assert.ok(h.includes(href), href);
   const m = h.match(/<script type="application\/json" id="nfData">([\s\S]*?)<\/script>/); assert.ok(m, '후보 JSON');
   const L = JSON.parse(m[1]); assert.ok(L.length >= 1); assert.ok(L.every(c => c.pic && c.name && c.id));
+});
+test('문구 (2026-12-10 사용자): 겜하기 · 엄 줴줴이야 · 국가공인지후도감 · 개발사 · 마리 · 야차 · 실존 인물 · 장담', () => {
+  const h = pages().renderHome(DEX(), NEWS()), d = DEX();
+  for (const t of ['>겜하기</a>', '>엄 줴줴이야</a>', '>국가공인지후도감</a>', 'SebonStudio', 'Solyening', '프롬프트만 AI에게', '일러스트부터 캐릭터 능력치 구상, 밸런스 전부 수제작',
+    `지후 <span>${d.length}</span>마리`, '끌어서 던지슈', '>야차<', '실제 인게임과 상이합니다.', '지후는 실존 인물입니다', `총 ${d.length}종의 쌈@뽕한 지후들`, '그냥 냅둬도', '잘 돌아감',
+    '오직 JavaScript만 써서', '뭐라고?', '그건 님 실력이다.', '몰려오는 한철이를 막아야한다', '이런애들이있습니다', '제작자가 장담합니다.', '1분만에'])
+    assert.ok(h.includes(t), t);
+  for (const t of ['지금 플레이', '도감 보기', '다 다르게', '>플레이<', 'BATTLE', '라운드마다 토큰']) assert.ok(!h.includes(t), '남은 옛 문구: ' + t);
+  assert.ok(pages().render404(d).includes('>엄 줴줴이야</a>'));
+  const pc = fs.readFileSync(path.join(REPO, 'about/js/pc.js'), 'utf8'); assert.ok(pc.includes("'스따뜨'") && pc.includes("'이겼다'"));
 });

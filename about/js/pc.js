@@ -227,10 +227,12 @@
     // ── 2. 큰 글자 전환: 스크롤로 글자가 흩어진다 ──
     function bigType() {
       var S = q('.px-type'); if (!S) return;
-      var chs = splitChars(q('.px-type-t', S)), R = rnd(5);
+      var chs = splitChars(q('.px-type-t', S)), sub = q('.px-type-s', S), R = rnd(5);
       var tl = g.timeline({ scrollTrigger: { trigger: S, start: 'top top', end: '+=160%', pin: true, scrub: 1 } });
       tl.from(chs, { yPercent: 120, opacity: 0, rotationX: -80, filter: 'blur(12px)', stagger: 0.05, duration: 0.6, ease: 'power3.out' })
+        .from(sub ? [sub] : [], { opacity: 0, y: 24, duration: 0.4 })
         .to({}, { duration: 0.3 })
+        .to(sub ? [sub] : [], { opacity: 0, duration: 0.3 })
         .to(chs, { x: function () { return (R() - 0.5) * innerWidth * 1.4; }, y: function () { return (R() - 0.5) * innerHeight * 1.4; }, rotation: function () { return (R() - 0.5) * 300; },
           scale: function () { return 0.3 + R() * 2.6; }, opacity: 0, filter: 'blur(16px)', stagger: { each: 0.03, from: 'center' }, duration: 1, ease: 'power2.in' });
     }
@@ -278,10 +280,10 @@
       var AX = MOB ? 1 : 0, PROP = MOB ? 'top' : 'left', FW = MOB ? -1 : 1; /* 세로 배치: 파랑은 아래 · 빨강은 위 (가로 자리를 돌린다) */
       if (MOB) { at = at.map(function (p) { return [p[1], 100 - p[0]]; }); units.forEach(function (u, i) { u.style.left = at[i][0] + '%'; u.style.top = at[i][1] + '%'; }); }
       g.set(units, { xPercent: -50, yPercent: -50, x: 0, y: 0 });
-      var start = document.createElement('p'); start.className = 'pb-start'; start.textContent = '전투 시작'; stage.appendChild(start);
+      var start = document.createElement('p'); start.className = 'pb-start'; start.textContent = '스따뜨'; stage.appendChild(start);
       g.set(start, { xPercent: -50, yPercent: -50 });
       var adv = at.map(function (p, i) { return p[AX] + (data[i].side ? -5 : 5) * FW; });
-      var win = q('.pb-win', S); win.textContent = (sc.win ? '빨강' : '파랑') + ' 승리';
+      var win = q('.pb-win', S); win.textContent = '이겼다';
       var hp = data.map(function () { return 100; });
       var tl = g.timeline({ defaults: { ease: 'power2.out' }, scrollTrigger: { trigger: S, start: 'top top', end: '+=320%', pin: true, scrub: 0.6 } });
       tl.from(q('.pb-head', S).children, { opacity: 0, y: 40, stagger: 0.1, duration: 0.6 })

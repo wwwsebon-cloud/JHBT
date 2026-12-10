@@ -7,9 +7,9 @@
     // 1. 히어로: 글자를 한 자씩 감싸서 아래에서 올라오게 (읽기 프로그램은 h1 의 aria-label 을 읽는다)
     var t = document.querySelector('.hero-t');
     if (t) {
-      var txt = t.textContent; t.setAttribute('aria-label', txt);
-      t.innerHTML = txt.split(' ').map(function (w) {
-        return '<span class="ln" aria-hidden="true">' + w.split('').map(function (c) { return '<span class="ch">' + c + '</span>'; }).join('') + '</span>';
+      var txt = t.textContent; t.setAttribute('aria-label', txt.replace(/\u200b/g, ''));
+      t.innerHTML = txt.split(' ').map(function (w) { /* 띄어쓰기 = 낱말 · 낱말 안의 ZWSP (\u200b) = 좁은 화면에서만 줄이 바뀌는 자리 (.ln 을 나눈다) */
+        return w.split('\u200b').map(function (p) { return '<span class="ln" aria-hidden="true">' + p.split('').map(function (c) { return '<span class="ch">' + c + '</span>'; }).join('') + '</span>'; }).join('');
       }).join(' ');
       gsap.from('.hero-t .ch', { yPercent: 115, duration: 1.1, ease: 'power4.out', stagger: 0.06, delay: 0.15 });
       gsap.from('.hero-e, .hero-a', { opacity: 0, y: 16, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.7 });
