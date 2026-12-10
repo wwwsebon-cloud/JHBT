@@ -1,4 +1,4 @@
-// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel> [스크린샷 폴더]
+// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -47,6 +47,22 @@ const T = {
     ok(JSON.stringify(r.days) === '[1,1,0]', `날짜 차이 (${r.days})`);
     ok(r.q === 0, 'AI 시험 · 개발 주소에서는 안 셈');
     ok(r.fun === false && r.lab, '스위치 처음 꺼짐 · 개발자 도구 칸 있음');
+  },
+  async shop(g, dir) { /* 2단계 재화처분위원회 */
+    const n = sel => g.js(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
+    const shut = async () => { await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만|확인/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(300); };
+    await g.js(`(() => { const d = document.getElementById('dlg'); if (d) { const b = [...d.querySelectorAll('button')].find(x => /그만|닫기|확인/.test(x.textContent)); if (b) b.click(); } return 1; })()`); await g.sleep(400);
+    await g.js(`openTab('gacha')`); await g.sleep(700);
+    ok(await n('#ui2 .u5-rcb') === 1, '지후 납치 판'); ok(await n('#ui2 .u5-rail > button') === 3, '왼쪽 분류 3칸'); ok(await n('#ui2 .u5-rcb .pb') >= 1, '납치 버튼');
+    ok(await g.js(`document.querySelector('#ui2 .u5-nav button.on').innerText.includes('재화처분위원회')`) === true, '아래 탭 이름');
+    if (dir) await g.shot(require('path').join(dir, 'ui5-shop-rc.png'));
+    await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(2)'); ok(t.ok, '오늘의 매물 누르기' + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await g.sleep(600);
+    ok(await g.js(`document.querySelector('#ui2 .u5-shl .grid').children.length`) === 6, '오늘의 매물 6칸 (2 × 3)'); ok(await n('#ui2 .u5-shl .sec') === 2, '끼워팔기 · 이모티콘 칸막이');
+    ok(await g.js(`!/u5-ic|<svg/.test(document.querySelector('#ui2 .u5-shl').innerText)`) === true, '아이콘이 글자로 새지 않음');
+    await shut(); { const t = await g.tap('#ui2 .u5-card:nth-child(2)'); ok(t.ok, '매물 누르기'); } await g.sleep(500); ok(await n('#ui2 .u4-rcp') === 1, '구매 확인 창'); await g.js(`u2Set({ u3buy: null })`); await g.sleep(300);
+    if (dir) await g.shot(require('path').join(dir, 'ui5-shop-daily.png'));
+    await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(3)'); ok(t.ok, '스킨 누르기'); } await g.sleep(600); ok(await n('#ui2 .u5-card') >= 1, '스킨 카드');
+    ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
   },
   async lobby(g, dir) {
     const q = sel => g.js(`!!document.querySelector(${JSON.stringify(sel)})`);
