@@ -57,3 +57,12 @@ test('renderChar: 그림 없으면 자리 표시', () => { const d = DEX(), c = 
 test('renderList: 모든 지후 카드 · 필터 속성', () => { const d = DEX(), h = pages().renderList(d);
   for (const c of d) assert.ok(h.includes(`href="/about/dex/${c.id}/"`), c.id);
   assert.match(h, /data-r="legend"/); assert.match(h, /id="dlQ"/); assert.ok(h.includes('/about/js/dex.js')); });
+
+// ── 홈 · 소식 ──
+const NEWS = () => data().toNews(RAW());
+test('renderHome: 첫 문구 · 플레이 링크', () => { const h = pages().renderHome(DEX(), NEWS());
+  assert.match(h, />지후배틀 해라</); assert.ok(!h.includes('지후배틀 해라.')); assert.ok(h.includes('href="https://jihoobattle.kr/"'));
+  assert.ok(h.includes('v3.17')); assert.ok(h.includes('/about/js/home.js')); });
+test('renderNews: 모든 버전 · 최신만 펼침', () => { const n = NEWS(), h = pages().renderNews(n, DEX());
+  for (const x of n) assert.ok(h.includes(x.vShow)); assert.equal((h.match(/<details[^>]* open/g) || []).length, 1);
+  assert.ok(h.includes('1440 → 1255')); assert.ok(h.includes('추가 패치 (build 12)')); });

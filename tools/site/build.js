@@ -25,7 +25,7 @@ async function main() {
   const dex = toDex(raw), news = toNews(raw);
   writeData(path.join(ABOUT, 'data'), dex, news);
   let pages = 0;
-  try { pages = require('./pages.js').writePages(ABOUT, dex); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
+  try { pages = require('./pages.js').writePages(ABOUT, dex, news); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
   console.log(JSON.stringify({ dex: dex.length, news: news.length, pages, fireHp: (dex.find(c => c.id === 'fire') || {}).stats }));
 }
 

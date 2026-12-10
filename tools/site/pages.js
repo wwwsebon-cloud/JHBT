@@ -7,7 +7,7 @@ const num = n => typeof n === 'number' ? n.toLocaleString('en-US') : esc(n);
 const firstSentence = s => { const m = String(s || '').match(/^.*?[.!?。](?=\s|$)/); return (m ? m[0] : String(s || '')).slice(0, 120); };
 
 // 모든 페이지 공통 머리 · 메뉴 · 바닥 (홈 · 목록 · 소식 HTML 도 같은 모양을 손으로 따른다)
-function head({ title, desc, url, image, light }) {
+function head({ title, desc, url, image, css = ['dex'] }) {
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -22,7 +22,7 @@ function head({ title, desc, url, image, light }) {
 <meta property="og:url" content="${esc(url)}">
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary">\n` : ''}<link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/about/css/site.css">
-<link rel="stylesheet" href="/about/css/dex.css">
+${css.map(c => `<link rel="stylesheet" href="/about/css/${c}.css">`).join('\n')}
 <script defer src="/about/vendor/gsap.min.js"></script>
 <script defer src="/about/vendor/ScrollTrigger.min.js"></script>
 <script defer src="/about/vendor/lenis.min.js"></script>
@@ -32,7 +32,7 @@ ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitt
 function nav(cur) {
   const l = (href, t, k) => `<a class="l" href="${href}"${cur === k ? ' aria-current="page"' : ''}>${t}</a>`;
   return `<a class="skip" href="#main">본문으로</a>
-<nav class="sn" aria-label="사이트 메뉴"><a class="logo" href="/about/">지후배틀</a>${l('/about/dex/', '도감', 'dex')}${l('/about/news/', '소식', 'news')}<a class="btn sm" href="https://jihoobattle.kr/">플레이</a></nav>`;
+<nav class="sn" aria-label="사이트 메뉴"><a class="logo" href="/about/">지후배틀</a>${l('/about/', '홈', 'home')}${l('/about/dex/', '도감', 'dex')}${l('/about/news/', '소식', 'news')}<a class="btn sm" href="https://jihoobattle.kr/">플레이</a></nav>`;
 }
 const foot = () => `<footer class="sf"><a href="/about/">홈</a><a href="/about/dex/">도감</a><a href="/about/news/">소식</a><a href="/privacy.html">개인정보 처리방침</a><a href="/terms.html">이용약관</a><p>RE : 지후배틀</p></footer>`;
 const pic = (c, cls = '') => c.pic ? `<div class="pt ${cls}"><img src="${esc(c.pic)}" alt="${esc(c.name)}" width="256" height="256" loading="lazy" decoding="async"></div>` : `<div class="pt none ${cls}" role="img" aria-label="${esc(c.name)}">${esc(String(c.name).slice(0, 1))}</div>`;
@@ -107,13 +107,14 @@ ${foot()}
 }
 
 // about/dex/<id>/index.html 을 모두 쓰고 · 없어진 지후 폴더는 지운다
-function writePages(aboutDir, dex) {
+function writePages(aboutDir, dex, news) {
   const fs = require('fs'), path = require('path'), base = path.join(aboutDir, 'dex'), keep = new Set(dex.map(c => c.id));
   fs.mkdirSync(base, { recursive: true });
   for (const d of fs.readdirSync(base, { withFileTypes: true })) if (d.isDirectory() && !keep.has(d.name)) fs.rmSync(path.join(base, d.name), { recursive: true });
   for (const c of dex) { const dir = path.join(base, c.id); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), renderChar(c, dex)); }
   fs.writeFileSync(path.join(base, 'index.html'), renderList(dex));
+  if (news) { const F = require('./front.js'); fs.writeFileSync(path.join(aboutDir, 'index.html'), F.renderHome(dex, news)); fs.mkdirSync(path.join(aboutDir, 'news'), { recursive: true }); fs.writeFileSync(path.join(aboutDir, 'news', 'index.html'), F.renderNews(news, dex)); }
   return dex.length;
 }
 
-module.exports = { renderChar, renderList, writePages, head, nav, foot, pic, esc, rich };
+module.exports = { renderHome: (...a) => require('./front.js').renderHome(...a), renderNews: (...a) => require('./front.js').renderNews(...a), renderChar, renderList, writePages, head, nav, foot, pic, esc, rich };
