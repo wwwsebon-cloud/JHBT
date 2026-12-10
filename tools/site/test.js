@@ -18,3 +18,15 @@ test('sw: /about/ 은 respondWith 안 함', () => {
   assert.equal(f({ url: 'https://jihoobattle.kr/about/css/site.css', mode: 'no-cors' }), 0);
   assert.equal(f({ url: 'https://jihoobattle.kr/', mode: 'navigate' }), 1); // 게임은 그대로
 });
+
+// ── data.js: 원본 → dex · news ──
+const RAW = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixture.json'), 'utf8'));
+const data = () => require('./data.js');
+test('toDex: 등급 순 정렬', () => { const d = data().toDex(RAW()); assert.equal(d[0].rarity, 'legend'); assert.equal(d[d.length - 1].rarity, 'common'); });
+test('toDex: 서사 없으면 null', () => { assert.equal(data().toDex(RAW()).find(c => c.id === 'scale').story, null); });
+test('toDex: 태그 정리', () => { const c = data().toDex(RAW()).find(c => c.id === 'fire'); assert.ok(!/<br|<span/.test(c.passive)); assert.ok(c.passive.includes('<b>1.2칸</b>')); assert.ok(!/<span/.test(data().toDex(RAW()).find(c => c.id === 'scale').passive)); });
+test('toDex: 그림 경로', () => { for (const c of data().toDex(RAW())) assert.ok(c.pic.startsWith('/icons/pt/'), c.pic); });
+test('toDex: 수치 · 도감 설명', () => { const c = data().toDex(RAW()).find(c => c.id === 'fire'); assert.deepEqual(c.stats, { hp: 1255, atk: 95, atkSpeed: 2, range: 4.3, speed: 1.6 }); assert.deepEqual(c.info[0], { t: '일반 공격', d: '대상과 주변의 적에게 피해를 줍니다.' }); assert.equal(c.rarityKo, '일반'); });
+test('toNews: 최신순 · vShow', () => { const n = data().toNews(RAW()); assert.equal(n[0].vShow, 'v3.17'); assert.equal(n[1].vShow, 'v3.10'); });
+test('toNews: 예전 형식도 sections · label', () => { const n = data().toNews(RAW()); const old = n.find(x => x.v === 'R3.10'); assert.ok(old.sections.length > 0); assert.equal(old.sections[0].label, '추가 패치 (build 12)'); assert.deepEqual(n[0].sections.map(s => s.label), ['신규 지후', '밸런스']); });
+test('toDex: 그림 없으면 pic null', () => { const r = RAW(); r.chars[0].portrait = ''; assert.equal(data().toDex(r).find(c => c.id === 'fire').pic, null); });
