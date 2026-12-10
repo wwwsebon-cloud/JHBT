@@ -3,6 +3,10 @@
 const SITE = 'https://jihoobattle.kr', PLAY = 'https://jihoobattle.kr/';
 const LINKS = [['디스코드', 'https://discord.gg/W28zEPEhej'], ['Threads', 'https://www.threads.com/@1sbeon'], ['인스타그램', 'https://www.instagram.com/sebonstudio']];
 const TEASER = ['fire', 'water', 'bknight', 'loan', 'tlight', 'scale'];
+const BATTLE = [['fire', 'water', 'bknight', 'scale', 'tlight'], ['loan', 'joker', 'reaper', 'taxj', 'wknight']];
+const plainT = s => String(s || '').replace(/<[^>]*>/g, '');
+// 고정 시드 뒤섞기 (빌드마다 같은 결과)
+function shuffle(a, seed) { a = a.slice(); let x = seed; for (let i = a.length - 1; i > 0; i--) { x = (x * 16807) % 2147483647; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const TAG = { new: '신규', chg: '변경', up: '상향', dn: '하향' };
 
 function renderHome(dex, news) {
@@ -12,6 +16,13 @@ function renderHome(dex, news) {
   const crowd = dex.filter(c => c.pic).slice(0, 24);
   const teaser = TEASER.map(id => by[id]).filter(Boolean);
   const n0 = news[0];
+  // ── PC판 재료 ──
+  const withPic = dex.filter(c => c.pic);
+  const floats = shuffle(withPic, 11).slice(0, 14);
+  const all3 = shuffle(withPic, 31), rows = [0, 1, 2].map(k => all3.filter((c, i) => i % 3 === k)); /* 한 번 섞어 세 줄로 나눈다 (모든 지후가 한 번씩) */
+  const pb = BATTLE.flatMap((ids, side) => ids.map(id => by[id]).filter(Boolean).map(c => ({ id: c.id, name: c.name, color: c.color, pic: c.pic, side, rar: c.rarityKo, skill: plainT(c.skill || c.passive) })));
+  const deck = shuffle(withPic.filter(c => c.rarity === 'legend' && c.story), 5).slice(0, 12);
+  const imgL = c => `<img src="${esc(c.pic)}" alt="" width="256" height="256" loading="lazy" decoding="async">`;
   const feats = [
     [`지후 ${dex.length}명`, '다 다르게 이상하다', '불 붙은 국왕부터 세금 걷는 지후, 빨간불에 움직이면 쏘는 신호등까지.'],
     ['놓고 기다리면', '알아서 싸운다', '판에 지후를 놓으면 끝. 이기는지 지는지는 지켜보면 안다.'],
@@ -22,7 +33,9 @@ function renderHome(dex, news) {
 <body class="home">
 ${nav('home')}
 <main id="main">
-  <section class="hero" aria-label="지후배틀">
+  <section class="hero" aria-label="지후배틀" data-hold>
+    <div class="px-float pc-only" aria-hidden="true">${floats.map((c, i) => `<i style="--jc:${esc(c.color)};--i:${i}">${imgL(c)}</i>`).join('')}</div>
+    <div class="px-hold pc-only" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/></svg></div>
     <div class="hero-in">
       <p class="eyebrow hero-e">RE : 지후배틀</p>
       <h1 class="h hero-t">지후배틀 해라</h1>
@@ -31,22 +44,51 @@ ${nav('home')}
     <p class="hero-s" aria-hidden="true">SCROLL</p>
   </section>
 
-  <section class="gather" aria-label="지후들">
+  <section class="gather mo-only" aria-label="지후들">
     <div class="gather-in">
       <h2 class="h gather-t">지후 <span>${dex.length}</span>명</h2>
       <ul class="gather-g">${crowd.map(c => `<li style="--jc:${esc(c.color)}"><a href="/about/dex/${esc(c.id)}/" title="${esc(c.name)}">${pic(c)}</a></li>`).join('')}</ul>
     </div>
   </section>
 
+  <section class="px-type pc-only" aria-label="다 다르게 이상하다"><p class="h px-type-t" aria-hidden="true">다 다르게<br>이상하다</p></section>
+
+  <section class="px-river pc-only" aria-label="지후 ${dex.length}명" data-drag>
+    <div class="pr-in">
+      <h2 class="h pr-t">지후 <span>${dex.length}</span>명<small>끌어서 던져 보세요</small></h2>
+      ${rows.map(row => `<ul class="px-row">${row.map(c => `<li style="--jc:${esc(c.color)}"><a href="/about/dex/${esc(c.id)}/" draggable="false">${imgL(c)}<span>${esc(c.name)}</span></a></li>`).join('')}</ul>`).join('\n      ')}
+    </div>
+  </section>
+
+  <section class="px-battle pc-only" aria-label="전투 시연">
+    <div class="pb-in">
+      <div class="pb-head"><p class="eyebrow">BATTLE</p><h2 class="h pb-t">놓으면<br>알아서 싸운다</h2><p class="pb-hint">지후를 누르면 스킬이 보여요</p></div>
+      <div class="pb-stage">
+        <div class="pb-board" aria-hidden="true"></div>
+        ${pb.map((u, i) => `<button type="button" class="pb-u s${u.side}" data-i="${i}" style="--jc:${esc(u.color)}" aria-label="${esc(u.name)}"><img src="${esc(u.pic)}" alt="" width="256" height="256" loading="lazy" decoding="async"><span class="pb-hp"><i></i></span></button>`).join('')}
+        <div class="pb-fx" aria-hidden="true"></div>
+        <p class="pb-win h" aria-live="polite"></p>
+        <div class="pb-tip" role="status"></div>
+      </div>
+    </div>
+    <script type="application/json" id="pbData">${JSON.stringify(pb).replace(/</g, '\\u003c')}</script>
+  </section>
+
   <section class="feats wrap" aria-label="특징">
     ${feats.map(([a, b, d], i) => `<article class="feat" data-rv><p class="eyebrow">0${i + 1}</p><h2 class="h">${esc(a)}<br><em>${esc(b)}</em></h2><p>${esc(d)}</p></article>`).join('\n    ')}
   </section>
 
-  <section class="teaser wrap" aria-label="도감 맛보기">
+  <section class="teaser wrap mo-only" aria-label="도감 맛보기">
     <p class="eyebrow">JIHOO DEX</p>
     <h2 class="h sec-t" data-rv>이런 애들이 있다</h2>
     <ul class="teaser-g">${teaser.map(c => `<li data-rv style="--jc:${esc(c.color)}"><a href="/about/dex/${esc(c.id)}/">${pic(c)}<b>${esc(c.name)}</b><small>${esc(c.story ? c.story.split(/(?<=[.!?])\s/)[0] : c.role)}</small></a></li>`).join('')}</ul>
     <p class="more" data-rv><a class="btn ghost" href="/about/dex/">도감 전체 보기</a></p>
+  </section>
+
+  <section class="px-deck pc-only wrap" aria-label="도감 카드" data-drag>
+    <div class="pd-head"><p class="eyebrow">JIHOO DEX</p><h2 class="h sec-t">이런 애들이 있다</h2><p class="pd-hint">카드를 누르면 뒤집히고, 옆으로 던지면 다음 지후</p>
+      <p class="pd-btns"><button type="button" class="btn ghost sm" data-pd="flip">뒤집기</button><button type="button" class="btn ghost sm" data-pd="next">다음</button><a class="btn sm" href="/about/dex/">도감 전체 보기</a></p></div>
+    <div class="pd-stack">${deck.map((c, i) => `<article class="pd-card" tabindex="0" style="--jc:${esc(c.color)};--k:${i}" aria-label="${esc(c.name)}"><div class="pd-f"><div class="pd-pic">${imgL(c)}</div><b class="h">${esc(c.name)}</b><small>${esc(c.rarityKo)} · ${esc(c.role)}</small></div><div class="pd-b"><b class="h">${esc(c.name)}</b><p>${esc(c.story.split(/(?<=[.!?])\s/).slice(0, 4).join(' '))}</p><a href="/about/dex/${esc(c.id)}/">자세히 →</a></div></article>`).join('')}</div>
   </section>
 
   ${n0 ? `<section class="latest wrap" aria-label="최근 업데이트">
@@ -66,6 +108,7 @@ ${nav('home')}
   </section>
 </main>
 ${foot()}
+<script defer src="/about/js/battle.js"></script>
 <script defer src="/about/js/home.js"></script>
 </body>
 </html>

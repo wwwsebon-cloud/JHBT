@@ -86,3 +86,42 @@ test('home.css: 첫 문구는 320px 폰에서도 한 줄에 들어간다 (최소
   const m = fs.readFileSync(path.join(REPO, 'about/css/home.css'), 'utf8').match(/\.hero-t \{[^}]*font-size: clamp\((\d+)px, ([\d.]+)vw/);
   assert.ok(m); assert.ok(+m[1] <= 44 && +m[2] * 3.2 * 6.4 <= 300, m && m[0]);
 });
+
+// ── PC판 ──
+function pcBoot(q, reduce) { // head 의 판별 스크립트를 가짜 브라우저에서 돌린다
+  const h = pages().head({ title: 't', desc: 'd', url: 'u' }), m = h.match(/<script id="pcBoot">([\s\S]*?)<\/script>/);
+  assert.ok(m, 'pcBoot 스크립트'); const added = [], cls = new Set();
+  const doc = { documentElement: { classList: { add: c => cls.add(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) } };
+  vm.runInNewContext(m[1], { document: doc, window: { matchMedia: s => ({ matches: /reduce/.test(s) ? reduce : q }) } });
+  return { cls, added };
+}
+test('head: PC (넓은 화면 + 마우스) 면 html.pc 와 pc.css · pc.js', () => {
+  const r = pcBoot(true, false); assert.ok(r.cls.has('pc'));
+  assert.deepEqual(r.added.map(e => e.href || e.src).sort(), ['/about/css/pc.css', '/about/js/pc.js']);
+});
+test('head: 휴대폰 · 움직임 줄이기면 PC 파일을 안 받는다', () => {
+  for (const [q, rd] of [[false, false], [true, true]]) { const r = pcBoot(q, rd); assert.equal(r.cls.size, 0); assert.equal(r.added.length, 0); }
+});
+const HOME = () => pages().renderHome(DEX(), NEWS());
+test('renderHome PC: 휴대폰 칸 · PC 칸 나눔', () => { const h = HOME();
+  for (const k of ['gather', 'teaser']) assert.match(h, new RegExp(`class="${k}[^"]*mo-only`));
+  for (const k of ['px-float', 'px-type', 'px-river', 'px-battle', 'px-deck']) assert.match(h, new RegExp(`class="${k}[^"]*pc-only`), k);
+  assert.ok(h.includes('data-hold')); });
+test('renderHome PC: 지후 행렬에 모든 지후 · 세 줄 · 그림은 lazy', () => { const d = DEX(), h = HOME();
+  const river = h.slice(h.indexOf('class="px-river'), h.indexOf('class="px-battle'));
+  assert.equal((river.match(/class="px-row"/g) || []).length, 3);
+  for (const c of d) if (c.pic) assert.ok(river.includes(`/about/dex/${c.id}/`), c.id);
+  assert.ok(!/<img(?![^>]*loading="lazy")/.test(river)); });
+test('renderHome PC: 전투 10명 · 카드 더미 (앞 그림 · 뒤 서사) — 실제 도감', () => { const h = pages().renderHome(require(path.join(REPO, 'about/data/dex.json')), NEWS());
+  const j = JSON.parse(h.match(/<script type="application\/json" id="pbData">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(j.length, 10); assert.equal(j.filter(u => u.side === 0).length, 5); for (const u of j) assert.ok(u.name && u.skill && !/</.test(u.skill));
+  assert.ok((h.match(/class="pd-card"/g) || []).length >= 8); assert.match(h, /class="pd-b"/); });
+test('battle.js: 같은 시드 → 같은 결과 · 한쪽 전멸로 끝남', () => {
+  const B = require(path.join(REPO, 'about/js/battle.js'));
+  const u = Array.from({ length: 10 }, (_, i) => ({ side: i < 5 ? 0 : 1 }));
+  const a = B.battleScript(u, 7), b = B.battleScript(u, 7);
+  assert.deepEqual(a, b); assert.ok(a.events.length > 10);
+  const hp = u.map(() => 100); for (const e of a.events) hp[e.to] -= e.dmg;
+  const alive = s => u.some((x, i) => x.side === s && hp[i] > 0);
+  assert.notEqual(alive(0), alive(1)); assert.equal(a.win, alive(0) ? 0 : 1);
+});

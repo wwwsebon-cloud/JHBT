@@ -18,7 +18,7 @@
     }
 
     // 2. 집결: 화면을 잠깐 고정하고 흩어진 지후들이 제자리로 모인다
-    var lis = gsap.utils.toArray('.gather-g li');
+    var lis = document.documentElement.classList.contains('pc') ? [] : gsap.utils.toArray('.gather-g li'); /* PC 는 집결 칸이 숨어 있다 (pc.js 의 지후 행렬) */
     if (lis.length) {
       var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
       var from = lis.map(function () { return { x: (rnd() - 0.5) * 1.6, y: (rnd() - 0.5) * 1.4, r: (rnd() - 0.5) * 80, s: 0.4 + rnd() * 0.5 }; });

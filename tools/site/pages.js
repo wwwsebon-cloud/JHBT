@@ -21,6 +21,7 @@ function head({ title, desc, url, image, css = ['dex'] }) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary">\n` : ''}<link rel="icon" href="/favicon.ico">
+<script id="pcBoot">(function () { var m = window.matchMedia; if (!m || !m('(min-width: 1024px) and (hover: hover) and (pointer: fine)').matches || m('(prefers-reduced-motion: reduce)').matches) return; var d = document; d.documentElement.classList.add('pc'); try { if (sessionStorage.getItem('pcIn')) { sessionStorage.removeItem('pcIn'); d.documentElement.classList.add('pc-in'); } } catch (e) {} var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = '/about/css/pc.css'; d.head.appendChild(l); var s = d.createElement('script'); s.src = '/about/js/pc.js'; s.defer = true; d.head.appendChild(s); })();</script>
 <link rel="stylesheet" href="/about/css/site.css">
 ${css.map(c => `<link rel="stylesheet" href="/about/css/${c}.css">`).join('\n')}
 <script defer src="/about/vendor/gsap.min.js"></script>
