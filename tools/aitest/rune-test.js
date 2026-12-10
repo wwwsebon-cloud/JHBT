@@ -87,11 +87,11 @@ const T = {
     ok(await g.js(`!profile.rune.star && (profile.rune.inv.length === 1 || profile.rune.du > 0)`), '결과 → 룬 받음 (또는 자동 분해)');
     await g.js(`(() => { const R = profile.rune; R.inv = [runeMake(4), runeMake(1), runeMake(2)]; rgClose(); runePgOpen(); return 1; })()`);
     const id = await g.js(`profile.rune.inv[0].id`);
-    await g.tap(`#runePg .rp-inv [data-rp="r:${id}"]`); await g.tap('#runePg .rp-dt [data-rp="eq"]');
+    await g.tap(`#runePg .rx2 .ls [data-rp="r:${id}"]`); await g.tap('#runePg .rx2 .tk [data-rp="eq"]');
     ok(await g.js(`profile.rune.bd[0] === ${id}`), '장착');
     ok(await g.js(`document.querySelector('#runePg [data-rp="dis"]').disabled`), '장착한 룬은 분해 버튼이 꺼짐');
     await sh('rune-pg.png');
-    await g.tap('#runePg .rp-dt [data-rp="eq"]'); ok(await g.js(`profile.rune.bd[0] === 0`), '해제');
+    await g.tap('#runePg .rx2 .tk [data-rp="eq"]'); ok(await g.js(`profile.rune.bd[0] === 0`), '해제');
     await g.tap('#runePg [data-rp="dis"]'); await g.tap('#runePg [data-rp="dis"]');
     ok(await g.js(`!profile.rune.inv.some(r => r.id === ${id})`), '두 번 눌러 분해');
   },
