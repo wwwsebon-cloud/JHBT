@@ -1,4 +1,4 @@
-// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop> [스크린샷 폴더]
+// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop|menu> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -47,6 +47,14 @@ const T = {
     ok(JSON.stringify(r.days) === '[1,1,0]', `날짜 차이 (${r.days})`);
     ok(r.q === 0, 'AI 시험 · 개발 주소에서는 안 셈');
     ok(r.fun === false && r.lab, '스위치 처음 꺼짐 · 개발자 도구 칸 있음');
+  },
+  async menu(g, dir) { /* 3단계 메뉴 (≡) */
+    await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만|확인/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(400);
+    await g.js(`u2Set({ menuOpen: true })`); await g.sleep(500);
+    ok(await g.js(`document.querySelectorAll('#ui2 .u5-mpan .gd > button').length`) >= 10, '메뉴 칸 10개 이상'); ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
+    if (dir) await g.shot(require('path').join(dir, 'ui5-menu.png'));
+    await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만|확인/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(300);
+    { const t = await g.tap('#ui2 .u5-mpan .x'); ok(t.ok, '닫기 누르기' + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await g.sleep(400); ok(await g.js('!UI2.st.menuOpen') === true, '메뉴 닫힘');
   },
   async shop(g, dir) { /* 2단계 재화처분위원회 */
     const n = sel => g.js(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
