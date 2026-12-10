@@ -108,8 +108,12 @@ ${foot()}
 }
 
 // about/dex/<id>/index.html 을 모두 쓰고 · 없어진 지후 폴더는 지운다
+function bust(html, aboutDir) { /* 사이트 css · js 주소에 내용 해시 (브라우저가 옛 파일을 10분 기억해 새 페이지와 섞이지 않게) */
+  const fs = require('fs'), path = require('path'), crypto = require('crypto');
+  return html.replace(/\/about\/((?:css|js)\/[\w-]+\.(?:css|js))/g, (m, f) => { try { return m + '?v=' + crypto.createHash('md5').update(fs.readFileSync(path.join(aboutDir, f))).digest('hex').slice(0, 8); } catch (e) { return m; } });
+}
 function writePages(aboutDir, dex, news) {
-  const fs = require('fs'), path = require('path'), base = path.join(aboutDir, 'dex'), keep = new Set(dex.map(c => c.id));
+  const fs0 = require('fs'), fs = Object.assign({}, fs0, { writeFileSync: (f, h) => fs0.writeFileSync(f, /\.html$/.test(f) ? bust(h, aboutDir) : h) }), path = require('path'), base = path.join(aboutDir, 'dex'), keep = new Set(dex.map(c => c.id));
   fs.mkdirSync(base, { recursive: true });
   for (const d of fs.readdirSync(base, { withFileTypes: true })) if (d.isDirectory() && !keep.has(d.name)) fs.rmSync(path.join(base, d.name), { recursive: true });
   for (const c of dex) { const dir = path.join(base, c.id); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), renderChar(c, dex)); }
