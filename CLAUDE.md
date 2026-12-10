@@ -40,6 +40,7 @@
 - `index.html` 하나가 게임 코드 전체 (빌드 없음 · 약 4MB · gzip 1.2MB) · **지후 그림은 `icons/pt/<이름>-<해시>.webp`** (R3.11 build 13 · 「성능 규칙」의 첫 로딩). 로컬: `python -m http.server 8766` → `index.html?bench=` (로그인 없이 · 시험 함수 `window.__rejhbt` · 개발 주소에서만).
 - R1 (v8.1) 코드: `git show origin/archive/v8.1:index.html`.
 - **사이트 배포 (GitHub Pages · jihoobattle.kr)**: `_config.yml` 의 `exclude` 로 게임에 안 쓰는 폴더 (infographics · tools · docs · app · 지후초상화 …) 를 뺀다 (225MB 가 되자 10분 제한으로 실패했었다) · 큰 폴더를 새로 올리면 여기에 더한다. 상태: `https://api.github.com/repos/wwwsebon-cloud/JHBT/actions/runs` · 사이트 버전 `curl jihoobattle.kr` 의 `jihoo-version`.
+- **홍보 사이트 `jihoobattle.kr/about/`** (설계 `docs/superpowers/specs/2026-12-10-promo-site-design.md` · 계획 `docs/superpowers/plans/2026-12-10-promo-site.md`): 손으로 고치는 파일은 `about/css` · `about/js` · `tools/site/` (`pages.js` 상세 · 목록 · `front.js` 홈 · 소식 · 특징 문구 `feats`) · `about/index.html` · `about/dex/` · `about/news/` · `about/data/` 는 `build.js` 가 만든다 (손대지 않는다) · 시험 `node --test tools/site/test.js` · `MSYS_NO_PATHCONV=1 node tools/site/smoke.js` (375px · 넘침 · 오류 · 움직임 줄이기) · `sw.js` 는 `/about/` 을 가로채지 않는다 (지우지 말 것) · 블랙 + 화이트 · 색은 지후 색만 · 첫 문구 「지후배틀 해라」 (마침표 없음).
 - **서버 규칙** `firestore.rules`: 사용자 PC 에서 **`node tools/rules-deploy.js`** (서비스 계정 키 · `문서/jhbt-app/rules.json` · `--dry` 로 차이만) · 콘솔에 파일 전체를 붙여 넣어도 된다. 사용자가 직접 게시할 때는 **`tools/rules-copy.bat`** (클립보드에 복사하고 콘솔 규칙 화면을 연다).
 - **사용자가 터미널 없이 GitHub 웹으로 `index.html` 만 올리는 때가 있다** («Add files via upload») → 다음 작업 시작에 `git fetch` → fast-forward → 패치노트 개수 확인 → 빠진 문서 · 인포그래픽 · 총정리를 채운다.
 
@@ -48,8 +49,9 @@
 2. 버전 / build 메타.
 3. `PATCH_NOTES` — **아래 「패치노트 작성 규칙」** (R3.13~ 새 형식 · 하루 한 항목을 최종 결과로 고친다 · 「추가 패치 (build N)」 칸은 만들지 않는다).
 4. 검사: `python tools/comment-check.py` · 스크립트 문법 (큰 `<script>` 를 뽑아 `node --check`) · 헤드리스 전투 · 첫 로딩 · 지후 설명을 건드렸으면 `python tools/voice/voice-check.py --ids <id,…>`.
-5. 커밋 · 머지 (인포그래픽은 build 마다 만들지 않는다 → 하루의 마지막 업데이트 때 만들고 그때 PNG 를 `SendUserFile`).
-6. 이 파일 맨 아래 「최근 변경」 갱신 (최근 2개 버전만 · 모든 세션이 알아야 할 것은 위쪽 규칙 칸으로).
+5. **홍보 사이트 갱신**: 지후 수치 · 설명 · 서사 · 패치노트를 바꿨으면 `node tools/site/build.js` (도감 · 소식 · 홈을 게임에서 다시 뽑는다 · 약 10초) → `about/` 도 같이 커밋.
+6. 커밋 · 머지 (인포그래픽은 build 마다 만들지 않는다 → 하루의 마지막 업데이트 때 만들고 그때 PNG 를 `SendUserFile`).
+7. 이 파일 맨 아래 「최근 변경」 갱신 (최근 2개 버전만 · 모든 세션이 알아야 할 것은 위쪽 규칙 칸으로).
 
 ## 패치노트 작성 규칙 (R3.13~ · 시안 https://claude.ai/artifact/DWA68mdapf5KPoaEq8qVDh · 사용자 확정 2026-12-02)
 - **한 항목 = 한 줄 · 14자 안팎 · 명사형** (「모집 탭 새 디자인」 · 「~했어요」 금지) · 수치는 `이전 → 이후` (이전 값은 코드 기준) · 흐린 보충 `s` 는 꼭 필요할 때만 12자 안팎.
