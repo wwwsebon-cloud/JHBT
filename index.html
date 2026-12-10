@@ -10328,6 +10328,7 @@ html body #accModal .a2 .accnew { margin:0 0 14px; padding:18px; background:var(
 <sc-if value="{{ u3.pg2 }}"><div class="u3-pgfull" data-screen-label="u3pg-{{ u3.pg2.k }}"><div class="u3-pghd"><button type="button" onClick="{{ u3.pg2.back }}" aria-label="뒤로" class="u3-pgback"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8e3d8" stroke-width="2"><path d="M15 5l-7 7 7 7"></path></svg></button><div class="u3-pgtt"><span>[ {{ u3.pg2.en }} ]</span><b>{{ u3.pg2.t }}</b></div><span class="u3-pgsp"></span><span class="u3-pgr">{{ u3.pg2.right }}</span></div><div data-u2host="1" class="u2-host u3-host"></div></div></sc-if>
 <sc-if value="{{ u3.old }}"><div class="u3-old" data-screen-label="u3old"><div class="u2-app k-app u3-oldapp"></div></div></sc-if>
 </template>
+<template id="ui5Tpl"><!-- ui5 (2026-12-10 · 옮긴 화면만 그린다 · U5_DONE) --><div class="u5 u5-root"></div></template>
 <!-- ui4-end -->
 <!-- 로비 -->
 <div id="screen-lobby" class="screen">
@@ -10893,7 +10894,7 @@ html.b4-dk #studio { background:#0b0b0c; }
 </script>
 <script>
 (function () { // R3.4 build 2 스튜디오 로고: 화면에 맞춰 키우고 · 끝나면 (또는 누르면) 지우고 부팅 화면을 시작한다
-  try { if (localStorage.getItem('rejhbt-ui4-theme') === 'dark') document.documentElement.classList.add('b4-dk'); } catch (e) {}
+  try { if (localStorage.getItem('rejhbt-ui4-theme') === 'dark' && !(/[?&]ui5=1/.test(location.search) || (localStorage.getItem('rejhbt-ui5') === '1' && !/[?&]ui5=0/.test(location.search)))) document.documentElement.classList.add('b4-dk'); } catch (e) {} /* ui5 는 다크 없음 */
   var el = document.getElementById('studio'); if (!el) return;
   var fit = function () { el.style.setProperty('--ss', Math.min(innerWidth / 1280, innerHeight / 720).toFixed(4)); }; fit(); addEventListener('resize', fit);
   var over = false;
@@ -30449,8 +30450,9 @@ function helpBodyHtml(tab) {
 // 환경설정: 효과음 음량 · 배속 기억 · 닉네임
 // ═════════ 인게임 설정 (R2.12.1) — 이 기기에만 저장 ═════════
 /* R3.4 build 2: U4 는 bsetApply() 가 처음 불리기 전에 선언해야 한다 (const 를 선언 전에 읽으면 typeof 도 오류 → 첫 로딩이 멈췄다) */
-const U4 = { on: true, dark: false, fail: 0, miss: new Set(), missT: 0 };
+const U4 = { on: true, dark: false, fail: 0, miss: new Set(), missT: 0 }; const U5 = { on: false, fail: 0 }; /* ui5 (2026-12-10 · 숨긴 채 옮기는 중) · ?ui5=1 켬 · ?ui5=0 끔 (localStorage rejhbt-ui5) · 다 옮기면 기본으로 켠다 */
 (function () { try { const q = new URLSearchParams(location.search).get('ui4'); if (q === '0') localStorage.setItem('rejhbt-ui4', '0'); else if (q) localStorage.removeItem('rejhbt-ui4'); if (q === 'dark' || q === 'light') localStorage.setItem('rejhbt-ui4-theme', q); U4.on = localStorage.getItem('rejhbt-ui4') !== '0'; U4.dark = localStorage.getItem('rejhbt-ui4-theme') === 'dark'; } catch (e) {} })();
+(function () { try { const q = new URLSearchParams(location.search).get('ui5'); if (q === '1' || q === '0') localStorage.setItem('rejhbt-ui5', q); U5.on = localStorage.getItem('rejhbt-ui5') === '1'; if (U5.on) U4.dark = false; /* ui5 는 다크 없음 · ui4 다크 설정 (rejhbt-ui4-theme) 은 건드리지 않는다 */ } catch (e) {} })();
 const BSET_KEY = 'rejhbt-bset', BSET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(BSET_KEY) || '{}') || {}; } catch (e) {} return { dark: !!o.dark, light: !!o.light, cam3d: !!o.cam3d, fs: o.fs !== false, gl: o.gl !== false, ubar: o.ubar !== false, low: !!o.low, grid: o.grid !== false, hpnum: o.hpnum !== false, dmg: o.dmg !== false }; })();
 function bsetApply() { const c = document.body.classList; c.toggle('b-dark', BSET.dark); if (U4.on) BSET.light = !U4.dark; /* R3.4: ui4 가 켜져 있으면 ui4 테마와 같이 */ c.toggle('b-light', BSET.light); /* R3.0 전투 화면 라이트 */ c.toggle('b-low', BSET.low); c.toggle('b-noubar', !BSET.ubar); /* R3.0 build 6 */ c.toggle('b-nogrid', !BSET.grid); c.toggle('b-nohp', !BSET.hpnum); try { localStorage.setItem(BSET_KEY, JSON.stringify(BSET)); } catch (e) {} }
 bsetApply();
@@ -31018,14 +31020,14 @@ function u2Render(tick) { if (PVW) return; /* 미리보기 창은 로비를 그�
 }
 function u2RenderGo(tick) { // tick: 1초 타이머 (R2.29: 바뀐 게 없으면 DOM 을 건드리지 않는다)
   { const host = $('ui2').querySelector('[data-u2host]'), cur = host && host.firstElementChild; if (cur && cur.id !== 'screen-' + UI2.st.page) u2Home(cur.id.replace('screen-', '')); } // 페이지가 바뀌면 담긴 화면을 먼저 제자리로 (통째로 바뀌는 칸과 함께 사라지지 않게)
-  UI2.h = []; const u3 = u3Use(), out = [], sc = u3 ? u3Vals() : u2Vals(); let u4 = u3 && u4Use(); if (u4) { try { sc.u4 = u4Extra(sc); } catch (e) { u4 = false; console.error('ui4', e); u4Fail(e); } } /* R3.4: ui4 값이 틀리면 이번 차례는 ui3 */ const tpl = $(u4 ? 'ui4Tpl' : u3 ? 'ui3Tpl' : 'ui2Tpl').content; $('ui2').classList.toggle('u3m', u3); $('ui2').classList.toggle('u4m', u4); document.body.classList.toggle('u4-on', u4); if (u3) u3Fit(); /* R3.1 새 로비 ui3 · R3.4 ui4 */
+  UI2.h = []; const u3 = u3Use(), out = [], sc = u3 ? u3Vals() : u2Vals(); let u4 = u3 && u4Use(); if (u4) { try { sc.u4 = u4Extra(sc); } catch (e) { u4 = false; console.error('ui4', e); u4Fail(e); } } /* R3.4: ui4 값이 틀리면 이번 차례는 ui3 */ let u5 = u4 && u5Use() && U5_DONE.has(u5Key(sc)); if (u5) { try { sc.u5 = u5Extra(sc); } catch (e) { u5 = false; console.error('ui5', e); u5Fail(e); } } /* ui5: 옮긴 화면만 · 값이 틀리면 이번 차례는 ui4 */ const tpl = $(u5 ? 'ui5Tpl' : u4 ? 'ui4Tpl' : u3 ? 'ui3Tpl' : 'ui2Tpl').content; $('ui2').classList.toggle('u3m', u3); $('ui2').classList.toggle('u4m', u4 && !u5); $('ui2').classList.toggle('u5m', u5); document.body.classList.toggle('u4-on', u4); document.body.classList.toggle('u5-on', u4 && u5Use()); if (u3) u3Fit(); /* R3.1 새 로비 ui3 · R3.4 ui4 */
   for (const c of tpl.childNodes) u2Walk(c, sc, out);
-  const box = $('ui2'), html = u4 ? u4Recolor(out.join('')) : out.join(''); /* R3.4 build 5: ui4 는 ui3 창의 인라인 색을 바꾼다 */ if (tick && html === UI2.lastHtml && box.firstElementChild) return; UI2.lastHtml = html; const nu = document.createElement('div'); nu.innerHTML = html; // R2.29: 예전엔 1초마다 로비 전체를 다시 만들어 비교 (지후 탭 폰 ×4 에서 88ms)
+  const box = $('ui2'), html = u4 && !u5 ? u4Recolor(out.join('')) : out.join(''); /* R3.4 build 5: ui4 는 ui3 창의 인라인 색을 바꾼다 */ if (tick && html === UI2.lastHtml && box.firstElementChild) return; UI2.lastHtml = html; const nu = document.createElement('div'); nu.innerHTML = html; // R2.29: 예전엔 1초마다 로비 전체를 다시 만들어 비교 (지후 탭 폰 ×4 에서 88ms)
   for (const [q, c] of U2_GRID_TAG) nu.querySelectorAll(q).forEach(e => e.classList.add(c)); // R2.18 build 5: CSS 의 [style*=…] 선택자 대신 클래스 (속성 선택자가 있으면 전투 중 인라인 style 이 바뀔 때마다 자식 div 를 모두 다시 계산한다)
   if (!box.firstElementChild) { box.append(...nu.childNodes); u2ArenaFit(); return; }
   const a = [...box.childNodes], b = [...nu.childNodes];
   b.forEach((c, i) => (i < a.length ? u2Morph(a[i], c) : box.appendChild(c))); for (let i = b.length; i < a.length; i++) a[i].remove();
-  u2Attach(); u2ArenaFit(); if (u4) u4TabFx(); /* R3.4 build 5: 탭 전환 연출 */
+  u2Attach(); u2ArenaFit(); if (u4 && !u5) u4TabFx(); /* R3.4 build 5: 탭 전환 연출 */
 }
 function u2ArenaFit() { u2FanFit(); } // R2.27: 예전 아레나 대신 덱 부채꼴
 addEventListener('resize', () => u2ArenaFit());
@@ -31056,7 +31058,7 @@ const u3Use = () => true; /* ui3 고정: 예전 ui2 로비로 돌아가지 않�
 // 뿌리 클래스는 `u3 u4` — ui3 의 창 · 시트 (메뉴 · 우편 · 설정 …) 가 그대로 돌고 (아직 크림슨 레저 테마 · 차례로 옮긴다) 튜토리얼 훅 (.tut-hot · TUT.u3) 도 그대로
 /* U4 선언은 bsetApply 앞으로 옮김 (R3.4 build 2) */
 const u4Use = () => !!U4.on;
-function u4Theme(dark) { U4.dark = !!dark; try { localStorage.setItem('rejhbt-ui4-theme', dark ? 'dark' : 'light'); } catch (e) {} document.body.classList.toggle('u4-dark', U4.dark); BSET.light = !U4.dark; bsetApply(); try { CV.spr.clear(); (S.units || []).forEach(u => { u._cvB = null; }); } catch (e) {} if (UI2.on) u2Render(); } /* 전투 화면도 같이 (BSET.light = ui4 가 켜져 있으면 !U4.dark) */
+function u4Theme(dark) { if (u5Use()) { U4.dark = false; document.body.classList.remove('u4-dark'); return; } /* ui5 는 다크 없음 */ U4.dark = !!dark; try { localStorage.setItem('rejhbt-ui4-theme', dark ? 'dark' : 'light'); } catch (e) {} document.body.classList.toggle('u4-dark', U4.dark); BSET.light = !U4.dark; bsetApply(); try { CV.spr.clear(); (S.units || []).forEach(u => { u._cvB = null; }); } catch (e) {} if (UI2.on) u2Render(); } /* 전투 화면도 같이 (BSET.light = ui4 가 켜져 있으면 !U4.dark) */
 document.body.classList.toggle('u4-dark', U4.on && U4.dark);
 // R3.4 build 5: ui4 에서 아직 ui3 마크업인 창 (햄버거 · 프로필 · 우편 · 환경설정 · 가방 · 매거진 …) 의 인라인 색을 ui4 변수로 — 그린 HTML 문자열을 속성별로 바꾼다 (배경 어두움 → 패널 · 크림슨 → 잉크 · 금색 → 주황 · 밝은 글자 → 잉크)
 const U4_RCOL = (() => { const M = (o) => { const r = {}; Object.entries(o).forEach(([v, ks]) => ks.split(' ').forEach(k => { r[k] = v; })); return r; };
@@ -31250,6 +31252,15 @@ function u4RvDone() {
   if ($('u4rvAgain')) $('u4rvAgain').onclick = () => { if (!free10 && profile.dia < cost) return banner('다이아가 부족해요'); if (nb) pull(10, false, true); else if (GR.again === 10) pull10Go(GR.pu); else pull(GR.again, false, false, GR.pu); };
 }
 // u4-js-end
+// u5-js-begin
+// ═════════ ui5 (2026-12-10 · 설계 docs/superpowers/specs/2026-12-10-ui5-design.md · 계획 docs/superpowers/plans/2026-12-10-ui5.md · 값 docs/ui5/README.md)
+// ui3 · ui4 와 같은 템플릿 엔진 (u2Walk · u2Morph) · 값은 u3Vals() + u4Extra 그대로 + u5Extra (v.u5.*) · 옮긴 화면 (U5_DONE) 만 ui5Tpl 로 · 나머지는 ui4 그대로
+const u5Use = () => !!U5.on && u4Use();
+const U5_DONE = new Set(); /* 옮긴 화면 열쇠 ('main' · 'units' · 'ov:mail' …) · 단계마다 하나씩 */
+function u5Key(sc) { const u = (sc && sc.u3) || {}, o = u.ov; if (o) return 'ov:' + String(o.en || o.t || 'x').toLowerCase().replace(/[^a-z0-9]+/g, '-'); return u.scr === 'battle' || !u.scr ? 'main' : String(u.scr); }
+function u5Extra(v) { return {}; }
+function u5Fail(e) { U5.fail = (U5.fail | 0) + 1; if (DEV_HOST) console.warn('ui5 → 이번 차례는 ui4', e); }
+// u5-js-end
 function u3Mob() { try { return matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 560; } catch (e) { return false; } } /* R3.1 build 3 폰: 무대를 높이가 아니라 폭에 맞춰 크게 (논리 높이 540 까지) */
 function u3Fit() { const b = $('ui2'); if (!b) return; const w = innerWidth, h = innerHeight, mob = u3Mob(), s = (mob ? Math.min(w / 1280, h / 540) : Math.min(w / 1280, h / 720)) || 1; b.classList.toggle('u3mob', mob); b.style.setProperty('--u3s', String(s)); b.style.setProperty('--u3w', (w / s).toFixed(1) + 'px'); b.style.setProperty('--u3h', (h / s).toFixed(1) + 'px'); }
 addEventListener('resize', u3Fit); if (U3.on) document.body.classList.add('u3-on'); /* 공통 테마 */
