@@ -1,0 +1,92 @@
+// 홍보 사이트: 지후 상세 정적 페이지 (about/dex/<id>/index.html) — 순수 함수 + 쓰기
+'use strict';
+const SITE = 'https://jihoobattle.kr';
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rich = s => esc(s).replace(/&lt;(\/?)b&gt;/g, '<$1b>'); // <b> 만 살린다
+const num = n => typeof n === 'number' ? n.toLocaleString('en-US') : esc(n);
+const firstSentence = s => { const m = String(s || '').match(/^.*?[.!?。](?=\s|$)/); return (m ? m[0] : String(s || '')).slice(0, 120); };
+
+// 모든 페이지 공통 머리 · 메뉴 · 바닥 (홈 · 목록 · 소식 HTML 도 같은 모양을 손으로 따른다)
+function head({ title, desc, url, image, light }) {
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="지후배틀">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(url)}">
+${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary">\n` : ''}<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/about/css/site.css">
+<link rel="stylesheet" href="/about/css/dex.css">
+<script defer src="/about/vendor/gsap.min.js"></script>
+<script defer src="/about/vendor/ScrollTrigger.min.js"></script>
+<script defer src="/about/vendor/lenis.min.js"></script>
+<script defer src="/about/js/site.js"></script>
+</head>`;
+}
+function nav(cur) {
+  const l = (href, t, k) => `<a class="l" href="${href}"${cur === k ? ' aria-current="page"' : ''}>${t}</a>`;
+  return `<a class="skip" href="#main">본문으로</a>
+<nav class="sn" aria-label="사이트 메뉴"><a class="logo" href="/about/">지후배틀</a>${l('/about/dex/', '도감', 'dex')}${l('/about/news/', '소식', 'news')}<a class="btn sm" href="https://jihoobattle.kr/">플레이</a></nav>`;
+}
+const foot = () => `<footer class="sf"><a href="/about/">홈</a><a href="/about/dex/">도감</a><a href="/about/news/">소식</a><a href="/privacy.html">개인정보 처리방침</a><a href="/terms.html">이용약관</a><p>RE : 지후배틀</p></footer>`;
+const pic = (c, cls = '') => c.pic ? `<div class="pt ${cls}"><img src="${esc(c.pic)}" alt="${esc(c.name)}" width="256" height="256" loading="lazy" decoding="async"></div>` : `<div class="pt none ${cls}" role="img" aria-label="${esc(c.name)}">${esc(String(c.name).slice(0, 1))}</div>`;
+
+function renderChar(c, all) {
+  const i = all.findIndex(x => x.id === c.id), prev = all[(i - 1 + all.length) % all.length], next = all[(i + 1) % all.length];
+  const s = c.stats || {};
+  const stats = [['체력', num(s.hp)], ['공격', c.atkShow ? esc(c.atkShow) : num(s.atk)], ['공격 간격', c.noAttack || !s.atkSpeed ? '—' : num(s.atkSpeed) + '초'],
+    ['사거리', typeof s.range === 'number' ? num(s.range) + '칸' : '근접'], ['이동속도', num(s.speed == null ? 1.6 : s.speed)]];
+  const desc = c.story ? firstSentence(c.story) : `${c.rarityKo} ${c.role}`;
+  return `${head({ title: `${c.name} | 지후배틀 도감`, desc, url: `${SITE}/about/dex/${c.id}/`, image: c.pic ? SITE + c.pic : null })}
+<body class="dexd" style="--jc:${esc(c.color)}">
+${nav('dex')}
+<main id="main">
+  <header class="dd-hero wrap">
+    <div class="dd-glow" aria-hidden="true"></div>
+    ${pic(c, 'dd-pt')}
+    <div class="dd-id">
+      <p class="dd-tags"><span class="rar ${esc(c.rarity)}">${esc(c.rarityKo)}</span><span class="dd-role">${esc(c.role)}</span></p>
+      <h1 class="h dd-name">${esc(c.name)}</h1>
+    </div>
+  </header>
+  ${c.story ? `<section class="story wrap" aria-label="서사"><p class="eyebrow">STORY</p><p class="dd-story" data-rv>${esc(c.story)}</p></section>` : ''}
+  <section class="dd-sec wrap" aria-label="능력">
+    <p class="eyebrow">ABILITY</p>
+    <div class="dd-ab">
+      ${c.passive ? `<div class="dd-card" data-rv><h2>패시브</h2><p>${rich(c.passive)}</p></div>` : ''}
+      ${c.skill ? `<div class="dd-card" data-rv><h2>스킬</h2><p>${rich(c.skill)}</p></div>` : ''}
+    </div>
+    ${c.info && c.info.length ? `<dl class="dd-info">${c.info.map(x => `<div data-rv><dt>${esc(x.t)}</dt><dd>${esc(x.d).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>` : ''}
+  </section>
+  <section class="dd-sec wrap" aria-label="기본 수치">
+    <p class="eyebrow">STATS · Lv1</p>
+    <ul class="dd-stats">${stats.map(([k, v]) => `<li data-rv><span>${k}</span><b>${v}</b></li>`).join('')}</ul>
+  </section>
+  <nav class="dd-pn wrap" aria-label="다른 지후">
+    <a href="/about/dex/${esc(prev.id)}/" class="dd-p">${pic(prev)}<span><small>이전</small>${esc(prev.name)}</span></a>
+    <a href="/about/dex/" class="btn ghost sm">도감 전체</a>
+    <a href="/about/dex/${esc(next.id)}/" class="dd-n"><span><small>다음</small>${esc(next.name)}</span>${pic(next)}</a>
+  </nav>
+</main>
+${foot()}
+</body>
+</html>
+`;
+}
+
+// about/dex/<id>/index.html 을 모두 쓰고 · 없어진 지후 폴더는 지운다
+function writePages(aboutDir, dex) {
+  const fs = require('fs'), path = require('path'), base = path.join(aboutDir, 'dex'), keep = new Set(dex.map(c => c.id));
+  fs.mkdirSync(base, { recursive: true });
+  for (const d of fs.readdirSync(base, { withFileTypes: true })) if (d.isDirectory() && !keep.has(d.name)) fs.rmSync(path.join(base, d.name), { recursive: true });
+  for (const c of dex) { const dir = path.join(base, c.id); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), renderChar(c, dex)); }
+  return dex.length;
+}
+
+module.exports = { renderChar, writePages, head, nav, foot, pic, esc, rich };

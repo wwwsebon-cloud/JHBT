@@ -14,7 +14,7 @@ function toDex(raw) {
     id: c.id, name: plain(c.name), rarity: c.rarity, rarityKo: RARITY_KO[c.rarity] || c.rarity, role: plain(c.roleTxt || c.role),
     color: c.color || '#888888', story: plain(c.story) || null, passive: clean(c.passive), skill: clean(c.skill),
     info: (c.info || []).map(([t, d]) => ({ t: plain(t), d: String(d || '').replace(/<[^>]+>/g, '').trim() })),
-    stats: { hp: c.hp, atk: c.atk, atkSpeed: c.atkSpeed, range: c.range, speed: c.speed },
+    stats: { hp: c.hp, atk: c.atk, atkSpeed: c.atkSpeed, range: c.range, speed: c.speed }, atkShow: plain(c.atkShow) || null, noAttack: !!c.noAttack,
     pic: c.portrait ? '/' + String(c.portrait).replace(/^\/+/, '') : null,
   })).sort((a, b) => rank(a.rarity) - rank(b.rarity) || a.name.localeCompare(b.name, 'ko'));
 }
