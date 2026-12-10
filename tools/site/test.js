@@ -30,3 +30,11 @@ test('toDex: 수치 · 도감 설명', () => { const c = data().toDex(RAW()).fin
 test('toNews: 최신순 · vShow', () => { const n = data().toNews(RAW()); assert.equal(n[0].vShow, 'v3.17'); assert.equal(n[1].vShow, 'v3.10'); });
 test('toNews: 예전 형식도 sections · label', () => { const n = data().toNews(RAW()); const old = n.find(x => x.v === 'R3.10'); assert.ok(old.sections.length > 0); assert.equal(old.sections[0].label, '추가 패치 (build 12)'); assert.deepEqual(n[0].sections.map(s => s.label), ['신규 지후', '밸런스']); });
 test('toDex: 그림 없으면 pic null', () => { const r = RAW(); r.chars[0].portrait = ''; assert.equal(data().toDex(r).find(c => c.id === 'fire').pic, null); });
+
+// ── 공용 CSS: 연출 숨김은 .js-anim 아래에만 (JS 가 안 떠도 다 보이게) ──
+test('site.css: 숨김은 js-anim 아래에만', () => {
+  const css = fs.readFileSync(path.join(REPO, 'about/css/site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const sels = [...css.matchAll(/([^{}]+)\{/g)].map(m => m[1].trim()).filter(s => s.includes('[data-rv'));
+  assert.ok(sels.length > 0, 'data-rv 규칙이 없다');
+  for (const s of sels) for (const one of s.split(',')) assert.ok(/^\.js-anim\b/.test(one.trim()), one);
+});
