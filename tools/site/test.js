@@ -91,7 +91,7 @@ test('home.css: 첫 문구는 320px 폰에서도 한 줄에 들어간다 (최소
 function pcBoot(q, reduce) { // head 의 판별 스크립트를 가짜 브라우저에서 돌린다
   const h = pages().head({ title: 't', desc: 'd', url: 'u' }), m = h.match(/<script id="pcBoot">([\s\S]*?)<\/script>/);
   assert.ok(m, 'pcBoot 스크립트'); const added = [], cls = new Set();
-  const doc = { documentElement: { classList: { add: c => cls.add(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) } };
+  const doc = { documentElement: { classList: { add: c => cls.add(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) }, addEventListener() {} };
   vm.runInNewContext(m[1], { document: doc, window: { matchMedia: s => ({ matches: /reduce/.test(s) ? reduce : q }) } });
   return { cls, added };
 }
@@ -124,4 +124,43 @@ test('battle.js: 같은 시드 → 같은 결과 · 한쪽 전멸로 끝남', ()
   const hp = u.map(() => 100); for (const e of a.events) hp[e.to] -= e.dmg;
   const alive = s => u.some((x, i) => x.side === s && hp[i] > 0);
   assert.notEqual(alive(0), alive(1)); assert.equal(a.win, alive(0) ? 0 : 1);
+});
+
+// ── PC판 리뷰 반영 ──
+const PCJS = () => fs.readFileSync(path.join(REPO, 'about/js/pc.js'), 'utf8');
+function pcBoot2(q) { // pcBoot 를 matchMedia change · 스크립트 onerror 까지 보는 가짜 브라우저
+  const h = pages().head({ title: 't', desc: 'd', url: 'u' }), m = h.match(/<script id="pcBoot">([\s\S]*?)<\/script>/);
+  const added = [], cls = new Set(), mq = [], ev = {}, win = { matchMedia: s => { const o = { matches: /reduce/.test(s) ? false : q, addEventListener: (t, f) => mq.push(f) }; return o; }, location: { reload() { win.reloaded = 1; } } };
+  const doc = { documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) }, addEventListener: (t, f) => { ev[t] = f; } };
+  win.document = doc; win.window = win;
+  vm.runInNewContext(m[1], win);
+  return { cls, added, mq, ev, win };
+}
+test('pcBoot: 창 크기가 PC ↔ 좁게 바뀌면 새로고침 · pc.js 를 못 받으면 html.pc 를 뗀다 · DOMContentLoaded 를 적어 둔다', () => {
+  const r = pcBoot2(true); assert.ok(r.mq.length >= 1); r.mq[0](); assert.equal(r.win.reloaded, 1);
+  const s = r.added.find(e => e.src); assert.equal(typeof s.onerror, 'function'); s.onerror(); assert.ok(!r.cls.has('pc'));
+  assert.equal(typeof r.ev.DOMContentLoaded, 'function'); r.ev.DOMContentLoaded(); assert.equal(r.win.__pcDcl, 1);
+});
+test('pc.js: DOMContentLoaded 전에는 시작하지 않는다 (home.js · battle.js 가 아직)', () => {
+  const ev = {}, cls = new Set(['pc']), win = { SITE: { anim: true }, gsap: {} };
+  const doc = { readyState: 'interactive', documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) } }, addEventListener: (t, f) => { ev[t] = f; }, querySelector: () => null, querySelectorAll: () => [] };
+  Object.assign(win, { window: win, document: doc, innerWidth: 1440, innerHeight: 900, addEventListener() {} });
+  vm.runInNewContext(PCJS(), win);
+  assert.equal(typeof ev.DOMContentLoaded, 'function', 'DOMContentLoaded 를 기다려야 한다');
+});
+test('pc.css: 내용을 겹치게 하는 배치는 pc.js 가 시작된 뒤 (html.pcr) 에만', () => {
+  const c = fs.readFileSync(path.join(REPO, 'about/css/pc.css'), 'utf8');
+  assert.ok(!/html\.pc \.feats? /.test(c), '.feats 배치가 html.pc 에 걸려 있다'); assert.match(c, /html\.pcr \.feat \{/);
+});
+test('PC 전투: 지후 자리가 HTML 에 있다 (JS 없이도 겹치지 않게)', () => {
+  const h = pages().renderHome(require(path.join(REPO, 'about/data/dex.json')), NEWS());
+  const u = h.match(/<button type="button" class="pb-u[^>]*>/g); assert.equal(u.length, 10);
+  for (const b of u) assert.match(b, /left:[\d.]+%;top:[\d.]+%/);
+});
+test('pc.js: 행렬은 누르자마자 포인터를 잡지 않는다 (링크 클릭이 살아야) · 히어로 글자 가림막을 연다 · 스킬 말풍선은 위 공간이 없으면 아래로', () => {
+  const j = PCJS(), rv = j.slice(j.indexOf('function river'), j.indexOf('function battle'));
+  const down = rv.slice(rv.indexOf("addEventListener('pointerdown'"), rv.indexOf("addEventListener('pointermove'"));
+  assert.ok(!down.includes('setPointerCapture'));
+  assert.match(j, /\.ln[\s\S]{0,80}overflow\s*[:=]\s*'?visible/);
+  assert.match(j, /tip\.classList\.toggle\('below'/); assert.match(fs.readFileSync(path.join(REPO, 'about/css/pc.css'), 'utf8'), /\.pb-tip\.below/);
 });

@@ -20,6 +20,7 @@ function renderHome(dex, news) {
   const withPic = dex.filter(c => c.pic);
   const floats = shuffle(withPic, 11).slice(0, 14);
   const all3 = shuffle(withPic, 31), rows = [0, 1, 2].map(k => all3.filter((c, i) => i % 3 === k)); /* 한 번 섞어 세 줄로 나눈다 (모든 지후가 한 번씩) */
+  const PB_POS = [[34, 24], [34, 50], [34, 76], [18, 37], [18, 63]]; /* 앞 3 · 뒤 2 (가로 %, 세로 %) · 빨강은 좌우 뒤집기 */
   const pb = BATTLE.flatMap((ids, side) => ids.map(id => by[id]).filter(Boolean).map(c => ({ id: c.id, name: c.name, color: c.color, pic: c.pic, side, rar: c.rarityKo, skill: plainT(c.skill || c.passive) })));
   const deck = shuffle(withPic.filter(c => c.rarity === 'legend' && c.story), 5).slice(0, 12);
   const imgL = c => `<img src="${esc(c.pic)}" alt="" width="256" height="256" loading="lazy" decoding="async">`;
@@ -65,7 +66,7 @@ ${nav('home')}
       <div class="pb-head"><p class="eyebrow">BATTLE</p><h2 class="h pb-t">놓으면<br>알아서 싸운다</h2><p class="pb-hint">지후를 누르면 스킬이 보여요</p></div>
       <div class="pb-stage">
         <div class="pb-board" aria-hidden="true"></div>
-        ${pb.map((u, i) => `<button type="button" class="pb-u s${u.side}" data-i="${i}" style="--jc:${esc(u.color)}" aria-label="${esc(u.name)}"><img src="${esc(u.pic)}" alt="" width="256" height="256" loading="lazy" decoding="async"><span class="pb-hp"><i></i></span></button>`).join('')}
+        ${pb.map((u, i) => { const k = pb.slice(0, i).filter(v => v.side === u.side).length, p = PB_POS[k] || PB_POS[0]; return `<button type="button" class="pb-u s${u.side}" data-i="${i}" style="--jc:${esc(u.color)};left:${u.side ? 100 - p[0] : p[0]}%;top:${p[1]}%" aria-label="${esc(u.name)}"><img src="${esc(u.pic)}" alt="" width="256" height="256" loading="lazy" decoding="async"><span class="pb-hp"><i></i></span></button>`; }).join('')}
         <div class="pb-fx" aria-hidden="true"></div>
         <p class="pb-win h" aria-live="polite"></p>
         <div class="pb-tip" role="status"></div>

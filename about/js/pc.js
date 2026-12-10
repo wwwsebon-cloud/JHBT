@@ -160,7 +160,7 @@
       var px = F.map(function (el) { return [g.quickTo(el, 'x', { duration: 1.1, ease: 'power3' }), g.quickTo(el, 'y', { duration: 1.1, ease: 'power3' })]; });
       // 글자 피하기 (home.js 가 이미 .ch 로 나눴다)
       var chs = qa('.hero-t .ch'), C = [];
-      function measure() { C = chs.map(function (c) { var r = c.getBoundingClientRect(); return [r.left + r.width / 2 - (g.getProperty(c, 'x') || 0), r.top + r.height / 2 + scrollY - (g.getProperty(c, 'y') || 0)]; }); }
+      function measure() { qa('.hero-t .ln').forEach(function (l) { l.style.overflow = 'visible'; }); /* 등장 가림막을 열어야 피하는 글자가 안 잘린다 */ C = chs.map(function (c) { var r = c.getBoundingClientRect(); return [r.left + r.width / 2 - (g.getProperty(c, 'x') || 0), r.top + r.height / 2 + scrollY - (g.getProperty(c, 'y') || 0)]; }); }
       var qx = chs.map(function (c) { return g.quickTo(c, 'x', { duration: 0.6, ease: 'power3' }); }), qy = chs.map(function (c) { return g.quickTo(c, 'y', { duration: 0.6, ease: 'power3' }); });
       setTimeout(measure, 1600); addEventListener('resize', function () { setTimeout(measure, 100); });
       H.addEventListener('pointermove', function (e) {
@@ -245,11 +245,11 @@
         var lim = 3000; if (off > lim) { off = lim; vel = 0; } if (off < -lim) { off = -lim; vel = 0; }
       }
       g.ticker.add(frame);
-      S.addEventListener('pointerdown', function (e) { if (e.button) return; drag = { x: e.clientX, t: performance.now() }; moved = 0; vel = 0; S.setPointerCapture && S.setPointerCapture(e.pointerId); });
+      S.addEventListener('pointerdown', function (e) { if (e.button) return; drag = { x: e.clientX, t: performance.now(), id: e.pointerId, cap: false }; moved = 0; vel = 0; }); /* 바로 잡으면 링크 클릭이 섹션으로 간다 → 끌기 시작한 뒤에 잡는다 */
       S.addEventListener('pointermove', function (e) {
         if (!drag) return; var dx = e.clientX - drag.x, now = performance.now();
         moved += Math.abs(dx); off -= dx; vel = -dx / Math.max(1, now - drag.t) * 16; drag.x = e.clientX; drag.t = now;
-        if (moved > 6) S.classList.add('drag');
+        if (moved > 6) { S.classList.add('drag'); if (!drag.cap && S.setPointerCapture) { drag.cap = true; try { S.setPointerCapture(drag.id); } catch (x) {} } }
       });
       function up() { if (!drag) return; drag = null; setTimeout(function () { S.classList.remove('drag'); }, 0); }
       S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up);
@@ -264,13 +264,8 @@
       // 파랑이 이기는 첫 시드 (늘 같은 판)
       var seed = 1, sc; do { sc = PB.battleScript(data, seed++); } while (sc.win !== 0 && seed < 200);
       // 자리 (가로 %, 세로 %): 앞 3 · 뒤 2
-      var POS = [[34, 24], [34, 50], [34, 76], [18, 37], [18, 63]];
-      var units = qa('.pb-u', S), at = [], cnt = [0, 0];
+      var units = qa('.pb-u', S), at = units.map(function (u) { return [parseFloat(u.style.left), parseFloat(u.style.top)]; }); /* 자리는 HTML (front.js) */
       g.set(units, { xPercent: -50, yPercent: -50, x: 0, y: 0 });
-      units.forEach(function (u, i) {
-        var d = data[i], k = cnt[d.side]++, p = POS[k], x = d.side ? 100 - p[0] : p[0];
-        at[i] = [x, p[1]]; u.style.left = x + '%'; u.style.top = p[1] + '%';
-      });
       var start = document.createElement('p'); start.className = 'pb-start'; start.textContent = '전투 시작'; stage.appendChild(start);
       g.set(start, { xPercent: -50, yPercent: -50 });
       var adv = at.map(function (p, i) { return p[0] + (data[i].side ? -5 : 5); });
@@ -313,7 +308,8 @@
         tip.innerHTML = ''; var b = document.createElement('b'); b.textContent = d.name; var sm = document.createElement('small'); sm.textContent = d.rar + ' · ' + (d.side ? '빨강' : '파랑');
         var p = document.createElement('p'); p.style.margin = '6px 0 0'; p.textContent = d.skill; tip.appendChild(b); tip.appendChild(sm); tip.appendChild(p);
         var left = Math.min(Math.max(r.left - sr.left + r.width / 2, 160), sr.width - 160);
-        tip.style.left = left + 'px'; tip.style.top = (r.top - sr.top) + 'px'; tip.classList.add('on');
+        var below = r.top - sr.top < 200; tip.classList.toggle('below', below); /* 위 공간이 모자라면 아래로 (무대가 잘라 낸다) */
+        tip.style.left = left + 'px'; tip.style.top = (below ? r.bottom - sr.top : r.top - sr.top) + 'px'; tip.classList.add('on');
       }
       units.forEach(function (u, i) { u.addEventListener('click', function (e) { e.stopPropagation(); show(i); }); });
       document.addEventListener('click', function () { if (cur >= 0) { tip.classList.remove('on'); cur = -1; } });
@@ -335,6 +331,7 @@
         if (i < A.length - 1) tl.to(chs, { yPercent: -110, opacity: 0, filter: 'blur(8px)', stagger: 0.015, duration: 0.45, ease: 'power3.in' })
           .to(rest, { opacity: 0, y: -30, duration: 0.3 }, '<').set(a, { autoAlpha: 0 });
       });
+      root.classList.add('pcr'); /* 여기까지 오면 겹쳐 놓는 배치를 켠다 (pc.css html.pcr) */
     }
 
     // ── 6. 카드 더미: 기울기 · 눌러 뒤집기 · 던져서 넘기기 ──
@@ -396,5 +393,6 @@
     }
   }
 
-  if (window.SITE && document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
+  // 동적으로 넣은 스크립트라 defer 가 안 먹는다 → home.js · battle.js 가 돈 뒤 (DOMContentLoaded) 에 시작 (pcBoot 가 __pcDcl 을 적는다)
+  if (window.__pcDcl || document.readyState === 'complete') init(); else document.addEventListener('DOMContentLoaded', init);
 })();
