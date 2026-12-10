@@ -174,3 +174,16 @@ test('site.js 안전장치: 숨겨진 칸 (display:none · 크기 0) 의 [data-r
   vm.runInNewContext(fs.readFileSync(path.join(REPO, 'about/js/site.js'), 'utf8'), win);
   assert.ok(cls.has('js-anim')); assert.equal(win.SITE.anim, true);
 });
+test('pcBoot: ?pc=1 이면 휴대폰에서도 PC판 (탭이 살아 있는 동안 유지) · ?pc=0 이면 끔', () => {
+  const run = (search, store) => {
+    const h = pages().head({ title: 't', desc: 'd', url: 'u' }), m = h.match(/<script id="pcBoot">([\s\S]*?)<\/script>/);
+    const cls = new Set(), added = [], ss = store || {};
+    const win = { matchMedia: () => ({ matches: false, addEventListener() {} }), location: { search, reload() {} },
+      sessionStorage: { getItem: k => (k in ss ? ss[k] : null), setItem: (k, v) => { ss[k] = String(v); }, removeItem: k => { delete ss[k]; } } };
+    win.document = { documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, createElement: t => ({ t }), head: { appendChild: e => added.push(e) }, addEventListener() {} };
+    win.window = win; vm.runInNewContext(m[1], win); return { cls, added, ss };
+  };
+  const a = run('?pc=1'); assert.ok(a.cls.has('pc')); assert.equal(a.added.length, 2);
+  const b = run('', a.ss); assert.ok(b.cls.has('pc'), '다음 페이지도 유지');
+  const c = run('?pc=0', a.ss); assert.ok(!c.cls.has('pc')); assert.ok(!run('', c.ss).cls.has('pc'));
+});

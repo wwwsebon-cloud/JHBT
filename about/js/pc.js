@@ -31,6 +31,12 @@
     if (!window.SITE || !SITE.anim || !window.gsap) { root.classList.remove('pc'); return; } /* 연출을 못 하면 휴대폰판 배치로 */
     var g = window.gsap, ST = window.ScrollTrigger;
     document.addEventListener('pointermove', function (e) { M.x = e.clientX; M.y = e.clientY; }, { passive: true });
+    safe('fps', function () { /* ?pc=1 로 강제로 켰을 때만 FPS 표시 (렉 보기) */
+      var on = false; try { on = sessionStorage.getItem('pcF') === '1'; } catch (e) {} if (!on) return;
+      var el = document.createElement('div'), n = 0, t0 = performance.now(), worst = 0, last = t0; el.className = 'pc-fps'; document.body.appendChild(el);
+      g.ticker.add(function () { var now = performance.now(); n++; worst = Math.max(worst, now - last); last = now;
+        if (now - t0 >= 1000) { el.textContent = Math.round(n * 1000 / (now - t0)) + ' FPS · 최악 ' + Math.round(worst) + 'ms'; n = 0; t0 = now; worst = 0; } });
+    });
     safe('cursor', cursor);
     safe('glow', glow);
     safe('magnet', magnet);
@@ -48,6 +54,7 @@
 
     // ── 커서 ──
     function cursor() {
+      if (!matchMedia('(hover: hover)').matches) return; /* 터치 기기 (?pc=1) 는 커서 그림 없음 */
       root.classList.add('pcc'); /* 'pc-cur' 는 커서 점 클래스라 html 에 쓰면 안 된다 */
       var dot = document.createElement('div'), ring = document.createElement('div'), lbl = document.createElement('b');
       dot.className = 'pc-cur'; ring.className = 'pc-ring'; ring.appendChild(lbl);
