@@ -35,10 +35,10 @@ const T = {
       document.body.appendChild(box); const cs = e => getComputedStyle(box.querySelector(e));
       return { y: cs('.u5-btn.y').backgroundImage, h: cs('.u5-btn.l').height, ttl: cs('.u5-ttl').fontFamily, body: cs('.u5-btn').fontFamily, ic: box.querySelectorAll('.u5-ic svg').length, n: Object.keys(U5_ICONS).length, none: u5Ic('없는것') }; })()`);
     ok(/linear-gradient/.test(r.y), `노랑 버튼 광택 (${r.y.slice(0, 40)})`); ok(r.h === '60px', `큰 버튼 60px (${r.h})`);
-    ok(/U5 Pop/.test(r.ttl) && /U5 Maple/.test(r.body), `글꼴 (${r.ttl} / ${r.body})`);
+    ok(/U5 Title/.test(r.ttl) && /U5 Body/.test(r.body), `글꼴 (${r.ttl} / ${r.body})`);
     ok(r.ic === r.n && r.n >= 10, `아이콘 SVG (${r.ic})`); ok(r.none === '', '없는 아이콘은 빈 글');
-    await g.until(`document.fonts.check("20px 'U5 Pop'") && document.fonts.check("700 20px 'U5 Maple'")`, 8000);
-    ok(await g.js(`document.fonts.check("20px 'U5 Pop'") && document.fonts.check("700 20px 'U5 Maple'")`) === true, '글꼴 파일 받음');
+    await g.until(`document.fonts.check("20px 'U5 Title'") && document.fonts.check("700 20px 'U5 Body'")`, 8000);
+    ok(await g.js(`document.fonts.check("20px 'U5 Title'") && document.fonts.check("700 20px 'U5 Body'")`) === true, '글꼴 파일 받음');
     if (dir) await g.clip(require('path').join(dir, 'ui5-parts.png'), 0, 0, 940, 330);
   },
   async funnel(g) {
