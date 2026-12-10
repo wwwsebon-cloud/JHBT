@@ -142,6 +142,22 @@ const sw = extra => ({ rep: true, spec: true, dev: false, by: 'op', at: 'x', ...
 test('운영자가 수집 스위치 바꾸기', 'ALLOW', { method: 'create', p: '/config/collect', uid: 'op', data: sw({ dev: true }), mocks: opM('op') });
 test('유저가 수집 스위치 바꾸기', 'DENY', { method: 'create', p: '/config/collect', data: sw({ by: 'u1' }), mocks: opM('u1') });
 test('수집 스위치 칸 빠짐', 'DENY', { method: 'create', p: '/config/collect', uid: 'op', data: { rep: true, by: 'op', at: 'x' }, mocks: opM('op') });
+test('운영자가 숫자 세기 켜기', 'ALLOW', { method: 'create', p: '/config/collect', uid: 'op', data: sw({ fun: true }), mocks: opM('op') });
+test('숫자 세기 스위치가 참거짓 아님', 'DENY', { method: 'create', p: '/config/collect', uid: 'op', data: sw({ fun: 'y' }), mocks: opM('op') });
+/* ui5 숫자 세기 (funnel) */
+const FON = { rep: true, spec: true, dev: false, fun: true };
+test('숫자 세기 첫 칸', 'ALLOW', { method: 'create', p: '/funnel/2026-12-10', data: { u5_load: 1 }, mocks: opM('u1', FON) });
+test('숫자 세기 +1', 'ALLOW', { p: '/funnel/2026-12-10', data: { u5_load: 4, u4_m1s: 2 }, old: { u5_load: 3, u4_m1s: 2 }, mocks: opM('u1', FON) });
+test('숫자 세기 새 칸 +1', 'ALLOW', { p: '/funnel/2026-12-10', data: { u5_load: 3, u5_d1: 1 }, old: { u5_load: 3 }, mocks: opM('u1', FON) });
+test('숫자 세기 +2', 'DENY', { p: '/funnel/2026-12-10', data: { u5_load: 5 }, old: { u5_load: 3 }, mocks: opM('u1', FON) });
+test('숫자 세기 줄이기', 'DENY', { p: '/funnel/2026-12-10', data: { u5_load: 2 }, old: { u5_load: 3 }, mocks: opM('u1', FON) });
+test('숫자 세기 두 칸 한꺼번에', 'DENY', { p: '/funnel/2026-12-10', data: { u5_load: 4, u4_m1s: 3 }, old: { u5_load: 3, u4_m1s: 2 }, mocks: opM('u1', FON) });
+test('숫자 세기 없는 칸', 'DENY', { method: 'create', p: '/funnel/2026-12-10', data: { uid: 1 }, mocks: opM('u1', FON) });
+test('숫자 세기 스위치 꺼짐', 'DENY', { method: 'create', p: '/funnel/2026-12-10', data: { u5_load: 1 }, mocks: opM('u1', { rep: true, spec: true, dev: false }) });
+test('숫자 세기 스위치 문서 없음', 'DENY', { method: 'create', p: '/funnel/2026-12-10', data: { u5_load: 1 }, mocks: opM('u1') });
+test('숫자 세기 날짜 아닌 문서', 'DENY', { method: 'create', p: '/funnel/abc', data: { u5_load: 1 }, mocks: opM('u1', FON) });
+test('유저가 숫자 읽기', 'DENY', { method: 'get', p: '/funnel/2026-12-10', old: { u5_load: 1 }, mocks: opM('u1') });
+test('운영자가 숫자 읽기', 'ALLOW', { method: 'get', p: '/funnel/2026-12-10', uid: 'op', old: { u5_load: 1 }, mocks: opM('op') });
 test('수집 스위치 지우기', 'DENY', { method: 'delete', p: '/config/collect', uid: 'op', old: sw(), mocks: opM('op') });
 test('누구나 수집 스위치 읽기', 'ALLOW', { method: 'get', p: '/config/collect', old: sw(), mocks: opM('u1') });
 test('전투기록 (꺼짐)', 'DENY', { method: 'create', p: '/mrp/u1_7', data: mr(), mocks: opM('u1', OFF) });

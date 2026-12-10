@@ -351,9 +351,9 @@ service cloud.firestore {
     match /config/{docId} {
       allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect';
       allow list: if false;
-      // 잠수함: config/collect = 수집 스위치 { rep 전투기록, spec 관전, dev 기기 연결, by, at } (지울 수는 없다 — 문서가 없으면 처음 값으로 돌아가므로)
+      // 잠수함: config/collect = 수집 스위치 { rep 전투기록, spec 관전, dev 기기 연결, fun 숫자 세기 (ui5), by, at } (지울 수는 없다 — 문서가 없으면 처음 값으로 돌아가므로)
       allow create, update: if docId == 'collect' && isAdmin()
-        && request.resource.data.keys().hasOnly(['rep', 'spec', 'dev', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['rep', 'spec', 'dev', 'fun', 'by', 'at']) && (!('fun' in request.resource.data) || request.resource.data.fun is bool)
         && request.resource.data.rep is bool && request.resource.data.spec is bool && request.resource.data.dev is bool && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
       allow write: if docId == 'announce' && isAdmin()
         && request.resource.data.keys().hasOnly(['on', 'msg', 'by', 'at'])
@@ -648,6 +648,17 @@ service cloud.firestore {
         && request.resource.data.fr is string && request.resource.data.fr.size() <= 24
         && request.resource.data.dk is list && request.resource.data.dk.size() <= 5
         && request.resource.data.at == request.time;
+    }
+
+    // ui5 숫자 세기 (익명): funnel/<처음 온 날 Y-M-D> = { u4_load, u4_lobby, u4_m1s, u4_m1e, u4_d1, u5_… } · 한 번에 한 칸만 +1 · 읽기는 운영자 · 스위치 collect.fun (처음 꺼짐)
+    function fnOk(n, o, k) { return n.get(k, 0) == o.get(k, 0) || n.get(k, 0) == o.get(k, 0) + 1; }
+    function fnAll(n, o) { return fnOk(n, o, 'u4_load') && fnOk(n, o, 'u4_lobby') && fnOk(n, o, 'u4_m1s') && fnOk(n, o, 'u4_m1e') && fnOk(n, o, 'u4_d1') && fnOk(n, o, 'u5_load') && fnOk(n, o, 'u5_lobby') && fnOk(n, o, 'u5_m1s') && fnOk(n, o, 'u5_m1e') && fnOk(n, o, 'u5_d1'); }
+    function fnBase(day) { return request.auth != null && !banned() && day.matches('20[0-9][0-9]-[0-9]{1,2}-[0-9]{1,2}') && collectOn('fun', false)
+      && request.resource.data.keys().hasOnly(['u4_load', 'u4_lobby', 'u4_m1s', 'u4_m1e', 'u4_d1', 'u5_load', 'u5_lobby', 'u5_m1s', 'u5_m1e', 'u5_d1']); }
+    match /funnel/{day} {
+      allow get, list: if isAdmin();
+      allow create: if fnBase(day) && request.resource.data.keys().size() == 1 && fnAll(request.resource.data, {});
+      allow update: if fnBase(day) && request.resource.data.diff(resource.data).affectedKeys().size() == 1 && fnAll(request.resource.data, resource.data);
     }
 
     match /pulse/{userId} {
