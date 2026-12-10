@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ui5 전투 HUD</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Jalnan Gothic';src:url(/_blob/3fe3e87527facf72b1ea1914eeb5d34f) format('woff');font-weight:100 900;font-display:swap}
+@font-face{font-family:'NEXON Lv2 Gothic';src:url(/_blob/cf54685d64182abdd44ebbfd8225e139) format('woff');font-weight:100 900;font-display:swap}
+body{margin:0;background:#fff}
+.L{position:relative;display:flex;flex-direction:column;background:#fff;font-family:'NEXON Lv2 Gothic',sans-serif;font-weight:700;color:#2b2f36;overflow:hidden;box-sizing:border-box}
+.ot{font-family:'Jalnan Gothic',sans-serif;font-weight:400;paint-order:stroke fill;-webkit-text-stroke:5px #2b2f36;text-shadow:0 3px 0 #2b2f36;line-height:1}
+.wt{color:#fff;paint-order:stroke fill;-webkit-text-stroke:4px #2b2f36;text-shadow:0 2px 0 #2b2f36}
+/* 누르는 버튼: 얇은 어두운 테두리 · 위 절반 밝게 (딱 끊어짐) · 아래 두께 */
+.btn{position:relative;box-sizing:border-box;border:3px solid #3a2a0c;border-radius:16px;cursor:pointer}
+.btn.y{border-color:#4a3208;background:linear-gradient(#ffcd3c 0 48%,#ffb514 48% 100%);box-shadow:inset 0 -9px 0 #e08a00,inset 0 3px 0 #ffe9a3,0 3px 0 rgba(0,0,0,.18)}
+.btn.b{border-color:#1c3a6e;background:linear-gradient(#78b6ff 0 48%,#5598f2 48% 100%);box-shadow:inset 0 -9px 0 #2f6fd0,inset 0 3px 0 #b5d8ff,0 3px 0 rgba(0,0,0,.18)}
+.btn.g{border-color:#555b62;border-width:2.5px;border-radius:12px;background:linear-gradient(#d9dcdf 0 50%,#b9bdc2 50% 100%);box-shadow:inset 0 -5px 0 #8f959c,inset 0 2px 0 #f2f3f4}
+/* 정보 판: 검은 테두리 없음 · 밝은 테두리 + 안쪽 진한 선 · 위 절반 밝게 */
+.pnl{position:relative;box-sizing:border-box;border-radius:12px;border:3px solid #fff}
+.pnl.y{border-color:#ffe7a0;background:linear-gradient(#ffcd3c 0 50%,#ffbb18 50% 100%);box-shadow:inset 0 0 0 2px #f3a900,0 2px 6px rgba(0,0,0,.18)}
+.pnl.b{border-color:#b4d4fb;background:linear-gradient(#73a9f1 0 50%,#5c95e6 50% 100%);box-shadow:inset 0 0 0 2px #3d7ad1,0 2px 6px rgba(0,0,0,.18)}
+.pnl.p{border-color:#dcc4ff;background:linear-gradient(#a56cf5 0 50%,#8c52e6 50% 100%);box-shadow:inset 0 0 0 2px #6a36c4,0 2px 6px rgba(0,0,0,.18)}
+.pnl.gr{border-color:#f1f2f3;background:linear-gradient(#d6d9dc 0 50%,#c6cace 50% 100%);box-shadow:inset 0 0 0 2px #a7adb3,0 2px 5px rgba(0,0,0,.15)}
+.pnl.w{border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.22)}
+.dot{position:absolute;right:-9px;top:-9px;min-width:26px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:13px;background:#f0281e;border:2.5px solid #fff;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.dot.s{min-width:18px;width:18px;height:18px;padding:0;right:-6px;top:-6px}
+.bar{position:relative;height:22px;border-radius:7px;background:#2f3a46;overflow:hidden;box-sizing:border-box;box-shadow:inset 0 2px 0 rgba(0,0,0,.35)}
+.bar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd54a 0 50%,#ffbf1a 50%)}
+.bar>b{position:relative;display:block;text-align:right;padding-right:8px;font-size:15px;line-height:22px;color:#fff;paint-order:stroke fill;-webkit-text-stroke:3px #2b2f36}
+.slot{position:relative;flex:none;box-sizing:border-box;border-radius:10px;background:#dde0e3;box-shadow:0 2px 4px rgba(0,0,0,.18);overflow:hidden}
+.slot .face{position:absolute;inset:7%;box-sizing:border-box;border-radius:14px;background:#fff;border:4px solid #9aa3ad;overflow:hidden}
+.slot img{position:absolute;left:6%;top:4%;width:88%;height:80%;object-fit:contain}
+.slot .rk{position:absolute;left:0;right:0;bottom:0;background:rgba(40,44,50,.78);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
+.slot .rk em{font-style:normal;color:#ffc21a}
+.num{width:34px;height:34px;box-sizing:border-box;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Jalnan Gothic',sans-serif;font-size:20px;background:#fff;border:2.5px solid #9aa1a8;color:#5a6068;box-shadow:0 2px 0 #c3c8ce}
+.num.on{background:linear-gradient(#ffcd3c 0 50%,#ffb514 50%);border-color:#4a3208;color:#fff;paint-order:stroke fill;-webkit-text-stroke:4px #4a3208;box-shadow:0 2px 0 #b27200}
+.seg{height:40px;border-radius:8px;padding:0 18px;display:flex;align-items:center;font-size:16px;cursor:pointer}
+.seg.dk{background:#55595e;color:#fff;box-shadow:inset 0 -3px 0 #3c4045}
+.seg.lt{background:#fff;color:#5a6068;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tb{flex:1;border:0;background:linear-gradient(#5a7d99 0 50%,#4a6b86 50%);color:#fff;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;position:relative;box-shadow:inset -2px 0 0 #2f4558,inset 0 3px 0 #7d9db7;paint-order:stroke fill;-webkit-text-stroke:4px #1f2c38}
+.tb svg{filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.tb.on{flex:1.7;background:linear-gradient(#6a62f0 0 50%,#4e48d6 50%);box-shadow:inset 0 3px 0 #a59fff}
+.tb.on .ar{position:absolute;bottom:26%;font-size:18px;color:#fff;-webkit-text-stroke:0;opacity:.85}
+.sq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lab{font-family:'Noto Sans KR',sans-serif;font-weight:700;letter-spacing:1px;color:#7d848c}
+</style>
+</helmet>
+<style>
+.S{position:relative;width:1280px;height:720px;overflow:hidden;background:#fff}
+.fx{position:absolute;inset:0}
+.ray{position:absolute;left:50%;top:50%;width:2200px;height:2200px;margin:-1100px 0 0 -1100px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,205,60,.22) 0 10deg,transparent 10deg 24deg)}
+.ci{border-radius:50%;background:#fff;overflow:hidden;box-sizing:border-box}
+.ci img,.sq img{width:100%;height:100%;object-fit:contain}
+.sq{border-radius:12px;background:#fff;overflow:hidden;box-sizing:border-box}
+.big{font-family:'Jalnan Gothic',sans-serif;line-height:1;paint-order:stroke fill}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.dim{position:absolute;inset:0;background:rgba(43,47,54,.55)}
+.hp{color:#f0281e;font-size:22px;letter-spacing:2px}
+.tag{border-radius:6px;padding:2px 8px;font-size:13px;color:#fff;background:#2b2f36}
+.btn.r{border-color:#6e120c;background:linear-gradient(#ff6a5c 0 48%,#f0453a 48% 100%);box-shadow:inset 0 -9px 0 #b0261c,inset 0 3px 0 #ffb3aa,0 3px 0 rgba(0,0,0,.18)}
+</style>
+<div class="S" style="background:#f4f6f8">
+<div class="row" style="position:absolute;left:0;right:0;top:0;height:96px;padding:10px 16px;box-sizing:border-box;gap:12px">
+ <div class="pnl b row" style="flex:1;height:76px;padding:0 12px;gap:10px"><span class="ci" style="width:52px;height:52px;border:3px solid #fff"><img src="/_blob/2f677598cb6d6ac6f036e4b00c5c70ac" alt=""></span><span class="col" style="gap:2px"><span class="big" style="font-size:22px;color:#fff;-webkit-text-stroke:5px #1c3a6e;text-shadow:0 3px 0 #1c3a6e">세본</span><span class="hp">♥♥♥</span></span><span style="flex:1"></span><div class="row" style="gap:5px"><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#9aa3ad"><img src="/_blob/2f677598cb6d6ac6f036e4b00c5c70ac" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#3d8bff"><img src="/_blob/57024ef0b1dc43c51b450dee1b17e656" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#9b4dff"><img src="/_blob/556b28d4d55fa7b22aac6f7f66ca5180" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#ffb000"><img src="/_blob/e389431b585d6231fac9e353160d07a2" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#3d8bff"><img src="/_blob/2d322d135463d1a771478a9d346b8285" alt=""></div></div></div><span class="col" style="align-items:center"><span class="big" style="font-size:26px;color:#fff;-webkit-text-stroke:5px #1c3a6e;text-shadow:0 3px 0 #1c3a6e">50%</span><small class="wt" style="font-size:11px;-webkit-text-stroke-color:#1c3a6e;text-shadow:none">예상 승률</small></span></div>
+ <div class="pnl col" style="width:170px;height:76px;align-items:center;justify-content:center;border-color:#55595e;background:#3c4045;box-shadow:inset 0 0 0 2px #2b2f36"><span style="font-size:13px;color:#d6d9dc">라운드 1 · 배치</span><span class="big" style="font-size:40px;color:#ffcd3c;-webkit-text-stroke:6px #2b2f36;text-shadow:0 4px 0 #2b2f36">15</span></div>
+ <div class="pnl row" style="flex:1;height:76px;padding:0 12px;gap:10px;border-color:#ffc4bd;background:linear-gradient(#ff7a6e 0 50%,#f0574b 50%);box-shadow:inset 0 0 0 2px #c0362c"><span class="col" style="align-items:center"><span class="big" style="font-size:26px;color:#fff;-webkit-text-stroke:5px #6e120c;text-shadow:0 3px 0 #6e120c">50%</span><small class="wt" style="font-size:11px;-webkit-text-stroke-color:#6e120c;text-shadow:none">예상 승률</small></span><div class="row" style="gap:5px"><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#9aa3ad"><img src="/_blob/2f677598cb6d6ac6f036e4b00c5c70ac" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#3d8bff"><img src="/_blob/57024ef0b1dc43c51b450dee1b17e656" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#9b4dff"><img src="/_blob/556b28d4d55fa7b22aac6f7f66ca5180" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#ffb000"><img src="/_blob/e389431b585d6231fac9e353160d07a2" alt=""></div></div><div class="slot" style="width:48px;height:48px"><div class="face" style="border-color:#3d8bff"><img src="/_blob/2d322d135463d1a771478a9d346b8285" alt=""></div></div></div><span style="flex:1"></span><span class="col" style="gap:2px;align-items:flex-end"><span class="big" style="font-size:22px;color:#fff;-webkit-text-stroke:5px #6e120c;text-shadow:0 3px 0 #6e120c">jun_0715</span><span class="hp">♥♥♥</span></span><span class="ci" style="width:52px;height:52px;border:3px solid #fff"><img src="/_blob/e389431b585d6231fac9e353160d07a2" alt=""></span></div>
+</div>
+<div style="position:absolute;left:70px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:174px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:278px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:382px;top:150px;width:92px;height:92px;border-radius:12px;background:#fff;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);border:4px solid #5598f2;box-sizing:border-box;overflow:hidden"><img src='/_blob/2f677598cb6d6ac6f036e4b00c5c70ac' style='width:100%;height:100%;object-fit:contain'></div><div style="position:absolute;left:486px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:70px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:174px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:278px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:382px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:486px;top:254px;width:92px;height:92px;border-radius:12px;background:#fff;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);border:4px solid #5598f2;box-sizing:border-box;overflow:hidden"><img src='/_blob/556b28d4d55fa7b22aac6f7f66ca5180' style='width:100%;height:100%;object-fit:contain'></div><div style="position:absolute;left:70px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:174px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:278px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:382px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:486px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:690px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:794px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:898px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:1002px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:1106px;top:150px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:690px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:794px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:898px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:1002px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:1106px;top:254px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:690px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:794px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:898px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:1002px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div><div style="position:absolute;left:1106px;top:358px;width:92px;height:92px;border-radius:12px;background:#e6e9ec;box-shadow:inset 0 3px 0 rgba(0,0,0,.06);"></div>
+<div style="position:absolute;left:638px;top:140px;width:4px;height:320px;background:#f0574b;border-radius:2px"></div>
+<div class="col" style="position:absolute;right:14px;top:150px;gap:10px">
+ <div class="btn g" style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;padding-bottom:4px;font-size:17px;color:#3c4045">1.5×</div>
+ <div class="btn g" style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;padding-bottom:4px;font-size:22px">☺</div>
+ <div class="btn g" style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;padding-bottom:4px;font-size:22px;color:#3c4045">≡</div>
+</div>
+<div class="pnl w" style="position:absolute;left:330px;top:108px;padding:6px 16px;font-size:16px">카드를 골라 내 진영 빈 칸에 놓으세요</div>
+<div class="row" style="position:absolute;left:0;right:0;bottom:0;height:200px;padding:0 20px 16px;box-sizing:border-box;align-items:flex-end;gap:14px;background:linear-gradient(transparent,#fff 30%)">
+ <div class="col" style="gap:10px;width:300px">
+  <div class="pnl y row" style="height:74px;padding:0 16px;gap:12px"><span class="ci" style="width:46px;height:46px;background:#fff6d8;border:4px solid #e08a00;display:flex;align-items:center;justify-content:center;font-size:22px;color:#e08a00">◎</span><span class="big" style="font-size:46px;color:#fff;-webkit-text-stroke:7px #4a3208;text-shadow:0 4px 0 #4a3208">6</span><span class="wt" style="font-size:15px;-webkit-text-stroke-color:#4a3208;text-shadow:none">+5 / 라운드</span></div>
+  <div class="row" style="gap:10px"><div class="btn b col" style="flex:1;height:62px;justify-content:center;align-items:center;padding-bottom:6px"><span class="big" style="font-size:20px;color:#fff;-webkit-text-stroke:4px #1c3a6e;text-shadow:0 3px 0 #1c3a6e">수입 +1</span><span class="wt" style="font-size:13px;-webkit-text-stroke-color:#1c3a6e;text-shadow:none">◎ 2</span></div><div class="btn g col" style="width:110px;height:62px;justify-content:center;align-items:center;padding-bottom:5px;color:#3c4045;font-size:17px">리롤<small style="font-size:12px">무료 · 2/2</small></div></div>
+ </div>
+ <div class="row" style="flex:1;justify-content:center;gap:14px"><div class="pnl w col" style="width:150px;height:170px;padding:10px;gap:6px;align-items:center;border:4px solid #3d8bff"><div class="row" style="align-self:stretch;justify-content:space-between"><span class="tag" style="background:#ffb514;color:#4a3208;font-size:16px">◎ 2</span><span style="color:#7d848c">ⓘ</span></div><span class="sq" style="width:78px;height:78px"><img src="/_blob/57024ef0b1dc43c51b450dee1b17e656" alt=""></span><span style="font-size:19px">얼음</span><span style="font-size:13px;color:#7d848c">컨트롤러 · ♥1,400</span></div><div class="pnl w col" style="width:150px;height:170px;padding:10px;gap:6px;align-items:center;border:4px solid #9aa3ad"><div class="row" style="align-self:stretch;justify-content:space-between"><span class="tag" style="background:#ffb514;color:#4a3208;font-size:16px">◎ 2</span><span style="color:#7d848c">ⓘ</span></div><span class="sq" style="width:78px;height:78px"><img src="/_blob/2f677598cb6d6ac6f036e4b00c5c70ac" alt=""></span><span style="font-size:19px">화염</span><span style="font-size:13px;color:#7d848c">딜러 · ♥1,400</span></div><div class="pnl w col" style="width:150px;height:170px;padding:10px;gap:6px;align-items:center;border:4px solid #9b4dff"><div class="row" style="align-self:stretch;justify-content:space-between"><span class="tag" style="background:#ffb514;color:#4a3208;font-size:16px">◎ 3</span><span style="color:#7d848c">ⓘ</span></div><span class="sq" style="width:78px;height:78px"><img src="/_blob/556b28d4d55fa7b22aac6f7f66ca5180" alt=""></span><span style="font-size:19px">검</span><span style="font-size:13px;color:#7d848c">탱커 · ♥1,400</span></div></div>
+ <div class="btn y col" style="width:250px;height:110px;justify-content:center;align-items:center;gap:4px;padding-bottom:10px"><span class="big" style="font-size:36px;color:#fff;-webkit-text-stroke:7px #4a3208;text-shadow:0 4px 0 #4a3208">전투 시작</span><span class="wt" style="font-size:13px;-webkit-text-stroke-color:#4a3208;text-shadow:none">남은 토큰은 다음 라운드로</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
