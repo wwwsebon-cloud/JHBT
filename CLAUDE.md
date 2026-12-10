@@ -209,7 +209,8 @@
 - CSS `/* u5-css-begin */` ~ `end` (`--u5-*` 변수 · `u5-` 클래스 · 인라인 색 금지) · JS `// u5-js-begin` ~ `end` · 글꼴 `fonts/u5/` (ONE 모바일 POP = 제목 · 외곽선 `.u5-ttl` · 메이플스토리체 Bold = 나머지 · 약관상 파일을 고치지 않는다).
 - **아이콘은 임시 SVG** `U5_ICONS` (`use` · `size` · `core` 1 = 켜기 전에 그림 필요) · `u5Ic(id, px)` · 그림이 생기면 `icons/u5/<id>.webp` + `pic: 1` · **새 아이콘은 표에 한 줄** · 목록 `python tools/ui5-icons.py` (`--core` · `--sheet`) → `docs/ui5-icons.md` (사용자에게 그릴 목록으로 준다).
 - 숫자 세기 (익명) `fnHit(단계)` → `funnel/<처음 온 날>` · 스위치 `config/collect.fun` (처음 꺼짐 · 사용자가 켠다).
-- 시험 `node tools/aitest/ui5-test.js <switch|parts|funnel>` · 화면을 옮길 때마다 그 화면 열쇠로 시험 한 칸.
+- **문법** (레퍼런스 · `docs/ui5/README.md` 「모양」): 검은 굵은 테두리 금지 · 정보 판 `.u5-pnl` (밝은 테두리 + 위 절반 광택) · 누르는 버튼 `.u5-btn` (얇은 어두운 테두리 + 아래 두께) · 흰 판 `.u5-pnl.w` (그림자만) · 흰 글씨 + 외곽선 · ui5 화면 CSS 는 `.u4.u5 .u5-…` (`.u4 button` 초기화가 이긴다) · 템플릿의 `{ html }` 값은 **혼자 있는 칸만** 그림이 된다 (`{{ a }}{{ b }}` 처럼 붙이면 글자로 샌다 → `<span>` 으로 나눈다).
+- 시험 `node tools/aitest/ui5-test.js <switch|parts|lobby|funnel>` · 화면을 옮길 때마다 그 화면 열쇠로 시험 한 칸.
 
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
 - 데이터 표 `RSUBJ` (과목 15) · `RSJ` (지후 → 과목) · `REX` (지후 → 전용 줄 `{ k: c0 · c1 공용 / s0… 특수, t, v, st, ok }`) 는 **`python tools/rune-gen.py --write`** 가 `docs/rune-attr-draft.md` · `docs/rune-exclusive.md` 에서 만든다 (`RUNE-DATA-BEGIN` ~ `END` 손으로 고치지 말 것) · `ok: false` 는 아직 구현 안 된 특수전용 = 뽑기에 안 나온다 · 구현된 기능 줄은 `rune-gen.py` 의 `FN` 표 (R3.17 build 7 · 세무 `taxP` · `taxD`) → `runeUnit` 이 `u.rnF` 에 값.

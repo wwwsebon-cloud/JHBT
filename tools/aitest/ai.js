@@ -77,7 +77,7 @@ async function aiOpen(o = {}) {
     js: code => raw(`(async () => window.__rejhbt.ev(${JSON.stringify(String(code))}))()`), // 게임 안에서 실행 (마지막 식의 값)
     page: raw, // 페이지 전역에서 실행 (게임 let 변수는 안 보인다)
     async until(code, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await g.js(code)) return true; } catch (e) {} await sleep(200); } return false; }, // 게임 안 식이 참이 될 때까지 (예: "S.phase === 'deploy'")
-    async start() { const r = await raw(`(() => { const b = document.querySelector('.u4-go'); if (!b) return false; b.click(); return true; })()`); return r && g.until("S.phase === 'deploy' || S.phase === 'combat'", 20000); }, // 로비 「전투 시작」 → 배치 단계까지 (인트로를 기다린다)
+    async start() { const r = await raw(`(() => { const b = document.querySelector('.u5-go, .u4-go'); if (!b) return false; b.click(); return true; })()`); return r && g.until("S.phase === 'deploy' || S.phase === 'combat'", 20000); }, // 로비 「전투 시작」 → 배치 단계까지 (인트로를 기다린다)
     click: sel => raw(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return 'none'; e.click(); return 'ok'; })()`),
     async tap(sel) { // 진짜 마우스: 가운데를 누른다 · 다른 요소가 덮고 있으면 그 이름을 돌려준다
       const r = await raw(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, t = document.elementFromPoint(x, y); return { x, y, hit: !!t && (t === e || e.contains(t)), top: t ? (t.id ? '#' + t.id : t.tagName.toLowerCase()) + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(/\\s+/).join('.') : '') : null }; })()`);
