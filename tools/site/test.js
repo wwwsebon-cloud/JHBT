@@ -66,3 +66,23 @@ test('renderHome: 첫 문구 · 플레이 링크', () => { const h = pages().ren
 test('renderNews: 모든 버전 · 최신만 펼침', () => { const n = NEWS(), h = pages().renderNews(n, DEX());
   for (const x of n) assert.ok(h.includes(x.vShow)); assert.equal((h.match(/<details[^>]* open/g) || []).length, 1);
   assert.ok(h.includes('1440 → 1255')); assert.ok(h.includes('추가 패치 (build 12)')); });
+
+// ── site.js: 연출 준비 중 무엇이 터져도 내용은 보인다 ──
+test('site.js: Lenis 가 터지면 js-anim 을 떼고 SITE.anim false', () => {
+  const cls = new Set(), win = {}, doc = { documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) } }, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
+  win.matchMedia = () => ({ matches: false });
+  win.gsap = { registerPlugin() {}, ticker: { add() {}, lagSmoothing() {} }, utils: { toArray: () => [] }, to() {}, set() {} };
+  win.ScrollTrigger = { update() {}, refresh() {} };
+  win.Lenis = function () { throw new Error('boom'); };
+  const ctx = Object.assign(win, { window: win, document: doc, setTimeout: () => 0, console });
+  vm.runInNewContext(fs.readFileSync(path.join(REPO, 'about/js/site.js'), 'utf8'), ctx);
+  assert.equal(cls.has('js-anim'), false); assert.equal(win.SITE.anim, false);
+});
+test('home.js: 히어로 등장과 스크롤 물러남이 같은 요소를 건드리지 않는다', () => {
+  const j = fs.readFileSync(path.join(REPO, 'about/js/home.js'), 'utf8'), h = pages().renderHome(DEX(), NEWS());
+  assert.ok(h.includes('class="hero-in"')); assert.ok(j.includes("gsap.to('.hero-in'")); assert.ok(!j.includes("'.hero > *'"));
+});
+test('home.css: 첫 문구는 320px 폰에서도 한 줄에 들어간다 (최소 글자 44px 이하)', () => {
+  const m = fs.readFileSync(path.join(REPO, 'about/css/home.css'), 'utf8').match(/\.hero-t \{[^}]*font-size: clamp\((\d+)px, ([\d.]+)vw/);
+  assert.ok(m); assert.ok(+m[1] <= 44 && +m[2] * 3.2 * 6.4 <= 300, m && m[0]);
+});

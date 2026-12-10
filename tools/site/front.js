@@ -23,9 +23,11 @@ function renderHome(dex, news) {
 ${nav('home')}
 <main id="main">
   <section class="hero" aria-label="지후배틀">
-    <p class="eyebrow hero-e">RE : 지후배틀</p>
-    <h1 class="h hero-t">지후배틀 해라</h1>
-    <div class="hero-a"><a class="btn" href="${PLAY}">지금 플레이</a><a class="btn ghost" href="/about/dex/">도감 보기</a></div>
+    <div class="hero-in">
+      <p class="eyebrow hero-e">RE : 지후배틀</p>
+      <h1 class="h hero-t">지후배틀 해라</h1>
+      <div class="hero-a"><a class="btn" href="${PLAY}">지금 플레이</a><a class="btn ghost" href="/about/dex/">도감 보기</a></div>
+    </div>
     <p class="hero-s" aria-hidden="true">SCROLL</p>
   </section>
 

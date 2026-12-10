@@ -12,8 +12,9 @@
         return '<span class="ln" aria-hidden="true">' + w.split('').map(function (c) { return '<span class="ch">' + c + '</span>'; }).join('') + '</span>';
       }).join(' ');
       gsap.from('.hero-t .ch', { yPercent: 115, duration: 1.1, ease: 'power4.out', stagger: 0.06, delay: 0.15 });
-      gsap.from('.hero-e, .hero-a, .hero-s', { opacity: 0, y: 16, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.7 });
-      gsap.to('.hero > *', { scale: 0.9, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      gsap.from('.hero-e, .hero-a', { opacity: 0, y: 16, duration: 0.9, ease: 'power3.out', stagger: 0.1, delay: 0.7 });
+      gsap.from('.hero-s', { opacity: 0, duration: 0.9, delay: 1.1 }); /* 스크롤 안내는 translateX 를 CSS 가 쓰니 opacity 만 */
+      gsap.to('.hero-in', { scale: 0.9, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
     }
 
     // 2. 집결: 화면을 잠깐 고정하고 흩어진 지후들이 제자리로 모인다
