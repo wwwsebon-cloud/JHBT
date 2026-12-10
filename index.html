@@ -12,6 +12,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 막대기 지후들의 자동 전투 전략 게임</title>
 <script>
+try { window.__fnNew = !localStorage.getItem('rejhbt-fn') && !localStorage.getItem('rejhbt.profile.v1'); } catch (e) { window.__fnNew = false; } /* ui5 숫자 세기: 기록도 프로필도 없는 기기 = 처음 온 기기 */
 window.__pv = (function () { try { return window.parent !== window && /^#pv/.test(location.hash); } catch (e) { return false; } })(); /* R3.14 build 16 전투 미리보기 iframe: 이 창은 기록을 쓰지 않는다 */
 if (window.__pv) { document.documentElement.classList.add('pv-mode'); try { var SPt = Storage.prototype; SPt.setItem = SPt.removeItem = SPt.clear = function () {}; } catch (e) {} }
 /* R3.11 build 13 느린 인터넷: 글꼴은 기다리지 않는다 (예전엔 글꼴 CSS 두 개를 다 받아야 게임이 시작됐다) · 느리면 부팅이 끝난 뒤에 받는다 (그동안 기기 글꼴) */
@@ -16653,7 +16654,7 @@ function openAccount(tab) { if (tab) ACC.tab = tab; if (!isMember()) ACC.newCode
 
 // ═════════ 화면 ═════════
 const CHROME = ['lobby', 'deck', 'gacha', 'shop', 'inv', 'arcade', 'tower', 'comp', 'sandbox', 'social', 'lb', 'custom']; // 상단 바 · 하단 탭 바가 보이는 화면
-function show(name) {
+function show(name) { if (name === 'lobby') fnHit('lobby'); /* ui5 숫자 세기 */
   if (name === 'battle') { try { h4Ensure(); } catch (e) {} } /* R3.4 build 7 인게임 HUD */
   if (name !== 'battle' && document.getElementById('bsetFull') && !document.getElementById('bsetFull').hidden) bsetToggle(false); /* R3.1 전투 설정 창 */
   if (window.__u2 && !AUTH.ok && name !== 'welcome' && !(name === 'battle' && S.replay)) { renderGate('loading'); name = 'welcome'; } // accBoot 전에는 연결 중 화면만 (R2.13 build 2: 로그인 화면 없음 · R2.14: 공유 리플레이는 전투 화면)
@@ -19498,7 +19499,7 @@ function matchBase(extra) { // 봇전 · 친선전 공통 경기 상태
 }
 let EV_NEXT = false; // R2.26: 아케이드 「이벤트 모드」를 누르면 다음 일반전 한 판만 이벤트 모드 (보상 그대로 · 입장료 없음)
 const deckNeedMsg = () => `덱에 지후 5기를 채워야 시작할 수 있어요 (지금 ${profile.deck.filter(owned).length} / 5)`;
-function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ // o: 아케이드 { arc, decks() } — 내 덱 대신 정해진 덱 · 랜덤 이벤트 없음 · 보상은 arcEnd
+function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ fnHit('m1s'); /* ui5 숫자 세기 */ // o: 아케이드 { arc, decks() } — 내 덱 대신 정해진 덱 · 랜덤 이벤트 없음 · 보상은 arcEnd
   const deck = profile.deck.filter(owned);
   if (!o && deck.length < 5) { banner(deckNeedMsg()); show('deck'); renderDeck(); return; } // 덱 5기를 채워야 시작 (R2.3 build 2)
   rng = mulberry32((Date.now() ^ 0x9e3779b9) >>> 0); S.slowK = 0; /* 방어 실패 슬로우모션 중에 나가도 다음 판은 정상 속도 */
@@ -20675,7 +20676,7 @@ const airHit = id => !!(CHARS[id] && (CHARS[id].air || (typeof CHARS[id].range =
 function airTipShow(o, n = 0) { if (profile.airTip) return; if (dlgResolve || document.querySelector('#levelUp.show') || (S.phase && S.phase !== 'idle')) { if (n < 40) setTimeout(() => airTipShow(o, n + 1), 800); return; }
   profile.airTip = 1; save(); const row = (t, L) => `<div class="at-row"><small>${t}</small><div>${L.length ? L.map(id => `<span>${pic(id)}<b>${esc(shortName(id))}</b></span>`).join('') : '<em>없음</em>'}</div></div>`;
   dlg({ icon: '🪂', title: '공중 유닛', html: `<div class="airtip">${row('상대의 공중 유닛', o.foe)}<ul><li><b>사거리 ${DF2.AIR_R}칸 미만</b>인 지후는 공중 유닛을 공격할 수 없어요 (스킬 포함)</li><li><b>공중 유닛</b>이나 <b>사거리 ${DF2.AIR_R}칸 이상</b> 지후로 맞서세요 · <b>${DF2.AIR_KR}칸 이상</b>은 피해 <b>+25%</b></li><li>상대는 공중 유닛만, 우리는 공중을 못 치는 지후만 남으면 곧 패배해요</li></ul>${row('내 덱에서 공중을 칠 수 있는 지후', o.mine)}</div>`, ok: '확인' }); }
-function endMatch(win, note) {
+function endMatch(win, note) { fnHit('m1e'); /* ui5 숫자 세기 */
   { const o = airTipDue(win); if (o) setTimeout(() => airTipShow(o), 1600); }
   alWhy('경기 끝 · ' + alMode() + (win ? ' 승' : ' 패')); try { if (win && !S.arc && !S.net && !S.cw && !S.replay && evtLive() && Math.random() < 0.55) { itemAdd('bingoT', 1); setTimeout(() => banner('🔢 빙고 티켓 +1'), 1200); } } catch (er) {} /* R3.3 build 3: 일반전 승리 55% */ evHide(); if (profile.live) delete profile.live; // 끝까지 한 판은 진행 중 기록을 지운다 (R2.13.1 build 2)
   if (!TUT.on && !S.replay && !sandboxLike() && !(S.net && S.net.spec)) crRegister(); // R2.13.2: 한 판이라도 하면 크레딧 USERS
@@ -23676,22 +23677,22 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 // ═════════ 잠수함 · 수집 스위치 (개발자 도구 「수집」 탭) ═════════
 // config/collect { rep 전투기록, spec 관전, dev 기기 연결, by, at } · 문서가 없으면 rep · spec 은 켜짐, dev 는 꺼짐 (firestore.rules 의 collectOn 과 같게)
 // 모든 화면이 지켜봐서 끄면 바로 멈춘다 · 값을 읽기 전 (ready 전) 에는 아무것도 모으지 않는다 · 서버 규칙도 꺼진 것은 저장을 거절한다
-const COLLECT = { rep: false, spec: false, dev: false, ready: false, unsub: null, err: 0, msg: '' };
-const COLLECT_L = [['rep', '🎬', '전투기록', '판이 끝나면 리플레이를 저장해요 (유저마다 최근 20판)'], ['spec', '👁', '관전', '운영자가 유저의 플레이를 실시간으로 볼 수 있어요'], ['dev', '🔗', '기기 연결', '같은 기기에서 쓴 계정을 묶어서 기록해요']];
+const COLLECT = { rep: false, spec: false, dev: false, fun: false, ready: false, unsub: null, err: 0, msg: '' };
+const COLLECT_L = [['rep', '🎬', '전투기록', '판이 끝나면 리플레이를 저장해요 (유저마다 최근 20판)'], ['spec', '👁', '관전', '운영자가 유저의 플레이를 실시간으로 볼 수 있어요'], ['dev', '🔗', '기기 연결', '같은 기기에서 쓴 계정을 묶어서 기록해요'], ['fun', '📈', '숫자 세기', '처음 온 기기가 로비 · 첫 판 · 다음 날까지 오는지 날마다 개수만 세요 (누구인지는 남기지 않아요)']];
 function collectWatch() {
   if (COLLECT.unsub || !FB.on || !FB.sdk || !FB.db || Date.now() - COLLECT.err < 300000) return;
   COLLECT.unsub = FB.sdk.onSnapshot(FB.sdk.doc(FB.db, 'config', 'collect'), s => {
-    const d = s.exists() ? s.data() : { rep: true, spec: true, dev: false }; COLLECT.rep = d.rep === true; COLLECT.spec = d.spec === true; COLLECT.dev = d.dev === true; COLLECT.ready = true;
+    const d = s.exists() ? s.data() : { rep: true, spec: true, dev: false }; COLLECT.rep = d.rep === true; COLLECT.spec = d.spec === true; COLLECT.dev = d.dev === true; COLLECT.fun = d.fun === true; COLLECT.ready = true;
     MR.off = false; DLK.off = false; if (!COLLECT.spec) { SPX.until = 0; if (SPX.unsub) SPX.unsub(); SPX.unsub = null; SPX.uid = ''; if (SPV) { spvStop(true); banner('관전이 꺼져서 끝났어요'); } }
     opColDraw(); opDlkDraw();
-  }, () => { Object.assign(COLLECT, { rep: false, spec: false, dev: false, ready: false, unsub: null, err: Date.now() }); opColDraw(); });
+  }, () => { Object.assign(COLLECT, { rep: false, spec: false, dev: false, fun: false, ready: false, unsub: null, err: Date.now() }); opColDraw(); });
 }
 setInterval(() => { try { collectWatch(); } catch (e) {} }, 3000);
 async function opColSet(k, on) {
   const L = COLLECT_L.find(x => x[0] === k); if (!DEV.op || !L || !COLLECT.ready) return;
   if (!(await dlg({ icon: L[1], title: `${L[2]} 수집을 ${on ? '켤' : '끌'}까요?`, html: on ? `${L[3]}<br><b>개인정보 처리방침에 넣고 알린 뒤에 켜 주세요.</b>` : '바로 멈춰요. 이미 모인 기록은 남아 있어요.', ok: on ? '켜기' : '끄기', cancel: '취소' }))) return;
   COLLECT.msg = '';
-  try { await bkTimed(FB.sdk.setDoc(FB.sdk.doc(FB.db, 'config', 'collect'), { rep: COLLECT.rep, spec: COLLECT.spec, dev: COLLECT.dev, [k]: !!on, by: myUid(), at: FB.sdk.serverTimestamp() })); COLLECT.msg = `✔ ${L[2]} 수집을 ${on ? '켰어요' : '껐어요'}`; }
+  try { await bkTimed(FB.sdk.setDoc(FB.sdk.doc(FB.db, 'config', 'collect'), Object.assign({ rep: COLLECT.rep, spec: COLLECT.spec, dev: COLLECT.dev }, k === 'fun' || COLLECT.fun ? { fun: COLLECT.fun } : {} /* 규칙 게시 전에도 다른 스위치는 바뀌게 */, { [k]: !!on, by: myUid(), at: FB.sdk.serverTimestamp() }))); COLLECT.msg = `✔ ${L[2]} 수집을 ${on ? '켰어요' : '껐어요'}`; }
   catch (e) { COLLECT.msg = '바꾸지 못했어요: ' + opErr(e); }
   opColDraw(); opDlkDraw();
 }
@@ -31314,6 +31315,17 @@ function u4RvDone() {
 // ═════════ ui5 (2026-12-10 · 설계 docs/superpowers/specs/2026-12-10-ui5-design.md · 계획 docs/superpowers/plans/2026-12-10-ui5.md · 값 docs/ui5/README.md)
 // ui3 · ui4 와 같은 템플릿 엔진 (u2Walk · u2Morph) · 값은 u3Vals() + u4Extra 그대로 + u5Extra (v.u5.*) · 옮긴 화면 (U5_DONE) 만 ui5Tpl 로 · 나머지는 ui4 그대로
 const u5Use = () => !!U5.on && u4Use();
+/* ui5 숫자 세기 (설계 10장 · 익명): 처음 온 기기마다 단계 (load 첫 로딩 끝 · lobby · m1s 첫 판 시작 · m1e 첫 판 끝 · d1 다음 날 다시 옴) 를 한 번씩 → funnel/<그 기기가 처음 온 날> 의 <u4|u5>_<단계> 에 +1 · uid · 닉네임은 보내지 않는다 · 스위치 config/collect.fun (처음 꺼짐 · 사용자가 켠다) · 예전부터 쓰던 기기는 세지 않는다 (window.__fnNew) */
+const FN = { q: [], st: null, off: false, STEPS: ['load', 'lobby', 'm1s', 'm1e', 'd1'] };
+function fnSt() { if (FN.st) return FN.st; let o = null; try { o = JSON.parse(localStorage.getItem('rejhbt-fn') || 'null'); } catch (e) {} if (!o || typeof o !== 'object' || typeof o.s !== 'string') o = { d: window.__fnNew ? todayKey() : '', s: '' }; FN.st = o; fnSave(); return o; }
+function fnSave() { try { localStorage.setItem('rejhbt-fn', JSON.stringify(FN.st)); } catch (e) {} }
+function fnDays(a, b) { const t = k => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(k || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) : NaN; }; return Math.round((t(b) - t(a)) / 864e5); }
+function fnHit(step) { try { if (AI_TEST || PVW || DEV_HOST || IS_APP || !FN.STEPS.includes(step)) return; const o = fnSt(); if (!o.d || o.s.split(',').includes(step)) return;
+  if (step === 'd1') { const n = fnDays(o.d, todayKey()); if (!(n >= 1)) return; if (n > 1) { o.s += 'd1,'; fnSave(); return; } } /* 이틀 넘게 지나서 오면 세지 않는다 */
+  o.s += step + ','; fnSave(); FN.q.push({ day: o.d, k: (u5Use() ? 'u5' : 'u4') + '_' + step }); } catch (e) {} }
+function fnFlush() { if (!FN.q.length || FN.off || !COLLECT.ready || !FB.on || !FB.sdk || !FB.sdk.increment || !FB.auth || !FB.auth.currentUser) return; if (!COLLECT.fun) { FN.q = []; return; }
+  const x = FN.q.shift(); FB.sdk.setDoc(FB.sdk.doc(FB.db, 'funnel', x.day), { [x.k]: FB.sdk.increment(1) }, { merge: true }).catch(e => { if (e && e.code === 'permission-denied') { FN.off = true; FN.q = []; } }); }
+setInterval(() => { try { fnFlush(); } catch (e) {} }, 3000);
 const U5_DONE = new Set(); /* 옮긴 화면 열쇠 ('main' · 'units' · 'ov:mail' …) · 단계마다 하나씩 */
 function u5Key(sc) { const u = (sc && sc.u3) || {}, o = u.ov; if (o) return 'ov:' + String(o.en || o.t || 'x').toLowerCase().replace(/[^a-z0-9]+/g, '-'); return u.scr === 'battle' || !u.scr ? 'main' : String(u.scr); }
 function u5Extra(v) { return {}; }
@@ -32625,7 +32637,7 @@ function tabClaim() { // R3.8 build 4: 한 기기에서는 가장 새로 연 창
   if (ACC.lockOn || !navigator.locks || (DEV_HOST && /[?&](bench|test)=/.test(location.search))) return; ACC.lockOn = true;
   navigator.locks.request('rejhbt-play', { steal: true }, () => new Promise(() => {})).catch(() => { ACC.tabLost = ACC.kicked = true; try { renderBlock(); } catch (e) {} });
 }
-function dayOpen() { clearTimeout(dayOpen.t); if (!dayReady()) { dayOpen.t = setTimeout(dayOpen, 700); return; } dfVoidFix(); if (cpFrameSweep()) save(); rtbCheck() /* R3.8 build 8: 출석 기록 전에 */; const ttPrev = profile.ach.lastDay; attend(); runeLaunch(); /* R3.17 룬 출시 우편 */ if (dayGap(ttPrev, profile.ach.lastDay) === 1) titleGive('twoday'); if (ttPrev !== profile.ach.lastDay) profile.run = dayGap(ttPrev, profile.ach.lastDay) === 1 ? (profile.run | 0) + 1 : 1; else if (!profile.run) profile.run = 1; /* R3.11 build 7 연속 접속 */ questAdd('login', 1); e7Login(); rtbFetch(); renderLobby(); } /* R3.8 build 4: 서버 시각을 안 뒤에 */
+function dayOpen() { clearTimeout(dayOpen.t); if (!dayReady()) { dayOpen.t = setTimeout(dayOpen, 700); return; } fnHit('d1'); /* ui5 숫자 세기: 다음 날 다시 옴 */ dfVoidFix(); if (cpFrameSweep()) save(); rtbCheck() /* R3.8 build 8: 출석 기록 전에 */; const ttPrev = profile.ach.lastDay; attend(); runeLaunch(); /* R3.17 룬 출시 우편 */ if (dayGap(ttPrev, profile.ach.lastDay) === 1) titleGive('twoday'); if (ttPrev !== profile.ach.lastDay) profile.run = dayGap(ttPrev, profile.ach.lastDay) === 1 ? (profile.run | 0) + 1 : 1; else if (!profile.run) profile.run = 1; /* R3.11 build 7 연속 접속 */ questAdd('login', 1); e7Login(); rtbFetch(); renderLobby(); } /* R3.8 build 4: 서버 시각을 안 뒤에 */
 function gateDone() { // 로그인 끝 → 로비
   tabClaim(); AUTH.ok = true; AUTH.msg = ''; accRemember(); renderAccPill(); onlineStart(); closeModal('accModal');
   if (!profile.nick && isMember()) profile.nick = '지후' + (accCode() || '').slice(-4); // 게스트는 튜토리얼 뒤 닉네임 단계 (nickStep)
@@ -32973,6 +32985,7 @@ function aiBoot() { // 잠수함: AI 시험 모드 — 스튜디오 로고 · �
   if ($('comic')) $('comic').hidden = true; renderLobby(); show('lobby');
   setTimeout(() => { window.__aiReady = true; document.documentElement.dataset.ai = 'ready'; }, 0);
 }
+addEventListener('load', () => fnHit('load')); /* ui5 숫자 세기: 첫 로딩 끝 */
 $('welcomeVer').textContent = gameVersion();
 if (AUTH.ok) { renderLobby(); show('lobby'); } else { renderGate('loading'); show('welcome'); } // R2.12: 로그인해야 시작 (accBoot 가 확인)
 const RP_OPEN = (RP_LINK_RE.exec(location.search) || [])[1]; // R2.14 공유 리플레이 링크

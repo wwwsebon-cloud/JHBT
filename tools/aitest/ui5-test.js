@@ -41,6 +41,13 @@ const T = {
     ok(await g.js(`document.fonts.check("20px 'U5 Pop'") && document.fonts.check("700 20px 'U5 Maple'")`) === true, '글꼴 파일 받음');
     if (dir) await g.clip(require('path').join(dir, 'ui5-parts.png'), 0, 0, 940, 330);
   },
+  async funnel(g) {
+    const r = await g.js(`(() => { const q0 = FN.q.length; fnHit('load'); fnHit('m1s');
+      return { days: [fnDays('2026-12-9', '2026-12-10'), fnDays('2026-12-31', '2027-1-1'), fnDays('2026-12-10', '2026-12-10')], q: FN.q.length - q0, fun: COLLECT.fun, lab: COLLECT_L.some(x => x[0] === 'fun') }; })()`);
+    ok(JSON.stringify(r.days) === '[1,1,0]', `날짜 차이 (${r.days})`);
+    ok(r.q === 0, 'AI 시험 · 개발 주소에서는 안 셈');
+    ok(r.fun === false && r.lab, '스위치 처음 꺼짐 · 개발자 도구 칸 있음');
+  },
 };
 
 (async () => {
