@@ -164,3 +164,13 @@ test('pc.js: 행렬은 누르자마자 포인터를 잡지 않는다 (링크 클
   assert.match(j, /\.ln[\s\S]{0,80}overflow\s*[:=]\s*'?visible/);
   assert.match(j, /tip\.classList\.toggle\('below'/); assert.match(fs.readFileSync(path.join(REPO, 'about/css/pc.css'), 'utf8'), /\.pb-tip\.below/);
 });
+test('site.js 안전장치: 숨겨진 칸 (display:none · 크기 0) 의 [data-rv] 때문에 연출을 끄지 않는다', () => {
+  const cls = new Set(), win = {}, hid = { getBoundingClientRect: () => ({ top: 0, height: 0, width: 0 }), getClientRects: () => [], parentNode: { children: [] } };
+  const doc = { readyState: 'complete', documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) } }, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [hid] };
+  win.matchMedia = () => ({ matches: false }); win.innerHeight = 800; win.getComputedStyle = () => ({ opacity: '0' });
+  win.gsap = { registerPlugin() {}, ticker: { add() {}, lagSmoothing() {} }, utils: { toArray: () => [] }, to() {}, set() {} };
+  win.ScrollTrigger = { update() {}, refresh() {} };
+  Object.assign(win, { window: win, document: doc, setTimeout: f => f(), console });
+  vm.runInNewContext(fs.readFileSync(path.join(REPO, 'about/js/site.js'), 'utf8'), win);
+  assert.ok(cls.has('js-anim')); assert.equal(win.SITE.anim, true);
+});

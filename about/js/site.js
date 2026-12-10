@@ -36,6 +36,7 @@
   // 안전장치: 3초 뒤 화면 안 (위쪽 포함) 에 있는데도 숨어 있는 것이 있으면 연출을 끈다
   setTimeout(function () {
     var stuck = Array.prototype.some.call(document.querySelectorAll('[data-rv]'), function (el) {
+      if (!el.getClientRects().length) return false; /* 숨긴 칸 (PC 의 휴대폰 칸 등) 은 빼고 */
       return el.getBoundingClientRect().top < innerHeight * 0.88 && getComputedStyle(el).opacity === '0';
     });
     if (stuck) off();
