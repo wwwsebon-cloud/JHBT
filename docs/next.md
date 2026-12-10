@@ -4,7 +4,8 @@
 - 설계 `docs/superpowers/specs/2026-12-10-ui5-design.md` · 계획 `docs/superpowers/plans/2026-12-10-ui5.md` · 레퍼런스 `C:\Users\User\Desktop\references\` (주 = rw_ 없는 것)
 - **새 기능 멈춤** (ui5 를 기본으로 켤 때까지 · 버그 수정은 한다)
 - 단계: 0 부품 · 스위치 · 숫자 세기 ⬜ · 1~2 (묶음 A) ⬜ · 3~5 (B) ⬜ · 6~8 (C) ⬜ · 9~12 (D) ⬜ · 13~14 (E) ⬜ · 15 켜기 ⬜
-- 시안 링크: (아직 없음)
+- 시안 링크: 0단계 부품 https://claude.ai/artifact/1kgeNznqBp1APz94itbA2i (계정 소유 · 다른 계정은 못 엶 → 확정되면 스크린샷 `docs/ui5/` · 값은 여기)
+- **글꼴 확정 (2026-12-10 · 사용자 K)**: 제목 · 외곽선 글씨 = ONE 모바일 POP · 나머지 = 메이플스토리체 Bold · 둘 다 상업 · 임베딩 가능 (수정 재배포 · 판매 금지 · 넣기 전 공식 약관 다시 확인) · 원본 woff 는 jsDelivr projectnoonnu (`noonfonts_2105_2@1.0/ONE-Mobile-POP.woff` · `noonfonts_20-04@2.1/MaplestoryOTFBold.woff`) · 게임에는 쓰는 글자만 남긴 작은 파일로 · 뒤에서 받기
 ## 잠수함 (2026-12-01): 점검 자동 종료 · 개발자 도구 푸시
 - **규칙 게시** (`config/maintenance.ae` · `pushJobs`) 뒤 확인: 개발자 도구 「푸시 알림」에서 「내 기기로 시험」 · 점검 예약 (자동 종료)
 - 실서버 · 실제 폰으로는 아직 시험하지 않았다 (가짜 서버 시험 12개 · 규칙 시험만)
