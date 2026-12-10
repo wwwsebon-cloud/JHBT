@@ -54,3 +54,6 @@ test('renderChar: 수치 · 설명', () => { const d = DEX(), h = pages().render
   assert.ok(h.includes('1,255')); assert.ok(h.includes('<b>1.2칸</b>')); assert.ok(h.includes('--jc:#fe0902')); });
 test('renderChar: 그림 없으면 자리 표시', () => { const d = DEX(), c = { ...d[0], pic: null }, h = pages().renderChar(c, d);
   assert.ok(h.includes('class="pt none')); assert.ok(!h.includes('og:image')); });
+test('renderList: 모든 지후 카드 · 필터 속성', () => { const d = DEX(), h = pages().renderList(d);
+  for (const c of d) assert.ok(h.includes(`href="/about/dex/${c.id}/"`), c.id);
+  assert.match(h, /data-r="legend"/); assert.match(h, /id="dlQ"/); assert.ok(h.includes('/about/js/dex.js')); });

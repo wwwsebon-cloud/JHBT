@@ -80,13 +80,40 @@ ${foot()}
 `;
 }
 
+// 도감 목록 (about/dex/index.html) — 카드는 미리 다 그려 두고 dex.js 는 숨기기만 (JS 가 없어도 목록이 보인다)
+function renderList(all) {
+  const roles = [...new Set(all.map(c => c.role.split(' / ')[0]))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const rar = [['legend', '전설'], ['epic', '영웅'], ['rare', '희귀'], ['common', '일반']];
+  const chip = (k, v, t) => `<button type="button" class="chip" data-${k}="${esc(v)}" aria-pressed="${v ? 'false' : 'true'}">${esc(t)}</button>`;
+  return `${head({ title: '지후 도감 | 지후배틀', desc: `지후 ${all.length}명. 다 다르게 이상하다`, url: `${SITE}/about/dex/`, image: `${SITE}/icons/icon-512.png` })}
+<body class="dexl">
+${nav('dex')}
+<main id="main">
+  <header class="dl-head wrap"><p class="eyebrow">JIHOO DEX</p><h1 class="h">도감</h1><p class="sub">지후 ${all.length}명. 다 다르게 이상하다</p></header>
+  <div class="dl-bar wrap">
+    <input id="dlQ" class="dl-q" type="search" placeholder="이름으로 찾기" aria-label="지후 이름으로 찾기" autocomplete="off">
+    <div class="dl-chips" role="group" aria-label="등급">${chip('r', '', '전체')}${rar.map(([v, t]) => chip('r', v, t)).join('')}</div>
+    <div class="dl-chips" role="group" aria-label="역할">${chip('o', '', '모든 역할')}${roles.map(r => chip('o', r, r)).join('')}</div>
+    <p class="dl-count" id="dlN" aria-live="polite">${all.length}명</p>
+  </div>
+  <ul class="dl-grid wrap" id="dlG">${all.map(c => `<li data-r="${esc(c.rarity)}" data-o="${esc(c.role.split(' / ')[0])}" data-n="${esc(c.name.replace(/\s/g, ''))}" style="--jc:${esc(c.color)}"><a href="/about/dex/${esc(c.id)}/">${pic(c)}<span><b>${esc(c.name)}</b><small>${esc(c.rarityKo)} · ${esc(c.role)}</small></span></a></li>`).join('')}</ul>
+  <p class="dl-empty wrap" id="dlE" hidden>그런 지후는 없다</p>
+</main>
+${foot()}
+<script defer src="/about/js/dex.js"></script>
+</body>
+</html>
+`;
+}
+
 // about/dex/<id>/index.html 을 모두 쓰고 · 없어진 지후 폴더는 지운다
 function writePages(aboutDir, dex) {
   const fs = require('fs'), path = require('path'), base = path.join(aboutDir, 'dex'), keep = new Set(dex.map(c => c.id));
   fs.mkdirSync(base, { recursive: true });
   for (const d of fs.readdirSync(base, { withFileTypes: true })) if (d.isDirectory() && !keep.has(d.name)) fs.rmSync(path.join(base, d.name), { recursive: true });
   for (const c of dex) { const dir = path.join(base, c.id); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), renderChar(c, dex)); }
+  fs.writeFileSync(path.join(base, 'index.html'), renderList(dex));
   return dex.length;
 }
 
-module.exports = { renderChar, writePages, head, nav, foot, pic, esc, rich };
+module.exports = { renderChar, renderList, writePages, head, nav, foot, pic, esc, rich };
