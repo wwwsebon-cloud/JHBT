@@ -26,7 +26,8 @@
 - 시안 캔버스 https://claude.ai/artifact/6icfAUjnJfJDfGK9V3vnYQ 에 5단계 (TutGuide · TutTalk · Entry · Digest · EntryPhone) · 6단계 (UnitsTab · UnitDetail · Collection · UnitsPhone) 보드가 있다 · 새 단계 시안도 이 캔버스 아래쪽에 이어 붙인다
 - ui5 화면 시험 요령: 헤드리스 폰 모드는 `matchMedia` 의 coarse 를 참으로 바꾸고 `u3Fit()` (폰 판 = 높이 540 판을 줄여 씀 · `#ui2.u3mob`) · 앱 설치 안내 `#dlg` 는 지우지 말고 숨긴다 (`dimTick` 이 읽는다)
 - ✅ **9단계** (2026-12-11 · 퀘스트 (일일 · 메인 · 업적 세 탭) · 출석부 · 우편함 · 가방 · `u5S9` → `u5Qs` · `u5Att` · `u5Post` · `u5Bag` · CSS `.u5q-*` · 열쇠 `ov:quest` · `ov:achievement` · `ov:attendance` · `ov:post` · `ov:inventory` · 예전 ov 칸은 `u.ov = null` 로 비운다 · 가방은 지후 탭 모양 위 덮개 · 시안 캔버스 9단계 · 시험 scratchpad `b9/t9.js`)
-- **다음: 10단계** (랭킹 · 프로필 → 11 이벤트 · 아케이드 → 12 설정 · 소식 · 고객지원 → 13 디펜스 HUD → 14 룬 → 15 기본으로 켜기) · 지후 탭 이모티콘 화면은 아직 ui4 · 업적의 테두리 칩 화면 · 끝낸 메인 퀘스트 목록은 실제 데이터로 아직 못 봄
+- ✅ **10단계** (2026-12-11 · 랭킹 탭 (왼쪽 분류 · 한 줄 목록 · 줄 안쪽은 레퍼런스: 순위 + 값 | 사진 + 이름 띠 / 대표 지후 + 덱 + 랭크 · 줄을 누르면 유저 정보) · 프로필 (정보 · 전적 = `profile.mlog` 카드 + 「통계」 로 예전 `pstHtml` · 아바타 · 테두리 · 칭호) · 유저 정보 (지후 · 유물 · 룬) · `u5S10` → `u5Rank` · `u5Prof` · CSS `.u5r-*` · `.u5p-*` · `.u5i-*` · 열쇠 `rank` · `ov:profile` · `ov:player` · `u4Lb` 줄에 원본 `dd` · 칭호 탭 목록은 예전 `titleListHtml` 그대로 · 전투기록 창 `ov:records` 는 아직 ui4 · 시안은 캔버스 맨 아래 「10단계」)
+- **다음: 11단계** (이벤트 · 아케이드 → 12 설정 · 소식 · 고객지원 → 13 디펜스 HUD → 14 룬 → 15 기본으로 켜기) · 지후 탭 이모티콘 화면은 아직 ui4 · 업적의 테두리 칩 화면 · 끝낸 메인 퀘스트 목록은 실제 데이터로 아직 못 봄
 ## 잠수함 (2026-12-01): 점검 자동 종료 · 개발자 도구 푸시
 - **규칙 게시** (`config/maintenance.ae` · `pushJobs`) 뒤 확인: 개발자 도구 「푸시 알림」에서 「내 기기로 시험」 · 점검 예약 (자동 종료)
 - 실서버 · 실제 폰으로는 아직 시험하지 않았다 (가짜 서버 시험 12개 · 규칙 시험만)
