@@ -8448,10 +8448,8 @@ html body.u5-on .u2-rkup small { color:#d6d9dc; font-weight:400; }
 @keyframes u5BandX { 0% { scale:0 1; } 100% { scale:1 1; } }
 @keyframes u5InL { 0% { translate:-100% 0; } 100% { translate:0 0; } }
 @keyframes u5Fade { from { opacity:0; } to { opacity:1; } }
-/* 빠른 스와이프 막 (탭을 옮길 때 · u5TabFx 가 body 에 붙였다가 지운다) */
-.u5-swp { position:fixed; inset:0; z-index:45; pointer-events:none; overflow:hidden; }
-.u5-swp i { position:absolute; top:-12%; bottom:-12%; left:0; will-change:transform; }
-.u5-swp i:nth-child(1) { width:22vw; background:#2b2f36; } .u5-swp i:nth-child(2) { width:5vw; background:#ffcd3c; }
+/* 페이지 넘기기: 밀려 나가는 이전 가운데 칸 (u5TabFx 가 잠깐 붙였다가 지운다) */
+.u4.u5 .u5-pgo { position:absolute; z-index:1; pointer-events:none; } .u4.u5 .u5-pgo > * { position:relative; inset:auto; width:100%; height:100%; margin:0; animation:none; } .u4.u5 .u5-pgo * { animation:none !important; }
 /* 로비: 판이 차례로 톡 튀어나오고 · 출격 버튼은 숨 쉬고 · 덱 지후는 살짝 들썩인다 */
 .u4.u5 .u5-mid :is(.u5-qst, .u5-kb, .u5-ev, .u5-pu, .u5-gm, .u5-cards) { animation:u5Pop .38s cubic-bezier(.3,1.4,.5,1) backwards; }
 .u4.u5 .u5-mid .u5-qst { animation-delay:.04s; } .u4.u5 .u5-mid .u5-kb { animation-delay:.09s; } .u4.u5 .u5-mid .u5-cards { animation-delay:.12s; } .u4.u5 .u5-mid .u5-ev { animation-delay:.15s; } .u4.u5 .u5-mid .u5-pu { animation-delay:.2s; } .u4.u5 .u5-mid .u5-gm { animation-delay:.24s; }
@@ -32836,10 +32834,10 @@ function u2Morph(from, to) { // 바뀐 곳만 (화면 이름 data-screen-label �
   if (to.getAttribute('data-u2frz') === '1' && from.firstChild) return; /* R3.13 build 4: 얼린 칸 (지후 상세 뒤의 목록) 은 그대로 */
   const fc = [...from.childNodes], tc = [...to.childNodes];
   tc.forEach((c, i) => (i < fc.length ? u2Morph(fc[i], c) : from.appendChild(c)));
-  for (let i = tc.length; i < fc.length; i++) fc[i].remove();
+  for (let i = tc.length; i < fc.length; i++) if (!(fc[i].classList && fc[i].classList.contains('u5-pgo'))) fc[i].remove(); /* ui5 3.5단계: 밀려 나가는 이전 페이지는 0.3초 동안 남긴다 */
 }
 const U2_GRID_TAG = [['[style*="grid-template-columns:repeat("]', 'u2-gr'], ['[style*="grid-template-columns:76px"]', 'u2-g76'], ['[style*="grid-template-columns:72px"]', 'u2-g72']];
-function u2Render(tick) { if (PVW) return; /* 미리보기 창은 로비를 그리지 않는다 */ /* R3.12 build 7: 계산이 실패하면 예전에는 버튼 기능 목록 (UI2.h) 만 비워진 채 화면이 그대로라 모든 버튼이 먹통이 됐다 → 목록을 되돌리고 탈이 난 창 · 순위 기록을 치운 뒤 한 번 더 그린다 */
+function u2Render(tick) { if (PVW) return; try { u5PgSnap(); } catch (e) {} /* 미리보기 창은 로비를 그리지 않는다 */ /* R3.12 build 7: 계산이 실패하면 예전에는 버튼 기능 목록 (UI2.h) 만 비워진 채 화면이 그대로라 모든 버튼이 먹통이 됐다 → 목록을 되돌리고 탈이 난 창 · 순위 기록을 치운 뒤 한 번 더 그린다 */
   if (!UI2.on) return; const h0 = UI2.h;
   try { u2RenderGo(tick); UI2.bad = 0; } catch (e) { UI2.h = h0; console.error('[ui2 render]', e); UI2.bad = (UI2.bad | 0) + 1; const s = UI2.st;
     if (UI2.bad === 1) { s.uinfo = null; s.lbSel = null; if (s.lb && s.lb.rows) s.lb = { tab: s.lb.tab, msg: '기록을 보여 주지 못했어요. 다시 들어와 주세요.' }; UI2.lastHtml = null; return u2Render(); }
@@ -33177,18 +33175,29 @@ function u5Shop(v, u, I) {
 function u5Menu(u) { /* ui5 메뉴 (≡) · 항목 · 순서 · 누르면 하는 일은 u3.menu 그대로 · 모양만 */
   const K = { 'LIVE': ['k1', 'r'], '친구': ['k2'], '랭킹': ['k3', 'y'], '전투기록': ['k4'], '커뮤니티': ['k5'], '지후 매거진': ['k6'], '적 도감': ['k7'], '고객지원': ['k2'], 'JHBT 계정': ['k8'], '앱 다운로드': ['k9'], '크레딧': ['k10'], '인벤토리': ['k11'], '환경설정': [''] };
   return (u.menu || []).map(m => { const k = K[m.t] || [''], b = k[1]; return { t: m.t === 'LIVE' ? 'LIVE 관전' : m.t, go: m.go, d: m.d, tag: m.tag, dot: m.dot, ic: k[0], cls: 'u5-btn ' + (b || 'g'), tc: b ? 'u5-wt' : '' }; }); }
-const U5T = { k: null, i: -1 };
-function u5TabFx() { /* ui5 3.5단계: 아래 탭을 옮기면 가운데 칸이 그쪽에서 빠르게 밀려 들어오고 검은 · 노란 막이 휙 지나간다 (transform · opacity 만 · 같은 탭 안의 화면은 살짝 톡) */
-  const s = UI2.st, k = [s.tab, s.tab === 'shop' ? s.u3store || '' : '', s.page || '', s.uSub || ''].join('|'); if (U5T.k === k) return; const first = U5T.k == null; U5T.k = k;
-  const nav = [...document.querySelectorAll('#ui2 .u5-nav button')], i = nav.findIndex(b => b.classList.contains('on')), pi = U5T.i; U5T.i = i; if (first) return;
+const U5T = { k: null, i: -1, snap: null, box: null };
+function u5Box(el) { /* 뿌리 (#ui2 > .u4) 기준 위치 · 크기 (화면 비율 scale 과 상관없는 레이아웃 값) */
+  const root = document.querySelector('#ui2 > .u4'); let x = 0, y = 0, e = el; while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+  return e === root ? { x, y, w: el.offsetWidth, h: el.offsetHeight } : null;
+}
+function u5PgKey() { const s = UI2.st; return [s.tab, s.tab === 'shop' ? s.u3store || '' : '', s.page || '', s.uSub || ''].join('|'); }
+function u5PgSnap() { /* u2Render 맨 앞: 탭이 바뀌려 하면 그리기 전에 지금 가운데 칸을 복사해 둔다 (u2Morph 가 같은 div 를 고쳐 쓰므로 그린 뒤에는 예전 모습이 없다) */
+  U5T.snap = null; if (U5T.k == null || !document.body.classList.contains('u5-on') || u5PgKey() === U5T.k) return;
+  const m = document.querySelector('#ui2 .u5-mid, #ui2 .u5-shp'); if (!m) return;
+  const c = m.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); U5T.snap = c; U5T.box = u5Box(m);
+}
+function u5TabFx() { /* ui5 3.5단계: 아래 탭을 옮기면 좌우로 페이지를 넘기듯 = 이전 가운데 칸 (u5PgSnap 복사본) 은 반대쪽으로 밀려 나가고 새 칸이 탭 방향에서 밀려 들어온다 (위 막대 · 아래 탭은 그대로 · translate 만) */
+  const k = u5PgKey(), snap = U5T.snap, ob = U5T.box; U5T.snap = null;
+  if (U5T.k === k) return; const first = U5T.k == null; U5T.k = k;
+  const nav = [...document.querySelectorAll('#ui2 .u5-nav button')], i = nav.findIndex(b => b.classList.contains('on')), pi = U5T.i; U5T.i = i;
+  const mid = document.querySelector('#ui2 .u5-mid, #ui2 .u5-shp'), root = document.querySelector('#ui2 > .u4'); if (first || !mid || !mid.animate) return;
   try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
-  const mid = document.querySelector('#ui2 .u5-mid, #ui2 .u5-shp'); if (!mid || !mid.animate) return;
-  const d = i < 0 || pi < 0 ? 0 : Math.sign(i - pi), E = 'cubic-bezier(.2,.9,.25,1)';
-  if (!d) { mid.animate([{ scale: '.97', opacity: .4 }, { scale: '1', opacity: 1 }], { duration: 200, easing: E }); return; }
-  mid.animate([{ translate: `${d * 30}% 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 260, easing: E });
-  const ov = document.createElement('div'); ov.className = 'u5-swp'; ov.setAttribute('aria-hidden', 'true'); ov.innerHTML = '<i></i><i></i>'; document.body.appendChild(ov);
-  [...ov.children].forEach((b, j) => { const a = b.animate([{ transform: `translateX(${d > 0 ? 110 : -30}vw) skewX(-16deg)` }, { transform: `translateX(${d > 0 ? -30 : 110}vw) skewX(-16deg)` }], { duration: 240 + j * 70, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' }); if (j) a.onfinish = () => ov.remove(); });
-  setTimeout(() => ov.remove(), 800);
+  const d = i < 0 || pi < 0 ? 0 : Math.sign(i - pi), O = { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)' }; if (!d) return;
+  mid.animate([{ translate: `${d * 100}% 0` }, { translate: '0 0' }], O);
+  if (snap && ob && root) {
+    const g = document.createElement('div'); g.className = 'u5-pgo'; g.setAttribute('aria-hidden', 'true'); g.style.cssText = `left:${ob.x}px;top:${ob.y}px;width:${ob.w}px;height:${ob.h}px`; g.appendChild(snap); root.appendChild(g);
+    const a = g.animate([{ translate: '0 0' }, { translate: `${-d * 100}% 0` }], O); a.onfinish = a.oncancel = () => g.remove(); setTimeout(() => g.remove(), 700);
+  }
 }
 function u5Fail(e) { U5.fail = (U5.fail | 0) + 1; if (DEV_HOST) console.warn('ui5 → 이번 차례는 ui4', e); }
 /* ui5 아이콘 표 (임시 SVG · 나중에 사용자가 그린 그림으로) · id → { use 쓰는 곳, size 그릴 크기, core 1 = 켜기 전에 꼭 그림이 있어야 하는 것, svg } · 그림이 생기면 icons/u5/<id>.webp 를 두고 pic: 1 · 목록 python tools/ui5-icons.py */
