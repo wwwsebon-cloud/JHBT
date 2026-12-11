@@ -611,12 +611,25 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 120
         && request.resource.data.at == request.time;
     }
+    // 잠수함 테스터 소식: 운영자만 읽는다 (게임은 개발자 화면에서만 소식에 합친다)
+    match /tevents/{id} {
+      allow get, list, delete: if isAdmin();
+      allow create: if request.auth != null && !banned() && isTester()
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'type', 'a', 'b', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12
+        && request.resource.data.type in ['level', 'join', 'gacha', 'login', 'leave', 'visit', 'gone', 'welcome', 'quit', 'first', 'vs', 'streak', 'broke', 'tower', 'promo', 'almost', 'friend', 'back', 'unban']
+        && request.resource.data.a is string && request.resource.data.a.size() <= 40
+        && request.resource.data.b is string && request.resource.data.b.size() <= 40
+        && request.resource.data.at == request.time;
+    }
     match /events/{id} {
       allow get, list: if true;
       allow create: if request.auth != null && !banned()
         && request.resource.data.keys().hasOnly(['uid', 'nickname', 'type', 'a', 'b', 'at', 'ts'])
         && request.resource.data.uid == request.auth.uid
-        && (!('ts' in request.resource.data) || request.resource.data.ts == true)   // 잠수함: 테스터 소식 (일반 유저 화면에서 빠진다)
+        && (!('ts' in request.resource.data) || request.resource.data.ts == true)
+        && !isTester()   // 잠수함: 테스터 소식은 tevents 로만 (예전 화면 · APK 가 보지 못하게)
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12 && cleanName(request.resource.data.nickname)
         && request.resource.data.type in ['level', 'join', 'gacha', 'login', 'leave', 'visit', 'gone', 'welcome', 'quit', 'first', 'vs', 'streak', 'broke', 'tower', 'promo', 'almost', 'friend', 'ban', 'back', 'unban']
         && (request.resource.data.type != 'ban' || isAdmin())

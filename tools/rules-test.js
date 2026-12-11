@@ -245,9 +245,14 @@ test('테스터 문서 읽기 (본인)', 'ALLOW', { method: 'get', p: '/testers/
 test('테스터 문서 읽기 (남)', 'DENY', { method: 'get', p: '/testers/u2', uid: 'u1', old: tdoc, mocks: opM('u1') });
 test('테스터 해제 (운영자)', 'ALLOW', { method: 'delete', p: '/testers/u2', uid: 'op', old: tdoc, mocks: opM('op') });
 const ev = extra => ({ uid: 'u1', nickname: 'abc', type: 'login', a: '', b: '', at: 'x', ...extra });
-test('소식 (ts 없음)', 'ALLOW', { method: 'create', p: '/events/E1', data: ev(), mocks: opM('u1') });
-test('테스터 소식 (ts)', 'ALLOW', { method: 'create', p: '/events/E1', data: ev({ ts: true }), mocks: opM('u1') });
+test('소식 (ts 없음)', 'ALLOW', { method: 'create', p: '/events/E1', data: ev(), mocks: tsM('u1', false) });
+test('예전 ts 표시 (일반 유저)', 'ALLOW', { method: 'create', p: '/events/E1', data: ev({ ts: true }), mocks: tsM('u1', false) });
 test('소식 ts = false', 'DENY', { method: 'create', p: '/events/E1', data: ev({ ts: false }), mocks: opM('u1') });
+test('테스터가 일반 소식에 쓰기', 'DENY', { method: 'create', p: '/events/E1', data: ev(), mocks: tsM('u1', true) });
+test('테스터 소식 (tevents)', 'ALLOW', { method: 'create', p: '/tevents/E1', data: ev(), mocks: tsM('u1', true) });
+test('일반 유저가 tevents 에 쓰기', 'DENY', { method: 'create', p: '/tevents/E1', data: ev(), mocks: tsM('u1', false) });
+test('tevents 읽기 (운영자)', 'ALLOW', { method: 'list', p: '/tevents/E1', uid: 'op', old: ev(), mocks: opM('op') });
+test('tevents 읽기 (일반)', 'DENY', { method: 'list', p: '/tevents/E1', uid: 'u1', old: ev(), mocks: opM('u1') });
 const pr = extra => ({ n: 'abc', lv: 3, fav: 'fire', fr: 'none', dk: ['fire'], at: 'x', ...extra });
 test('접속 목록 (딱지 없음 · 고치기)', 'ALLOW', { p: '/pres/u1', data: pr(), old: pr(), mocks: tsM('u1', false) });
 test('접속 목록 TESTER 딱지 (테스터 · 고치기)', 'ALLOW', { p: '/pres/u1', data: pr({ ro: 'tst' }), old: pr(), mocks: tsM('u1', true) });
