@@ -209,7 +209,7 @@
 - **새 기능 멈춤** (ui5 를 기본으로 켤 때까지 · 버그 수정만) · 레퍼런스 `C:\Users\User\Desktop\references\` (랜덤다이스 구버전 · 세로 UI 를 늘이지 말고 가로로 다시 짠다) · 시안은 Claude Design 캔버스 (몇 화면씩 묶어서) · 확정 값 `docs/ui5/README.md`.
 - **⚠️ ui4 를 떠올리게 하는 UI 는 최소한으로만 남긴다** (사용자 · 2026-12-11): ui4 화면에 색만 바꿔 씌우지 말고 레퍼런스 구조로 새로 짠다 · ui4 의 바랜 흰 바탕 · 격자 · 각진 검은 판 · 주황 사선 · ui4 이펙트를 남기지 않는다 · 애매하면 바꾸는 쪽으로.
 - 스위치 `?ui5=1` · `?ui5=0` (`localStorage rejhbt-ui5` · `U5.on` · `u5Use()`) · **옮긴 화면만** `U5_DONE` 에 열쇠 (`u5Key` = `main` · 탭 이름 · 창은 `ov:<영문 머리말>`) → `ui5Tpl` · 값 `sc.u5 = u5Extra(sc)` (오류면 그 차례는 ui4 · `u5Fail`) · `#ui2.u5m` · `body.u5-on` · **다크 없음** (ui4 다크 설정은 남긴다).
-- CSS `/* u5-css-begin */` ~ `end` (`--u5-*` 변수 · `u5-` 클래스 · 인라인 색 금지) · JS `// u5-js-begin` ~ `end` · 글꼴 `fonts/u5/` (여기어때 잘난체 고딕 = 제목 · 외곽선 `.u5-ttl` · 넥슨 Lv.2 고딕 Bold = 나머지 · 2026-12-10 B 조합 · 라이선스 `fonts/u5/LICENSE.md` · 파일을 고치지 않는다).
+- CSS `/* u5-css-begin */` ~ `end` (`--u5-*` 변수 · `u5-` 클래스 · 인라인 색 금지) · JS `// u5-js-begin` ~ `end` · 글꼴 `fonts/u5/` (메이플스토리 Bold = 제목 · 외곽선 `.u5-ttl` · 강원교육 모두체 ExtraBold = 나머지 · 2026-12-11 사용자 확정 · 라이선스 `fonts/u5/LICENSE.md` · 파일을 고치지 않는다).
 - **아이콘은 임시 SVG** `U5_ICONS` (`use` · `size` · `core` 1 = 켜기 전에 그림 필요) · `u5Ic(id, px)` · 그림이 생기면 `icons/u5/<id>.webp` + `pic: 1` · **새 아이콘은 표에 한 줄** · 목록 `python tools/ui5-icons.py` (`--core` · `--sheet`) → `docs/ui5-icons.md` (사용자에게 그릴 목록으로 준다).
 - 숫자 세기 (익명) `fnHit(단계)` → `funnel/<처음 온 날>` · 스위치 `config/collect.fun` (처음 꺼짐 · 사용자가 켠다).
 - **문법** (레퍼런스 · `docs/ui5/README.md` 「모양」): 검은 굵은 테두리 금지 · 정보 판 `.u5-pnl` (밝은 테두리 + 위 절반 광택) · 누르는 버튼 `.u5-btn` (얇은 어두운 테두리 + 아래 두께) · 흰 판 `.u5-pnl.w` (그림자만) · 흰 글씨 + 외곽선 · ui5 화면 CSS 는 `.u4.u5 .u5-…` (`.u4 button` 초기화가 이긴다) · 템플릿의 `{ html }` 값은 **혼자 있는 칸만** 그림이 된다 (`{{ a }}{{ b }}` 처럼 붙이면 글자로 샌다 → `<span>` 으로 나눈다).
