@@ -20,6 +20,7 @@
 - **6단계 지후 탭 완료** (2026-12-11 · `u5Units` · 열쇠 `units` · 랜덤다이스 덱 레퍼런스 · 덱 판 + 1 2 3 키캡 · 흰 바탕 칸 + 이름 띠 + 랭크 글자 · 조각 화살표 · 고른 지후 노란 카드 (랭크업 · 사용) · 지후 정보 창 · 컬렉션 · 위 알약 탭에서 스킨 · 유물 · 룬 · 가방으로) · 이모티콘 탭은 아직 ui4 (`units-emo`) · 실제 휴대폰 터치 · 튜토리얼 덱 단계는 못 봄
 - ✅ **지후 탭 캐주얼 다듬기** (2026-12-11 · 시안 https://claude.ai/artifact/ECsrQMuDaHqzj4F6X5uu5J · CSS `/* ── ui5 지후 탭 캐주얼`): 덱 판 = 기둥 높이 점무늬 판 · 덱 카드 부채꼴 (`rotate` · `translate` 속성) · 전투력 · 덱 토큰 판 `.u5-dst` · 덱 추천 파란 버튼 `.u5-drc` (아이콘 `battle` · `tok` · `dice`) · 지후 칸 `.u5-tl` = 등급 테두리 블록 + 이름표 + 랭크 글자 (기존 모양) · 조각 막대 채움 `u5Pw` · 고른 지후 = 랭크업 (조각이 다 찼을 때만 `up.on`) · 정보 · 사용 · 가로 폰 (u3mob) 은 눈으로 안 봄
 - ✅ **모집 연출 ui5** (2026-12-11 · 시안 https://claude.ai/artifact/3QgzaEyg4ZK1YpcxWKZCBp · `#gpOv.u5` · `GP.u5` · 흐름 · 시간 그대로 · 갤러리는 커뮤니티 사이트 모티브 `gpSite5` · 댓글 높이 `GP_HT5` · 등급 수식어 (반고정 · 고정닉 · 왕실 인증) 는 ui4 판에서도 뺌) · 남은 7단계: 1회 모집 등 예전 연출 (`showReveal`) 은 ui4 그대로
+- ✅ **카드 공개 연출 · 선택 모집권 창 ui5** (2026-12-11 · `#reveal.u5rv` (`u4Reveal` 흐름 그대로 · 1회 모집 · 선택 모집권 · 우편 · 상점 · 보상 · 열쇠 상자가 같이 씀) · `body.u5-on #pickModal` (S랭크권 고르기도 같은 창) · 랜덤 모집권 · 상자는 이미 서명 · 갤러리 연출)
 - ⏸ **머지 안 한 브랜치 `ui5-deck`** (06ef691 · 전투 중 양쪽 덱 표시 · 사용자: 머지는 나중에) → 사용자가 말하면 main 에 머지
 - 시안 캔버스 https://claude.ai/artifact/6icfAUjnJfJDfGK9V3vnYQ 에 5단계 (TutGuide · TutTalk · Entry · Digest · EntryPhone) · 6단계 (UnitsTab · UnitDetail · Collection · UnitsPhone) 보드가 있다 · 새 단계 시안도 이 캔버스 아래쪽에 이어 붙인다
 - ui5 화면 시험 요령: 헤드리스 폰 모드는 `matchMedia` 의 coarse 를 참으로 바꾸고 `u3Fit()` (폰 판 = 높이 540 판을 줄여 씀 · `#ui2.u3mob`) · 앱 설치 안내 `#dlg` 는 지우지 말고 숨긴다 (`dimTick` 이 읽는다)
