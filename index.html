@@ -13264,7 +13264,7 @@ const CFG = {
   ARC_FREE: 1, ARC_BUY: 3, ARC_GOLD: 7500, /* R3.5 build 3: 10,000 → 7,500 */ ARC_WIN_P: 5, ARC_LOSE_P: 1, MIRROR_FEE: 1, TOWER_FEE: 2, // 아케이드 (R2.7.2): 티켓 매일 1장 무료 · ●10,000 으로 하루 3장 · 승리 5P · 패배 1P
   APP_DL: 'https://jihoobattle.kr/', // R2.26 앱: 새 버전이 나오면 「새 APK 받기」가 여는 주소 (APK 를 올리는 곳으로 바꾼다)
   PUSH_VAPID: 'BBmRuf9O-da54VrK0gJinG0PEakZ1v5PReIKOI0zm5hwqxLUCh52oeINK_ddvdHvY78tl5-v3GwPi2RpczuMYSk', PUSH_DIA: 1000, // R2.26 업데이트 알림 (웹 푸시 · FCM): Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서의 「키 쌍」(공개 키) 을 넣는다 · 비어 있으면 허용 · 보상만 하고 토큰은 저장하지 않는다
-  EASY_MULT: 0.9, /* R3.10 build 4: 0.75 → 0.9 · 표시 없이 */ // R2.13 build 2: 초보자 보호 중 봇 유닛 체력 · 공격력 ×0.75 (S.weak · build 1 은 3판 ×0.5)
+  EASY_MULT: 0.8, /* R3.10 build 4: 0.75 → 0.9 · 표시 없이 · 잠수함 2026-12-11: 0.9 → 0.8 */ // R2.13 build 2: 초보자 보호 중 봇 유닛 체력 · 공격력 ×0.75 (S.weak · build 1 은 3판 ×0.5)
   NEWBIE_GAMES: 5, /* R3.14 build 11: 이제 판 수가 아니라 NEWBIE_WINS 연승으로 풀린다 (이 값은 예전 계정 판정용) */ NEWBIE_WINS: 5, // 초보자 보호 (R2.7.1): 일반전 처음 5판은 봇 덱이 일반 4 + 희귀 1
   UPD_DIA: 300, UPD_ITEM: 'pickaxe', // 업데이트 보상 (R2.7 · R3.5 build 5: 다이아 300 + 곡괭이 1): 버전마다 한 번 · 지금 버전 것만 (중첩 안 됨)
   LEVEL_REWARD: 0, /* R3.13 build 11: 레벨업 ◆150 → 없음 · 대신 랭크업 ◆1,000 (RK.UP_DIA) */ // 계정 레벨업마다 ◆150 (R3.7 build 5 · 예전 250)
@@ -21615,7 +21615,7 @@ function showIntro() {
 }
 const newbieLeft = () => { if (profile.nbOff) return 0; if (profile.nbEnd == null) profile.nbEnd = ((profile.wins | 0) + (profile.losses | 0)) >= CFG.NEWBIE_GAMES ? 1 : 0; /* R3.14 build 11: 이미 5판을 넘긴 계정은 보호가 끝난 채로 */ return profile.nbEnd ? 0 : Math.max(1, CFG.NEWBIE_WINS - (profile.nbW | 0)); }; // 초보자 보호: 남은 연승 (R3.14 build 11 · 일반전에서 5연승하면 저절로 끝 · 지면 0 부터 · 끄면(profile.nbOff · R2.13) 다시 못 켠다)
 async function newbieOff() { if (!newbieLeft()) return; if (!(await dlg({ icon: '🐣', title: '초보자 보호를 끌까요?', html: `<b>${CFG.NEWBIE_WINS}연승</b>하기 전까지 봇이 <b>왕초보</b> · 능력치 <b>${Math.round(CFG.EASY_MULT * 100)}%</b> · 일반 4 + 희귀 1 덱이에요.<br><b style="color:#ff8a80">한 번 끄면 다시 켤 수 없어요.</b>`, ok: '끄기', cancel: '그대로 두기' }))) return; profile.nbOff = 1; save(); banner('초보자 보호를 껐어요'); renderLobby(); if (window.__u2 && UI2.on) u2Render(); }
-function botDeck(newbie) { const ids = pubIds(); if (newbie) { const na = L => { const f = L.filter(id => CHARS[id].role !== '어쌔신'); return f.length >= 4 ? f : L; }; return [...A.pick(na(byRarity('common')), 4), ...A.pick(na(byRarity('rare')), 1)]; } /* R3.17 build 11: 초보자 보호 덱에 어쌔신 없음 (후열을 바로 노려 초보가 지던 것) */ return A.pick(ids, Math.min(5, ids.length)); } // 초보자 보호: 일반 4 + 희귀 1
+function botDeck(newbie) { const ids = pubIds(); if (newbie) { const na = L => { const f = L.filter(id => CHARS[id].role !== '어쌔신'); return f.length >= 4 ? f : L; }, W = [...byRarity('common'), ...byRarity('rare')].filter(id => CHARS[id].role !== '어쌔신' && (TIER_SC[id] ?? 50) < 65); if (W.length >= 5) return A.pick(W, 5); /* 잠수함 2026-12-11: 일반 · 희귀 중 A 티어 미만 (65 미만) 에서 5기 (일반은 5기뿐이라 일반 4 로는 못 거른다) */ return [...A.pick(na(byRarity('common')), 4), ...A.pick(na(byRarity('rare')), 1)]; } /* R3.17 build 11: 초보자 보호 덱에 어쌔신 없음 (후열을 바로 노려 초보가 지던 것) */ return A.pick(ids, Math.min(5, ids.length)); } // 초보자 보호: 일반 4 + 희귀 1
 // ── 배치 판정 (전작 canPlaceNew · mergeTargetFor · poolCardPlayable) ──
 // R2.6.2: 배치 시간에는 상대의 배치 · 자리 옮기기를 숨긴다 — 상대 진영은 이번 라운드 시작 때 배치(roundStart)를 반투명으로 · 전투가 시작되면 공개 (관전자는 다 본다)
 const HIDE_PHASES = ['deploy', 'deploy-resolve', 'deploy-wait', 'event'];
@@ -27612,7 +27612,7 @@ function artNow() { // 이번 판에 쓸 유물 (null = 적용 안 함)
   const m = {}; let n = 0; for (const id in artMap()) { const lv = artLv(id); if (lv > 0 && ART_BY[id]) { m[id] = lv; n++; } }
   return n ? m : null;
 }
-function artRoundSet() { if (S.replay) return; if (S.net) { const A = S.net.art, me = ME(), op = me === 'a' ? 'e' : 'a'; S.art = A ? A[me] || {} : null; S.artSide = me; S.artB = A ? A[op] || {} : null; S.artTF = S.artTF || 0; return; } /* R3.14 build 6 친선전: 두 사람의 유물 */ if (S.vu) { S.art = artNow() || (Object.keys(S.vu.art).length ? {} : null); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = S.art ? S.vu.art : null; return; } /* R3.17 build 10: 가상 유저는 자기 유물 (내 유물을 따라 하지 않는다) */ S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = !S.art ? null : S.artB && Object.keys(S.artB).length === Object.keys(S.art).length ? S.artB : artBot(S.art); }
+function artRoundSet() { if (S.replay) return; if (S.net) { const A = S.net.art, me = ME(), op = me === 'a' ? 'e' : 'a'; S.art = A ? A[me] || {} : null; S.artSide = me; S.artB = A ? A[op] || {} : null; S.artTF = S.artTF || 0; return; } /* R3.14 build 6 친선전: 두 사람의 유물 */ if (S.vu) { S.art = artNow() || (Object.keys(S.vu.art).length ? {} : null); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = S.art ? S.vu.art : null; return; } /* R3.17 build 10: 가상 유저는 자기 유물 (내 유물을 따라 하지 않는다) */ S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = !S.art || S.weak /* 잠수함 2026-12-11: 초보자 보호 봇은 유물 없음 */ ? null : S.artB && Object.keys(S.artB).length === Object.keys(S.art).length ? S.artB : artBot(S.art); }
 // ── 전투 효과 ──
 const artMine = u => !!S.art && (u.side === S.artSide || !!S.artB) && !u.def.castle; /* R3.12 build 7: 유물이 있는 진영 (봇도) */
 const artWin = side => !!(S.lives && S.lives[side] >= (S.maxLives || CFG.LIVES) && S.lives[side === 'a' ? 'e' : 'a'] === 1);
