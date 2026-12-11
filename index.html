@@ -9341,6 +9341,25 @@ html body.u5-on #pickModal .pickgrid .locked .pic { filter:none; opacity:1; }
 .u4.u5 .u5x-got .ft { position:absolute; left:0; right:0; top:372px; display:flex; flex-direction:column; align-items:center; gap:10px; } .u4.u5 .u5x-got .ft .u5x-ol { font-size:40px; animation:u5xUp .3s .9s both; } .u4.u5 .u5x-got .ft span { font-size:17px; color:#e9ecf3; animation:u5xUp .3s .95s both; }
 .u4.u5 .u5x-got .ok { position:absolute; left:525px; top:520px; width:230px; height:76px; animation:u5xUp .3s 1.05s both; } .u4.u5 .u5x-got .ok .u5x-ol { font-size:34px; }
 .u4.u5 .u5x-ml { position:absolute; inset:0; z-index:28; background:#fff; font-family:'U5 Body', sans-serif; color:#232833; }
+/* 2026-12-11 마일리지 샵 전환: 들어올 때 판이 올라오고 머리 · 리본 · 카드 (차례로) · 띠 · 나갈 때 .out */
+.u4.u5 .u5x-ml { animation:u5xMlIn .3s cubic-bezier(.2,.9,.3,1) both; }
+.u4.u5 .u5x-ml.out { animation:u5xMlOut .2s ease-in both; pointer-events:none; }
+.u4.u5 .u5x-ml .tp { animation:u5xMlDn .38s .06s cubic-bezier(.2,.9,.3,1.2) both; }
+.u4.u5 .u5x-ml .rb { animation:u5xMlDn .34s .12s cubic-bezier(.2,.9,.3,1.2) both; }
+.u4.u5 .u5x-ml .gd > .u5x-cd { animation:u5xMlCard .44s cubic-bezier(.2,.9,.3,1.35) both; }
+.u4.u5 .u5x-ml .gd > .u5x-cd:nth-child(1) { animation-delay:0.16s; }
+.u4.u5 .u5x-ml .gd > .u5x-cd:nth-child(2) { animation-delay:0.22s; }
+.u4.u5 .u5x-ml .gd > .u5x-cd:nth-child(3) { animation-delay:0.28s; }
+.u4.u5 .u5x-ml .gd > .u5x-cd:nth-child(4) { animation-delay:0.34s; }
+.u4.u5 .u5x-ml .gd > .u5x-cd:nth-child(5) { animation-delay:0.40s; }
+.u4.u5 .u5x-ml .gd > .u5x-cd:nth-child(6) { animation-delay:0.46s; }
+.u4.u5 .u5x-ml .tip { animation:u5xMlUp .4s .5s cubic-bezier(.2,.9,.3,1.25) both; }
+@keyframes u5xMlIn { from { opacity:0; transform:translateY(40px); } to { opacity:1; transform:none; } }
+@keyframes u5xMlOut { from { opacity:1; transform:none; } to { opacity:0; transform:translateY(40px); } }
+@keyframes u5xMlDn { from { opacity:0; transform:translateY(-28px); } to { opacity:1; transform:none; } }
+@keyframes u5xMlCard { 0% { opacity:0; transform:translateY(46px) scale(.7); } 70% { opacity:1; } 100% { opacity:1; transform:none; } }
+@keyframes u5xMlUp { from { opacity:0; transform:translateY(30px) scale(.9); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .u4.u5 .u5x-ml, .u4.u5 .u5x-ml .tp, .u4.u5 .u5x-ml .rb, .u4.u5 .u5x-ml .gd > .u5x-cd, .u4.u5 .u5x-ml .tip { animation:none; } }
 .u4.u5 .u5x-ml .tp { position:absolute; left:28px; right:28px; top:22px; height:64px; display:flex; align-items:center; gap:16px; } .u4.u5 .u5x-ml .tp .tt { font-size:38px; }
 .u4.u5 .u5x-bk { width:64px; height:58px; padding:0; border:3px solid #232833; border-radius:12px; background:linear-gradient(#f1f2f5 0 52%, #d3d6dd 52%); box-shadow:inset 0 -6px 0 #a9adb6, 0 4px 0 rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .u4.u5 .u5x-bk::before { content:''; width:16px; height:16px; border-left:4px solid #232833; border-bottom:4px solid #232833; border-radius:2px; transform:translateX(4px) rotate(45deg); }
@@ -13014,7 +13033,7 @@ html body.u5-on #cuOk:disabled { background:linear-gradient(#e3e5ea 0 52%, #c9cc
   </sc-if>
 
   <sc-if value="{{ u5.ml }}">
-    <div class="u5x-ml">
+    <div class="u5x-ml{{ u5.ml.oc }}">
       <div class="tp"><button type="button" onClick="{{ u5.ml.close }}" aria-label="뒤로" class="u5x-bk"></button><b class="u5x-ol tt">마일리지 샵</b><span class="mp"><b class="u5x-mc">M</b><b class="n">{{ u5.ml.n }}</b></span></div>
       <div class="rb"><span>픽업 교체까지</span><b>{{ u5.ml.tm }}</b></div>
       <div class="gd">
@@ -34232,7 +34251,7 @@ function u5Mile() { const s = UI2.st, n = profile.mile | 0, L = MILE(), art = (k
     if (s.u5ml.got) got = { fx: { html: u5xGot({ img: o.img, svg: o.img ? '' : u5Ic(U5X_MI[k] || 'gold', 124), name: nn }) }, ok: () => u2Set({ u5ml: null }) };
     else ask = { art: { html: art(k, o, 120) }, name: nn, cost: String(cost), close: () => u2Set({ u5ml: null }),
       ok: () => { if ((profile.mile | 0) < cost) return u2Toast('마일리지가 부족해요'); alWhy('마일리지 교환'); profile.mile -= cost; give(); save(); renderLobby(); sfx('buy'); u2Set({ u5ml: k.startsWith('pu:') ? null : { k, got: 1 } }); } }; }
-  return { n: n.toLocaleString('en-US'), tm, items, ask, got, close: () => u2Set({ u3mile: null, u5ml: null }) }; }
+  return { n: n.toLocaleString('en-US'), tm, items, ask, got, oc: s.u5mlOut ? ' out' : '', close: () => { if (s.u5mlOut) return; u2Set({ u5mlOut: 1 }); setTimeout(() => u2Set({ u3mile: null, u5ml: null, u5mlOut: null }), 190); } }; } /* 2026-12-11: 나갈 때도 전환 (화면이 1초마다 다시 그려 class 를 직접 붙이면 지워진다 → 상태로) */
 /* ═════════ ui5 재화처분위원회 (2단계 · 상점 탭 = 지후 납치 · 오늘의 매물 (끼워팔기 · 이모티콘을 한 탭에) · 스킨) · 값은 u3Recruit · u3Shop 을 그대로 쓴다 */
 /* ═════════ ui5 지후 탭 (6단계 · 2026-12-11 · 시안 캔버스 I · L = 랜덤다이스 덱 레퍼런스) · 값은 u3Units (u.un) · u4UnitsX (u.un.x) 그대로 · 이모티콘 탭은 아직 ui4 (u5Key 'units-emo') */
 const U5_SORT = [['base', '등급순'], ['role', '역할순'], ['name', '이름순']];
