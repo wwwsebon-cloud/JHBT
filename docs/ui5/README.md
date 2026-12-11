@@ -4,7 +4,7 @@
 
 ## 글꼴
 - 제목 · 외곽선 글씨 · 창 제목 · 리본 · 아래 탭 「전투」: **메이플스토리 Bold** (게임 `'U5 Title'` · 2026-12-11 확정 · 예전 잘난체)
-- 나머지 (버튼 · 숫자 · 설명 · 탭 이름): **강원교육 모두체 ExtraBold** (게임 `'U5 Body'` · 예전 넥슨 Lv.2) · 라이선스 `fonts/u5/LICENSE.md`
+- 나머지 (버튼 · 숫자 · 설명 · 탭 이름): **강원교육 모두체 ExtraBold** (게임 `'U5 Body'` · 예전 넥슨 Lv.2) · ⚠️ 이 파일의 윈도우 높이 값이 0.43em 이라 글자 위가 잘린다 → `@font-face` 에 `ascent-override` · `descent-override` 로 덮어씀 (글꼴을 바꾸면 fontTools 로 높이 값과 실제 글자 높이를 먼저 비교) · 라이선스 `fonts/u5/LICENSE.md`
 - 작은 회색 라벨만 Noto Sans KR 700 (없어도 됨)
 
 ## 색
