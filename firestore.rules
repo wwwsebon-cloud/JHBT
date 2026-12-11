@@ -11,6 +11,10 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
+    // 잠수함 테스터: testers/{uid} 문서 (운영자가 개발자 도구 「테스터」 탭에서 만든다)
+    function isTester() {
+      return request.auth != null && exists(/databases/$(database)/documents/testers/$(request.auth.uid));
+    }
     // 이용 정지: bans/{uid} 문서가 있고 기간(until, ms · 0 = 영구)이 남아 있으면
     function banned() {
       return request.auth != null && exists(/databases/$(database)/documents/bans/$(request.auth.uid))
@@ -121,6 +125,16 @@ service cloud.firestore {
       allow get: if owner(userId);
       allow list, write: if false;
     }
+    // 잠수함 테스터: n 닉네임 · by 지정한 운영자 · at · 본인은 자기 것만 읽는다 (devCheck)
+    match /testers/{userId} {
+      allow get: if owner(userId) || isAdmin();
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['n', 'by', 'at'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+    }
     match /bans/{userId} {
       allow get: if owner(userId) || isAdmin();
       allow list, delete: if isAdmin();
@@ -140,8 +154,8 @@ service cloud.firestore {
     function compSeasonAt(ms) { return int((ms - 1792508400000) / 1209600000) + 1; } // R3.13 build 11: 랭크 · 경쟁전 · 시즌 패스 시즌 통일 (2026-10-21 00:00 KST 기준 · 시즌 4 = 12-02 부터 · 예전 1792767600000)
     function compSeasonNow(s) { return s == compSeasonAt(request.time.toMillis() - 600000) || s == compSeasonAt(request.time.toMillis() + 600000); }
     // R3.8 build 12 칭호 (표시용 · GM 은 운영자만)
-    function tiOk() { return !('ti' in request.resource.data) || (request.resource.data.ti is string && request.resource.data.ti.matches('^[a-z0-9]{1,12}$') && (request.resource.data.ti != 'gm' || isAdmin())); }
-    function tlOk() { return !('tl' in request.resource.data) || (request.resource.data.tl is list && request.resource.data.tl.size() <= 100 && (!request.resource.data.tl.hasAny(['gm']) || isAdmin())); }
+    function tiOk() { return !('ti' in request.resource.data) || (request.resource.data.ti is string && request.resource.data.ti.matches('^[a-z0-9]{1,12}$') && (request.resource.data.ti != 'gm' || isAdmin()) && (request.resource.data.ti != 'tester' || isTester())); }
+    function tlOk() { return !('tl' in request.resource.data) || (request.resource.data.tl is list && request.resource.data.tl.size() <= 100 && (!request.resource.data.tl.hasAny(['gm']) || isAdmin()) && (!request.resource.data.tl.hasAny(['tester']) || isTester())); }
     // R3.13 build 11 랭크 시즌 리더보드: r2rank/{시즌}_{uid} = { nickname, tr 트로피, rk 랭크, season, wins, losses (이번 시즌), fav, frame, ti, deck, dr (덱 랭크), updatedAt } · 시즌마다 따로 남는다 (지난 시즌 순위 · 우편) · 지난 시즌에는 쓸 수 없다
     match /r2rank/{docId} {
       allow get, list: if true;
@@ -600,8 +614,9 @@ service cloud.firestore {
     match /events/{id} {
       allow get, list: if true;
       allow create: if request.auth != null && !banned()
-        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'type', 'a', 'b', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'type', 'a', 'b', 'at', 'ts'])
         && request.resource.data.uid == request.auth.uid
+        && (!('ts' in request.resource.data) || request.resource.data.ts == true)   // 잠수함: 테스터 소식 (일반 유저 화면에서 빠진다)
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12 && cleanName(request.resource.data.nickname)
         && request.resource.data.type in ['level', 'join', 'gacha', 'login', 'leave', 'visit', 'gone', 'welcome', 'quit', 'first', 'vs', 'streak', 'broke', 'tower', 'promo', 'almost', 'friend', 'ban', 'back', 'unban']
         && (request.resource.data.type != 'ban' || isAdmin())
@@ -641,7 +656,8 @@ service cloud.firestore {
     match /pres/{userId} {
       allow list: if request.auth != null;
       allow delete: if owner(userId);   // R3.11 접속이 끝나면 바로 지운다
-      allow create, update: if owner(userId) && request.resource.data.keys().hasOnly(['n', 'lv', 'fav', 'fr', 'dk', 'at'])
+      allow create, update: if owner(userId) && request.resource.data.keys().hasOnly(['n', 'lv', 'fav', 'fr', 'dk', 'at', 'ro'])
+        && (!('ro' in request.resource.data) || (request.resource.data.ro == 'dev' && isAdmin()) || (request.resource.data.ro == 'tst' && isTester()))   // 잠수함: 접속 목록 딱지 (dev · TESTER)
         && request.resource.data.n is string && request.resource.data.n.size() <= 12
         && request.resource.data.lv is int
         && request.resource.data.fav is string && request.resource.data.fav.size() <= 24

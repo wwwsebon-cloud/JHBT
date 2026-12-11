@@ -235,6 +235,27 @@ test('친구 관전 신청', 'ALLOW', { method: 'create', p: '/watch/u1', uid: '
 test('친구 아닌 관전 신청', 'DENY', { method: 'create', p: '/watch/u1', uid: 'u3', data: { until: 1, at: 'x' }, mocks: opM('u3') });
 test('친구 화면 읽기', 'ALLOW', { method: 'get', p: '/spec/u1', uid: 'u2', old: { n: 'a', d: '{}', at: 'x' }, mocks: fr('u2') });
 
+/* 잠수함 테스터 (testers · 소식 ts · 접속 목록 딱지 ro) */
+const tsM = (uid, on) => [...opM(uid), mock('exists', '/testers/' + uid, !!on)];
+const tdoc = { n: 'abc', by: 'op', at: 'x' };
+test('테스터 지정 (운영자)', 'ALLOW', { method: 'create', p: '/testers/u2', uid: 'op', data: tdoc, mocks: opM('op') });
+test('테스터 지정 (일반 유저)', 'DENY', { method: 'create', p: '/testers/u1', uid: 'u1', data: { ...tdoc, by: 'u1' }, mocks: opM('u1') });
+test('테스터 지정 (by 가 남)', 'DENY', { method: 'create', p: '/testers/u2', uid: 'op', data: { ...tdoc, by: 'u9' }, mocks: opM('op') });
+test('테스터 문서 읽기 (본인)', 'ALLOW', { method: 'get', p: '/testers/u1', uid: 'u1', old: tdoc, mocks: opM('u1') });
+test('테스터 문서 읽기 (남)', 'DENY', { method: 'get', p: '/testers/u2', uid: 'u1', old: tdoc, mocks: opM('u1') });
+test('테스터 해제 (운영자)', 'ALLOW', { method: 'delete', p: '/testers/u2', uid: 'op', old: tdoc, mocks: opM('op') });
+const ev = extra => ({ uid: 'u1', nickname: 'abc', type: 'login', a: '', b: '', at: 'x', ...extra });
+test('소식 (ts 없음)', 'ALLOW', { method: 'create', p: '/events/E1', data: ev(), mocks: opM('u1') });
+test('테스터 소식 (ts)', 'ALLOW', { method: 'create', p: '/events/E1', data: ev({ ts: true }), mocks: opM('u1') });
+test('소식 ts = false', 'DENY', { method: 'create', p: '/events/E1', data: ev({ ts: false }), mocks: opM('u1') });
+const pr = extra => ({ n: 'abc', lv: 3, fav: 'fire', fr: 'none', dk: ['fire'], at: 'x', ...extra });
+test('접속 목록 (딱지 없음 · 고치기)', 'ALLOW', { p: '/pres/u1', data: pr(), old: pr(), mocks: tsM('u1', false) });
+test('접속 목록 TESTER 딱지 (테스터 · 고치기)', 'ALLOW', { p: '/pres/u1', data: pr({ ro: 'tst' }), old: pr(), mocks: tsM('u1', true) });
+test('접속 목록 TESTER 딱지 (일반)', 'DENY', { p: '/pres/u1', data: pr({ ro: 'tst' }), old: pr(), mocks: tsM('u1', false) });
+test('접속 목록 dev 딱지 (운영자)', 'ALLOW', { method: 'create', p: '/pres/op', uid: 'op', data: pr({ ro: 'dev' }), mocks: tsM('op', false) });
+test('접속 목록 dev 딱지 (테스터)', 'DENY', { p: '/pres/u1', data: pr({ ro: 'dev' }), old: pr(), mocks: tsM('u1', true) });
+test('접속 목록 모르는 딱지', 'DENY', { p: '/pres/u1', data: pr({ ro: 'vip' }), old: pr(), mocks: tsM('u1', true) });
+
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
   const res = await call(tk, 'POST', `https://firebaserules.googleapis.com/v1/projects/${sa.project_id}:test`, { source: { files: [{ name: 'firestore.rules', content: src }] }, testSuite: { testCases: T.map(t => t.c) } });
