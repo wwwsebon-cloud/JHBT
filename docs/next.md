@@ -22,10 +22,10 @@
 - ✅ **모집 연출 ui5** (2026-12-11 · 시안 https://claude.ai/artifact/3QgzaEyg4ZK1YpcxWKZCBp · `#gpOv.u5` · `GP.u5` · 흐름 · 시간 그대로 · 갤러리는 커뮤니티 사이트 모티브 `gpSite5` · 댓글 높이 `GP_HT5` · 등급 수식어 (반고정 · 고정닉 · 왕실 인증) 는 ui4 판에서도 뺌) · 남은 7단계: 1회 모집 등 예전 연출 (`showReveal`) 은 ui4 그대로
 - ✅ **카드 공개 연출 · 선택 모집권 창 ui5** (2026-12-11 · `#reveal.u5rv` (`u4Reveal` 흐름 그대로 · 1회 모집 · 선택 모집권 · 우편 · 상점 · 보상 · 열쇠 상자가 같이 씀) · `body.u5-on #pickModal` (S랭크권 고르기도 같은 창) · 랜덤 모집권 · 상자는 이미 서명 · 갤러리 연출)
 - ✅ **8단계 남은 창 ui5: 구매 확인 · 마일리지 샵 · 커스텀 픽업** (2026-12-11 · 시안 https://claude.ai/artifact/PEvvWyspVupQovJApLGWHb · 레퍼런스 일일 특별 상점 팝업 · 획득 연출 · 상점 카드 격자 · CSS `.u5x-*` · 구매는 ui5Tpl `u3.buy` 블록 + `u5Buy` (획득 연출 `u5xGot` · 날개는 뺐다 · 「확인」으로 닫음 · 지후 매물 `rv` 는 카드 공개 연출이 따로라 바로 닫음) · 마일리지 샵 `ov:mileage` → `u5Mile` (`UI2.st.u5ml` 교환 창 · 지후는 카드 공개 연출) · 커스텀 픽업 `#cuModal` 은 `body.u5-on` CSS + `cuSync` (위 5칸 `#cuSlots` · 순서 번호 `data-n`) · 새 아이콘 `tkl` · `tke` · `gpile` · 가로 폰 미확인)
-- ⏸ **머지 안 한 브랜치 `ui5-deck`** (06ef691 · 전투 중 양쪽 덱 표시 · 사용자: 머지는 나중에) → 사용자가 말하면 main 에 머지
+- ✅ **`ui5-deck` 머지** (2026-12-11 · 전투 중 양쪽 덱 표시)
 - 시안 캔버스 https://claude.ai/artifact/6icfAUjnJfJDfGK9V3vnYQ 에 5단계 (TutGuide · TutTalk · Entry · Digest · EntryPhone) · 6단계 (UnitsTab · UnitDetail · Collection · UnitsPhone) 보드가 있다 · 새 단계 시안도 이 캔버스 아래쪽에 이어 붙인다
 - ui5 화면 시험 요령: 헤드리스 폰 모드는 `matchMedia` 의 coarse 를 참으로 바꾸고 `u3Fit()` (폰 판 = 높이 540 판을 줄여 씀 · `#ui2.u3mob`) · 앱 설치 안내 `#dlg` 는 지우지 말고 숨긴다 (`dimTick` 이 읽는다)
-- **다음: 7단계** (계획 파일 `docs/superpowers/plans/2026-12-10-ui5.md` 의 다음 묶음)
+- **다음: 9단계** (계획 파일 `docs/superpowers/plans/2026-12-10-ui5.md` 의 묶음 D · 퀘스트 · 출석 · 우편 · 가방 → 10 랭킹 · 프로필 → 11 이벤트 · 아케이드 → 12 설정 · 소식 · 고객지원 → 13 디펜스 HUD → 14 룬 → 15 기본으로 켜기) · 지후 탭 이모티콘 화면은 아직 ui4
 ## 잠수함 (2026-12-01): 점검 자동 종료 · 개발자 도구 푸시
 - **규칙 게시** (`config/maintenance.ae` · `pushJobs`) 뒤 확인: 개발자 도구 「푸시 알림」에서 「내 기기로 시험」 · 점검 예약 (자동 종료)
 - 실서버 · 실제 폰으로는 아직 시험하지 않았다 (가짜 서버 시험 12개 · 규칙 시험만)
