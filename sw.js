@@ -2,7 +2,7 @@
 // 항상 네트워크를 먼저 쓰고, 연결이 없을 때만 받아 둔 사본을 보여준다 (새 버전 배포가 늦게 보이는 일이 없다).
 // R3.11 build 13 느린 인터넷: 설치할 때는 아무것도 받지 않는다 · 로비에 들어온 뒤 페이지가 'fill' 을 보내면 게임에 필요한 파일(CORE)을 천천히 받고 (끊기면 다음에 이어서), 배경음악 · 큰 이모티콘 · 글꼴처럼 큰 것은 한 번 쓸 때 받아 둔다 (RT).
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
-const CACHE = 'rejhbt-r2-core-19'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
+const CACHE = 'rejhbt-r2-core-20'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
 const PT = 'rejhbt-r2-pt'; // 지후 그림 (icons/pt/<이름>-<해시>.webp · 내용이 바뀌지 않으니 받아 둔 것을 바로 쓰고 버전이 바뀌어도 남긴다)
 const isPt = path => path.includes('/icons/pt/');
@@ -473,14 +473,29 @@ const CORE = [
   'icons/u5/dpile.webp',
   'icons/u5/event.webp',
   'icons/u5/gem.webp',
+  'icons/u5/glc.webp',
+  'icons/u5/gle.webp',
+  'icons/u5/gll.webp',
+  'icons/u5/glr.webp',
   'icons/u5/gold.webp',
   'icons/u5/gpile.webp',
   'icons/u5/keybox.webp',
+  'icons/u5/kit.webp',
+  'icons/u5/kitp.webp',
   'icons/u5/news.webp',
+  'icons/u5/pick.webp',
   'icons/u5/quest.webp',
   'icons/u5/rank.webp',
+  'icons/u5/rdu.webp',
+  'icons/u5/rsh.webp',
+  'icons/u5/rst.webp',
+  'icons/u5/rtb.webp',
   'icons/u5/shop.webp',
   'icons/u5/skin.webp',
+  'icons/u5/tke.webp',
+  'icons/u5/tkl.webp',
+  'icons/u5/tklr.webp',
+  'icons/u5/tkt.webp',
   'icons/u5/trophy.webp',
   'icons/u5/uart.webp',
   'icons/u5/ubag.webp',
