@@ -18,8 +18,8 @@ const T = {
     const f = await g.js(`(() => { const keep = u5Extra; u5Extra = () => { throw new Error('ui5 시험 오류'); }; const f0 = U5.fail; u2Render(); const r = { u4: $('ui2').classList.contains('u4m'), u5: $('ui2').classList.contains('u5m'), fail: U5.fail - f0, btn: $('ui2').querySelectorAll('button').length }; u5Extra = keep; return r; })()`);
     ok(f.u4 && !f.u5 && f.fail >= 1 && f.btn > 5, `u5Extra 오류면 ui4 로 (${JSON.stringify(f)})`);
     g.errors.length = 0; /* 위에서 일부러 낸 오류 */
-    const m = await g.js(`(() => { u2Set({ u3mail: true }); u2Render(); const key = u5Key(u3Vals()); return { key, u4: $('ui2').classList.contains('u4m'), u5: $('ui2').classList.contains('u5m') }; })()`);
-    ok(/^ov:/.test(m.key) && m.u4 && !m.u5, `안 옮긴 창 (${m.key}) 은 ui5 켠 채 ui4 로`);
+    const m = await g.js(`(() => { U5_DONE.delete('ov:post'); u2Set({ u3mail: true }); u2Render(); const key = u5Key(u3Vals()); return { key, u4: $('ui2').classList.contains('u4m'), u5: $('ui2').classList.contains('u5m') }; })()`);
+    ok(/^ov:/.test(m.key) && m.u4 && !m.u5, `안 옮긴 창 (${m.key}) 은 ui5 켠 채 ui4 로`); await g.js(`U5_DONE.add('ov:post'); u2Render()`);
     await g.js(`u2Set({ u3mail: false })`);
     await g.js(`localStorage.setItem('rejhbt-ui4-theme', 'dark')`);
     ok(await reload(g, '?ai=1&ui5=1'), '다시 불러오기');
@@ -72,6 +72,26 @@ const T = {
     await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(3)'); ok(t.ok, '스킨 누르기'); } await g.sleep(600); ok(await n('#ui2 .u5-card') >= 1, '스킨 카드');
     ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
   },
+  async left(g, dir) { /* 15단계: 남은 창 (모드 · 덱 추천 · 시즌 패스 · 이모티콘 · 전투기록 · 커뮤니티 · 패치노트 · 매거진 · 유물 · 스킨 · 적 도감 · 계정) */
+    const n = sel => g.js(`document.querySelectorAll(${JSON.stringify(sel)}).length`), shot = k => dir && g.shot(require('path').join(dir, `ui5-left-${k}.png`));
+    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(st); } 1`);
+    if (process.env.MOB) await g.js(`{ const mm = window.matchMedia.bind(window); window.matchMedia = q => /coarse/.test(q) ? { matches: true, addEventListener() {}, addListener() {}, removeEventListener() {} } : mm(q); u3Fit(); }`);
+    const tap = async (sel, name) => { const t = await g.tap(sel); ok(t.ok, '누르기 ' + name + (t.ok ? '' : ' · ' + JSON.stringify(t))); await g.sleep(350); };
+    const X = '#ui2 .u5q-x, #ui2 .u5w-sp .u5q-x';
+    await g.js(`(() => { const K = Object.keys(CHARS); profile.mlog = [0, 1, 2].map(i => ({ at: Date.now() - i * 9e6, win: i % 2 === 0, kind: ['normal', 'friendly', 'comp'][i], opp: '지나가던시민', olv: 12, r: 'WLW', me: K.slice(i * 5, i * 5 + 5), op: K.slice(40 + i * 5, 45 + i * 5) })); rpLoad = () => [{ at: profile.mlog[0].at }]; window.__rp = 0; replayStart = () => { window.__rp++; }; return 1; })()`);
+    await g.js(`u2Set({ hist: true })`); await g.sleep(500); ok(await n('#ui2 .u5k-rc') === 3, '전투기록 카드 3장'); ok(await n('#ui2 .u5k-rc:first-child .sl img') === 5, '큰 덱 5칸');
+    ok(await g.js(`[...document.querySelectorAll('#ui2 .u5k-rc')].every(e => e.scrollHeight <= e.clientHeight + 1)`) === true, '카드가 잘리지 않음'); await shot('hist');
+    await tap('#ui2 .u5k-rc .u5-btn.r', '다시 보기'); ok(await g.js('window.__rp') === 1, '리플레이 시작 한 번'); await tap(X, '전투기록 닫기'); ok(await g.js('!UI2.st.hist') === true, '전투기록 닫힘');
+    for (const [k, st, sel] of [['comm', '{ comm: true }', '.u5w-cml'], ['mode', '{ u4md: true }', '.u5w-md'], ['sp', '{ sp: true }', '.u5w-sp'], ['help', `{ u3help: 'cover' }`, '.u5w-mz .help *']]) {
+      await g.js(`u2Set(${st})`); await g.sleep(500); ok(await n('#ui2 ' + sel) >= 1 && await g.js(`$('ui2').classList.contains('u5m')`) === true, k + ' 창이 ui5'); await shot(k); await tap(X, k + ' 닫기'); ok(await n('#ui2 ' + sel) === 0, k + ' 닫힘'); }
+    await g.js(`profile.artC = 1; profile.art = { [ART[0][0]]: 9 }; profile.items.pickaxe = 3; artOpen()`); await g.sleep(500); ok(await n('#artPg .u5o-t') >= 30, '유물 칸'); await shot('art');
+    await tap('#artPg .u5o-tb button:nth-child(2)', '보유만'); ok(await n('#artPg .u5o-t') === 1, '보유 유물 1개'); await tap('#artPg .u5o-tb button:nth-child(1)', '전체'); await tap('#artPg .u5o-t:nth-child(2)', '유물 고르기'); ok(await g.js(`ART_UI.sel !== ART[0][0]`) === true, '고른 유물 바뀜');
+    await tap('#artPg [data-art="1"]', '발굴'); await g.sleep(2600); ok(await n('#artRv .rc') === 1 && await g.js('profile.items.pickaxe') === 2, '발굴 결과 1장 · 곡괭이 −1'); await shot('dig'); await tap('#artRv', '결과 닫기'); await tap('#artPg .u5q-x', '유물 닫기'); ok(await g.js(`$('artPg').hidden`) === true, '유물 닫힘');
+    await g.js(`profile.pz = 0; profile.skins = Object.keys(SKINS).slice(0, 2); profile.skinEq = {}; skinOpen()`); await g.sleep(500); await tap('#skinModal .u5o-t:nth-child(2)', '스킨 고르기'); await tap('#skinModal [data-a="on"]', '장착'); ok(await g.js(`skinOf(SKINS[SKM.sel].c) === SKM.sel`) === true, '스킨 장착됨'); await tap('#skinModal [data-a="fx"]', '설치 효과'); await shot('skin'); await tap('#skinModal .u5q-x', '스킨 닫기'); ok(await g.js(`$('skinModal').hidden`) === true, '스킨 닫힘');
+    await g.js(`profile.dfSeen = { [DF2_BOSS[0].id]: 1 }; df2CodexOpen()`); await g.sleep(400); await tap('#df2Codex [data-dct="boss"]', '보스 탭'); ok(await n('#df2Codex .u5o-t') === await g.js('DF2_BOSS.length') && await n('#df2Codex .u5o-t:not(.no)') === 1, '보스 칸 · 만난 적만 보임'); await tap('#df2Codex .u5o-t:nth-child(2)', '적 고르기'); await shot('dex'); await tap('#df2Codex .u5q-x', '적 도감 닫기'); ok(await g.js(`!$('df2Codex').classList.contains('on')`) === true, '적 도감 닫힘');
+    await g.js(`ACC.tab = 'login'; renderAccount(); openModal('accModal')`); await g.sleep(400); await shot('acc'); await tap('#accModal [data-close]', '계정 닫기');
+    ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
+  },
   async lobby(g, dir) {
     const q = sel => g.js(`!!document.querySelector(${JSON.stringify(sel)})`);
     for (const sel of ['#ui2 .u5-pf', '#ui2 .u5-cur.dm', '#ui2 .u5-qst', '#ui2 .u5-kb', '#ui2 .u5-cards .u5-slot img', '#ui2 .u5-ev', '#ui2 .u5-pu img', '#ui2 .u5-gm', '#ui2 .u5-go', '#ui2 .u5-nav button.on']) ok(await q(sel), '보임 ' + sel);
@@ -80,7 +100,7 @@ const T = {
     await g.js(`(() => { const d = document.getElementById('dlg'); if (d) { const b = [...d.querySelectorAll('button')].find(x => /그만|닫기|확인/.test(x.textContent)); if (b) b.click(); } return 1; })()`); await g.sleep(400);
     await g.until(`!document.querySelector('#dlg.show')`, 3000); for (const sel of ['#ui2 .u5-qst', '#ui2 .u5-nav button', '#ui2 .u5-pu', '#ui2 .u5-gm']) { await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(200); try { await g.until(`!document.querySelector('#dlg.show')`, 2000); } catch (e) {} /* 2026-12-11: 「앱으로 플레이」 같은 자동 창이 닫히는 동안 가린다 */ let t = await g.tap(sel); if (!t.ok && /#dlg/.test(t.by || '')) { /* 자동 창이 늦게 뜬 것 → 닫고 한 번 더 */ await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(500); t = await g.tap(sel); } ok(t.ok, `누를 수 있음 ${sel}` + (t.ok ? '' : ' · ' + JSON.stringify(t) + ' · ' + await g.js(`(document.querySelector('#dlg.show') || {}).textContent || ''`))); await g.sleep(300); await g.js(`(() => { u2Set({ qs: null, menuOpen: false, mode: null }); UI2.st.tab = 'battle'; document.querySelectorAll('#dlg button').forEach(b => /취소|닫기|그만/.test(b.textContent) && b.click()); u2Render(); return 1; })()`); await g.sleep(300); }
     ok(await g.js(`(() => { const b = document.querySelectorAll('#ui2 .u5-num')[1]; b.click(); const r = profile.preset; document.querySelectorAll('#ui2 .u5-num')[0].click(); return r === 2 && profile.preset === 1; })()`) === true, '덱 번호 바꾸기');
-    ok(await g.js(`(() => { document.querySelectorAll('#ui2 .u5-nav button')[1].click(); const r = UI2.st.tab === 'units' && !$('ui2').classList.contains('u5m'); u2Go('battle'); return r; })()`) === true, '지후 탭은 아직 ui4');
+    ok(await g.js(`(() => { document.querySelectorAll('#ui2 .u5-nav button')[1].click(); const r = UI2.st.tab === 'units' && $('ui2').classList.contains('u5m'); u2Go('battle'); return r; })()`) === true, '지후 탭도 ui5');
     await g.page('location.reload()'); await g.until('window.__aiReady === true', 15000); await g.sleep(800); await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(300);
     { const t = await g.tap('#ui2 .u5-go'); ok(t.ok, '전투 시작 누를 수 있음' + (t.ok ? '' : ' · ' + JSON.stringify(t))); }
     ok(await g.until("S.phase === 'deploy' || S.phase === 'combat'", 20000), '전투 시작 → 배치 단계');
