@@ -1,4 +1,4 @@
-// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop|menu|left|rest> [스크린샷 폴더]
+// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop|units|menu|left|rest> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -70,6 +70,15 @@ const T = {
     await shut(); { const t = await g.tap('#ui2 .u5-card:nth-child(2)'); ok(t.ok, '매물 누르기'); } await g.sleep(500); ok(await g.js(`document.getElementById('ui2').innerText.includes('구매 확인') && !document.querySelector('#ui2 .u4-rcp')`) === true, '구매 확인 창'); await g.js(`u2Set({ u3buy: null })`); await g.sleep(300);
     if (dir) await g.shot(require('path').join(dir, 'ui5-shop-daily.png'));
     await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(3)'); ok(t.ok, '스킨 누르기'); } await g.sleep(600); ok(await n('#ui2 .u5-card') >= 1, '스킨 카드');
+    ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
+  },
+  async units(g, dir) { /* 지후 탭 왼쪽 판 (2026-12-12): 일곱 칸이 눌리고 화면이 바뀐다 · 가방에서도 나올 수 있다 */
+    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(st); } 1`);
+    await g.js(`profile.level = 12; u2Go('units')`); await g.sleep(600); ok(await g.js(`document.querySelectorAll('#ui2 .u5-unt > button').length`) === 7, '왼쪽 일곱 칸');
+    for (const k of ['emo', 'list', 'inv', 'col', 'inv', 'list']) { const t = await g.tap('#ui2 .sd-' + k); await g.sleep(500); ok(t.ok && await g.js(`[...document.querySelectorAll('#ui2 .u5-unt > .on')].map(e => e.classList.contains('sd-${k}')).join()`) === 'true', '고른 칸 ' + k); }
+    if (dir) await g.shot(require('path').join(dir, 'ui5-units.png'));
+    await g.tap('#ui2 .u5-unh .fo'); await g.sleep(400); ok(await g.js(`document.querySelectorAll('#ui2 .u5-foc .fr').length`) === 4, '필터 창 네 줄'); await g.js('u2Set({ u5fo: false })'); await g.sleep(300);
+    const t = await g.tap('#ui2 .sd-rn'); await g.sleep(700); ok(t.ok && await g.js(`getComputedStyle(document.getElementById('runePg')).display !== 'none' && document.getElementById('runePg').innerText.length > 5`) === true, '룬 화면 열림');
     ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
   },
   async left(g, dir) { /* 15단계: 남은 창 (모드 · 덱 추천 · 시즌 패스 · 이모티콘 · 전투기록 · 커뮤니티 · 패치노트 · 매거진 · 유물 · 스킨 · 적 도감 · 계정) */
