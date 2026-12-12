@@ -33,10 +33,10 @@ const T = {
     const r = await g.js(`(() => { document.body.classList.add('u5-on'); const box = document.createElement('div'); box.className = 'u5'; box.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:20px;display:flex;flex-wrap:wrap;gap:14px;width:900px';
       box.innerHTML = '<button class="u5-btn y l">전투 시작</button><button class="u5-btn b m">덱</button><button class="u5-btn r s">나가기</button><button class="u5-btn g m" disabled>잠김</button><span class="u5-ttl" style="font-size:48px;color:#ffc21a">WIN</span><div class="u5-slot" style="width:112px;height:112px"><div class="face r-legend"></div><div class="rk">S</div></div><div class="u5-pnl y" style="width:200px;height:80px"></div><div class="u5-pnl b" style="width:200px;height:80px"></div><span class="u5-toast">보상 <em>+300</em></span>' + Object.keys(U5_ICONS).map(k => u5Ic(k, 48)).join('');
       document.body.appendChild(box); const cs = e => getComputedStyle(box.querySelector(e));
-      return { y: cs('.u5-btn.y').backgroundImage, h: cs('.u5-btn.l').height, ttl: cs('.u5-ttl').fontFamily, body: cs('.u5-btn').fontFamily, ic: box.querySelectorAll('.u5-ic svg').length, n: Object.keys(U5_ICONS).length, none: u5Ic('없는것') }; })()`);
+      return { y: cs('.u5-btn.y').backgroundImage, h: cs('.u5-btn.l').height, ttl: cs('.u5-ttl').fontFamily, body: cs('.u5-btn').fontFamily, ic: box.querySelectorAll('.u5-ic > svg, .u5-ic > img').length, n: Object.keys(U5_ICONS).length, none: u5Ic('없는것') }; })()`);
     ok(/linear-gradient/.test(r.y), `노랑 버튼 광택 (${r.y.slice(0, 40)})`); ok(r.h === '60px', `큰 버튼 60px (${r.h})`);
     ok(/U5 Title/.test(r.ttl) && /U5 Body/.test(r.body), `글꼴 (${r.ttl} / ${r.body})`);
-    ok(r.ic === r.n && r.n >= 10, `아이콘 SVG (${r.ic})`); ok(r.none === '', '없는 아이콘은 빈 글');
+    ok(r.ic === r.n && r.n >= 10, `아이콘 그림 · SVG (${r.ic})`); ok(r.none === '', '없는 아이콘은 빈 글');
     await g.until(`document.fonts.check("20px 'U5 Title'") && document.fonts.check("700 20px 'U5 Body'")`, 8000);
     ok(await g.js(`document.fonts.check("20px 'U5 Title'") && document.fonts.check("700 20px 'U5 Body'")`) === true, '글꼴 파일 받음');
     if (dir) await g.clip(require('path').join(dir, 'ui5-parts.png'), 0, 0, 940, 330);
