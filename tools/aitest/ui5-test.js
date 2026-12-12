@@ -67,7 +67,7 @@ const T = {
     await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(2)'); ok(t.ok, '오늘의 매물 누르기' + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await g.sleep(600);
     ok(await g.js(`document.querySelector('#ui2 .u5-shl .grid').children.length`) === 6, '오늘의 매물 6칸 (2 × 3)'); ok(await n('#ui2 .u5-shl .sec') === 2, '끼워팔기 · 이모티콘 칸막이');
     ok(await g.js(`!/u5-ic|<svg/.test(document.querySelector('#ui2 .u5-shl').innerText)`) === true, '아이콘이 글자로 새지 않음');
-    await shut(); { const t = await g.tap('#ui2 .u5-card:nth-child(2)'); ok(t.ok, '매물 누르기'); } await g.sleep(500); ok(await n('#ui2 .u4-rcp') === 1, '구매 확인 창'); await g.js(`u2Set({ u3buy: null })`); await g.sleep(300);
+    await shut(); { const t = await g.tap('#ui2 .u5-card:nth-child(2)'); ok(t.ok, '매물 누르기'); } await g.sleep(500); ok(await g.js(`document.getElementById('ui2').innerText.includes('구매 확인') && !document.querySelector('#ui2 .u4-rcp')`) === true, '구매 확인 창'); await g.js(`u2Set({ u3buy: null })`); await g.sleep(300);
     if (dir) await g.shot(require('path').join(dir, 'ui5-shop-daily.png'));
     await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(3)'); ok(t.ok, '스킨 누르기'); } await g.sleep(600); ok(await n('#ui2 .u5-card') >= 1, '스킨 카드');
     ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
