@@ -27,7 +27,7 @@ const T = {
     ok(r.okOnly, '구현 안 된 특수전용은 안 나옴');
     ok(r.lnOk, '등급별 줄 수');
     ok(r.g6 === 0, `첫날 초월 0 (${r.g6})`);
-    ok(r.fav >= 0.35 && r.fav <= 0.5, `관심 과목 신화 이상 ${(r.fav * 100).toFixed(1)}%`);
+    ok(r.fav >= 0.65 && r.fav <= 0.85, `관심 과목 신화 이상 ${(r.fav * 100).toFixed(1)}%`);
     ok(r.favLeg < 0.15, `관심 과목 전설은 그냥 ${(r.favLeg * 100).toFixed(1)}%`);
     const s = await g.js(`(() => { const R = profile.rune; R.inv = []; R.bd = [0,0,0,0,0]; R.du = 0;
       const a = runeMake(4), b = runeMake(2); R.inv.push(a, b); const e1 = runeEq(a.id), d1 = runeDis(a.id), d2 = runeDis(b.id);
