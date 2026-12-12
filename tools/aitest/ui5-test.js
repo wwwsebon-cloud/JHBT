@@ -78,6 +78,10 @@ const T = {
     for (const k of ['emo', 'list', 'inv', 'col', 'inv', 'list']) { const t = await g.tap('#ui2 .sd-' + k); await g.sleep(500); ok(t.ok && await g.js(`[...document.querySelectorAll('#ui2 .u5-unt > .on')].map(e => e.classList.contains('sd-${k}')).join()`) === 'true', '고른 칸 ' + k); }
     if (dir) await g.shot(require('path').join(dir, 'ui5-units.png'));
     await g.tap('#ui2 .u5-unh .fo'); await g.sleep(400); ok(await g.js(`document.querySelectorAll('#ui2 .u5-foc .fr').length`) === 4, '필터 창 네 줄'); await g.js('u2Set({ u5fo: false })'); await g.sleep(300);
+    ok(await g.js(`document.querySelectorAll('#ui2 .u5-sec').length`) === await g.js(`new Set(Object.keys(CHARS).map(k => CHARS[k].role)).size`), '역할군 칸막이');
+    await g.js(`u2Set({ u3sel: 'fire', u5inf: true })`); await g.sleep(400); ok(await g.js(`document.querySelectorAll('#ui2 .u5-ifo .sv').length`) === 6, '지후 정보: 스탯 여섯 칸');
+    for (const [i, sel, nm] of [[2, '.nu > div', '상세 정보'], [3, '.sy', '서사'], [4, '.rk5 .rw', '랭크업'], [1, '.ab', '능력']]) { const q = await g.tap(`#ui2 .u5-ifo .tb button:nth-child(${i})`); await g.sleep(250); ok(q.ok && await g.js(`document.querySelectorAll('#ui2 .u5-ifo ${sel}').length`) >= 1, '지후 정보 탭: ' + nm); }
+    await g.tap('#ui2 .u5-ifo .x'); await g.sleep(300);
     const t = await g.tap('#ui2 .sd-rn'); await g.sleep(700); ok(t.ok && await g.js(`getComputedStyle(document.getElementById('runePg')).display !== 'none' && document.getElementById('runePg').innerText.length > 5`) === true, '룬 화면 열림');
     ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
   },
