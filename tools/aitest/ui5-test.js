@@ -56,16 +56,16 @@ const T = {
     await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만|확인/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(300);
     { const t = await g.tap('#ui2 .u5-mpan .x'); ok(t.ok, '닫기 누르기' + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await g.sleep(400); ok(await g.js('!UI2.st.menuOpen') === true, '메뉴 닫힘');
   },
-  async shop(g, dir) { /* 2단계 재화처분위원회 */
+  async shop(g, dir) { /* 2단계 상점 · 지후 납치는 별도 페이지 (2026-12-12) */
     const n = sel => g.js(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
     const shut = async () => { await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만|확인/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(300); };
     await g.js(`(() => { const d = document.getElementById('dlg'); if (d) { const b = [...d.querySelectorAll('button')].find(x => /그만|닫기|확인/.test(x.textContent)); if (b) b.click(); } return 1; })()`); await g.sleep(400);
     await g.js(`openTab('gacha')`); await g.sleep(700);
-    ok(await n('#ui2 .u5-rcb') === 1, '지후 납치 판'); ok(await n('#ui2 .u5-rail > button') === 3, '왼쪽 분류 3칸'); ok(await n('#ui2 .u5-rcb .pb') >= 1, '납치 버튼');
-    ok(await g.js(`document.querySelector('#ui2 .u5-nav button.on').innerText.includes('재화처분위원회')`) === true, '아래 탭 이름');
+    ok(await n('#ui2 .u5-rcb') === 1, '지후 납치 판'); ok(await n('#ui2 .u5-rail.pk > button') === 5, '왼쪽: 상점으로 + 픽업 4칸'); ok(await n('#ui2 .u5-rcb .pb') >= 1, '납치 버튼');
+    ok(await g.js(`document.querySelector('#ui2 .u5-nav button.on').innerText.includes('상점')`) === true, '아래 탭 이름');
     if (dir) await g.shot(require('path').join(dir, 'ui5-shop-rc.png'));
-    await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(2)'); ok(t.ok, '오늘의 매물 누르기' + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await g.sleep(600);
-    ok(await g.js(`document.querySelector('#ui2 .u5-shl .grid').children.length`) === 6, '오늘의 매물 6칸 (2 × 3)'); ok(await n('#ui2 .u5-shl .sec') === 2, '끼워팔기 · 이모티콘 칸막이');
+    await shut(); { const t = await g.tap('#ui2 .u5-rail.pk > button.bk'); ok(t.ok, '상점으로 돌아가기' + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await g.sleep(600);
+    ok(await g.js(`document.querySelector('#ui2 .u5-shl .grid').children.length`) === 6, '재화처분위원회 6칸 (2 × 3)'); ok(await n('#ui2 .u5-shl .sec') === 2, '끼워팔기 · 이모티콘 칸막이');
     ok(await g.js(`!/u5-ic|<svg/.test(document.querySelector('#ui2 .u5-shl').innerText)`) === true, '아이콘이 글자로 새지 않음');
     await shut(); { const t = await g.tap('#ui2 .u5-card:nth-child(2)'); ok(t.ok, '매물 누르기'); } await g.sleep(500); ok(await g.js(`document.getElementById('ui2').innerText.includes('구매 확인') && !document.querySelector('#ui2 .u4-rcp')`) === true, '구매 확인 창'); await g.js(`u2Set({ u3buy: null })`); await g.sleep(300);
     if (dir) await g.shot(require('path').join(dir, 'ui5-shop-daily.png'));
