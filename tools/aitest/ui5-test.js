@@ -1,4 +1,4 @@
-// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop|menu> [스크린샷 폴더]
+// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop|menu|left|rest> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -91,6 +91,31 @@ const T = {
     await g.js(`profile.dfSeen = { [DF2_BOSS[0].id]: 1 }; df2CodexOpen()`); await g.sleep(400); await tap('#df2Codex [data-dct="boss"]', '보스 탭'); ok(await n('#df2Codex .u5o-t') === await g.js('DF2_BOSS.length') && await n('#df2Codex .u5o-t:not(.no)') === 1, '보스 칸 · 만난 적만 보임'); await tap('#df2Codex .u5o-t:nth-child(2)', '적 고르기'); await shot('dex'); await tap('#df2Codex .u5q-x', '적 도감 닫기'); ok(await g.js(`!$('df2Codex').classList.contains('on')`) === true, '적 도감 닫힘');
     await g.js(`ACC.tab = 'login'; renderAccount(); openModal('accModal')`); await g.sleep(400); await shot('acc'); await tap('#accModal [data-close]', '계정 닫기');
     ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
+  },
+  async rest(g, dir) { /* 15단계 마지막 화면: 친구 · 친선전 방 · 신청 창 · 샌드박스 · 지후 TV · 관전 (가짜 자료 · 서버 안 씀) */
+    const shot = async n => { if (dir) await g.shot(require('path').join(dir, `ui5-rest-${n}.png`)); }, has = async (e, n) => ok(await g.js(e) === true, n);
+    await g.page(`{ const s = document.createElement('style'); s.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(s); } 1`);
+    if (process.env.MOB) await g.js(`{ const mm = window.matchMedia.bind(window); window.matchMedia = q => /coarse/.test(q) ? { matches: true, addEventListener() {}, addListener() {}, removeEventListener() {} } : mm(q); u3Fit(); }`);
+    await g.js(`openSocial()`); await g.sleep(500); await has(`!!document.querySelector('#screen-social.u5f #socLogin.u5x-y') && $('u5fEdit').hidden`, '친구: 로그인 전'); await shot('out');
+    await g.js(`(() => { accCode = () => '1234'; FB.auth = { currentUser: { uid: 'me', email: '1234@jihoo-battle.invalid' } }; window.__pr = { a: { on: true, where: 'battle', label: '일반전 경기 중' }, b: { on: true, where: 'lobby', label: '로비' } }; presenceOf = u => __pr[u] || { on: false, label: '3시간 전' };
+      ON.fr = [['a', '감자튀김'], ['b', '지후조아'], ['c', '물만두']].map(([u, n]) => ({ id: 'f_' + u, uid: u, nick: n, status: 'accepted', from: 'me' })).concat([{ id: 'f_q', uid: 'q', nick: '처음', status: 'pending', from: 'q' }]); ['a', 'b', 'c', 'q'].forEach(u => { CHU[u] = { t: Date.now() + 9e6, v: null }; });
+      window.__c = []; fmLobbyOpen = f => __c.push('fm:' + f.uid); fmSpectate = f => __c.push('sp:' + f.uid); openDm = f => __c.push('dm:' + f.uid); renderSocial(); return 1; })()`);
+    await has(`document.querySelectorAll('.u5f-c').length === 3 && document.querySelectorAll('.u5f-rq').length === 1 && !$('s4Spot')`, '친구: 카드 격자');
+    for (const s of ['.u5f-c [data-fm]', '.u5f-c [data-fspec]', '.u5f-c [data-fdm="f_c"]']) { const t = await g.tap('#screen-social ' + s); ok(t.ok, '누를 수 있음 ' + s + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await has(`__c.join() === 'fm:b,sp:a,dm:c' && SOC.sel === 'c'`, '친구: 친선전 · 관전 · 대화');
+    ok((await g.tap('#u5fEdit')).ok, '친구 편집 누름'); await has(`document.querySelectorAll('.u5f-c [data-fdel]').length === 3`, '친구 편집: 끊기 버튼'); await g.tap('#u5fEdit'); await g.tap('#btnFriendAdd'); await has(`!$('fAdd').hidden`, '친구 추가 칸'); await shot('social');
+    await g.js(`(() => { SB.a = []; SB.e = []; SB.side = 'a'; SB.mode = 'std'; SB.q = ''; openSandbox(); return 1; })()`); await g.sleep(400);
+    for (const s of ['.u5b-p [data-sbadd="fire"]', '.u5b-t.e .u5b-h .u5x-o', '.u5b-p [data-sbadd="ice"]', '.u5b-t.a [data-sblv="1"]']) { const t = await g.tap('#sbBody ' + s); ok(t.ok, '샌드박스 ' + s + (t.ok ? '' : ' · ' + JSON.stringify(t))); }
+    await has(`SB.a.length === 1 && SB.a[0].lv === 2 && SB.e.length === 1 && !$('u5bGo').disabled`, '샌드박스: 넣기 · 레벨 · 시작'); await has(`(() => { const r = document.querySelector('.u5b-p button').getBoundingClientRect(); return Math.abs(r.width - r.height) < 2; })()`, '샌드박스: 목록 칸이 정사각');
+    await g.tap('#sbBody .u5b-t.e [data-sbdel]'); await g.tap('#sbBody [data-sbmode="reels"]'); await has(`SB.e.length === 0 && $('u5bGo').disabled && !!document.querySelector('[data-sbn="3"]')`, '샌드박스: 빼기 · 릴스 모드'); await shot('sandbox'); await g.js(`(() => { SB.mode = 'std'; sbSave(); return 1; })()`);
+    await g.js(`(() => { FL.id = 'x'; FL.role = 'host'; FL.m = { id: 'x', hostName: '나', hostDeck: ['fire', 'ice'], guest: '', status: 'room', code: '482913', rule: JSON.stringify(FM_DEF) }; fmInviteIn = f => __c.push('inv:' + f.uid); fmRuleSet = (k, v) => __c.push(k + v); fmLobbyEl().classList.add('on'); fmLobbyDraw(); return 1; })()`);
+    ok((await g.tap('#fmLobby [data-fl="inv"]')).ok, '방: 초대 누름'); ok((await g.tap('#fmLobby [data-fl="hp"][data-v="5"]')).ok, '방: 하트 누름'); await has(`__c.slice(-2).join() === 'inv:b,hp5' && !!$('flCode')`, '방: 초대 · 규칙 · 코드 칸');
+    await g.js(`(() => { Object.assign(FL.m, { guest: 'b', guestName: '지후조아', guestDeck: ['fire'], status: 'accepted' }); fmLobbyDraw(); return 1; })()`); await has(`!!document.querySelector('#fmLobby [data-fl="kick"]') && !!document.querySelector('#fmLobby [data-fl="go"]')`, '방: 상대가 들어옴'); await shot('room');
+    await g.js(`(() => { FL.id = ''; FL.m = null; FL.el.classList.remove('on'); window.__sdk = FB.sdk; FB.sdk = { updateDoc: async (r, d) => { __c.push(d.status); }, serverTimestamp: () => 0, doc: () => 0 }; fmIncoming({ id: 'i', hostName: '감자튀김', rule: JSON.stringify(FM_DEF) }); return 1; })()`); await shot('invite');
+    ok((await g.tap('#fmNo')).ok, '신청 창: 거절 누름'); await g.sleep(150); await has(`__c.slice(-1)[0] === 'declined' && $('fmCard').hidden`, '신청 창: 거절'); await g.js(`(() => { FB.sdk = window.__sdk; return 1; })()`);
+    await g.js(`(() => { tvLoad = async () => {}; tvPlay = x => __c.push('tv:' + x.id); liveGo = async () => { __c.push('live'); }; TV.lk = new Set(); TV.lkL = []; TV.L = [1, 2].map(i => ({ id: '' + i, kind: i === 2 ? 'defense' : 'normal', win: 1, r: 5, n: '지후조아', by: 'b', pf: 'ice', on: i === 2 ? '' : '상대', op: 'fire', d: i === 2 ? '' : 'x', at: { toMillis: () => Date.now() } })); tvOpen(); return 1; })()`);
+    ok((await g.tap('#tvOv [data-tvp]')).ok, 'TV: 보기 누름'); ok((await g.tap('#tvOv [data-tvlive]')).ok, 'TV: LIVE 누름'); await has(`__c.slice(-2).join() === 'tv:1,live' && document.querySelectorAll('.u5t').length === 2 && document.querySelectorAll('#tvOv [data-tvp]').length === 1`, 'TV: 카드 · 보기 · LIVE'); await shot('tv');
+    await has(`(() => { tvClose(); const d = document.createElement('div'); d.id = 'specV'; d.innerHTML = u5SpvHtml({ uid: 'b', nick: '지후조아', live: true }); document.body.appendChild(d); const r = d.querySelector('.sv-top').getBoundingClientRect(), ok = ['svW', 'svNx', 'svX', 'svFull', 'svMsg', 'svCv'].every(i => $(i)) && r.left < 40 && innerHeight - r.bottom < 40; d.remove(); return ok; })()`, '관전: 띠는 왼쪽 아래');
+    await has(`document.documentElement.scrollWidth <= innerWidth`, '가로로 안 넘침');
   },
   async lobby(g, dir) {
     const q = sel => g.js(`!!document.querySelector(${JSON.stringify(sel)})`);
