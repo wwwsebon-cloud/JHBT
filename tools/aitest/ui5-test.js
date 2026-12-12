@@ -1,4 +1,4 @@
-// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|shop|units|menu|left|rest> [스크린샷 폴더]
+// ui5 시험 (잠수함 · 0단계~) · node tools/aitest/ui5-test.js <switch|parts|funnel|lobby|theme|shop|units|menu|left|rest> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -71,6 +71,16 @@ const T = {
     if (dir) await g.shot(require('path').join(dir, 'ui5-shop-daily.png'));
     await shut(); { const t = await g.tap('#ui2 .u5-rail > button:nth-child(3)'); ok(t.ok, '스킨 누르기'); } await g.sleep(600); ok(await n('#ui2 .u5-card') >= 1, '스킨 카드');
     ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
+  },
+  async theme(g) { /* 전투 탭 테마 (2026-12-12): 기본 = 시즌 패스 길 · 환경설정에서 지후왕국 들판으로 */
+    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(st); } 1`);
+    await g.js(`(() => { profile.level = 12; const p = spGet(); p.xp = 480; p.cl = 1; u2Go('battle'); return 1; })()`); await g.sleep(600);
+    ok(await g.js(`[document.querySelectorAll('#ui2 .u5-ps .nd').length, document.querySelectorAll('#ui2 .u5-ps .nd.on').length].join()`) === '5,2', '시즌 패스 길 다섯 칸 · 받을 것 둘');
+    { const t = await g.tap('#ui2 .u5-ps'); await g.sleep(400); ok(t.ok && await g.js('!!UI2.st.sp') === true, '누르면 시즌 패스 창'); } await g.js('u2Set({ sp: false })'); await g.sleep(200);
+    await g.js(`(renderSettings(), openModal('setModal'), 1)`); await g.sleep(400); ok(await g.js(`(() => { const a = document.querySelector('#setModal .u5s-bsw .g').lastElementChild.getBoundingClientRect(), b = document.querySelector('#setModal .u5s-bsw').getBoundingClientRect(); return a.bottom <= b.bottom + 1; })()`) === true, '환경설정 스위치가 안 넘침');
+    { const t = await g.tap('#setModal [data-u5th="field"]'); ok(t.ok, '들판 테마 고르기'); } await g.js(`closeModal('setModal')`); await g.sleep(900);
+    ok(await g.js(`!document.querySelector('#ui2 .u5-ps') && !!document.querySelector('#ui2 .u5-scn') && [...document.querySelectorAll('#ui2 .u5-stg img')].filter(i => i.src.startsWith('data:')).length`) === 5, '들판: 덱 지후 다섯이 선다');
+    ok((await g.tap('#ui2 .u5-go')).ok, '전투 시작 누를 수 있음');
   },
   async units(g, dir) { /* 지후 탭 왼쪽 판 (2026-12-12): 일곱 칸이 눌리고 화면이 바뀐다 · 가방에서도 나올 수 있다 */
     await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(st); } 1`);
