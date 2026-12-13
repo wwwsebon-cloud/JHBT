@@ -26188,7 +26188,7 @@ function beginCombat() {
   benchSpawnExtra(); // 벤치 (?bench=50)
   fmbStart(); /* R3.0 편성판: 전투 표시 */ r3Clear();
   evCombat(); CAM.user = false; CAM.follow = !S.fast; CAM.fz = null; CAM.az = null; viewInsets(); camAutoUi(); // R2.12.2: 전투가 시작되면 카메라가 따라간다 (R2.12.3: 확대는 시작할 때 한 번)
-  if (!S.speedManual) S.speed = S.arc && S.arc.kind === 'tutorial' ? CFG.FAST_SPEED : speedPref ? fastSpeed() : 1; renderSpeedBtn(); if (S.replay && S.replay.i === 0 && S.replay.rec.shared && !S.replay.shown) { S.replay.shown = true; setTimeout(() => banner(`${esc(S.replay ? S.replay.rec.shared.pn || '?' : '')} VS ${esc(S.replay ? S.replay.rec.shared.on || '?' : '')}`), 900); } // R2.14 공유 리플레이 첫 화면 · R2.13 build 3: 튜토리얼 전투는 처음부터 늘 1.5배속 (결과는 같다 · 시뮬은 고정 스텝)
+  if (!S.speedManual) S.speed = S.arc && S.arc.kind === 'tutorial' ? fastSpeed() /* 튜토리얼은 늘 2배속 */ : speedPref ? fastSpeed() : 1; renderSpeedBtn(); if (S.replay && S.replay.i === 0 && S.replay.rec.shared && !S.replay.shown) { S.replay.shown = true; setTimeout(() => banner(`${esc(S.replay ? S.replay.rec.shared.pn || '?' : '')} VS ${esc(S.replay ? S.replay.rec.shared.on || '?' : '')}`), 900); } // R2.14 공유 리플레이 첫 화면 · R2.13 build 3: 튜토리얼 전투는 처음부터 늘 1.5배속 (결과는 같다 · 시뮬은 고정 스텝)
   setPhase('전투 중'); if (r3Round()) S.fxHold = performance.now() + 1600; /* R3.0 라운드 전환 · 판이 열릴 때 전투 시작 */ else { S.fxHold = 0; banner('전투 시작!'); } sfx('battle_start');
   botMind.combatStart();
   requestAnimationFrame(loop);
@@ -26197,7 +26197,7 @@ function beginCombat() {
 let speedPref = false, speed3Pref = false, speed5Pref = false; const dev5 = () => (devOn() || (AI_TEST && !PVW)) && isDf() && !coMap(); /* R3.15 개발자 모드 (또는 로컬 AI 시험 모드) 솔로 디펜스 5배속 */ try { speed3Pref = localStorage.getItem('rejhbt-speed3') === '1'; } catch (e) {} /* R3.9 build 3: 협동 디펜스 3배속 기억 */ // 꺼 두어도 전투가 길어지면 자동 1.5배속
 const specNow = () => !!((S.net && S.net.spec) || (S.replay && S.replay.live) || SPV); /* R3.16 build 3: 관전 중 (친선전 · 온라인 관전 · LIVE · 운영자 관전) */
 const dfSpd = 2; // R3.7: 디펜스 4배속 삭제 (2배속까지)
-const fastSpeed = () => isDf() ? (coMap() && speed3Pref ? CO.SPD3 : dev5() && speed5Pref ? 5 : dfSpd) /* R3.9 build 3 */ : vipOn() || rtbFast() ? 2 : CFG.FAST_SPEED; /* R3.8 build 8 복귀 */ // R2.19: 누구나 1.5배속 · VIP 는 2배속 · R2.36: 디펜스는 누구나 2배속 · R3.2 build 9: 디펜스 4배속
+const fastSpeed = () => isDf() ? (coMap() && speed3Pref ? CO.SPD3 : dev5() && speed5Pref ? 5 : dfSpd) /* R3.9 build 3 */ : (S.arc && S.arc.kind === 'tutorial') /* R4.0 build 2 */ || vipOn() || rtbFast() ? 2 : CFG.FAST_SPEED; /* R3.8 build 8 복귀 */ // R2.19: 누구나 1.5배속 · VIP 는 2배속 · R2.36: 디펜스는 누구나 2배속 · R3.2 build 9: 디펜스 4배속
 function renderSpeedBtn() { const b = $('speedSeg'), on = S.phase === 'combat' ? S.speed > 1 : speedPref, t = ((coMap() || dev5()) && !on ? 1 : fastSpeed()) + '×'; /* 협동: 지금 배속을 보인다 */ b.classList.toggle('on', on); if (b.textContent !== t) b.textContent = t; }
 $('speedSeg').addEventListener('click', () => { if (specNow()) return; /* R3.16 build 3 관전자 */ const was = S.phase === 'combat' ? S.speed > 1 : speedPref, three = coMap() && was && !speed3Pref, five = dev5() && was && !speed5Pref, fast = three || five || !was; if (dev5()) speed5Pref = five; /* 개발자 솔로 디펜스: 1× → 2× → 5× → 1× */ /* 협동: 1× → 2× → 3× → 1× */ if (coMap()) { speed3Pref = three; try { localStorage.setItem('rejhbt-speed3', three ? '1' : '0'); } catch (err) {} } // 그 밖: 켜짐 ↔ 꺼짐
   if (S.phase === 'combat') { S.speed = fast ? fastSpeed() : 1; S.speedManual = true; } speedPref = fast; renderSpeedBtn(); try { localStorage.setItem('rejhbt-speed', speedPref ? '1' : '0'); } catch (err) {} });
