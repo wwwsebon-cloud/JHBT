@@ -532,11 +532,11 @@ def nc_card(c, one=False):
 
 def build_new(d):
     cs = d['chars']; n = len(cs)
-    per = 8  # 한 장에 최대 8명 (4단 × 2줄)
+    per = 9 if n == 9 else 8  # 한 장에 최대 8명 (4단 × 2줄) · 딱 9명이면 3단 × 3줄
     out, pages = [], [cs[i:i + per] for i in range(0, n, per)]
     for k, pc in enumerate(pages):
         m = len(pc) if len(pages) == 1 else per
-        cols = 1 if m == 1 else 2 if m == 2 else 3 if m in (3, 5, 6) else 4
+        cols = 1 if m == 1 else 2 if m == 2 else 3 if m in (3, 5, 6, 9) else 4
         w = {1: 1280, 2: 1600}.get(cols, 1920)
         pp, nf, tf = {1: (260, 54, 18), 2: (150, 40, 17), 3: (128, 34, 16), 4: (112, 30, 15)}[cols]
         page = f'{k + 1} / {len(pages)}' if len(pages) > 1 else ''

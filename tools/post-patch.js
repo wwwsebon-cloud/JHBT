@@ -52,7 +52,7 @@ function pnLegacy(e, h) { // R3.13 패치노트 새 형식 (hl · k) → 글을 
   const secs = (e.hl || []).length ? [{ title: '핵심', items: e.hl.map(x => ({ icon: '⭐', name: x.t, tag: 'new', desc: x.s || '' })) }] : [];
   K.forEach(([k, t]) => { const s = (e.sections || []).find(x => x.k === k); if (!s || !s.items.length) return;
     secs.push({ title: t, items: s.items.map(it => k === 'balance' ? { name: nm(it.id), tag: (it.ch || []).some(c => c[0] === '+') ? 'buff' : 'nerf', desc: (it.ch || []).map(c => `${c[0] === '-' ? '▼' : '▲'} ${c[1]} ${c[2]}`.trim()).join(' · ') }
-      : it.id ? { name: nm(it.id), tag: k === 'rework' ? 'rework' : 'new', desc: [it.t, it.s].filter(Boolean).join(' · ') }
+      : it.id ? { name: nm(it.id), tag: k === 'rework' ? 'rework' : 'new', desc: [it.t === nm(it.id) ? '' : it.t, it.s].filter(Boolean).join(' · ') /* 신규 지후는 이름이 두 번 나오지 않게 */ }
       : { name: it.t, tag: k === 'fix' ? 'fix' : TG[it.tag] || 'adjust', desc: it.s || '' }) }); });
   return { ...e, sections: secs };
 }
