@@ -207,8 +207,8 @@ function longText(n) { // 디스코드: 항목 전부 (4000자까지)
 function shortText(n) { // Threads: 500자 → 항목 이름만 · 넘치면 「외 N개」
   if (n.units) return mergedShort(n);
   if (n.today) return dayShort(n);
-  const cp = s => [...s].length, top = `${head(n)}\n${plain(n.title)}\n\n`, tail = `\n\n▶ ${SITE.replace('https://', '')}`, names = [];
-  n.sections.forEach(s => s.items.forEach(it => names.push(`${it.icon || TAG[it.tag] || '•'} ${plain(it.name)}`)));
+  const cp = s => [...s].length, top = `${head(n)}\n${plain(n.title)}\n\n`, tail = `\n\n▶ ${SITE.replace('https://', '')}`, names = [], seen = new Set(); /* 같은 이름은 한 번만 */
+  n.sections.forEach(s => s.items.forEach(it => { const nm = plain(it.name); if (seen.has(nm)) return; seen.add(nm); names.push(`${it.icon || TAG[it.tag] || '•'} ${nm}`); }));
   let body = '', k = 0;
   for (; k < names.length; k++) { const next = body + (body ? '\n' : '') + names[k], more = names.length - k - 1; if (cp(top + next + (more ? `\n… 외 ${more}개` : '') + tail) > 490) break; body = next; }
   if (k < names.length) body += `\n… 외 ${names.length - k}개`;
