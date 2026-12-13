@@ -2,7 +2,7 @@
 // 항상 네트워크를 먼저 쓰고, 연결이 없을 때만 받아 둔 사본을 보여준다 (새 버전 배포가 늦게 보이는 일이 없다).
 // R3.11 build 13 느린 인터넷: 설치할 때는 아무것도 받지 않는다 · 로비에 들어온 뒤 페이지가 'fill' 을 보내면 게임에 필요한 파일(CORE)을 천천히 받고 (끊기면 다음에 이어서), 배경음악 · 큰 이모티콘 · 글꼴처럼 큰 것은 한 번 쓸 때 받아 둔다 (RT).
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
-const CACHE = 'rejhbt-r2-core-22'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
+const CACHE = 'rejhbt-r2-core-23'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
 const PT = 'rejhbt-r2-pt'; // 지후 그림 (icons/pt/<이름>-<해시>.webp · 내용이 바뀌지 않으니 받아 둔 것을 바로 쓰고 버전이 바뀌어도 남긴다)
 const isPt = path => path.includes('/icons/pt/');
@@ -217,6 +217,7 @@ const CORE = [
   'icons/pt/coin-f946f5eb.webp',
   'icons/pt/combo-78c6f21a.webp',
   'icons/pt/cowboy-ee6102db.webp',
+  'icons/pt/cupid-6a2f5749.webp',
   'icons/pt/curse-02ef5177.webp',
   'icons/pt/cyborg-ee144bef.webp',
   'icons/pt/cyborgOn-cff103d5.webp',
@@ -268,8 +269,10 @@ const CORE = [
   'icons/pt/god-303c4cfb.webp',
   'icons/pt/god_true-b4d29325.webp',
   'icons/pt/gold-89a7b985.webp',
+  'icons/pt/golf-d847f00d.webp',
   'icons/pt/goon-9310943e.webp',
   'icons/pt/grandmaster-b08465b4.webp',
+  'icons/pt/gravj-3141c5d9.webp',
   'icons/pt/growth-f5afaa91.webp',
   'icons/pt/guardian-f4e8b134.webp',
   'icons/pt/gumiho-dc5c1bf0.webp',
@@ -303,6 +306,8 @@ const CORE = [
   'icons/pt/jaws-cefa988a.webp',
   'icons/pt/jaws_rd-f4d27abf.webp',
   'icons/pt/joker-f08088ce.webp',
+  'icons/pt/kickr-4284ef7b.webp',
+  'icons/pt/kickr_go-b84b9afb.webp',
   'icons/pt/lament-3f1939d3.webp',
   'icons/pt/lantern-747bcdab.webp',
   'icons/pt/lantern_cd-299eb273.webp',
@@ -327,6 +332,7 @@ const CORE = [
   'icons/pt/melody-b8a01edf.webp',
   'icons/pt/mercury-80081373.webp',
   'icons/pt/metal-fb71403a.webp',
+  'icons/pt/minifire-556b3c8a.webp',
   'icons/pt/minion-e339e710.webp',
   'icons/pt/monolith-6aad8cef.webp',
   'icons/pt/monolith_charge-66ab3733.webp',
@@ -390,6 +396,7 @@ const CORE = [
   'icons/pt/shield-e506c839.webp',
   'icons/pt/shield_broken-e23ffcbb.webp',
   'icons/pt/silver-33ffdee2.webp',
+  'icons/pt/sixsev-ed3a6cca.webp',
   'icons/pt/skul-bcc39627.webp',
   'icons/pt/slime-93c51f11.webp',
   'icons/pt/slot-019b5bb7.webp',
@@ -398,9 +405,13 @@ const CORE = [
   'icons/pt/sniper-2976b46d.webp',
   'icons/pt/sniper_fr-9a194792.webp',
   'icons/pt/snowball-658a7e6a.webp',
+  'icons/pt/soju-f0687185.webp',
+  'icons/pt/soju_dr-da248667.webp',
   'icons/pt/sommelier-28f45fcd.webp',
   'icons/pt/soulcaller-36b29052.webp',
   'icons/pt/soulsteal-51e438e5.webp',
+  'icons/pt/spamj-59b1dc6f.webp',
+  'icons/pt/spider-1acd5327.webp',
   'icons/pt/spy-3a4a5ce4.webp',
   'icons/pt/stainless-acb6d6b5.webp',
   'icons/pt/stainless_gn-269fd58d.webp',
