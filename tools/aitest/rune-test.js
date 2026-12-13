@@ -70,10 +70,10 @@ const T = {
   async ui(g, dir) {
     const sh = async n => { if (dir) await g.shot(require('path').join(dir, n)); };
     const navB = `[...document.querySelectorAll('.u4-navb')].find(b => b.textContent.includes('룬'))`;
-    const a = await g.js(`(() => { profile.level = 1; u2Render(); const b = ${navB}; if (!b) return { nav: false }; const t = b.textContent; b.click(); const p = document.getElementById('runePg'); return { nav: true, lock: !runeOpen() && t.includes('RANK 2'), shut: !p || p.hidden }; })()`);
+    const a = await g.js(`(() => { profile.level = 1; u2Render(); const b = ${navB}; if (!b) return { nav: false }; const t = b.textContent; b.click(); const p = document.getElementById('runePg'); return { nav: true, lock: !runeOpen() && t.includes('RANK ' + RK.OPEN), shut: !p || p.hidden }; })()`);
     ok(a.nav && a.lock && a.shut, '랭크 1 은 룬 메뉴 잠김');
     await g.js(`(() => { profile.level = RK.LV * 2; const R = profile.rune; R.sh = 3; R.free = todayKey(); /* 하루 무료가 끼어들지 않게 */ R.d0 = '2000-1-1'; R.inv = []; R.bd = [0,0,0,0,0]; u2Render(); ${navB}.click(); return 1; })()`);
-    ok(await g.js(`!document.getElementById('runePg').hidden`), '랭크 2 는 룬 탭이 열림');
+    ok(await g.js(`!document.getElementById('runePg').hidden`), '랭크 3 은 룬 탭이 열림');
     await g.tap('#runePg [data-rp="ga"]'); await g.until(`document.querySelector('#runeGa [data-rg="call"]')`);
     await sh('rune-ga-idle.png');
     await g.tap('#runeGa .rg-call [data-rg="call"]');
