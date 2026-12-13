@@ -20,8 +20,8 @@ const T = {
       R.d0 = '2000-1-1'; R.fav = 3; let my = 0, mf = 0, lg = 0, lf = 0;
       for (let i = 0; i < 20000; i++) { const st = runeStarNew(); runeTapAll(st); const x = runeFinish(st).rune; if (x.g >= 4) { my++; if (x.sj === 3) mf++; } else if (x.g === 3) { lg++; if (x.sj === 3) lf++; } R.inv = []; }
       return { pct: cnt.map(c => c / 200), lgSp: lgSp / Math.max(1, lgEx), exAlways, heroLegC, okOnly, lnOk, g6, fav: mf / my, favLeg: lf / lg }; })()`);
-    const FIN = [25, 31.61, 22.6, 15, 4.29, 1.43, 0.07];
-    r.pct.forEach((p, i) => ok(Math.abs(p - FIN[i]) <= (i === 6 ? 0.2 : 1.0), `등급 ${i} 비율 ${p.toFixed(2)}% (목표 ${FIN[i]})`));
+    const FIN = [25, 31.61, 22.6, 15.83, 3.68, 1.23, 0.06];
+    r.pct.forEach((p, i) => ok(Math.abs(p - FIN[i]) <= (i === 6 ? 0.2 : i === 4 ? 1.4 /* 천장 (30개째 신화) 몫 */ : 1.0), `등급 ${i} 비율 ${p.toFixed(2)}% (목표 ${FIN[i]})`));
     ok(r.exAlways, '신화 이상은 전용이 늘 있음');
     ok(r.heroLegC, '영웅 전용은 공용 줄만'); ok(r.lgSp >= 0.05 && r.lgSp <= 0.16, `전설 전용 중 특수전용 ${(r.lgSp * 100).toFixed(1)}% (목표 10%)`);
     ok(r.okOnly, '구현 안 된 특수전용은 안 나옴');
