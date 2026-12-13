@@ -2,7 +2,7 @@
 // 넣는 것: index.html · manifest · 아이콘 · 효과음 · 배경음악 · 만화 · 이모티콘 · R1 지후 (크레딧) — 인포그래픽 · 도구 · 문서 · 초상화 원본은 빼고
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'app', 'www');
-const FILES = ['index.html', 'manifest.webmanifest'], DIRS = ['icons', 'sfx', 'bgm', 'comic', 'emo', 'r1jihoo'];
+const FILES = ['index.html', 'manifest.webmanifest'], DIRS = ['icons', 'sfx', 'bgm', 'comic', 'emo'];
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 let n = 0, size = 0;
 const cp = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); n++; size += fs.statSync(src).size; };
