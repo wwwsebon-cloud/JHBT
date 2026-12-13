@@ -30,6 +30,25 @@ FN = [
 # 열쇠가 F 로 끝나면 고정 (마릿수 · 칸 · 켜고 끄기) = 등급 배율 없음 · 아니면 전설 ×0.6 · 신화 ×1 · 불멸 ×1.6 · 초월 ×2.2 · needF = 스킬 SP 를 그만큼 줄임
 # 새 지후: 전용 표에 줄을 쓰고 · 코드에 rnV 를 넣고 · 여기 한 줄
 FX = {
+    # R3.19 신규 9종
+    'gravj:s0': ('[과중력] +{v}초', 'gravj0', 1.5),
+    'gravj:s1': ('추가 공격 +{v}%p', 'gravj1', 25),
+    'sixsev:s0': ('자신도 던질 수 있음', 'sixsev0F', 1),
+    'sixsev:s1': ('위쪽 강화 +{v}%p', 'sixsev1', 20),
+    'minifire:s0': ('소환 화염 능력치 +{v}%p', 'minifire0', 15),
+    'minifire:s1': ('피해 감소 +{v}%p', 'minifire1', 10),
+    'spamj:s0': ('틀린 답 공속 감소 +{v}%p', 'spamj0', 4),
+    'spamj:s1': ('최대 명중률 감소 +{v}%p', 'spamj1', 10),
+    'cupid:s0': ('[매혹] +{v}초', 'cupid0', 0.6),
+    'cupid:s1': ('끊기는 횟수 +5번', 'cupid1F', 5),
+    'golf:s0': ('퍼터 오차 −1m', 'golf0F', 1),
+    'golf:s1': ('드라이버 피해 +{v}%', 'golf1', 40),
+    'kickr:s0': ('돌진 −{v}초', 'kickr0', 0.7),
+    'kickr:s1': ('넉백 +{v}칸', 'kickr1', 0.6),
+    'spider:s0': ('실 유지 +{v}초', 'spider0', 0.3),
+    'spider:s1': ('삼각형 안쪽 피해 +{v}%p', 'spider1', 25),
+    'soju:s0': ('주량이 3 이상 오름', 'soju0F', 1),
+    'soju:s1': ('주량마다 공격력 +{v}%p', 'soju1', 1),
     'roulette:s0': ('첫 발은 늘 적에게 쏨', 'roulette0F', 1),
     'dimension:s0': ('[아공간] 안에서 공격력 +{v}%', 'dimension0', 20),
     'growth:s0': ('놓을 때 {v}% 확률로 Lv2', 'growth0', 20),
