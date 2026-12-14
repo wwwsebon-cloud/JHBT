@@ -294,7 +294,8 @@
 
 ## PC판 (Electron · 2026-12-14)
 - `desktop/` · 창이 **jihoobattle.kr 을 그대로 연다** (게임 파일을 넣지 않음 → 웹에 푸시하면 PC판도 바로 새 버전 · 업데이트마다 다시 만들 필요 없음) · `index.html` 은 PC판을 따로 모른다 (UA 끝 `JHBT-Desktop/<버전>` 만 붙여 둠 · 스팀 기능을 붙일 때 쓴다).
-- `cd desktop` → `npm install` (처음 한 번) → `npm start` (켜 보기) · `npm run pack` → `desktop/out/JHBT-win32-x64/JHBT.exe` (폴더째 배포 · 약 360MB · 대부분 Electron 자체) · 바깥 주소는 PC 브라우저로 · 구글 · 파이어베이스 로그인 창만 앱 안 새 창 · F11 전체 화면 · F5 새로고침 · 인터넷이 없으면 `offline.html`.
+- `cd desktop` → `npm install` (처음 한 번) → `npm start` (켜 보기) · **설치 파일 `npm run dist`** (electron-builder NSIS · `desktop/dist/RE-JHBT-Setup-<버전>.exe` · 설치 창 · 바탕화면 · 시작 메뉴 바로가기 · 제거 프로그램 · 약 116MB) · 켤 때 게임 파일을 받는 동안 다운로드 창 `splash.html` (받은 양은 `debugger` 의 Network · 받아 둔 게 있으면 0.4초 안이라 안 뜬다) · 바깥 주소는 PC 브라우저로 · 구글 · 파이어베이스 로그인 창만 앱 안 새 창 · F11 전체 화면 · F5 새로고침 · 인터넷이 없으면 `offline.html`.
+- ⚠️ **앱 이름에 「:」 금지** (저장 폴더를 못 만들어 말없이 꺼졌다) → `userData` 는 `%APPDATA%/RE-JHBT` 로 고정 · 시험 때 실서버를 막으려면 `JHBT.exe "--host-rules=MAP *.firebaseio.com 0.0.0.0, …"`.
 - 스팀은 아직 (등록비 · 스팀 로그인 ↔ Firebase 연결 서버 함수 · 결제는 스팀 결제만 · `steamworks.js`).
 
 ## 안드로이드 앱 (APK)
