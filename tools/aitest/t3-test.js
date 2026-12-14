@@ -21,14 +21,14 @@ const { aiOpen } = require('./ai.js');
   const r3 = await g.js(`(() => {
     const o = { cur: t3Cur(), tok: S.tok.a, p0: S.t3.p[0].tok };
     /* 사람 1: 남의 유닛 옮기기 → 막힘 */ const tt = S.place.a.findIndex(p => p && p.ow === 0); S.moveSel = null; tapTile(tt); o.moveBlocked = S.moveSel == null;
-    /* 사람 1: 사람 0 의 화염에 합성 → 주인 그대로 · 토큰 2 × 0.7 */ const t1 = S.tok.a; S.pick = 0; tapTile(tt); o.mergeOw = S.place.a[tt].ow; o.mergeLv = S.place.a[tt].lv; o.paid = Math.round((t1 - S.tok.a) * 10) / 10;
+    /* 사람 1: 사람 0 의 화염에 합성 → 주인 그대로 · 토큰 2 (할인 없음) */ const t1 = S.tok.a; S.pick = 0; tapTile(tt); o.mergeOw = S.place.a[tt].ow; o.mergeLv = S.place.a[tt].lv; o.paid = Math.round((t1 - S.tok.a) * 10) / 10;
     return o; })()`);
   ok(r.o.ow0 === 0, '사람 0 이 놓은 유닛 주인 0');
   ok(r3.cur === 1 && r3.tok === 4 && r3.p0 === r2.tokBefore, `완료 → 사람 1 (토큰 ${r3.tok} · 사람 0 남은 ${r3.p0})`);
   ok(r3.moveBlocked, '남의 유닛 옮기기 막힘');
   await g.until("S.phase === 'deploy'", 5000).catch(() => {});
   const r4 = await g.js(`({ ow: S.place.a.find(p => p && p.id === 'fire').ow, lv: S.place.a.find(p => p && p.id === 'fire').lv })`);
-  ok(r4.ow === 0 && r4.lv === 2 && r3.paid === 1.4, `합성 주인 그대로 · Lv2 · 낸 토큰 ${r3.paid}`);
+  ok(r4.ow === 0 && r4.lv === 2 && r3.paid === 2, `합성 주인 그대로 · Lv2 · 낸 토큰 ${r3.paid}`);
   /* 남은 사람 모두 완료 → 전투 → 2라운드 첫 사람 1 */
   for (let i = 0; i < 4; i++) { await g.js("S.phase === 'deploy' && tokSkip()"); await new Promise(z => setTimeout(z, 400)); }
   try { await g.until("S.round === 2 && S.phase === 'deploy'", 120000); const o = await g.js("({ cur: t3Cur(), p0: S.t3.p[0].tok, order: S.t3.order.join() })");
