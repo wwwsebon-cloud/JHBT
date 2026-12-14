@@ -2,7 +2,7 @@
 // 개인 토큰 · 차례 · 주인 · 남의 유닛 옮기기 · 라운드마다 순서 · 한 판 끝까지
 const { aiOpen } = require('./ai.js');
 (async () => {
-  const g = await aiOpen({ q: 't3=1' }); let fail = 0;
+  const g = await aiOpen({ q: 't3=fix' }); let fail = 0;
   const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
   try {
     await g.until("S.arc && S.arc.kind === 't3' && S.phase === 'deploy' && S.t3", 20000);
