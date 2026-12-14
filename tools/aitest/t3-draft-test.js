@@ -7,15 +7,11 @@ const { aiOpen } = require('./ai.js'), path = require('path');
   const shot = async nm => { if (dir) await g.shot(path.join(dir, `t3d-${size}-${++n}-${nm}.png`)); };
   try {
     ok(await g.until("T3D && T3D.sc === 'match'", 8000), '매칭 화면'); await wait(2600); await shot('match');
-    ok((await g.tap('#t3d [data-t3d="draft"]')).ok, '밴픽 시작 버튼');
-    ok(await g.until("T3D.known", 9000), '선픽 · 내 순서'); await shot('mine');
-    ok(await g.until("T3D.stage === 'show'", 6000), '15종 공개'); await wait(1200);
-    const p = await g.js("({ n: new Set(T3D.pool).size, r: [0, 1, 2, 3].map(r => T3D.pool.filter(id => t3Role(id) === r).length).join() })"); ok(p.n === 15 && p.r === '4,5,4,2', `역할 비율 ${p.r}`);
-    await g.tap('#t3d [data-t3d="ban0"]');
-    ok(await g.until("T3D.stage === 'ban'", 2000), '밴 단계');
-    await g.tap('#t3d .cd:nth-child(2)'); await g.tap('#t3d [data-t3d="rsv"]'); await g.tap('#t3d .cd:nth-child(7)'); await shot('ban'); await g.tap('#t3d [data-t3d="ban"]');
+    ok(await g.until("T3D && T3D.stage === 'ban'", 3000), '소개 뒤 저절로 밴'); await wait(900);
+    const p = await g.js("({ n: new Set(T3D.pool).size, r: [0, 1, 2, 3].map(r => T3D.pool.filter(id => t3Role(id) === r).length).join() })"); ok(p.n === 24 && p.r === '6,8,7,3', `24종 · 역할 비율 ${p.r}`);
+    await g.tap('#t3d .cd:nth-child(2)'); await g.tap('#t3d [data-t3d="rsv"]'); await g.tap('#t3d .cd:nth-child(7)'); await shot('ban'); const tb = Date.now(); await g.tap('#t3d [data-t3d="ban"]');
     const b = await g.js("({ rsv: T3D.rsv === T3D.pool[1], ban: T3D.myBan === T3D.pool[6] })"); ok(b.rsv && b.ban, '찜 · 밴 ' + JSON.stringify(b));
-    ok(await g.until("T3D.stage === 'reveal' && T3D.seen", 25000), '밴 공개'); await shot('reveal');
+    ok(await g.until("T3D.stage === 'reveal' && T3D.seen", 5000), `밴 공개 · 밴 뒤 ${Date.now() - tb}ms`); await shot('reveal');
     const v = await g.js("({ n: Object.keys(T3D.ban).length, a: new Set(['a0', 'a1', 'a2'].map(k => T3D.ban[k])).size, mate: ['a0', 'a1', 'a2'].every(k => T3D.ban[k] !== T3D.pool[1]) })"); ok(v.n === 6 && v.a === 3 && v.mate, '밴 6개 · 팀원은 찜을 안 건드림');
     let cut = false; for (let i = 0; i < 400; i++) { const s = await g.js("T3D && { st: T3D.stage, me: T3D.cur === t3dMe(), sel: T3D.sel, c: !!document.querySelector('#t3d .ct') }"); if (!s || s.st === 'final') break;
       if (s.c && !cut) { cut = true; await wait(350); await shot('cut'); }

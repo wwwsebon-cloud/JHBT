@@ -36723,7 +36723,7 @@ const T3 = {
   CROWD_FROM: 3, /* 물량 비용: 팀 보드의 같은 지후 몇 마리째부터 (값은 CROWD.K) */
   INT_PER: 4, INT_MAX: 2, /* 저축 이자: 남은 토큰 4개마다 +1 · 최대 +2 */
   PRICE_CAP: 5, /* 가격 상한 */
-  HP_K: 2, /* 3:3 전용 체력 배율 (메탈 지후 제외) */
+  HP_K: 1, /* 3:3 전용 체력 배율 (메탈 지후 제외) · 2 → 1 = 원래 체력 (사용자 2026-12-14) */
   TURN_SEC: 15, BOT_ACT_MS: 1000, /* 내 차례 시간 · 봇 행동 하나 연출 (2 · 3단계) */
   HOT: false, /* true = 우리 팀 셋을 내가 다 조작 (봇 팀원 없이 · 2단계 시험) */ LIVES: 3,
   TEAM: ['fire', 'ice', 'sword'], TEAM_E: ['shield', 'assassin', 'water'], /* 고정 픽 (시험 ?t3=fix 만 · 평소에는 밴픽 T3D) */
@@ -36858,7 +36858,7 @@ function t3End(win, note) { /* 결과: 보상 · 점수 없음 (랭크는 6단�
 // 시안 https://claude.ai/artifact/EkVFvcHRP3XmSfJdxfJ9sd (사용자 확정 2026-12-14 · 검은 바탕 · 우리 파랑 · 상대 빨강 · 노랑 = 나) · 화면은 #t3d 한 장 (1280 × 720 무대를 화면에 맞춰 키움 · 폰은 .mob 로 글씨만 크게)
 // 자리 열쇠: 'a0' ~ 'a2' = 우리 (배열 seat[i] = 그 자리의 사람 번호 · 0 이 나) · 'e0' ~ 'e2' = 상대 · 화면의 A1 · B2 는 선픽 팀이 A (t3dCode)
 // 판에 넘기는 것: S.deck = 고른 3종씩 · S.arc.seat = 자리 순서 (배치 차례가 이 순서로 시작) · 밴픽은 경기 밖이라 Math.random 을 쓴다
-const T3DC = { NO: ['loan'] /* 3:3 은 대출이 꺼져 있어 능력이 없다 */, POOL: [4, 5, 4, 2], SHOW: 10, BAN: 20, PICK: 15, READY: 5, FROM: 1100 /* 준비가 이만큼 남으면 전장을 아래에 미리 연다 (ms) */ };
+const T3DC = { NO: ['loan'] /* 3:3 은 대출이 꺼져 있어 능력이 없다 */, POOL: [6, 8, 7, 3] /* 24종 */, INTRO: 3200 /* 매칭 화면 (ms · 지나면 저절로 밴) */, BAN: 20, PICK: 15, READY: 5, FROM: 1100 /* 준비가 이만큼 남으면 전장을 아래에 미리 연다 (ms) */ };
 const T3RN = ['앞라인', '딜', '운영', '특수'], T3RO = { 탱커: 0, 딜러: 1, 어쌔신: 1, 폭발형: 1, 서포터: 2, 컨트롤러: 2, 보조형: 2, 소환형: 3, 하이브리드: 3 };
 const t3Role = id => T3RO[CHARS[id].role] ?? 3;
 let T3D = null;
@@ -36872,7 +36872,7 @@ const t3dLeft = () => { const no = new Set([...Object.values(T3D.ban), ...Object
 const t3dFs = (id, w, max) => Math.min(max, Math.floor(w / Math.max(1, shortName(id).length))); /* 이름이 길면 글씨를 줄인다 */
 function t3dAfter(ms, fn) { const D = T3D; D.to.push(setTimeout(() => { if (T3D === D) fn(); }, ms)); }
 function t3dShuf(L) { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }
-function t3dPool() { /* 역할 비율대로 15종 (모자라면 남은 지후로 채운다) */
+function t3dPool() { /* 역할 비율대로 24종 (모자라면 남은 지후로 채운다) */
   const all = t3dShuf(pubIds().filter(id => !T3DC.NO.includes(id))), out = []; T3DC.POOL.forEach((n, r) => out.push(...all.filter(id => t3Role(id) === r).slice(0, n)));
   const tot = T3DC.POOL.reduce((a, b) => a + b, 0); for (const id of all) { if (out.length >= tot) break; if (!out.includes(id)) out.push(id); } return out; }
 function t3dBest(L, team, noise) { /* 봇: 서버 통계 점수 + 팀에 없는 역할 (구안서 「봇 5명 > 드래프트」) */
@@ -36895,21 +36895,19 @@ function t3Open() { if (mtGuard()) return; t3dClose();
 ${t(0, ph[0], '팀원 1', '봇', 'a')}${t(1, favPic(), '나', `랭크 ${rankOf(profile.level)}`, 'a me')}${t(2, ph[1], '팀원 2', '봇', 'a')}${t(3, ph[2], '상대 1', '봇', 'e')}${t(4, ph[3], '상대 2', '봇', 'e')}${t(5, ph[4], '상대 3', '봇', 'e')}<b class="vs">VS</b>
 ${t3dBar('팀 경쟁전', `봇과 하는 팀전이에요. 라이프 ${T3.LIVES}개를 먼저 잃는 팀이 져요`, '<button type="button" class="go" data-t3d="draft">밴픽 시작</button><button type="button" class="out" data-t3d="leave">나가기</button>')}</div>`;
   sfx('battle_start'); setTimeout(() => t3dFont('우리 팀 상대 선픽 후픽 추첨 내 순서 지후 공개 밴 확정 양쪽 차례 완성 배치 시작 찜 취소 준비 끝 정보 로비로 다시 하기 경기 결과 승리 패배 무승부 나가기 골라 주세요 고르는 중 앞라인 딜 운영 특수 은 는 제가 할게요 찜한 건 남겨 둘게요 ABVS0123456789:'), 300);
+  t3dAfter(T3DC.INTRO, t3dDraft); /* 소개가 끝나면 바로 밴 (버튼을 누르면 먼저) */
 }
 
 // ── 밴픽 ──
-function t3dDraft() { const D = T3D; D.sc = 'draft'; D.pool = t3dPool(); t3dFont(D.pool.map(shortName).join('')); D.stage = 'coin'; D.n = -1; D.coin = 'a';
+function t3dDraft() { const D = T3D; if (!D || D.sc !== 'match') return; D.sc = 'draft'; D.pool = t3dPool(); t3dFont(D.pool.map(shortName).join('')); D.n = -1;
   const bans = s => `<div class="bans"><small>밴</small>${[0, 1, 2].map(i => `<span class="bn" data-k="${s + i}"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l6 6L20 6" fill="none" stroke="#fff" stroke-width="4"/></svg></span>`).join('')}</div>`;
   const pan = k => `<div class="pan ${k[0]}" data-k="${k}" style="top:${100 + k[1] * 182}px"><b class="big"></b><em class="say"></em><div class="pf3"></div><div class="ft"><span class="w"></span><span class="s"></span></div></div>`;
-  const card = (id, i) => { const n = shortName(id), lg = n.length > 4, rn = T3RN[t3Role(id)]; return `<button type="button" class="cd" data-id="${id}" style="left:${312 + (i % 5) * 133.25}px;top:${100 + Math.floor(i / 5) * 158}px;--d:${i * 45}ms" aria-label="${esc(n)} ${rn}">${t3dPic(id)}<i class="sl"></i><i class="rg"></i><u></u><span class="nm"><b style="--fs:${t3dFs(id, lg ? 105 : 66, 16)}px;--fm:${t3dFs(id, 105, 24)}px">${esc(n)}</b>${lg ? '' : `<small>${rn}</small>`}</span></button>`; };
+  const card = (id, i) => { const n = shortName(id), lg = n.length > 3, rn = T3RN[t3Role(id)]; return `<button type="button" class="cd" data-id="${id}" style="left:${312 + (i % 6) * 110.8}px;top:${100 + Math.floor(i / 6) * 125}px;--d:${i * 22}ms" aria-label="${esc(n)} ${rn}">${t3dPic(id)}<i class="sl"></i><i class="rg"></i><u></u><span class="nm"><b style="--fs:${t3dFs(id, lg ? 90 : 52, 15)}px;--fm:${t3dFs(id, 94, 23)}px">${esc(n)}</b>${lg ? '' : `<small>${rn}</small>`}</span></button>`; };
   t3dRoot('draft').innerHTML = `<i class="bgL"></i><i class="bgR"></i><div class="t3d-st"><div class="top a"><div><b>우리 팀</b><u hidden>선픽</u></div>${bans('a')}</div><div class="top e">${bans('e')}<div><u hidden>선픽</u><b>상대 팀</b></div></div><div class="tm"></div><div class="tb"><i></i></div>
 ${t3dKeys.map(pan).join('')}<div class="cards">${D.pool.map(card).join('')}</div>
-<div class="ord"></div><div class="coin"><div class="a"><b>우리 팀</b><span></span></div><div class="e"><b>상대 팀</b><span></span></div></div><div class="mine"><b>내 픽 순서</b><em></em></div><div class="cut"></div><div class="fin"></div>
-<div class="t3d-bar"><b class="cap"></b><span class="txt"></span><span class="acts"></span><span class="phs">${['준비', '밴', '픽', '완료'].map(x => `<i>${x}</i>`).join('')}</span><button type="button" class="out" data-t3d="quit">나가기</button></div></div>`;
-  D.iv = setInterval(t3dTick, 100); t3dDraw();
-  for (let i = 1; i <= 9; i++) t3dAfter(i * 150, () => { D.coin = i === 9 ? D.first : i % 2 ? 'e' : 'a'; sfx(i === 9 ? 'ev_land' : 'ev_tick'); if (i === 9) D.coinOk = true; t3dDraw(); });
-  t3dAfter(2300, () => { D.stage = 'mine'; D.roll = 0; t3dDraw(); const n = 6 + +t3dMe()[1]; for (let i = 1; i <= n; i++) t3dAfter(i * 140, () => { D.roll = i % 3; sfx(i === n ? 'ev_land' : 'ev_tick'); if (i === n) D.known = true; t3dDraw(); }); });
-  t3dAfter(4700, () => { D.stage = 'show'; t3dClock(T3DC.SHOW, t3dBan); t3dDraw(); sfx('swing'); });
+<div class="ord"></div><div class="cut"></div><div class="fin"></div>
+<div class="t3d-bar"><b class="cap"></b><span class="txt"></span><span class="acts"></span><span class="phs">${['밴', '픽', '완료'].map(x => `<i>${x}</i>`).join('')}</span><button type="button" class="out" data-t3d="quit">나가기</button></div></div>`;
+  D.iv = setInterval(t3dTick, 100); t3dBan(); /* 선픽 · 내 순서는 이미 정해져 위쪽 딱지와 왼쪽 칸에 보인다 */
 }
 function t3dClock(sec, exp) { T3D.sec = sec; T3D.end = Date.now() + sec * 1000; T3D.exp = exp; T3D.lastN = null; }
 function t3dTick() { const D = T3D; if (!D || D.sc !== 'draft' || !D.end) return; const l = Math.max(0, (D.end - Date.now()) / 1000), n = Math.ceil(l), r = $('t3d'), tm = r.querySelector('.tm');
@@ -36917,17 +36915,18 @@ function t3dTick() { const D = T3D; if (!D || D.sc !== 'draft' || !D.end) return
   r.querySelector('.tb i').style.transform = `scaleX(${(l / D.sec).toFixed(3)})`;
   if (D.stage === 'final' && l * 1000 <= T3DC.FROM) { t3dPrep(); if (T3D !== D) return; }
   if (l <= 0) { const f = D.exp; D.end = 0; D.exp = null; if (f) f(); } }
-function t3dBan() { const D = T3D; if (D.stage !== 'show') return; D.stage = 'ban'; D.sel = null; t3dClock(T3DC.BAN, t3dBanEnd); sfx('battle_start'); t3dDraw();
-  for (const k of t3dKeys) if (k !== t3dMe()) t3dAfter(2500 + Math.random() * 7000, () => { if (D.stage !== 'ban') return; D.ok.add(k); t3dDraw(); t3dBanChk(); }); }
-function t3dBanChk() { const D = T3D; if (D.stage === 'ban' && D.ok.size === 6 && (D.rsv || D.fine) && !D.ending) { D.ending = true; t3dAfter(700, t3dBanEnd); } } /* 모두 정했으면 시간이 남아도 공개 */
+function t3dBan() { const D = T3D; D.stage = 'ban'; D.sel = null; t3dClock(T3DC.BAN, t3dBanEnd); sfx('swing'); t3dDraw();
+  for (const k of t3dKeys) if (k !== t3dMe()) t3dAfter(2500 + Math.random() * 7000, () => { if (D.stage === 'ban') { D.ok.add(k); t3dDraw(); } }); }
+function t3dBanMe() { const D = T3D; if (D.stage !== 'ban' || !D.sel || D.ok.has(t3dMe())) return; D.myBan = D.sel; if (D.rsv === D.sel) D.rsv = null; D.sel = null; D.ok.add(t3dMe()); sfx('bash'); t3dDraw();
+  t3dAfter(200, () => { t3dKeys.forEach(k => D.ok.add(k)); t3dDraw(); }); t3dAfter(500, t3dBanEnd); } /* 내가 밴하면 남은 시간을 기다리지 않는다 (봇도 바로 정한다) */
 function t3dSay(k, txt, ms = 2600) { const D = T3D; D.say[k] = txt; t3dDraw(); t3dAfter(ms, () => { if (D.say[k] === txt) { delete D.say[k]; t3dDraw(); } }); }
 function t3dBanEnd() { const D = T3D; if (D.stage !== 'ban') return; D.stage = 'reveal'; D.sel = null; D.end = 0;
   const pickBan = no => D.pool.filter(id => !no.includes(id)).map(id => ({ id, k: cscore(id) + Math.random() * 0.35 })).sort((x, y) => y.k - x.k)[0].id;
   const A0 = [D.myBan, D.rsv].filter(Boolean), E0 = []; /* 팀원은 내 밴 · 찜을 피하고 상대는 모른다 (두 팀이 같은 지후를 밴할 수 있다) */
   for (const k of t3dKeys) { if (k === t3dMe()) { if (D.myBan) D.ban[k] = D.myBan; continue; } const no = k[0] === 'a' ? A0 : E0, id = pickBan(no); no.push(id); D.ban[k] = id; }
-  t3dDraw(); ['a0', 'e0', 'a1', 'e1', 'a2', 'e2'].forEach((k, i) => t3dAfter(300 + i * 260, () => { D.shown.add(k); if (D.ban[k]) sfx('bash'); t3dDraw(); }));
-  t3dAfter(2100, () => { D.seen = true; if (D.rsv && Object.values(D.ban).includes(D.rsv)) { D.lost = D.rsv; D.rsv = null; } t3dDraw(); });
-  t3dAfter(3800, () => { D.stage = 'pick'; D.n = 0; D.seq = t3dTurns().flat(); t3dTurn(); });
+  t3dDraw(); ['a0', 'e0', 'a1', 'e1', 'a2', 'e2'].forEach((k, i) => t3dAfter(60 + i * 110, () => { D.shown.add(k); if (D.ban[k]) sfx('bash'); t3dDraw(); }));
+  t3dAfter(800, () => { D.seen = true; if (D.rsv && Object.values(D.ban).includes(D.rsv)) { D.lost = D.rsv; D.rsv = null; } t3dDraw(); });
+  t3dAfter(1900, () => { D.stage = 'pick'; D.n = 0; D.seq = t3dTurns().flat(); t3dTurn(); });
 }
 function t3dTurn() { const D = T3D; if (D.n >= D.seq.length) return t3dFinal(); const k = D.cur = D.seq[D.n], rs = D.rsv && t3dLeft().includes(D.rsv) ? D.rsv : null; D.soon = null;
   if (k === t3dMe()) { D.sel = rs; t3dClock(T3DC.PICK, () => t3dPick(rs || t3dBest(t3dLeft(), t3dTeam('a'), 0))); sfx('mail'); return t3dDraw(); } /* 시간이 끝나면 찜 → 팀에 없는 역할 */
@@ -36943,33 +36942,29 @@ function t3dFinal() { const D = T3D; D.stage = 'final'; D.cur = null; t3dClock(T
 function t3dPrep() { const D = T3D; if (D.prep) return; D.prep = true; t3Start({ a: t3dTeam('a'), e: t3dTeam('e'), seat: D.seat.slice(), hold: true }); if (!t3On()) t3dLeave(); /* 점검 등으로 판이 안 열렸다 */ }
 function t3dGo() { const D = T3D; if (!D || D.going) return; D.going = true; clearInterval(D.iv); t3dPrep(); if (T3D !== D) return; startRound(); $('t3d').classList.add('go'); t3dAfter(800, t3dClose); }
 
-const T3DT = { coin: ['선픽 추첨', '먼저 고를 팀을 정하고 있어요'], mine: ['내 순서', '몇 번째로 고를지 정하고 있어요'], show: ['지후 공개', '이번 판에 쓸 지후 15종이에요'] };
-function t3dCap() { const D = T3D, me = t3dMe(), nm = id => esc(shortName(id)); if (D.stage === 'mine' && D.known) return ['내 순서', `이번 판은 ${t3dCode(me)}로 골라요`]; if (T3DT[D.stage]) return T3DT[D.stage];
-  if (D.stage === 'ban') return ['밴', D.ok.has(me) ? (D.rsv || D.fine ? '다른 사람을 기다리고 있어요' : '갖고 싶은 지후를 찜할 수 있어요') : D.sel ? '밴하거나 찜할 수 있어요' : '하나는 밴하고, 하나는 찜해요'];
+function t3dCap() { const D = T3D, me = t3dMe(), nm = id => esc(shortName(id)); 
+  if (D.stage === 'ban') return ['밴', D.ok.has(me) ? '두 팀의 밴이 정해졌어요' : D.sel ? (D.rsv ? '밴하면 바로 공개해요' : '찜하려면 밴하기 전에 해 주세요') : `나는 ${t3dCode(me)}로 골라요. 하나를 밴해 주세요`];
   if (D.stage === 'reveal') { const E = ['e0', 'e1', 'e2'].map(k => D.ban[k]), both = ['a0', 'a1', 'a2'].map(k => D.ban[k]).filter(id => id && E.includes(id)); return ['밴 공개', D.lost ? `찜한 지후가 밴됐어요 (${nm(D.lost)})` : both.length && D.seen ? `두 팀이 같이 밴했어요 (${both.map(nm).join(', ')})` : '두 팀의 밴을 공개해요']; }
   if (D.stage === 'final') return ['팀 완성', '세 명이 이 3종을 함께 써요'];
   const k = D.cur || D.seq[D.n]; if (k === me) return ['내 차례', D.pick[me] ? '골랐어요' : D.sel ? (D.sel === D.rsv ? '찜한 지후가 남아 있어요' : '이 지후로 할까요?') : '지후를 하나 골라 주세요']; return [k[0] === 'a' ? '우리 픽' : '상대 픽', D.pick[k] ? `${t3dWho(k)} 선택 완료` : `${t3dWho(k)} 차례예요`]; }
 function t3dActs() { const D = T3D, me = t3dMe(), s = D.sel, b = (a, t, c = '', off = false) => `<button type="button" class="${c}" data-t3d="${a}"${off ? ' disabled' : ''}>${t}</button>`, info = s ? b('info', '정보') : '';
-  if (D.stage === 'show') return b('ban0', '밴 시작', 'go');
-  if (D.stage === 'ban') return info + (s && s !== D.myBan ? b('rsv', D.rsv === s ? '찜 취소' : '찜', 'y') : '') + (D.ok.has(me) ? (D.fine || D.rsv ? '' : b('fine', '준비 끝', 'go')) : b('ban', '밴', 'r', !s));
+  if (D.stage === 'ban') return D.ok.has(me) ? '' : info + (s ? b('rsv', D.rsv === s ? '찜 취소' : '찜', 'y') : '') + b('ban', '밴', 'r', !s);
   if (D.stage === 'pick' && D.cur === me) return info + b('pick', '픽', 'go', !s);
   if (D.stage === 'final') return `<button type="button" class="go" data-t3d="go">배치 시작 <b data-cnt>${T3DC.READY}</b></button>`; return ''; }
 function t3dSet(el, h) { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }
-function t3dDraw() { const D = T3D, r = $('t3d'); if (!D || D.sc !== 'draft' || !r) return; const me = t3dMe(), q = s => r.querySelector(s), ph = { coin: 0, mine: 0, show: 0, ban: 1, reveal: 1, pick: 2, final: 3 }[D.stage];
+function t3dDraw() { const D = T3D, r = $('t3d'); if (!D || D.sc !== 'draft' || !r) return; const me = t3dMe(), q = s => r.querySelector(s), ph = { ban: 0, reveal: 0, pick: 1, final: 2 }[D.stage];
   r.dataset.stage = D.stage; const cs = D.stage === 'pick' ? D.cur || D.seq[D.n] : ''; r.dataset.turn = cs ? (cs === me ? 'me' : cs[0]) : '';
-  if (D.coinOk) q(`.top.${D.first} u`).hidden = false;
+  q(`.top.${D.first} u`).hidden = false;
   if (!D.end) { q('.tb i').style.transform = 'scaleX(0)'; if (D.stage !== 'pick') { q('.tm').textContent = 'VS'; q('.tm').classList.remove('low'); } }
   r.querySelectorAll('.bn').forEach(e => { const k = e.dataset.k, id = D.ban[k], on = D.shown.has(k) && !!id; e.classList.toggle('ok', D.stage === 'ban' && D.ok.has(k)); e.classList.toggle('on', on); if (on) t3dSet(e.firstElementChild, t3dPic(id)); });
-  r.querySelectorAll('.pan').forEach(e => { const k = e.dataset.k, id = D.pick[k], on = D.shown.has('p' + k), act = D.cur === k; e.classList.toggle('on', on); e.classList.toggle('act', act); e.classList.toggle('me', !!D.known && k === me); e.classList.toggle('roll', D.stage === 'mine' && k === 'a' + D.roll);
-    const known = D.known || k[0] === 'e', code = D.coinOk ? t3dCode(k) : String(+k[1] + 1); t3dSet(e.querySelector('.big'), code); t3dSet(e.querySelector('.say'), on ? '' : esc(D.say[k] || '')); t3dSet(e.querySelector('.w'), known ? t3dWho(k) : '우리 팀'); t3dSet(e.querySelector('.s'), act ? (k === me ? '골라 주세요' : '고르는 중') : on ? T3RN[t3Role(id)] : '');
+  r.querySelectorAll('.pan').forEach(e => { const k = e.dataset.k, id = D.pick[k], on = D.shown.has('p' + k), act = D.cur === k; e.classList.toggle('on', on); e.classList.toggle('act', act); e.classList.toggle('me', k === me);
+    const code = t3dCode(k); t3dSet(e.querySelector('.big'), code); t3dSet(e.querySelector('.say'), on ? '' : esc(D.say[k] || '')); t3dSet(e.querySelector('.w'), t3dWho(k)); t3dSet(e.querySelector('.s'), act ? (k === me ? '골라 주세요' : '고르는 중') : on ? T3RN[t3Role(id)] : '');
     if (id) t3dSet(e.querySelector('.pf3'), `${t3dPic(id)}<b>${code}</b><em style="font-size:${t3dFs(id, 112, 38)}px">${esc(shortName(id))}</em>`); });
-  const bk = id => t3dKeys.filter(k => D.shown.has(k) && D.ban[k] === id), can = D.stage === 'ban' || (D.stage === 'pick' && D.cur === me);
+  const bk = id => t3dKeys.filter(k => D.shown.has(k) && D.ban[k] === id), can = (D.stage === 'ban' && !D.ok.has(me)) || (D.stage === 'pick' && D.cur === me);
   r.querySelectorAll('.cd').forEach(e => { const id = e.dataset.id, b = bk(id), p = t3dKeys.find(k => D.pick[k] === id), pk = p && (D.shown.has('p' + p) || D.soon !== id); let tag = '', c = '';
     if (b.length) { tag = b.length > 1 ? '양쪽 밴' : '밴'; c = 'bd ' + (b.length > 1 ? 'x' : b[0][0]); } else if (pk) { tag = t3dCode(p); c = 'pk ' + p[0]; } else if (D.soon === id) c = 'so ' + (p || D.cur || 'a')[0]; else if (D.stage === 'ban' && D.myBan === id) { tag = '밴 확정'; c = 'bs'; } else if (D.rsv === id) { tag = '찜'; c = 'rs'; }
     if (can && D.sel === id) c += ' sel'; e.className = 'cd ' + c; e.disabled = !can || b.length > 0 || !!p; t3dSet(e.querySelector('u'), tag); });
-  t3dSet(q('.ord'), t3dTurns().map(g => { const on = !!cs && g.includes(cs), dn = g.every(k => D.pick[k]) && !on; return `<div class="${on ? 'on ' + g[0][0] : dn ? 'dn' : ''}" style="flex-grow:${g.length}">${g.map(k => `<span><b>${D.coinOk ? t3dCode(k) : ''}</b><small>${D.shown.has('p' + k) ? `<s style="font-size:${t3dFs(k && D.pick[k], 78, 20)}px">${esc(shortName(D.pick[k]))}</s>` : D.known ? t3dWho(k) : ''}</small></span>`).join('')}</div>`; }).join(''));
-  if (D.stage === 'coin') for (const s of ['a', 'e']) { const e = q('.coin .' + s); e.classList.toggle('on', D.coin === s); t3dSet(e.querySelector('span'), D.coinOk ? (D.first === s ? '선픽' : '후픽') : ''); }
-  if (D.stage === 'mine') t3dSet(q('.mine em'), t3dCode('a' + D.roll));
+  t3dSet(q('.ord'), t3dTurns().map(g => { const on = !!cs && g.includes(cs), dn = g.every(k => D.pick[k]) && !on; return `<div class="${on ? 'on ' + g[0][0] : dn ? 'dn' : ''}" style="flex-grow:${g.length}">${g.map(k => `<span><b>${t3dCode(k)}</b><small>${D.shown.has('p' + k) ? `<s style="font-size:${t3dFs(k && D.pick[k], 78, 20)}px">${esc(shortName(D.pick[k]))}</s>` : t3dWho(k)}</small></span>`).join('')}</div>`; }).join(''));
   const cp = t3dCap(); t3dSet(q('.cap'), cp[0]); t3dSet(q('.txt'), cp[1]); t3dSet(q('.acts'), t3dActs()); r.querySelectorAll('.phs i').forEach((e, i) => e.classList.toggle('on', i === ph)); }
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('#t3d'); if (!r || !T3D) return; const D = T3D, c = e.target.closest('.cd'), b = e.target.closest('[data-t3d]');
   if (c) { if (c.disabled) return; const id = c.dataset.id; D.sel = D.sel === id ? null : id; sfx('ev_tick'); return t3dDraw(); }
@@ -36979,10 +36974,8 @@ document.addEventListener('click', e => { const r = e.target.closest && e.target
   if (a === 'again') { t3dLeave(); return t3Open(); }
   if (a === 'quit') return dlg({ title: '나가기', html: '밴픽을 그만두고 로비로 나갈까요?', ok: '나가기', cancel: '계속하기' }).then(v => { if (v && T3D === D && !D.prep) t3dLeave(); });
   if (a === 'info') return D.sel ? charDetail(D.sel, true) : undefined;
-  if (a === 'ban0') return t3dBan();
-  if (a === 'ban' && D.stage === 'ban' && D.sel && !D.ok.has(me)) { D.myBan = D.sel; if (D.rsv === D.sel) D.rsv = null; D.sel = null; D.ok.add(me); sfx('bash'); t3dDraw(); return t3dBanChk(); }
-  if (a === 'rsv' && D.stage === 'ban' && D.sel && D.sel !== D.myBan) { const id = D.sel; D.rsv = D.rsv === id ? null : id; D.sel = null; sfx('merge'); if (D.rsv) t3dSay(t3dKeys.find(k => k !== me), '찜한 건 남겨 둘게요'); t3dDraw(); return t3dBanChk(); }
-  if (a === 'fine') { D.fine = true; t3dDraw(); return t3dBanChk(); }
+  if (a === 'ban') return t3dBanMe();
+  if (a === 'rsv' && D.stage === 'ban' && D.sel && !D.ok.has(me)) { const id = D.sel; D.rsv = D.rsv === id ? null : id; D.sel = null; sfx('merge'); if (D.rsv) t3dSay(t3dKeys.find(k => k !== me), '찜한 건 남겨 둘게요'); return t3dDraw(); }
   if (a === 'pick' && D.stage === 'pick' && D.cur === me && D.sel) return t3dPick(D.sel);
   if (a === 'go' && D.stage === 'final') return t3dGo();
 });
@@ -37036,16 +37029,14 @@ function t3dCss() { if ($('t3dCss')) return; const l = document.createElement('l
 #t3d .pan .big { position:absolute; left:16px; top:4px; font:700 92px/92px 'Barlow Condensed','Arial Narrow',sans-serif; color:#4a515e; } #t3d .pan .say { position:absolute; left:16px; right:8px; top:102px; font-size:17px; font-weight:700; white-space:nowrap; }
 #t3d .pan .pf3 { position:absolute; left:0; top:0; width:264px; height:138px; background:#fff; color:var(--ik); clip-path:polygon(0 0,0 0,-15% 100%,-15% 100%); transition:clip-path .42s var(--ez); } #t3d .pan.on .pf3 { clip-path:polygon(0 0,115% 0,100% 100%,-15% 100%); } #t3d .pf3 .pc { position:absolute; right:0; top:0; width:138px; height:138px; } #t3d .pf3 b { position:absolute; left:16px; top:10px; font:700 24px/28px 'Barlow Condensed','Arial Narrow',sans-serif; color:var(--c); } #t3d .pf3 em { position:absolute; left:16px; bottom:8px; font-family:'Black Han Sans',sans-serif; font-weight:400; line-height:44px; white-space:nowrap; }
 #t3d .pan .ft { position:absolute; left:0; bottom:0; width:264px; height:34px; padding:0 16px; display:flex; align-items:center; justify-content:space-between; background:#23272f; font-size:16px; font-weight:700; } #t3d .pan.on .ft { background:var(--ck); }
-#t3d .pan.act { background:var(--c); transform:translateX(14px); } #t3d .pan.e.act { transform:translateX(-14px); } #t3d .pan.act .big { color:#fff; } #t3d .pan.act .ft { background:var(--ck); } #t3d .pan.me .ft { background:var(--yl); color:var(--ik); } #t3d .pan.roll, #t3d .pan.me.act { background:var(--yl); } #t3d .pan.roll .big, #t3d .pan.me.act .big { color:var(--ik); } #t3d .pan.me.act .ft { background:#fff; }
+#t3d .pan.act { background:var(--c); transform:translateX(14px); } #t3d .pan.e.act { transform:translateX(-14px); } #t3d .pan.act .big { color:#fff; } #t3d .pan.act .ft { background:var(--ck); } #t3d .pan.me .ft { background:var(--yl); color:var(--ik); } #t3d .pan.me.act { background:var(--yl); } #t3d .pan.me.act .big { color:var(--ik); } #t3d .pan.me.act .ft { background:#fff; }
 /* 밴픽 지후 15종 */
-#t3d .cd { position:absolute; width:123px; height:148px; overflow:hidden; background:#fff; transition:transform .28s var(--ez),opacity .28s; } #t3d .cd[disabled] { cursor:default; } #t3d .cd .pc { position:absolute; left:3px; top:0; width:117px; height:117px; } #t3d[data-stage="coin"] .cd, #t3d[data-stage="mine"] .cd { opacity:0; transform:translateY(60px); } #t3d[data-stage="show"] .cd { transition-delay:var(--d); }
-#t3d .cd .nm { position:absolute; left:0; bottom:0; width:123px; height:31px; padding:0 8px; display:flex; align-items:center; justify-content:space-between; background:#23272f; color:#fff; white-space:nowrap; } #t3d .cd .nm b { font-size:var(--fs); font-weight:700; } #t3d .cd .nm small { font-size:13px; color:#b9c0cb; }
-#t3d .cd .rg { position:absolute; inset:0; z-index:1; border:0 solid transparent; } #t3d .cd > u { position:absolute; left:0; top:0; z-index:2; padding:2px 8px; background:var(--t,#0d0f13); color:#fff; font-size:14px; font-weight:700; } #t3d .cd > u:empty { display:none; } #t3d .cd .sl { display:none; position:absolute; left:-20px; top:55px; width:163px; height:8px; background:var(--t,#0d0f13); transform:rotate(-43deg); }
+#t3d .cd { position:absolute; width:102px; height:117px; overflow:hidden; background:#fff; transition:transform .28s var(--ez),opacity .28s; animation:t3dS .3s var(--ez) var(--d) backwards; } #t3d .cd[disabled] { cursor:default; } #t3d .cd .pc { position:absolute; left:6px; top:0; width:90px; height:90px; }
+#t3d .cd .nm { position:absolute; left:0; bottom:0; width:102px; height:27px; padding:0 6px; display:flex; align-items:center; justify-content:space-between; background:#23272f; color:#fff; white-space:nowrap; } #t3d .cd .nm b { font-size:var(--fs); font-weight:700; } #t3d .cd .nm small { font-size:12px; color:#b9c0cb; }
+#t3d .cd .rg { position:absolute; inset:0; z-index:1; border:0 solid transparent; } #t3d .cd > u { position:absolute; left:0; top:0; z-index:2; padding:2px 8px; background:var(--t,#0d0f13); color:#fff; font-size:14px; font-weight:700; } #t3d .cd > u:empty { display:none; } #t3d .cd .sl { display:none; position:absolute; left:-18px; top:41px; width:138px; height:7px; background:var(--t,#0d0f13); transform:rotate(-43deg); }
 #t3d .cd.a { --t:var(--bl); } #t3d .cd.e, #t3d .cd.bs { --t:var(--rd); } #t3d .cd.bd { opacity:.42; } #t3d .cd.bd .sl { display:block; } #t3d .cd.pk { opacity:.3; } #t3d .cd.bd img, #t3d .cd.pk img { filter:grayscale(1); } #t3d .cd.bs .rg { border:5px solid var(--rd); } #t3d .cd.rs .rg { border:5px solid var(--yl); } #t3d .cd.rs > u { background:var(--yl); color:var(--ik); }
 #t3d .cd.so, #t3d .cd.sel { transform:translateY(-8px); } #t3d .cd.so .rg { border:6px solid var(--t); } #t3d .cd.sel .rg { border:6px solid var(--bl); } #t3d[data-turn="me"] .cd.sel .rg { border-color:var(--yl); }
-#t3d .ord { position:absolute; left:312px; top:584px; width:656px; height:52px; display:flex; gap:6px; } #t3d .ord > div { flex:1 1 0; display:flex; align-items:center; justify-content:space-around; background:#191c23; color:#9aa2af; } #t3d .ord > .dn { background:#23272f; color:#fff; } #t3d .ord > .on { background:var(--bl); color:#fff; } #t3d .ord > .on.e { background:var(--rd); } #t3d .ord span { display:flex; align-items:baseline; gap:6px; white-space:nowrap; } #t3d .ord b { font:700 28px/1 'Barlow Condensed','Arial Narrow',sans-serif; } #t3d .ord small { font-size:15px; font-weight:700; } #t3d:not(.mob) .ord s { font-size:15px !important; }
-#t3d .coin, #t3d .mine { display:none; position:absolute; left:312px; top:100px; width:656px; height:464px; } #t3d[data-stage="coin"] .coin { display:flex; flex-direction:column; gap:10px; } #t3d .coin > div { flex:1; display:flex; align-items:center; justify-content:space-between; padding:0 36px; background:#191c23; font:400 44px/1 'Black Han Sans',sans-serif; } #t3d .coin b { font-size:96px; font-weight:400; } #t3d .coin .a.on { background:var(--bl); } #t3d .coin .e.on { background:var(--rd); }
-#t3d[data-stage="mine"] .mine { display:block; overflow:hidden; background:var(--yl); color:var(--ik); } #t3d .mine b { position:absolute; left:36px; top:32px; font:400 44px/1 'Black Han Sans',sans-serif; } #t3d .mine em { position:absolute; left:30px; bottom:-34px; font:700 400px/400px 'Barlow Condensed','Arial Narrow',sans-serif; }
+#t3d .ord { position:absolute; left:312px; top:602px; width:656px; height:34px; display:flex; gap:6px; } #t3d .ord > div { flex:1 1 0; display:flex; align-items:center; justify-content:space-around; background:#191c23; color:#9aa2af; } #t3d .ord > .dn { background:#23272f; color:#fff; } #t3d .ord > .on { background:var(--bl); color:#fff; } #t3d .ord > .on.e { background:var(--rd); } #t3d .ord span { display:flex; align-items:baseline; gap:6px; white-space:nowrap; } #t3d .ord b { font:700 24px/1 'Barlow Condensed','Arial Narrow',sans-serif; } #t3d .ord small { font-size:15px; font-weight:700; } #t3d:not(.mob) .ord s { font-size:15px !important; }
 #t3d .ct { position:absolute; left:210px; top:208px; width:860px; height:248px; background:var(--bl); z-index:5; animation:t3dC 1.25s cubic-bezier(.3,.7,.2,1) both; } #t3d .ct.e { background:var(--rd); } #t3d .ct > .pc { position:absolute; left:100px; top:0; width:248px; height:248px; } #t3d .ct .tx { position:absolute; left:384px; top:30px; height:190px; display:flex; flex-direction:column; animation:t3dT 1.25s var(--ez) both; } #t3d .ct .tx span { display:flex; align-items:center; gap:14px; } #t3d .ct .tx b { font:700 48px/52px 'Barlow Condensed','Arial Narrow',sans-serif; } #t3d .ct .tx small { font-size:24px; font-weight:700; } #t3d .ct .tx em { margin:auto 0; font-family:'Black Han Sans',sans-serif; font-weight:400; line-height:1.1; white-space:nowrap; }
 /* 팀 완성 · 전장으로 */
 #t3d .fin { position:absolute; left:0; top:0; width:1280px; height:660px; display:none; z-index:6; } #t3d[data-stage="final"] .fin { display:flex; } #t3d .ln { position:relative; flex:1 1 0; height:660px; background:var(--bl); } #t3d .ln.a { animation:t3dU .5s var(--ez) var(--d) both; } #t3d .ln.e { background:var(--rd); animation:t3dD .5s var(--ez) var(--d) both; }
@@ -37059,7 +37050,7 @@ function t3dCss() { if ($('t3dCss')) return; const l = document.createElement('l
 #t3d table { position:absolute; left:632px; top:292px; width:624px; border-collapse:separate; border-spacing:0; table-layout:fixed; animation:t3dS .4s var(--ez) 2s both; } #t3d th, #t3d td { padding:0 16px; text-align:left; background:#191c23; border:0; } #t3d thead th { height:34px; font-size:15px; font-weight:700; color:#b9c0cb; } #t3d th:nth-child(1) { width:18%; } #t3d th:nth-child(2) { width:46%; } #t3d th:nth-child(3) { width:22%; } #t3d tbody th, #t3d tbody td { height:54px; border-top:2px solid var(--ik); } #t3d tbody th { font:400 24px/1 'Black Han Sans',sans-serif; white-space:nowrap; } #t3d tbody th.me { color:var(--yl); } #t3d td > b { font:700 30px/1 'Barlow Condensed','Arial Narrow',sans-serif; } #t3d td > div { display:flex; gap:8px; } #t3d td > div > span { display:flex; align-items:center; gap:4px; } #t3d td .pc { width:40px; height:40px; } #t3d td span b { font:700 20px/1 'Barlow Condensed','Arial Narrow',sans-serif; }
 #t3d .foe { position:absolute; left:632px; top:512px; width:624px; height:120px; display:flex; align-items:center; gap:14px; animation:t3dS .4s var(--ez) 2.4s both; } #t3d .foe > b { flex:none; width:110px; font:400 30px/1 'Black Han Sans',sans-serif; white-space:nowrap; } #t3d .foe > div { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:10px; } #t3d .foe .pc { flex:none; width:72px; height:72px; } #t3d .foe p { display:flex; flex-direction:column; min-width:0; white-space:nowrap; } #t3d .foe small { font-size:15px; font-weight:700; color:#b9c0cb; } #t3d .foe p b { font:700 28px/1.1 'Barlow Condensed','Arial Narrow',sans-serif; }
 /* 폰 (가로): 글씨만 키운다 */
-#t3d.mob .cd .nm { height:36px; justify-content:center; padding:0 4px; } #t3d.mob .cd .nm b { font-size:var(--fm); } #t3d.mob .cd .nm small { display:none; } #t3d.mob .cd > u { font-size:20px; } #t3d.mob .pan .ft { font-size:22px; } #t3d.mob .pan .say { font-size:23px; } #t3d.mob .ord small { font-size:20px; } #t3d.mob .phs { display:none; } #t3d.mob .t3d-bar .txt { font-size:24px; padding-left:16px; line-height:1.15; } #t3d.mob .t3d-bar button.out { min-width:92px; font-size:22px; } #t3d.mob .bans small, #t3d.mob .top u { font-size:20px; }
+#t3d.mob .cd .nm { height:30px; justify-content:center; padding:0 4px; } #t3d.mob .cd .nm b { font-size:var(--fm); } #t3d.mob .cd .nm small { display:none; } #t3d.mob .cd > u { font-size:20px; } #t3d.mob .pan .ft { font-size:22px; } #t3d.mob .pan .say { font-size:23px; } #t3d.mob .ord small { font-size:20px; } #t3d.mob .phs { display:none; } #t3d.mob .t3d-bar .txt { font-size:24px; padding-left:16px; line-height:1.15; } #t3d.mob .t3d-bar button.out { min-width:92px; font-size:22px; } #t3d.mob .bans small, #t3d.mob .top u { font-size:20px; }
 #t3d.mob .tl3 small { font-size:22px; } #t3d.mob .ln .h small, #t3d.mob .ln .r { font-size:24px; } #t3d.mob thead th, #t3d.mob .foe small { font-size:20px; } #t3d.mob .t3d-bar .cap { width:200px; }
 @keyframes t3dL { from { transform:translateX(-760px); } } @keyframes t3dR { from { transform:translateX(760px); } } @keyframes t3dU { from { transform:translateY(760px); } } @keyframes t3dD { from { transform:translateY(-760px); } } @keyframes t3dXd { from { transform:none; } to { transform:translateY(150%); } } @keyframes t3dXu { from { transform:none; } to { transform:translateY(-150%); } }
 @keyframes t3dW { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } } @keyframes t3dV { from { clip-path:inset(50% 0 50% 0); } to { clip-path:inset(0 0 0 0); } } @keyframes t3dS { from { transform:translateY(40px); opacity:0; } }
