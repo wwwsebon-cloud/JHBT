@@ -29226,7 +29226,7 @@ function renderCodeList() { const live = Object.entries(CODES).filter(([, c]) =>
 // ═════════ 업적 · 출석 · 신규 유저 보상 (전작 3.2) ═════════
 // 출석: 접속한 날마다 1 · 업적은 단계마다 다이아 · 출석부 7일 (R2.2 · 모두에게 · 하루 하나)
 const NEWBIE = [ // R2.2 출석부 (지후배틀을 했어도 모두에게)
-  { label: '◆ 1,000', dia: 1000 }, { label: '영웅 모집권', item: 'epicTicket' }, { label: '◆ 500', dia: 500 }, { label: '빛나는 전설조각 ×10', item: 'glowLegend', n: 10 }, // R2.15: 조각 ×10 에 맞춰 10개 · R2.3: 1일차 10회 뽑기권 → ◆1,000
+  { label: '◆ 500', dia: 500 } /* R4.1 build 2: 1일차 1,000 → 500 */, { label: '영웅 모집권', item: 'epicTicket' }, { label: '◆ 500', dia: 500 }, { label: '빛나는 전설조각 ×10', item: 'glowLegend', n: 10 }, // R2.15: 조각 ×10 에 맞춰 10개 · R2.3: 1일차 10회 뽑기권 → ◆1,000
   { label: '◆ 1,000', dia: 1000 }, { label: '지후 초기화권', item: 'resetTicket' }, { label: '선택 전설 모집권', item: 'legendPick' },
 ];
 const ACH = [
@@ -32926,6 +32926,8 @@ const PATCH_NOTES = [
       { tag: 'chg', t: 'VIP 배속', s: '1.5 / 2배속 선택 · 막판 3배속' },
       { tag: 'chg', t: '랭킹 기본 탭 랭크', s: '사진 왼쪽 랭크 메달' },
       { tag: 'chg', t: '지후 탭 기본순', s: '이름순 대신' },
+      { tag: 'dn', t: '튜토리얼 보상', s: '◆2,000 → 1,000' },
+      { tag: 'dn', t: '신규 출석 1일차', s: '◆1,000 → 500' },
     ] },
   ] },
   { v: 'R4.0', date: '2026.12.13', title: '새 화면 · 신규 지후 9종 · 지후 46명 밸런스', build: [1, 6], hl: [{ t: '게임 화면 새 디자인', s: '로비 · 전투 · 모든 창' }, { t: '신규 지후 9종', s: '스팸 · 골프 · 만유인력 · 67 등' }, { t: '리워크 4종', s: '농부 · 사채업자 · 폭탄 · RC' }, { t: '지후 46명 밸런스' }], sections: [
@@ -37378,11 +37380,11 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
 // 처음 하는 사람(인트로 만화 다음) · 메뉴 08 튜토리얼에서 시작. 평소 아케이드 엔진(newMatch · arc.kind 'tutorial')을 그대로 쓰고,
 // 엔진 쪽은 TUT.on 일 때만 도는 훅(nextDeploy · choosePick · tapTile · commitAct · roundResult · arcEnd)으로 대본(아래 tutScript)에 넘긴다.
 // 전투는 진짜 시뮬 (화염 Lv1 > 물 / 화염 Lv2 < 물+쉴드 / 화염 Lv2+얼음 Lv2 < 물 Lv2+쉴드 Lv2 / +화염 Lv5 13기 > 상대 → 시뮬 100%) — 칸 자리는 대본이 고정.
-// 보상 ◆2,000 · ●5,000 은 처음 완료할 때 한 번만 바로 (profile.tutRw) · 건너뛰어도 받는다 (sendReward) · 10회 뽑기 (전설 1 · 영웅 2 · 희귀 4 · 일반 3) 도 한 번만 (profile.tutPull)
+// 보상 ◆1,000 · ●5,000 은 처음 완료할 때 한 번만 바로 (profile.tutRw) · 건너뛰어도 받는다 (sendReward) · 10회 뽑기 (전설 1 · 영웅 2 · 희귀 4 · 일반 3) 도 한 번만 (profile.tutPull)
 (() => {
   const ABORT = { abort: true };
   const WHO = { fire: { name: '화염 지후', id: 'fire', c: '#ff6b35' }, water: { name: '물 지후', id: 'water', c: '#2f8fe8' }, shield: { name: '쉴드 지후', id: 'shield', c: '#4f7cff' }, f8: { name: '화염 지후 8호', id: 'fire', c: '#ff6b35' }, f12: { name: '화염 지후 12호', id: 'fire', c: '#ff6b35' }, unk: { name: '???', id: 'fire', c: '#55554f', sil: true } }; /* R3.4 build 6: ??? 실루엣 · leg (뽑은 전설) 은 대본이 채운다 */
-  const TUT_DIA = 2000, TUT_GOLD = 5000; // R2.13: ◆3,500 → 2,000 · R4.0 build 2: 우편 대신 바로 준다
+  const TUT_DIA = 1000 /* R4.1 build 2: 2,000 → 1,000 */, TUT_GOLD = 5000; // R2.13: ◆3,500 → 2,000 · R4.0 build 2: 우편 대신 바로 준다
   const chk = () => { if (TUT.dead) throw ABORT; };
   const sleep = ms => new Promise(res => { TUT.timers.push(setTimeout(res, ms)); }).then(chk);
   const W = name => new Promise((res, rej) => { if (TUT.dead) return rej(ABORT); const q = TUT.q[name]; if (q && q.length) return res(q.shift()); TUT.waiters.push({ name, res, rej }); });
