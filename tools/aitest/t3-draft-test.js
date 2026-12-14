@@ -7,9 +7,10 @@ const { aiOpen } = require('./ai.js'), path = require('path');
   const shot = async nm => { if (dir) await g.shot(path.join(dir, `t3d-${size}-${++n}-${nm}.png`)); };
   try {
     ok(await g.until("T3D && T3D.sc === 'match'", 8000), '매칭 화면'); await wait(2600); await shot('match');
+    ok((await g.tap('#t3d .start')).ok, '밴픽 시작 버튼'); const seq = []; for (let i = 0; i < 400; i++) { const q = await g.js("T3D && T3D.sc === 'find' ? T3D.in.size : -1"); if (q < 0) break; if (seq[seq.length - 1] !== q) { seq.push(q); if (q === 4 && !seq.sh) { seq.sh = 1; await shot('find'); } if (q === 6) { await g.until("$('t3d').classList.contains('ok')", 3000); await wait(500); await shot('found'); } } await wait(70); } ok(seq[seq.length - 1] === 6, '여섯 자리 ' + seq.join(' → '));
     ok(await g.until("T3D && T3D.stage === 'ban'", 4000), '소개 뒤 저절로 밴'); await wait(900);
     const p = await g.js("({ n: new Set(T3D.pool).size, r: [0, 1, 2, 3].map(r => T3D.pool.filter(id => t3Role(id) === r).length).join() })"); ok(p.n === 24 && p.r === '6,8,7,3', `24종 · 역할 비율 ${p.r}`);
-    await g.tap('#t3d .cd:nth-child(2)'); await g.tap('#t3d [data-t3d="rsv"]'); await g.tap('#t3d .cd:nth-child(7)'); await shot('ban'); const tb = Date.now(); await g.tap('#t3d [data-t3d="ban"]');
+    await wait(1500); await g.tap('#t3d .cd:nth-child(2)'); await g.tap('#t3d [data-t3d="rsv"]'); await g.tap('#t3d .cd:nth-child(7)'); await shot('ban'); const tb = Date.now(); await g.tap('#t3d [data-t3d="ban"]');
     const b = await g.js("({ rsv: T3D.rsv === T3D.pool[1], ban: T3D.myBan === T3D.pool[6] })"); ok(b.rsv && b.ban, '찜 · 밴 ' + JSON.stringify(b));
     ok(await g.until("T3D.stage === 'reveal' && T3D.seen", 5000), `밴 공개 · 밴 뒤 ${Date.now() - tb}ms`); await shot('reveal');
     const v = await g.js("({ n: Object.keys(T3D.ban).length, a: new Set(['a0', 'a1', 'a2'].map(k => T3D.ban[k])).size, mate: ['a0', 'a1', 'a2'].every(k => T3D.ban[k] !== T3D.pool[1]) })"); ok(v.n === 6 && v.a === 3 && v.mate, '밴 6개 · 팀원은 찜을 안 건드림');
