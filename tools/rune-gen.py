@@ -149,7 +149,7 @@ FX = {
     'thief:s0': ('[예고장] −{v}초', 'thief0', 2),
     'tyrant:s0': ('분노 폭발이 아군을 치지 않음', 'tyrant0F', 1),
     'mafia:s0': ('부하 체력 · 공격력 +{v}%', 'mafia0', 25),
-    'burglar:s0': ('처음 훔친 스킬을 바로 1번 씀', 'burglar0F', 1),
+    'burglar:s0': ('은신이 풀리면 훔친 스킬을 바로 1번 씀', 'burglar0F', 1),
     'nou:s0': ('[NO U] +{v}초', 'nou0', 1),
     'impeach:s0': ('[탄핵]까지 −2번', 'impeach0F', 2),
     'lock:s0': ('[잠금] 확률 +{v}%p', 'lock0', 4),
