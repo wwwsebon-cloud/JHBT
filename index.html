@@ -21849,6 +21849,7 @@ function hashSeed(...parts) { let h = 2166136261 >>> 0; for (const ch of parts.j
 // R2.0 시즌 초기화: 모두 Lv.0 부터. 지후배틀(R1) 기록은 처음 한 번만 가져온다 — 골드 · 다이아 · 남은 지후 보유 · 이모티콘 · 사용한 쿠폰 · 받은 운영 우편
 // R1 모집권은 다이아로 바꿔 준다 (R1_TICKETS). 삭제된 지후 · 조각 · 가루는 돌려주지 않는다. R1 레벨 · 전적은 legacy 에 관상용으로 남긴다
 const PVW = !!window.__pv; /* R3.14 build 16 전투 미리보기 iframe */ const AI_TEST = PVW || (() => { try { return !IS_APP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]ai=1(&|$)/.test(location.search); } catch (e) { return false; } })(); // 잠수함: AI 브라우저 시험 모드 (개발 주소 + ?ai=1) — 인트로 · 로그인 · 서버 · 새 버전 확인 · 시작 팝업 · 소리 없이 바로 로비 · 프로필도 따로 (tools/aitest/ai.js)
+const AI_SND = AI_TEST && !PVW && /[?&]play=1/.test(location.search); /* ?ai=1&play=1 = 사람이 직접 해 볼 때 (소리 켬) */
 const SAVE_KEY = PVW ? 'rejhbt.profile.pv' : AI_TEST ? 'rejhbt.profile.ai' : 'rejhbt.profile.v1'; /* 잠수함: AI 시험 모드는 내 기록을 건드리지 않는다 */
 const R1_SAVE_KEY = 'jihooBattle2.profile.v2'; // R1 이 기기 기록 (main 칸)
 const R1_TICKETS = { boxTicket: 1000, epicTicket: 500, epicPick: 700, legendTicket: 1500, legendPick: 2000, hiddenTicket: 1500, mythicTicket: 2000, mythicPick: 2500, luckTicket: 300 }; // R1 모집권 1장 → 다이아
@@ -23002,7 +23003,7 @@ async function pushTap(inSet) { const st = pushSt(); if (st === 'na') return;
   else if (Notification.permission === 'granted') pushGranted(false); else { if (inSet) closeModal('setModal'); return pushAsk(true); }
   if (inSet && $('setPush')) $('setPush').classList.toggle('on', pushSt() === 'on'); if (window.__u2 && UI2.on) u2Render(); }
 function appNag() { // R3.1 build 2: 웹으로 들어온 유저에게 하루 한 번 앱 (안드로이드 APK · 그 밖엔 홈 화면 설치) 을 권한다
-  if (IS_APP || appStandalone() || TUT.on || !profile.nick || /[?&]bench=/.test(location.search)) return; const d = todayKey(); try { if (localStorage.getItem('rejhbt-appnag') === d) return; } catch (e) { return; }
+  if (AI_TEST || IS_APP || appStandalone() || TUT.on || !profile.nick || /[?&]bench=/.test(location.search)) return; const d = todayKey(); try { if (localStorage.getItem('rejhbt-appnag') === d) return; } catch (e) { return; }
   setTimeout(async function nag() { if ($('t3d') /* 3:3 밴픽 중 */ || $('skinAd') || $('supAsk') || $('mtOv') || document.querySelector('#opModal.show, #accModal.show')) return setTimeout(nag, 1500); /* R3.11 build 9: 새 스킨 알림과 겹치지 않게 */ if (TUT.on || document.querySelector('#screen-battle.active') || document.querySelector('.modal.open')) return; try { localStorage.setItem('rejhbt-appnag', d); } catch (e) {}
     const and = /Android/.test(navigator.userAgent || '');
     const ok = await dlg({ icon: '📲', title: '앱으로 플레이하세요!', html: `<b>지후배틀 앱</b>이 더 빠르고 안정적이에요.<br>전체 화면 · 가로 고정 · 인터넷 없이도 플레이할 수 있어요.${and ? '<br><small>안드로이드 APK 를 받아 설치해 주세요.</small>' : ''}`, ok: and ? 'APK 받기' : '설치 방법 보기', cancel: '오늘은 그만' });
@@ -27591,7 +27592,7 @@ const cscore = id => (CSTAT.score && CSTAT.score[id] != null ? CSTAT.score[id] :
 let CP = null;
 const cpOther = w => (w === 'me' ? 'bot' : 'me');
 let CPM = null; // 경쟁전 매칭 중 (R2.8 · R1 처럼 3~5초 뒤 상대가 잡힌다 · 잡히기 전에는 취소)
-async function compStart() { if (mtGuard()) return; /* R3.12 build 3 점검 */
+async function compStart() { if (mtGuard()) return; if (AI_TEST && !PVW && !/[?&]t3=0/.test(location.search)) return t3Open(); /* 로컬 시험 모드: 경쟁전 = 새 3:3 (예전 경쟁전은 ?t3=0) */ /* R3.12 build 3 점검 */
   if (CP || CPM) return; compApplySeasonReset();
   const m = CPM = { at: Date.now(), found: false }, el = $('cpMatch'), face = () => { const ids = Object.keys(CHARS); $('cpmPic').innerHTML = pic(ids[Math.floor(Math.random() * ids.length)]); };
   el.classList.remove('found'); el.classList.add('show'); el.setAttribute('aria-hidden', 'false'); $('cpmTitle').textContent = '매칭 중'; $('cpmName').textContent = `내 티어 · ${compTierInfo(profile.comp.tp).name}`; $('cpmFound').innerHTML = ''; $('cpmTime').textContent = '00:00'; face();
@@ -31003,7 +31004,7 @@ async function wnAct(s) {
 const BGM_KEY = 'rejhbt-bgm-vol';
 const BGM_SRC = { lobby: 'bgm/lobby.mp3', battle: ['bgm/troll.mp3', 'bgm/lounge.mp3'], credits: 'bgm/credits.mp3' }; const BGM_MUL = { battle: 0.9 }; // R2.20 build 5: 전투 곡은 원래 크기에서 아주 살짝만 줄여서 (R2.13.2 ~ build 4 는 15% · 곡 크기도 예전 곡에 맞춰 줄였다 → 너무 작았다)
 const bgmWant = () => document.body.classList.contains('cr-on') ? 'credits' : $('screen-result').classList.contains('active') ? '' : $('screen-battle').classList.contains('active') ? 'battle' : 'lobby';
-const bgm = { el: null, fade: 0, cur: '', src: '', last: '', sw: 0, pos: {}, vol: AI_TEST ? 0 : (() => { try { const v = localStorage.getItem(BGM_KEY); return v == null ? 50 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 50; } })() };
+const bgm = { el: null, fade: 0, cur: '', src: '', last: '', sw: 0, pos: {}, vol: AI_TEST && !AI_SND ? 0 : (() => { try { const v = localStorage.getItem(BGM_KEY); return v == null ? 50 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 50; } })() };
 function bgmTick() { if (document.hidden) return bgmHush(); /* R4.0 build 2 */
   const k = bgm.vol > 0 ? bgmWant() : '';
   if (bgm.el && !bgm.el.paused && bgm.cur !== k) { if (!bgm.sw) { bgm.sw = 1; bgmFade(0, () => { bgm.pos[bgm.src] = bgm.el.ended ? 0 : bgm.el.currentTime; bgm.el.pause(); bgm.sw = 0; bgmTick(); }); } return; } // 다른 곡 → 지금 곡을 줄이고 바꾼다
@@ -31627,7 +31628,7 @@ function keyBox(n = 1) { if (needOnline('🌐 열쇠 상자는 온라인 연결�
 // profile.rune = { sh 별쪼가리, du 별가루, inv [룬], bd [판 5칸 룬 id · 0 = 빈칸], fav 관심 과목 (-1 없음), d0 처음 별을 연 날, free 무료를 받은 날, auto 일반 룬 자동 분해, nid, star 여는 중인 별, l10 출시 우편 }
 // 룬 = { id, g 등급 0~6, sj 과목, ln [[스탯 0~4, 값 %]], ex { t 지후 id, k 줄 열쇠, m 등급 배율 } | null }
 // 추첨은 모두 er('rune:…') · 이 함수들은 save() 를 부르지 않는다 (화면에서 부른다)
-const runeOpen = () => rankOf(profile.level) >= RK.OPEN;
+const runeOpen = () => AI_SND /* 로컬에서 직접 해 볼 때는 잠금 없음 */ || rankOf(profile.level) >= RK.OPEN;
 const rkLockMsg = () => u2Toast(`계정 랭크 ${RK.OPEN} 부터 열려요`); /* R4.1 build 2: 룬 · 유물 · 이벤트 */
 
 const runeCap = () => 6; /* R4.1 build 2: 처음 연 날 불멸까지 막던 것 삭제 */ const runeFull = (n = 1) => profile.rune.inv.length + n > RUNE.INV; /* 보관함이 꽉 차면 별을 부를 수 없다 */
@@ -32763,7 +32764,7 @@ const SFX = {
   ev_land: { gap: 0.05, vol: 0.9, notes: [[150, 0.09, 'triangle'], [1500, 0.04, 'square'], [500, 0.06, 'noise']] }, // 카드가 멈출 때: 쿵
 };
 const SFX_VOL_KEY = 'rejhbt-sfx-vol';
-const sfxState = { ctx: null, buf: {}, last: {}, missing: {}, vol: AI_TEST ? 0 : (() => { try { const v = localStorage.getItem(SFX_VOL_KEY); return v == null ? 70 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 70; } })() };
+const sfxState = { ctx: null, buf: {}, last: {}, missing: {}, vol: AI_TEST && !AI_SND ? 0 : (() => { try { const v = localStorage.getItem(SFX_VOL_KEY); return v == null ? 70 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 70; } })() };
 function sfxCtx() { if (!sfxState.ctx) { try { sfxState.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (sfxState.ctx.state !== 'running' && sfxState.ctx.state !== 'closed' /* iOS 의 interrupted 도 */ && !document.hidden) sfxState.ctx.resume().catch(() => {}); return sfxState.ctx; }
 function sfxFile(name) {
   if (sfxState.buf[name] || sfxState.missing[name] || sfxState.buf[name] === 0 || location.protocol === 'file:') return;
