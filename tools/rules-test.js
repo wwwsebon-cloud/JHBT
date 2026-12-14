@@ -76,6 +76,9 @@ test('예전 디펜스 순위에 덱 스킨', 'ALLOW', { method: 'create', p: '/
 const comp = s => ({ nickname: 'tester', tp: 100, season: s, wins: 1, losses: 0, fav: '', updatedAt: 'x' });
 test('경쟁전 이번 시즌', 'ALLOW', { method: 'create', p: `/r2comp/${SEASON}_u1`, data: comp(SEASON) });
 test('경쟁전 지난 시즌', 'DENY', { method: 'create', p: `/r2comp/${SEASON - 1}_u1`, data: comp(SEASON - 1) });
+{ const p = `/r2comp/${SEASON}_u1`, pk = deck => ({ ...comp(SEASON), frame: 'none', ti: 'fan', deck }), T = ['fire', 'ice', 'sword']; /* R4.1 build 5 최근 팀 픽 */
+  test('경쟁전 팀 픽 3종', 'ALLOW', { method: 'create', p, data: pk(T) }); test('경쟁전 팀 픽 고치기', 'ALLOW', { p, data: pk(T), old: pk(['water', 'bow', 'shield']) }); test('경쟁전 팀 픽 (예전 문서에 더하기)', 'ALLOW', { p, data: pk(T), old: comp(SEASON) });
+  test('경쟁전 팀 픽 4종', 'DENY', { method: 'create', p, data: pk([...T, 'bow']) }); test('경쟁전 팀 픽이 글자', 'DENY', { method: 'create', p, data: pk('fire') }); }
 /* R3.16 디펜스 시즌 리더보드 */
 test('디펜스 시즌 순위 (칸 모두)', 'ALLOW', { method: 'create', p: `/r2dfs/${SEASON}_u1`, data: df({ season: SEASON }) });
 test('디펜스 시즌 순위 고치기 (칸 모두)', 'ALLOW', { p: `/r2dfs/${SEASON}_u1`, data: df({ season: SEASON, best: 30 }), old: df({ season: SEASON }) });
