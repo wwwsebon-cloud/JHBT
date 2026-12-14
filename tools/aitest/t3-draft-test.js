@@ -7,7 +7,7 @@ const { aiOpen } = require('./ai.js'), path = require('path');
   const shot = async nm => { if (dir) await g.shot(path.join(dir, `t3d-${size}-${++n}-${nm}.png`)); };
   try {
     ok(await g.until("T3D && T3D.sc === 'match'", 8000), '매칭 화면'); await wait(2600); await shot('match');
-    ok(await g.until("T3D && T3D.stage === 'ban'", 3000), '소개 뒤 저절로 밴'); await wait(900);
+    ok(await g.until("T3D && T3D.stage === 'ban'", 4000), '소개 뒤 저절로 밴'); await wait(900);
     const p = await g.js("({ n: new Set(T3D.pool).size, r: [0, 1, 2, 3].map(r => T3D.pool.filter(id => t3Role(id) === r).length).join() })"); ok(p.n === 24 && p.r === '6,8,7,3', `24종 · 역할 비율 ${p.r}`);
     await g.tap('#t3d .cd:nth-child(2)'); await g.tap('#t3d [data-t3d="rsv"]'); await g.tap('#t3d .cd:nth-child(7)'); await shot('ban'); const tb = Date.now(); await g.tap('#t3d [data-t3d="ban"]');
     const b = await g.js("({ rsv: T3D.rsv === T3D.pool[1], ban: T3D.myBan === T3D.pool[6] })"); ok(b.rsv && b.ban, '찜 · 밴 ' + JSON.stringify(b));

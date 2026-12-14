@@ -36858,7 +36858,7 @@ function t3End(win, note) { /* 결과: 보상 · 점수 없음 (랭크는 6단�
 // 시안 https://claude.ai/artifact/EkVFvcHRP3XmSfJdxfJ9sd (사용자 확정 2026-12-14 · 검은 바탕 · 우리 파랑 · 상대 빨강 · 노랑 = 나) · 화면은 #t3d 한 장 (1280 × 720 무대를 화면에 맞춰 키움 · 폰은 .mob 로 글씨만 크게)
 // 자리 열쇠: 'a0' ~ 'a2' = 우리 (배열 seat[i] = 그 자리의 사람 번호 · 0 이 나) · 'e0' ~ 'e2' = 상대 · 화면의 A1 · B2 는 선픽 팀이 A (t3dCode)
 // 판에 넘기는 것: S.deck = 고른 3종씩 · S.arc.seat = 자리 순서 (배치 차례가 이 순서로 시작) · 밴픽은 경기 밖이라 Math.random 을 쓴다
-const T3DC = { NO: ['loan'] /* 3:3 은 대출이 꺼져 있어 능력이 없다 */, POOL: [6, 8, 7, 3] /* 24종 */, INTRO: 3200 /* 매칭 화면 (ms · 지나면 저절로 밴) */, BAN: 20, PICK: 15, READY: 5, FROM: 1100 /* 준비가 이만큼 남으면 전장을 아래에 미리 연다 (ms) */ };
+const T3DC = { NO: ['loan'] /* 3:3 은 대출이 꺼져 있어 능력이 없다 */, POOL: [6, 8, 7, 3] /* 24종 */, INTRO: 4000 /* 매칭 화면 (ms · 지나면 저절로 밴) */, BAN: 20, PICK: 15, READY: 5, FROM: 1100 /* 준비가 이만큼 남으면 전장을 아래에 미리 연다 (ms) */ };
 const T3RN = ['앞라인', '딜', '운영', '특수'], T3RO = { 탱커: 0, 딜러: 1, 어쌔신: 1, 폭발형: 1, 서포터: 2, 컨트롤러: 2, 보조형: 2, 소환형: 3, 하이브리드: 3 };
 const t3Role = id => T3RO[CHARS[id].role] ?? 3;
 let T3D = null;
@@ -36888,12 +36888,12 @@ const t3dPic = id => `<span class="pc">${pic(id)}</span>`;
 
 // ── 매칭: 두 팀 소개 → 「밴픽 시작」 ──
 function t3Open() { if (mtGuard()) return; t3dClose();
-  const ph = t3dShuf(pubIds()).slice(0, 5); T3D = { sc: 'match', to: [], seat: t3dShuf([0, 1, 2]), first: Math.random() < 0.5 ? 'a' : 'e', ban: {}, pick: {}, shown: new Set(), ok: new Set(), say: {} };
+  T3D = { sc: 'match', to: [], seat: t3dShuf([0, 1, 2]), first: Math.random() < 0.5 ? 'a' : 'e', ban: {}, pick: {}, shown: new Set(), ok: new Set(), say: {} };
   try { Promise.resolve(cstatLoad()).catch(() => {}); } catch (e) {} /* 봇 점수 (없으면 등급으로) */
-  const t = (i, p, w, sub, c) => `<div class="tl3 ${c} p${i}">${t3dPic(p)}<div><b>${w}</b><small>${sub}</small></div></div>`;
+  const t = (i, w, sub, c) => `<div class="tl3 ${c} p${i}"><span class="pc q" aria-hidden="true">?</span><div><b>${w}</b><small>${sub}</small></div></div>`;
   t3dRoot('match').innerHTML = `<i class="bgL"></i><i class="bgR"></i><div class="t3d-st"><div class="hA"></div><div class="hE"></div><b class="nA">우리 팀</b><b class="nE">상대 팀</b>
-${t(0, ph[0], '팀원 1', '봇', 'a')}${t(1, favPic(), '나', `랭크 ${rankOf(profile.level)}`, 'a me')}${t(2, ph[1], '팀원 2', '봇', 'a')}${t(3, ph[2], '상대 1', '봇', 'e')}${t(4, ph[3], '상대 2', '봇', 'e')}${t(5, ph[4], '상대 3', '봇', 'e')}<b class="vs">VS</b>
-${t3dBar('팀 경쟁전', `봇과 하는 팀전이에요. 라이프 ${T3.LIVES}개를 먼저 잃는 팀이 져요`, '<button type="button" class="go" data-t3d="draft">밴픽 시작</button><button type="button" class="out" data-t3d="leave">나가기</button>')}</div>`;
+${t(0, '팀원 1', '봇', 'a')}${t(1, '나', `랭크 ${rankOf(profile.level)}`, 'a me')}${t(2, '팀원 2', '봇', 'a')}${t(3, '상대 1', '봇', 'e')}${t(4, '상대 2', '봇', 'e')}${t(5, '상대 3', '봇', 'e')}<b class="vs">VS</b><button type="button" class="start" data-t3d="draft">밴픽 시작<i style="animation-duration:${T3DC.INTRO}ms"></i></button>
+${t3dBar('팀 경쟁전', `봇과 하는 팀전이에요. 라이프 ${T3.LIVES}개를 먼저 잃는 팀이 져요`, '<button type="button" class="out" data-t3d="leave">나가기</button>')}</div>`;
   sfx('battle_start'); setTimeout(() => t3dFont('우리 팀 상대 선픽 후픽 추첨 내 순서 지후 공개 밴 확정 양쪽 차례 완성 배치 시작 찜 취소 준비 끝 정보 로비로 다시 하기 경기 결과 승리 패배 무승부 나가기 골라 주세요 고르는 중 앞라인 딜 운영 특수 은 는 제가 할게요 찜한 건 남겨 둘게요 ABVS0123456789:'), 300);
   t3dAfter(T3DC.INTRO, t3dDraft); /* 소개가 끝나면 바로 밴 (버튼을 누르면 먼저) */
 }
@@ -37016,6 +37016,8 @@ function t3dCss() { if ($('t3dCss')) return; const l = document.createElement('l
 #t3d .nA, #t3d .nE { position:absolute; font:400 124px/136px 'Black Han Sans',sans-serif; white-space:nowrap; } #t3d .nA { left:28px; top:22px; animation:t3dW .45s var(--ez) .25s both; } #t3d .nE { right:28px; top:506px; animation:t3dW .45s var(--ez) 1.15s both; }
 #t3d .tl3 { position:absolute; width:176px; height:250px; background:var(--ik); } #t3d .tl3 .pc { height:176px; } #t3d .tl3 > div { height:74px; padding:0 14px; display:flex; align-items:center; justify-content:space-between; } #t3d .tl3 b { font:400 32px/1 'Black Han Sans',sans-serif; } #t3d .tl3 small { font-size:16px; font-weight:700; } #t3d .tl3.me { background:var(--yl); color:var(--ik); }
 #t3d .tl3.a { animation:t3dU .45s var(--ez) both; } #t3d .tl3.e { animation:t3dD .45s var(--ez) both; } #t3d .tl3.p0 { left:28px; top:330px; animation-delay:.35s; } #t3d .tl3.p1 { left:216px; top:260px; animation-delay:.45s; } #t3d .tl3.p2 { left:404px; top:190px; animation-delay:.55s; } #t3d .tl3.p3 { left:700px; top:220px; animation-delay:1.25s; } #t3d .tl3.p4 { left:888px; top:150px; animation-delay:1.35s; } #t3d .tl3.p5 { left:1076px; top:80px; animation-delay:1.45s; }
+#t3d .tl3 .q { color:var(--bl); font:700 150px/176px 'Barlow Condensed','Arial Narrow',sans-serif; text-align:center; } #t3d .tl3.e .q { color:var(--rd); } #t3d .tl3.me .q { color:var(--ik); }
+#t3d button.start { position:absolute; left:430px; top:540px; width:420px; height:96px; overflow:hidden; background:var(--yl); color:var(--ik); font:400 52px/90px 'Black Han Sans',sans-serif; text-align:center; box-shadow:0 0 0 6px var(--ik); animation:t3dB .4s var(--ez) .6s both; } #t3d button.start i { position:absolute; left:0; bottom:0; width:100%; height:8px; background:var(--ik); transform-origin:0 50%; animation:t3dN linear both; } #t3d button.start:active { background:#fff; } /* 아래 줄이 다 줄면 저절로 시작 */
 #t3d .vs { position:absolute; left:592px; top:276px; width:96px; height:108px; background:#fff; color:var(--ik); font:700 84px/106px 'Barlow Condensed','Arial Narrow',sans-serif; text-align:center; animation:t3dV .3s var(--ez) 2s both; }
 /* 밴픽 위쪽 */
 #t3d .top { position:absolute; top:0; width:560px; height:84px; display:flex; align-items:center; justify-content:space-between; } #t3d .top.a { left:0; padding:0 16px 0 24px; background:var(--bl); } #t3d .top.e { left:720px; padding:0 24px 0 16px; background:var(--rd); }
@@ -37051,9 +37053,9 @@ function t3dCss() { if ($('t3dCss')) return; const l = document.createElement('l
 #t3d .foe { position:absolute; left:632px; top:512px; width:624px; height:120px; display:flex; align-items:center; gap:14px; animation:t3dS .4s var(--ez) 2.4s both; } #t3d .foe > b { flex:none; width:110px; font:400 30px/1 'Black Han Sans',sans-serif; white-space:nowrap; } #t3d .foe > div { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:10px; } #t3d .foe .pc { flex:none; width:72px; height:72px; } #t3d .foe p { display:flex; flex-direction:column; min-width:0; white-space:nowrap; } #t3d .foe small { font-size:15px; font-weight:700; color:#b9c0cb; } #t3d .foe p b { font:700 28px/1.1 'Barlow Condensed','Arial Narrow',sans-serif; }
 /* 폰 (가로): 글씨만 키운다 */
 #t3d.mob .cd .nm { height:30px; justify-content:center; padding:0 4px; } #t3d.mob .cd .nm b { font-size:var(--fm); } #t3d.mob .cd .nm small { display:none; } #t3d.mob .cd > u { font-size:20px; } #t3d.mob .pan .ft { font-size:22px; } #t3d.mob .pan .say { font-size:23px; } #t3d.mob .ord small { font-size:20px; } #t3d.mob .phs { display:none; } #t3d.mob .t3d-bar .txt { font-size:24px; padding-left:16px; line-height:1.15; } #t3d.mob .t3d-bar button.out { min-width:92px; font-size:22px; } #t3d.mob .bans small, #t3d.mob .top u { font-size:20px; }
-#t3d.mob .tl3 small { font-size:22px; } #t3d.mob .ln .h small, #t3d.mob .ln .r { font-size:24px; } #t3d.mob thead th, #t3d.mob .foe small { font-size:20px; } #t3d.mob .t3d-bar .cap { width:200px; }
+#t3d.mob button.start { height:104px; top:536px; line-height:98px; font-size:58px; } #t3d.mob .tl3 small { font-size:22px; } #t3d.mob .ln .h small, #t3d.mob .ln .r { font-size:24px; } #t3d.mob thead th, #t3d.mob .foe small { font-size:20px; } #t3d.mob .t3d-bar .cap { width:200px; }
 @keyframes t3dL { from { transform:translateX(-760px); } } @keyframes t3dR { from { transform:translateX(760px); } } @keyframes t3dU { from { transform:translateY(760px); } } @keyframes t3dD { from { transform:translateY(-760px); } } @keyframes t3dXd { from { transform:none; } to { transform:translateY(150%); } } @keyframes t3dXu { from { transform:none; } to { transform:translateY(-150%); } }
-@keyframes t3dW { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } } @keyframes t3dV { from { clip-path:inset(50% 0 50% 0); } to { clip-path:inset(0 0 0 0); } } @keyframes t3dS { from { transform:translateY(40px); opacity:0; } }
+@keyframes t3dW { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } } @keyframes t3dB { from { transform:translateY(200px); } } @keyframes t3dN { to { transform:scaleX(0); } } @keyframes t3dV { from { clip-path:inset(50% 0 50% 0); } to { clip-path:inset(0 0 0 0); } } @keyframes t3dS { from { transform:translateY(40px); opacity:0; } }
 @keyframes t3dC { 0% { clip-path:polygon(8% 0,8% 0,0 100%,0 100%); } 24%, 78% { clip-path:polygon(8% 0,100% 0,92% 100%,0 100%); } 100% { clip-path:polygon(100% 0,100% 0,92% 100%,92% 100%); } } @keyframes t3dT { 0%, 12% { transform:translateX(-70px); } 34% { transform:none; } 100% { transform:translateX(16px); } }
 @media (prefers-reduced-motion:reduce) { #t3d, #t3d * { animation-duration:.01s !important; animation-delay:0s !important; transition-duration:.01s !important; transition-delay:0s !important; } }`; }
 // ═════════ R3.2 build 15 티어리스트 생성기 (운영자 · 환경설정 → 개발자 설정 · #tlgModal) ═════════
