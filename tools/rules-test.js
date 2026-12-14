@@ -173,6 +173,13 @@ const sv = extra => ({ n: 'tester', op: false, until: 1, at: 'x', ...extra }), s
 const mM = uid => [...opM(uid), mock('exists', '/matches/M1', true), mock('get', '/matches/M1', { data: { host: 'u1', guest: 'u2', status: 'playing' } })];
 test('운영자가 유저 방에 관전자로', 'ALLOW', { method: 'create', p: '/sroom/u_u1/v/op', uid: 'op', data: sv({ op: true }), mocks: opM('op') });
 test('운영자 관전자 갱신 (있는 문서)', 'ALLOW', { p: '/sroom/u_u1/v/op', uid: 'op', data: sv({ op: true, until: 2 }), old: sv({ op: true }), mocks: opM('op') });
+const oaM = on => [...opM('u2'), mock('exists', '/onair/u1', on)];
+test('LIVE 유저 방에 모르는 관전자로', 'ALLOW', { method: 'create', p: '/sroom/u_u1/v/u2', uid: 'u2', data: sv(), mocks: oaM(true) });
+test('LIVE 유저 방에 이모티콘', 'ALLOW', { method: 'create', p: '/sroom/u_u1/m/a', uid: 'u2', data: sm({ by: 'u2', k: 'e', x: 'art_1', p: false }), mocks: oaM(true) });
+test('경기 중이 아닌 남의 방', 'DENY', { method: 'create', p: '/sroom/u_u1/v/u2', uid: 'u2', data: sv(), mocks: oaM(false) });
+test('닉네임 검열 (운영자)', 'ALLOW', { method: 'create', p: '/config/badnick', uid: 'op', data: { L: ['3|이상한이름'], by: 'op', at: 'x' }, mocks: opM('op') });
+test('닉네임 검열 (일반 유저)', 'DENY', { method: 'create', p: '/config/badnick', data: { L: [], by: 'u1', at: 'x' }, mocks: opM('u1') });
+test('검열 목록 읽기', 'ALLOW', { method: 'get', p: '/config/badnick', uid: 'u2', old: { L: [], by: 'op', at: 'x' }, mocks: opM('u2') });
 test('남의 유저 방에 관전자로', 'DENY', { method: 'create', p: '/sroom/u_u1/v/u2', uid: 'u2', data: sv(), mocks: opM('u2') });
 test('내 방 채팅 (선수)', 'ALLOW', { method: 'create', p: '/sroom/u_u1/m/a', data: sm(), mocks: opM('u1') });
 test('운영자 딱지 사칭', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm({ op: true }), mocks: opM('u1') });
