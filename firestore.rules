@@ -364,12 +364,15 @@ service cloud.firestore {
     // ── 운영: 점검 · 로비 공지 · 운영 우편 ──
     // config/maintenance = { on, msg, until, st 예약 시작 (ms · 0 = 바로), ae 자동 종료 (ms · 0 = 직접), lk 시작 몇 분 전부터 게임 막기, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
     match /config/{docId} {
-      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect';
+      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect' || docId == 'badnick';
       allow list: if false;
       // 잠수함: config/collect = 수집 스위치 { rep 전투기록, spec 관전, dev 기기 연결, fun 숫자 세기 (ui5), by, at } (지울 수는 없다 — 문서가 없으면 처음 값으로 돌아가므로)
       allow create, update: if docId == 'collect' && isAdmin()
         && request.resource.data.keys().hasOnly(['rep', 'spec', 'dev', 'fun', 'by', 'at']) && (!('fun' in request.resource.data) || request.resource.data.fun is bool)
         && request.resource.data.rep is bool && request.resource.data.spec is bool && request.resource.data.dev is bool && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      // 검열한 닉네임: config/badnick { L ['번호|닉네임'], by, at } · 모두 읽는다 (화면에서 바로 가린다)
+      allow create, update: if docId == 'badnick' && isAdmin() && request.resource.data.keys().hasOnly(['L', 'by', 'at'])
+        && request.resource.data.L is list && request.resource.data.L.size() <= 2000 && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
       allow write: if docId == 'announce' && isAdmin()
         && request.resource.data.keys().hasOnly(['on', 'msg', 'by', 'at'])
         && request.resource.data.on is bool
@@ -550,7 +553,7 @@ service cloud.firestore {
       let k = rid.split('_')[0];
       let id = rid.split('_')[1];
       return request.auth != null && rid.matches('^[mou]_[A-Za-z0-9]{1,40}$') && (isAdmin()
-        || (k == 'u' && (request.auth.uid == id || friendsWith(id)))
+        || (k == 'u' && (request.auth.uid == id || friendsWith(id) || exists(/databases/$(database)/documents/onair/$(id)))) // R4.1 build 9: LIVE 로 보는 모르는 사람도
         || (k == 'm' && exists(/databases/$(database)/documents/matches/$(id)) && (matchMember(id) || matchSpectator(id)))
         || (k == 'o' && exists(/databases/$(database)/documents/omatch/$(id)) && omMember(id)));
     }
