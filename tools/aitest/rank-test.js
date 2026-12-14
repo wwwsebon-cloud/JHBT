@@ -16,7 +16,7 @@ const eq = (a, b, m) => { const c = JSON.stringify(a) === JSON.stringify(b); con
     eq(await g.js(`(() => { const q = normProfile({ ...JSON.parse(JSON.stringify(profile)), level: 43, xp: 0, tro: 1281, dia: 777 }); return [q.tro, q.dia, q.level, rankOf(q.level)]; })()`), [1281, 777, 43, 22], '기존 프로필은 트로피 · 다이아 그대로');
     eq(await g.js(`[rkRow({ tr: 1281, rk: 11 }).rk, rkRow({ tr: 0, rk: 1 }).rk, rkRow({ rk: 5 }).rk]`), [22, 1, 1], '예전 순위 문서도 트로피로 랭크 계산');
     await g.js(`profile.tro = 1281; troSync(); u2Render(); 1`);
-    eq(await g.js(`(() => { const e = document.querySelector('.u5-pf'); return [e.querySelector('.nm em').textContent.trim(), e.querySelector('.u5-bar i').style.width]; })()`), ['랭크 22', '49.5%'], '로비는 랭크와 다음 랭크까지의 막대');
+    eq(await g.js(`(() => { const e = document.querySelector('.u5-pf'); return [e.querySelector('.rkm .rke').getAttribute('aria-label'), e.querySelector('.u5-bar i').style.width]; })()`), ['랭크 22 · 금', '49.5%'], '로비는 랭크와 다음 랭크까지의 막대');
     eq(g.errors, [], '화면 오류 없음');
   } finally { g.close(); }
   process.exit(fail ? 1 : 0);

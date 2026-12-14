@@ -2,6 +2,15 @@
 
 > 2026-11-25 에 CLAUDE.md 를 요약하면서 옮긴 원문입니다 (글자 그대로). 규칙은 CLAUDE.md 가 우선이고, 여기는 함수 이름 · 수치 · 연혁을 찾아볼 때만 grep 해서 봅니다. 앞으로 CLAUDE.md 의 오래된 「최근 변경」은 이 파일 끝에 덧붙입니다.
 
+## 최근 변경 (R3.18 · CLAUDE.md 원문 · 2026-12-14 옮김 · 2026-12-08 · build 1~3)
+- build 3: **로비를 R3.18 이전으로 되돌림** (사용자: 예전이 낫다 · `80d7637` 로비 리뉴얼 · `8826cc7` build 2 왼쪽 메뉴 6개 · 룬 | 유물 탭 · 아케이드 다이얼을 되돌림 · 출격 게이트 `.u4g` · `u4Gate` 없음) · **`u3Fit` 의 `--u4gs` · `--u4ps` 는 지후 탭 판이 써서 남겼다** · 패치노트에서 「로비 새 디자인」 줄과 핵심을 지움.
+- build 1: **UI 리뉴얼 다섯 화면** (시안 아티팩트 https://claude.ai/artifact/YCEtsE7EPoSF8b2M5aQFok · 공통: 흰 판 + 주황 사선 (`slab` · `sl` 을 판 밖까지 크게 그려 화면 비율이 달라도 이어진다) · 오르는 불티 · 판 하나를 1280×720 (PC) / 844×390 (폰 · `u3Mob()`) 로 그리고 `transform:scale` 로 맞춤 · **짧은 클래스 이름은 전역 CSS 와 부딪힌다** (`.sw` 토글 · `.ph` · `.pp img` · `.rkb b` · `.u4-unw{display:contents}` 를 겪음 → 고유 이름 · 전역 규칙이 닿는지 CSSOM 으로 `el.matches(sel)` 확인) · 테마 자동 변환 `u2DarkRules` 의 `SKIP` 에 새 화면 선택자를 더함):
+  - ~~로비 「출격 게이트」~~ (build 3 에서 되돌림).
+  - 지후 탭 `.u4n` (`u4UnitsX(un)` 이 `u3Units` 값을 새 화면 모양으로 · `u.un.x` · 폰은 `--u4ps` 판 · 바깥 `u4-unx` 는 위 막대를 숨김 · 스킬 글은 `CHARS[id].skill.desc` (`p.sk` 는 스킨 버튼 함수로 덮여 있다)).
+  - 유물 `#artPg .rx` (`artFit` · `--rs` · 정렬 `ART_UI.o` 레벨순 기본).
+  - 환경설정 `#setModal.sx` (`renderSettingsX` · ui4 일 때만 · 입국 카드 · 세로 페이더 `sxFader` · 전투 화면 스위치 9칸 `.sxs` (`bsetBind`) · 쿠폰 · 업데이트 알림).
+  - 룬 탭 `#runePg.rx2on .rx2` (`rpRender` 새로 · `rpFit` · `--k` · 가로 폰 `rpLand` 도 폰 판): 별자리 판 5칸 (`RX2_P`) · 티켓 상세 · 보관함 5열 · 「BOOSTED」 과목 지후 → 목록 창 `.sjp` (지후를 누르면 판의 룬 미리보기 = 예전 「지후에게 들어가는 룬」) · 필터 창 `RP_UI.fo` (등급 · 일반 자동 분해 · 희귀 이하 분해) · **장착은 판이 가득이면 등급이 가장 낮은 자리와 바꾼다** (`rpTgt`) · **룬 잠금 `lk`** (`runeNorm` 이 남김 · `runeDis` · 희귀 이하 분해가 건너뜀) · 예전 `runeCard` · `.rp-*` CSS 는 안 쓰지만 남아 있다 · 시험 `rune-test.js ui` 의 선택자도 바꿈.
+
 ## 최근 변경 (R3.16 · CLAUDE.md 원문 · 2026-12-08 옮김 · 2026-12-05 · build 1~3)
 - build 3: **디펜스 관전 = 실제 전장** (`// ── R3.16 build 3 디펜스 관전` · `SPVF` · `spvFldOn` · `spvFldSet` · `spfTick` · `spfRing`): 유저 화면이 1.2초마다 `spxState` 의 `f` 에 번호 · 체력 · 최대 체력 · 깃발 (1 보스 · 2 공중 · 4 동료) · 쉴드 · `df` (1 솔로 · 2 협동) · 라이프 · 남은 적 · 웨이브 시간 · 덱 · 스킨을 보냄 → 관전 화면은 `S.replay.fld` · phase `final` (계산 없이 그리기만) · 유닛은 `ghost` 로 받은 위치 사이를 보간 · **`S.cw` 는 만들지 않는다** (만들면 소환 · 합체 클릭이 살아난다) · 예전 버전 유저 (`df` 없음) 는 모드 이름 · 전장 크기로 짐작. 튜토리얼 · 샌드박스는 예전 배치도 (`spvDraw`) 그대로.
 - build 3: **관전자 버튼**: `body.spv-on` (운영자 · 친구 · LIVE 관전 동안) · `#screen-battle.spec` (친선전 관전) 에서 배속 · 이모티콘 · 디펜스 HUD 숨김 · `#ubar` 클릭 막음 · 배속 버튼 클릭은 `specNow()` 면 무시 · **ui4 의 `.r1acts > *` 규칙 (`display:flex !important`) 이 강해서 `body.replaying #speedSeg` 같은 숨김이 안 먹던 것** → 숨김은 id 두 개 선택자 (`html body.x #screen-battle .r1acts #speedSeg`) 로. `#dlg .box` 는 화면 높이까지 · 본문 `.bd` 만 스크롤 (폰 가로에서 이벤트 목록 확인 버튼이 화면 밖).
