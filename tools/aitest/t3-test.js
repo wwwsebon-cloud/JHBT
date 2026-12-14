@@ -6,6 +6,7 @@ const { aiOpen } = require('./ai.js');
   const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
   try {
     await g.until("S.arc && S.arc.kind === 't3' && S.phase === 'deploy' && S.t3", 20000);
+    await g.js("T3.HOT = true");
     ok(await g.js("S.t3.p.length === 3 && S.pool.join() === T3.TEAM.join()"), '팀 3종 카드 · 사람 3');
     ok(await g.js("S.round === 1 && t3Cur() === 0 && S.tok.a === T3.INC[0]"), '1라운드 사람 0 · 토큰 4');
   } catch (e) { ok(false, '시작: ' + e.message); }
