@@ -35,13 +35,15 @@ const { aiOpen } = require('./ai.js');
     ok(o.cur === 1 && o.order === '1,2,0', `2라운드 순서 ${o.order}`);
     ok(o.p0 === r3.p0 + 3, `사람 0 토큰 ${o.p0}`);
   } catch (e) { ok(false, '2라운드: ' + e.message); }
-  /* 2단계: 버튼 화면 · 소환 버튼 · 차례 시간 (node tools/aitest/t3-test.js [스크린샷.png]) */
-  const b = await g.js("({ n: document.querySelectorAll('#t3Bar .t3c').length, hid: $('t3Bar').hidden, pool: getComputedStyle($('pool')).display })");
-  ok(b.n === 3 && !b.hid && b.pool === 'none', `버튼 화면 · 카드 ${b.n}`);
+  /* 2단계 (인게임 시안): 카드 [소환] [합성] · 차례 다이얼 · 팀원 셋 · 차례 줄 · 「완료」 · 주인 딱지 (node tools/aitest/t3-test.js [스크린샷.png]) */
+  const b = await g.js("({ n: document.querySelectorAll('#pool .pcard').length, ab: document.querySelectorAll('#pool .t3ab button').length, dial: !!document.querySelector('#tokBar .t3dial'), mem: document.querySelectorAll('#fdeckA .t3m').length, tr: document.querySelectorAll('#t3Track i').length, go: (document.querySelector('#btnTokSkip b') || {}).textContent, ow: document.querySelectorAll('#field .unit .t3ow').length })");
+  ok(b.n === 3 && b.ab === 6 && b.dial && b.mem === 3 && b.tr === 3 && b.go === '완료' && b.ow >= 1, '인게임 시안 구조 ' + JSON.stringify(b));
+  const tp = await g.tap('#pool [data-t3a="p"][data-i="1"]');
+  const s1 = await g.js("({ pick: S.pick, mode: S.t3.mode, hot: document.querySelectorAll('#field .tile.hot').length })");
+  ok(s1.pick === 1 && s1.mode === 'p' && s1.hot > 0, `[소환] 버튼 → 빈 칸 표시 ${s1.hot} · 누르기 ${JSON.stringify(tp)}`);
   if (process.argv[2]) await g.shot(process.argv[2]);
-  const tp = await g.tap('#t3Bar button[data-a="p"][data-i="1"]');
   const s2 = await g.js("(() => { const t = S.place.a.findIndex(p => !p); tapTile(t); return { p: S.place.a[t] && S.place.a[t].id, ow: S.place.a[t] && S.place.a[t].ow }; })()");
-  ok(s2.p === 'ice' && s2.ow === 1, `소환 버튼 → ${s2.p} · 주인 ${s2.ow} · 누르기 ${JSON.stringify(tp)}`);
+  ok(s2.p === 'ice' && s2.ow === 1, `빈 칸 소환 ${s2.p} · 주인 ${s2.ow}`);
   await g.until("S.phase === 'deploy'", 5000);
   await g.js("S.t3.dl = Date.now() - 1");
   ok(await g.until("S.phase === 'deploy' && t3Cur() === 2", 5000), '차례 시간 끝 → 다음 사람');
