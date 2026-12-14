@@ -25876,7 +25876,7 @@ function mergeTile(side, id) { let best = null; S.place[side].forEach((p, i) => 
 const TOK = { BASE: [6, 5, 5, 6, 6, 7, 7], /* R3.5 build 3: 1라운드 6 · 2·3 5 · 4·5 6 · 6·7 7 · 그 뒤 7 · R3.5: 1~3라운드 6 · 4·5 8 · 6·7 10 · 그 뒤 10 · R3.4 build 7: 라운드 지급 (1라운드 6 · 2·3 3 · 4·5 4 · 6·7 5 · 그 뒤 2라운드마다 +1 · 최대 8) · 업그레이드 단계마다 +1 */ BOT_ADD: 2, /* R3.12 build 10: 3 → 2 · 모든 봇 */ INC: 5, /* R3.1 잠수함: 4 → 5 (다시) · build 4: 5 → 4 */ MAX_INC: 5, UPS: [2, 3, 5, 8, 11], /* R3.5 build 3 */ /* R3.4 build 7: 업그레이드 단계 (0 → 5) 값 2 · 4 · 6 · 8 · 10 · S.inc = 단계 */ UPS_OLD: [4, 6, 8], /* R3.3 build 3: 4토큰 고정 → 단계마다 3 · 6 · 8 · 잠수함: 4 · 6 · 8 */ BOT_INC: 7, BOT_LV: 5, /* 잠수함: 내 레벨 5부터 봇은 라운드마다 토큰 7 (업그레이드로 더 오르면 그 값) */ RR: 2, RR_COST: 1, DM: 0 /* R3.5 build 3: 데스매치 추가 토큰 삭제 */ };
 const upCost = side => TOK.UPS[clamp(S.inc[side], 0, TOK.UPS.length - 1)]; // 다음 업그레이드 값 (R3.4 build 7: S.inc = 업그레이드 단계)
 const tokBase = r => r <= 1 ? TOK.BASE[0] : r <= 7 ? TOK.BASE[r - 1] : TOK.BASE[6]; // R3.5 라운드 지급 (8라운드부터 10)
-const tokInc = side => tokBase((S.round | 0) + 1) + (S.inc[side] | 0); // 다음 라운드 수입
+const tokInc = side => (t3On() && side === 'a' ? t3Inc((S.round | 0) + 1) /* 3:3 개인 수입 */ : tokBase((S.round | 0) + 1)) + (S.inc[side] | 0); // 다음 라운드 수입
 const r1 = x => Math.round(x * 10) / 10; // 토큰은 소수 첫째 자리까지
 const tokF = x => String(r1(x || 0));
 const TOK_COST = { /* R3.4 build 7: 토큰 1 지후 → 2 (토큰 1 없음) */ /* R3.14 build 13: 신칸센 5 → 6 · 핵미사일 4 → 3 · 보호막 4 → 3 */ train: 6, sun: 8, /* R3.7: 태양 6 → 8 · 불사조 4 → 6 */ tyrant: 5, dj: 5, weather: 5, monolith: 5, dragon: 4, phoenix: 4, gumiho: 3, /* R3.10 build 7: 불사조 6 → 4 · 구미호 4 → 3 */ lonely: 4, stopj: 3, /* R3.19: 4 → 3 */ slot: 4, scythe: 3, nuke: 3, barrier: 3, wolf: 4, biker: 4, cactus: 3, /* R3.12 build 7: 낫 4 → 3 */ jaws: 3, revive: 3, reaper: 4, /* R3.9 build 5: 사신 3 → 4 */ /* R3.1 build 4: 3 → 4 · 4 → 5 · 폭주족 4 · 선인장 · 죠스 · 부활 · 사신 3 */ taegeuk: 2, radiation: 2, growth: 2, gift: 1.5, /* R3.10 build 10: 1 → 1.5 · R3.5 build 3: 2 → 1 */ archaeo: 2, god: 4, /* R3.6 build 6: 3 → 4 · R3.2 build 12: 갓 1 → 3 · 태양 5 → 6 */ burglar: 2, phase: 2, frog: 2, ruin: 2 };
@@ -25912,16 +25912,16 @@ function tokRound() { // 라운드 시작: 토큰 지급 (50:50 재경기면 그
   S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr, ln: S.loan || null, t3: S.t3 && t3On() ? JSON.parse(JSON.stringify(S.t3)) : undefined }); /* R3.17 build 7 사채업자 빚도 · 3:3 사람마다 토큰 */
 }
 function tokUp() { // 업그레이드: 4 · 6 · 8토큰 → 라운드당 토큰 +1 (최대 8)
-  const me = ME(); if (S.phase !== 'deploy' || !canUp(me)) return;
+  const me = ME(); if (S.phase !== 'deploy' || !canUp(me) || (t3On() && t3Bot(t3Cur()))) return;
   if (TUT.on) { if (TUT.allow !== 'up') return; TUT.ev('tokUp'); }
   S.tok[me] = r1(S.tok[me] - upCost(me)); S.inc[me]++; S.pendUp = (S.pendUp | 0) + 1; sfx('merge'); banner(`토큰 업그레이드 ${S.inc[me]} / ${TOK.MAX_INC}`); renderPool(); r3Dep();
 }
-function tokReroll() { // 리롤: 1토큰 · 판마다 2번
+function tokReroll() { if (t3On()) return; /* 3:3 은 리롤 없음 */ // 리롤: 1토큰 · 판마다 2번
   const me = ME(); if (S.phase !== 'deploy' || !canRr(me) || TUT.on) return;
   S.rr[me]--; S.tok[me] -= TOK.RR_COST; S.pendRr = (S.pendRr | 0) + 1;
   const r = S.net ? mulberry32(hashSeed(S.net.seed, 'pool', actKey() + 'r' + S.rr[me], me)) : rng; S.pool = rollPool(me, r); S.pick = null; sfx('place'); renderPool(); renderField(); tip();
 }
-function tokSkip() { // 전투 시작: 이번 라운드 배치를 끝낸다 (남은 토큰은 다음 라운드로)
+function tokSkip() { if (t3On() && t3Bot(t3Cur())) return; /* 3:3 봇 팀원 차례 (봇은 commitAct 로) */ // 전투 시작: 이번 라운드 배치를 끝낸다 (남은 토큰은 다음 라운드로)
   if (S.phase !== 'deploy') return;
   if (TUT.on) { if (TUT.allow !== 'skip') return; TUT.ev('tokSkip'); return; }
   commitAct({ k: 's', end: 1 });
@@ -25956,13 +25956,13 @@ function tlSetup() { const s = $('screen-battle'), acts = s && s.querySelector('
 }
 function tlRefresh() { try { if (S && S.lives) renderLives(); if (S && S.pool) renderPool(); if (S && S.phase === 'deploy') tokBar(); UB.key = ''; const p = $('tlPop'); if (p && !tlOn()) p.hidden = true; } catch (e) {} }
 function tlWallet(me, mx) { const pp = Array.from({ length: TOK.MAX_INC }, (_, i) => `<i class="${i < S.inc[me] ? 'on' : ''}"></i>`).join('');
-  return `<div class="tlw"><div class="t"><span>${tlCoin()}<b>${tokH(me)}</b></span><span class="r"><em>+${tokInc(me)}<span class="pc"> / 라운드</span></em><span role="img" aria-label="토큰 업그레이드 ${S.inc[me]}단계">${pp}</span></span></div><div class="b"><button type="button" id="btnTokUp" class="${canUp(me) ? '' : 'off'}"><span class="l pc"><b>수입 업그레이드</b><small>${mx ? 'MAX' : '+1 / 라운드'}</small></span>${mx ? '<span class="c mo">MAX</span>' : `<span class="c">${tlCoin(1)}${upCost(me)}</span>`}<span class="mo">수입</span></button><button type="button" id="btnTokRr" class="${canRr(me) && !TUT.on ? '' : 'off'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg><b class="pc">리롤</b><small class="pc">${TOK.RR_COST} · ${S.rr[me]}/${TOK.RR}</small><span class="c mo">${TOK.RR_COST}</span><span class="mo">리롤</span></button></div></div>`; }
+  return `<div class="tlw"><div class="t"><span>${tlCoin()}${t3On() ? '<small class="t3mt">내 토큰</small>' : ''}<b>${tokH(me)}</b></span><span class="r"><em>+${tokInc(me)}<span class="pc"> / 라운드${t3On() ? ' · 이자 +' + t3Int() : ''}</span></em><span role="img" aria-label="토큰 업그레이드 ${S.inc[me]}단계">${pp}</span></span></div><div class="b"><button type="button" id="btnTokUp" class="${canUp(me) ? '' : 'off'}"><span class="l pc"><b>수입 업그레이드</b><small>${mx ? 'MAX' : '+1 / 라운드'}</small></span>${mx ? '<span class="c mo">MAX</span>' : `<span class="c">${tlCoin(1)}${upCost(me)}</span>`}<span class="mo">수입</span></button>${t3On() ? t3Dial() /* 3:3: 리롤 자리에 차례 다이얼 (카드를 뽑지 않아 리롤 없음) */ : `<button type="button" id="btnTokRr" class="${canRr(me) && !TUT.on ? '' : 'off'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg><b class="pc">리롤</b><small class="pc">${TOK.RR_COST} · ${S.rr[me]}/${TOK.RR}</small><span class="c mo">${TOK.RR_COST}</span><span class="mo">리롤</span></button>`}</div></div>`; }
 function tlCard(id, i, me, deploy) { const c = CHARS[id], mi = mergeTile(me, id), m = mi != null, el = enhOf(me, id), st = enhStat(c, el), rn = tlRn(c), sk = c.skill, k = i + ':' + id;
-  const rg = [1, 2, 3].map(n => `<i class="tld${n <= rn ? ' on' : ''}"></i>`).join(''), hp = st.hp.toLocaleString(), atk = c.noAttack ? '—' : String(st.atk), cfull = tokCost(id, me, !m), cost = cfull >= 99 ? cfull : Math.min(cfull, tokCost(id, me)) /* R3.19 룬 할인 */, cx = m || cfull >= 99 ? 0 : r1(cfull - cost); /* R3.17 물량 비용: 기본 가격 + 딱지 */
+  const rg = [1, 2, 3].map(n => `<i class="tld${n <= rn ? ' on' : ''}"></i>`).join(''), hp = st.hp.toLocaleString(), atk = c.noAttack ? '—' : String(st.atk), cfull = tokCost(id, me, !m), cost = cfull >= 99 || (t3Arc() && !m) /* 3:3 은 합성이 더 싸서 새로 놓는 값 그대로 */ ? cfull : Math.min(cfull, tokCost(id, me)) /* R3.19 룬 할인 */, cx = m || cfull >= 99 ? 0 : r1(cfull - cost); /* R3.17 물량 비용: 기본 가격 + 딱지 */
   const six = sk ? (sk.type === 'cooldown' && sk.cd ? ['쿨타임', sk.cd + '초'] : sk.type === 'sec' && sk.need ? ['충전', sk.need + '초'] : sk.need ? ['SP', sk.need] : null) : null;
   const bs = [['체력', hp], ['공격', atk], ['간격', c.atkSpeed ? c.atkSpeed + '초' : '—'], ['사거리', typeof c.range === 'number' ? c.range : '근접'], ['이동', c.speed != null ? c.speed : '—'], six || (c.shield ? ['쉴드', c.shield] : ['토큰', cost])];
   const strip = h => String(h || '').replace(/<[^>]*>/g, ''), ds = strip(sk && sk.desc ? sk.desc : c.passive) || strip(c.passive), nm = esc(shortName(id)), inf = `<button type="button" class="pinfo" data-info="${id}" aria-label="${esc(c.name)} 도감">i</button>`;
-  return `<div class="pcard tlc r-${c.rarity}${S.pick === i ? ' on' : ''}${playable(me, id) ? '' : ' dead'}${deploy ? '' : ' picked'}${m ? ' can-mg' : ''}${TLF[k] ? ' tlf' : ''}" data-i="${i}"><div class="tlin"><div class="tlfa"><span class="tlpp">${pic(skinS(me, id))}</span><b class="tlnm">${nm}</b><span class="tlch"><span class="rl">${esc(c.role)}</span><span class="rg"><span aria-hidden="true">${rg}</span>${TL_RNG[rn]}</span></span><span class="tlst"><span>${TL_HEART}${hp}</span><span>${TL_SWORD}${atk}</span></span>${tokOn() ? `<i class="tlcost">${tlCoin(1)}${cost}</i>${cx > 0 ? `<i class="tlcx">+${tokF(cx)}</i>` : ''}` : ''}${m ? '<span class="tlmg">Lv↑</span>' : ''}${el > 1 ? `<em class="tlrk">${rkN(el)}</em>` : ''}${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="뒤집어서 상세 스탯 보기"><i></i></button><i class="tlrb"></i></div><div class="tlbk"><span class="h"><b>${nm}</b><small>${esc(c.role)} · ${TL_RNG[rn]}</small></span><span class="tlbs">${bs.map(x => `<span>${x[0]}<b>${esc(String(x[1]))}</b></span>`).join('')}</span><hr><span class="tlds">${esc(ds)}</span>${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="앞면으로"><i></i></button></div></div></div>`; }
+  return `<div class="pcard tlc r-${c.rarity}${S.pick === i ? ' on' : ''}${playable(me, id) ? '' : ' dead'}${deploy ? '' : ' picked'}${m ? ' can-mg' : ''}${TLF[k] ? ' tlf' : ''}" data-i="${i}"><div class="tlin"><div class="tlfa"><span class="tlpp">${pic(skinS(me, id))}</span><b class="tlnm">${nm}</b><span class="tlch"><span class="rl">${esc(c.role)}</span><span class="rg"><span aria-hidden="true">${rg}</span>${TL_RNG[rn]}</span></span><span class="tlst"><span>${TL_HEART}${hp}</span><span>${TL_SWORD}${atk}</span></span>${t3On() ? t3Btns(id, i, m) /* 3:3: 가격 칸 → [소환] [합성] */ : tokOn() ? `<i class="tlcost">${tlCoin(1)}${cost}</i>${cx > 0 ? `<i class="tlcx">+${tokF(cx)}</i>` : ''}` : ''}${m ? '<span class="tlmg">Lv↑</span>' : ''}${el > 1 ? `<em class="tlrk">${rkN(el)}</em>` : ''}${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="뒤집어서 상세 스탯 보기"><i></i></button><i class="tlrb"></i></div><div class="tlbk"><span class="h"><b>${nm}</b><small>${esc(c.role)} · ${TL_RNG[rn]}</small></span><span class="tlbs">${bs.map(x => `<span>${x[0]}<b>${esc(String(x[1]))}</b></span>`).join('')}</span><hr><span class="tlds">${esc(ds)}</span>${inf}<button type="button" class="tlear" data-flip="${i}" aria-label="앞면으로"><i></i></button></div></div></div>`; }
 function tlFlip(i) { const k = i + ':' + S.pool[i]; TLF[k] = !TLF[k]; if (Object.keys(TLF).length > 40) for (const x in TLF) if (x !== k) delete TLF[x]; const el = document.querySelector(`#pool .pcard[data-i="${i}"]`); if (el) el.classList.toggle('tlf', !!TLF[k]); }
 function tlIntro(spec, bg) { const who = (s, k) => `<div class="tli-w ${k}"><span class="ey">${spec ? (s === 'a' ? 'HOST' : 'GUEST') : s === ME() ? 'ALLY' : 'ENEMY'}</span><b class="nk">${esc(S.nick[s])}</b><span class="mt">${S.lvl && S.lvl[s] != null ? `<em class="tlirk">${rkEmbC(rankOf(S.lvl[s]), 56)}RANK ${rankOf(S.lvl[s])}</em>` : ''}<span class="it-ttl" data-s="${s}">${titleHtml(((S.pf || {})[s] || {}).ti)}</span></span></div><div class="tli-d ${k}">${S.deck[s].map((id, i) => `<span style="--i:${i}">${pic(skinS(s, id))}${rkDot(s, id)}</span>`).join('')}</div>`;
   const rays = Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i * 25.7 + 6).toFixed(1)}deg; --w:${i % 3 === 0 ? 130 : i % 3 === 1 ? 70 : 96}"></i>`).join('');
@@ -25991,7 +25991,7 @@ function tokBar() { // 배치 카드 위 토큰 줄: 토큰 · 수입 · 업그�
   const el = $('tokBar'); if (!el) return; if (S.cw && S.cw.v2) { el.hidden = true; return; } /* R3.6 새 디펜스는 #df2Hud */ const on = tokOn() && S.phase === 'deploy' && !(S.net && S.net.spec) && !S.replay; el.hidden = !on; h4Mini(); if (!on) { const go = $('h4go'); if (go) go.hidden = true; $('screen-battle').classList.remove('h4tok'); return; } const me = ME();
   if (h4On()) { $('screen-battle').classList.add('h4tok'); const go = $('h4go'), mx = S.inc[me] >= TOK.MAX_INC; /* R3.4 build 7 인게임 HUD: 왼쪽 아래 토큰판 · 오른쪽 아래 전투 시작 */
     el.innerHTML = tlOn() ? tlWallet(me, mx) : `<div class="h4tk"><div class="tt">${H4_COIN}<div class="tn"><small>TOKEN</small><span><b>${tokH(me)}</b><em>+${tokInc(me)} / 라운드</em></span></div><div class="pp"><small>업그레이드</small><span>${Array.from({ length: TOK.MAX_INC }, (_, i) => `<i class="${i < S.inc[me] ? 'on' : ''}"></i>`).join('')}</span></div></div><div class="bt"><button type="button" id="btnTokUp" class="${canUp(me) ? '' : 'off'}"><span class="l"><b>토큰 업그레이드</b><small>${mx ? 'MAX' : '수입 +1'}</small></span>${mx ? '' : `<span class="c">${upCost(me)}</span>`}</button><button type="button" id="btnTokRr" class="${canRr(me) && !TUT.on ? '' : 'off'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg><b>리롤</b><small>${TOK.RR_COST} · ${S.rr[me]}/${TOK.RR}</small></button></div></div>`;
-    if (go) { go.hidden = false; go.innerHTML = `<button type="button" id="btnTokSkip" class="go"><span class="l"><b>전투 시작</b><small>남은 토큰은 다음 라운드로</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></button>`; }
+    if (go) { go.hidden = false; go.innerHTML = `<button type="button" id="btnTokSkip" class="go"><span class="l"><b>${t3On() ? '완료' : '전투 시작'}</b><small>${t3On() ? t3DoneSub() : '남은 토큰은 다음 라운드로'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></button>`; }
     return; }
   el.innerHTML = `<span class="tk"><i>🪙</i><b>${tokH(me)}</b><small>+${tokInc(me)} / 라운드</small></span><button type="button" id="btnTokUp" class="${canUp(me) ? '' : 'off'}"><b>업그레이드</b><small>${S.inc[me] >= TOK.MAX_INC ? 'MAX' : `🪙${upCost(me)} · 수입 +1`}</small></button><button type="button" id="btnTokRr" class="${canRr(me) && !TUT.on ? '' : 'off'}"><b>리롤</b><small>🪙${TOK.RR_COST} · ${S.rr[me]} / ${TOK.RR}</small></button><button type="button" id="btnTokSkip" class="go"><b>전투 시작</b><small>배치 건너뛰기</small></button>`;
 }
@@ -26221,11 +26221,11 @@ function startPickTimer() { if (t3On()) return t3Timer(); /* 3:3 차례 시간 *
 function tip(msg) {
   if (S.arc && S.arc.kind === 'tutorial') return; // 튜토리얼: 안내는 튜토리얼 말풍선이 한다
   const me = ME();
-  $('deployTip').innerHTML = msg || `${t3On() ? `<b>${t3Name(t3Cur())} 차례</b> (${S.t3.i + 1}/3) · ` : ''}${isDeathmatch() ? '<b>☠ 데스매치</b> · ' : ''}${tokOn() ? `토큰 <b>${tokH(me)}</b> · ` : `배치 <b>${S.deployN}</b>/${deployChances()} · `}유닛 <b>${countSide(me)}</b> · `
+  $('deployTip').innerHTML = t3On() ? (msg || t3TipMsg()) /* 3:3 안내 */ : msg || `${isDeathmatch() ? '<b>☠ 데스매치</b> · ' : ''}${tokOn() ? `토큰 <b>${tokH(me)}</b> · ` : `배치 <b>${S.deployN}</b>/${deployChances()} · `}유닛 <b>${countSide(me)}</b> · `
     + (S.pick != null ? `<b>${CHARS[S.pool[S.pick]].name}</b> 선택됨 — 빈 칸에 놓거나, 같은 지후(금색)에 겹쳐 레벨업` : '카드를 골라 놓으세요 · 내 지후를 누르면 자리를 옮길 수 있어요');
 }
 // 카드 고르기 → 칸 · 지후 누르기
-function choosePick(i) {
+function choosePick(i) { if (t3On() && t3Bot(t3Cur())) return; /* 3:3 봇 팀원 차례 */
   if (S.phase !== 'deploy') return;
   if (TUT.on && !TUT.okPick(i)) return; // 튜토리얼: 정해진 카드만
   const me = ME(), id = S.pool[i];
@@ -26620,7 +26620,7 @@ function setPhase(t) { // 가운데 필: 단계 이름 (전투 중엔 빨간 점
   $('screen-battle').classList.toggle('deploy', t === '배치 단계'); $('screen-battle').classList.toggle('combat', fight); r3Dep(); if (!fight) { const L = $('bfx'); if (L) L.querySelectorAll('.bcin').forEach(e => e.remove()); } /* R3.0: 전투가 끝나면 컷인 정리 */
 }
 function setRing(left, total) { const t = Math.ceil(left), p = clamp(left / total, 0, 1).toFixed(2), r = setRing.c || (setRing.c = {}); if (r.t !== t) { r.t = t; $('hudTimer').textContent = t; const ug = t <= (total > 20 ? 10 : 5); if (r.u !== ug) { r.u = ug; $('hudMid').classList.toggle('tlurg', ug); } } if (r.p !== p) { r.p = p; $('hudRing').style.setProperty('--p', p); const a = document.querySelector('#screen-battle .r3top'), g = $('h4go'); if (a) a.style.setProperty('--tp', p); if (g) g.style.setProperty('--tp', p); } } /* R3.13 build 9: 탭 아래 줄 · 전투 시작 버튼 줄 (--tp) · 남은 시간이 적으면 주황 (tlurg) */ // R2.12.1: 바뀔 때만 (원은 1% 단위) // 원형 타이머 (남은 비율)
-function renderPool() { t3Draw(); /* 3:3 배치 화면 */ if (t3On()) return; if (tlOn() && (S.pool || []).length) { const dp = S.phase === 'deploy', mm = ME(); $('pool').innerHTML = S.pool.map((id, i) => tlCard(id, i, mm, dp)).join(''); return; } /* R3.13 build 9 TUG LINE 카드 */
+function renderPool() { t3Draw(); /* 3:3: 차례 · 봇 차례 표시 */ if (tlOn() && (S.pool || []).length) { const dp = S.phase === 'deploy', mm = ME(); $('pool').innerHTML = S.pool.map((id, i) => tlCard(id, i, mm, dp)).join(''); return; } /* R3.13 build 9 TUG LINE 카드 */
   const deploy = S.phase === 'deploy', me = ME();
   $('pool').innerHTML = (S.pool || []).map((id, i) => { const c = CHARS[id], m = mergeTile(me, id) != null, el = enhOf(me, id); // R2.15 강화
     const ml = m ? S.place[me][mergeTile(me, id)].lv + 1 : 1; /* R3.0 카드 위 레벨 칸 (놓으면 될 레벨) */
@@ -26635,16 +26635,16 @@ function renderField() {
     for (let t = 0; t < TILES; t++) {
       const { x, y } = tileXY(side, t), hid = oppHidden(side), p = viewPlace(side)[t];
       const tile = document.createElement('div');
-      tile.className = 'tile ' + (mine ? 'ally' : 'enemy') + (mine && pick && !p && canPlaceNew(me, pick) ? ' hot' : '') + (mine && S.moveSel === t ? ' sel' : '') + (S.evOn && S.evf && S.evf[side].vet && S.evf[side].vet.includes(t) ? ' ev-vet' : '');
+      tile.className = 'tile ' + (mine ? 'ally' : 'enemy') + (mine && pick && !p && canPlaceNew(me, pick) && !(t3On() && S.t3.mode === 'm') ? ' hot' : '') + (mine && S.moveSel === t ? ' sel' : '') + (S.evOn && S.evf && S.evf[side].vet && S.evf[side].vet.includes(t) ? ' ev-vet' : '');
       tile.dataset.side = side; tile.dataset.tile = t; if (mine && pick && !p && tokOn()) { const pc = tokCost(pick, me, true); if (pc < 99 && pc > tokCost(pick, me)) tile.dataset.pc = tokF(pc); } /* R3.17 물량 비용: 빈 칸에 실제 값 */
       tile.style.left = (x - ts.w / 2) + 'px'; tile.style.top = (y - ts.h / 2) + 'px'; tile.style.width = ts.w + 'px'; tile.style.height = ts.h + 'px';
       f.appendChild(tile);
       if (!p) continue;
       const u = makeUnit(side, p.id, p.lv, x, y); if (p.sp) u.sk = p.sp; if (p.nk) u.picSrc = u.def.portraitUsed; if (p.id === 'taegeuk' && !hid) u.picSrc = PORTRAITS.taegeuk_n; if (p.id === 'mutant' && p.mu === 'f' && !hid) u.picSrc = PORTRAITS.mutant_f; /* R3.7 실패작 */ if (p.id === 'forge' && !hid) u.picSrc = forgePic(p.fg | 0); /* R3.1 build 5 */ /* R2.37 태극: 배치 중 무색 */ // 선물: 이어지는 SP 게이지 · 핵 다씀
       const el = unitEl(u); if (p.id === 'forge' && !hid) forgeHead(el, p.fg | 0); if (p.id === 'levelup' && !hid) luPHead(el, luL(p), (S.fx || []).find(q => q.side === side && q.t === t && q.lu)); /* R3.13 build 8 */ if (p.id === 'lament' && !hid && side === ME() && S.phase === 'deploy' && !S.replay && !(S.net && S.net.spec)) { const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'bm-btn bm' + (p.bm | 0); bb.dataset.bm = t; bb.textContent = SL_MODE[p.bm | 0]; bb.setAttribute('aria-label', '나비 모으기 모드 바꾸기'); el.appendChild(bb); } /* R3.4 build 8 솔렘라멘트 모드 */ el.dataset.side = side; el.dataset.tile = t; if (OV.has(t)) { el.classList.add('ovl'); el.title = '출격제한 초과 · 패시브 · 스킬 없음'; } if (hid) el.classList.add('ghost'); if (p.jk) el.classList.add('jk'); if (p.arc) el.dataset.arc = '🔮' + p.arc;
-      if (mine && ((pick && stackable(p, pick)) || (S.moveSel != null && S.moveSel !== t && (canFuse(S.place[me][S.moveSel], p) || jokerCan(S.place[me][S.moveSel], p))))) el.classList.add('merge'); // 겹치거나 합칠 수 있는 지후
+      if (mine && ((pick && stackable(p, pick) && !(t3On() && S.t3.mode === 'p')) || (S.moveSel != null && S.moveSel !== t && (canFuse(S.place[me][S.moveSel], p) || jokerCan(S.place[me][S.moveSel], p))))) el.classList.add('merge'); // 겹치거나 합칠 수 있는 지후
       if (mine && S.moveSel === t) el.classList.add('movesel');
-      f.appendChild(el); u.el = el; drawUnit(u);
+      f.appendChild(el); u.el = el; drawUnit(u); if (t3On() && side === 'a' && p.ow != null) { const ob = document.createElement('i'); ob.className = 't3ow' + (p.ow === 0 ? ' me' : ''); ob.textContent = p.ow === 0 ? '나' : p.ow; el.appendChild(ob); } /* 3:3 주인 딱지 */
       if (mine && S.moveSel === t) showRangeRing(u);
       const fx = !hid && (S.fx || []).find(q => q.side === side && q.t === t); if (fx && !S.fast) { if (!fx.fg || fx.fg === 'ok') deployFx(u, fx.kind); if (fx.fg) forgeFx(u, fx); if (u.skin && fx.kind === 'drop') skinFx(u); /* R3.10 build 9 스킨 설치 이펙트 */ } /* R3.2 build 3 강화 지후 연출 */ // 숨긴 상대 진영은 놓기 · 합체 효과도 없다
     }
@@ -36755,51 +36755,70 @@ function t3Pass() { /* 「완료」: 지금 사람 끝 → 다음 사람 (남은
   while (S.t3.i < 2) { S.t3.i++; if (!S.t3.done[t3Cur()]) { t3Load(t3Cur()); S.t3.dl = Date.now() + T3.TURN_SEC * 1000; S.t3.n = 0; banner(`${t3Name(t3Cur())} 차례`); return true; } }
   S.end.a = true; return false;
 }
-// ── 3:3 2단계: 배치 화면 (내 차례에 소환 · 합성 · 저축 · 수입 업그레이드 · 차례 시간) · 모양은 임시 (경쟁전 UI 는 마지막에 디자인) ──
+// ── 3:3 2단계: 일반전 배치 UI 위에 3:3 구조 (인게임 시안 https://claude.ai/artifact/XBZNf6AKMQRPryaRVhsRrM · 사용자 확정 2026-12-14) ──
+// 카드 가격 → [소환] [합성] 두 버튼 (t3Btns · 누른 것이 S.t3.mode) · 리롤 자리 → 차례 다이얼 (t3Dial) · 위 왼쪽 덱 자리 → 팀원 셋 (t3Hud) · 라운드 줄 왼쪽 → 차례 순서 (#t3Track) · 유닛 주인 딱지 · 봇 차례에는 카드 · 지갑 · 완료가 흑백
 const t3Inc = r => (r <= 1 ? T3.INC[0] : T3.INC[Math.min(r, T3.INC.length) - 1]); /* 라운드 r 의 개인 수입 */
-function t3Css() { if ($('t3Css')) return; const st = document.createElement('style'); st.id = 't3Css';
-  st.textContent = `html body #screen-battle.t3.t3.t3.t3.t3 #pool, html body #screen-battle.t3.t3.t3.t3.t3 #tokBar, html body #screen-battle.t3.t3.t3.t3.t3 #h4go { display: none !important; } /* df2 처럼 예전 배치 칸을 덮는다 */
-#screen-battle.combat #t3Bar { display: none; }
-#t3Bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 40; background: #fff; color: #222; border-radius: 10px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); min-width: 440px; }
-#t3Bar[hidden] { display: none; }
-#t3Bar .t3h { display: flex; gap: 12px; align-items: baseline; font-size: 14px; margin-bottom: 6px; }
-#t3Bar .t3h .ms { color: #2f6fde; }
-#t3Bar .t3h .tm { margin-left: auto; color: #f04a14; font-weight: 700; }
-#t3Bar .t3cs { display: flex; gap: 8px; }
-#t3Bar .t3c { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 8px; background: #f1f3f5; }
-#t3Bar .t3c.on { outline: 2px solid #f04a14; }
-#t3Bar .t3c .pp { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: block; }
-#t3Bar .t3c .pp img { width: 100%; height: 100%; object-fit: cover; }
-#t3Bar button { border: 0; border-radius: 6px; padding: 5px 8px; background: #2f6fde; color: #fff; font: inherit; font-size: 13px; cursor: pointer; width: 100%; }
-#t3Bar button.sel { background: #f04a14; }
-#t3Bar button.off { background: #b9bfc6; color: #eef0f2; pointer-events: none; }
-#t3Bar .t3b { display: flex; gap: 8px; margin-top: 6px; }
-#t3Bar .t3b .go { background: #1a9c55; }`;
-  document.head.appendChild(st); }
-function t3Draw() { /* renderPool 이 부른다 (3:3 이 아니면 class 만 끈다) */
-  const sb = $('screen-battle'); if (!sb) return; const on = t3On(); sb.classList.toggle('t3', on); let el = $('t3Bar'); if (!on) { if (el) el.hidden = true; return; }
-  if (!el) { t3Css(); el = document.createElement('div'); el.id = 't3Bar'; sb.appendChild(el); el.addEventListener('click', t3Click); }
-  if (S.pick == null) S.t3.mode = null;
-  const i = t3Cur(), dep = S.phase === 'deploy' && !t3Bot(i), tk = S.tok.a, it = Math.min(T3.INT_MAX, Math.floor(tk / T3.INT_PER)), md = S.t3.mode;
-  el.hidden = !(dep || S.phase === 'deploy-resolve');
-  const card = (id, k) => { const pc = tokCost(id, 'a', true), mc = tokCost(id, 'a'), cp = dep && pc < 99 && tk >= pc && canPlaceNew('a', id), cm = dep && mergeTile('a', id) != null && tk >= mc;
-    return `<div class="t3c${S.pick === k ? ' on' : ''}"><span class="pp">${pic(skinS('a', id))}</span><b>${esc(shortName(id))}</b><button type="button" data-a="p" data-i="${k}" class="${cp ? '' : 'off'}${S.pick === k && md === 'p' ? ' sel' : ''}">소환 ${pc >= 99 ? '—' : tokF(pc)}</button><button type="button" data-a="m" data-i="${k}" class="${cm ? '' : 'off'}${S.pick === k && md === 'm' ? ' sel' : ''}">합성 ${tokF(mc)}</button></div>`; };
-  el.innerHTML = `<div class="t3h"><b>${esc(t3Name(i))} 차례</b><span>${S.t3.i + 1} / 3</span><span>토큰 <b>${tokF(tk)}</b> · 다음 수입 +${t3Inc((S.round | 0) + 1) + (S.inc.a | 0)}</span><span class="ms">${esc(S.t3.msg || '')}</span><span class="tm" id="t3Tm"></span></div><div class="t3cs">${T3.TEAM.map(card).join('')}</div>`
-    + `<div class="t3b"><button type="button" data-a="up" class="${dep && canUp('a') ? '' : 'off'}">수입 업그레이드 ${S.inc.a >= TOK.MAX_INC ? 'MAX' : tokF(upCost('a'))}</button><button type="button" data-a="done" class="go${dep ? '' : ' off'}">완료 · 저축 ${tokF(tk)}${it ? ` (이자 +${it})` : ''}</button></div>`;
-  t3TmDraw();
-}
-function t3Click(e) { const b = e.target.closest('button'); if (!b || b.classList.contains('off') || S.phase !== 'deploy' || t3Bot(t3Cur())) return; const a = b.dataset.a;
-  if (a === 'up') return tokUp(); if (a === 'done') return tokSkip();
-  const k = +b.dataset.i; if (S.pick === k && S.t3.mode === a) { S.pick = null; S.t3.mode = null; } else { S.pick = k; S.t3.mode = a; S.moveSel = null; }
-  if (a === 'm' && S.pick != null) { const id = T3.TEAM[k], L = S.place.a.map((p, t) => (stackable(p, id) ? t : -1)).filter(t => t >= 0); if (L.length === 1) return tapTile(L[0]); } /* 합성할 곳이 하나뿐이면 바로 */
-  renderField(); renderPool(); tip(t3Tip());
-}
-const t3Tip = () => S.pick == null ? '' : S.t3.mode === 'm' ? `<b>${esc(shortName(T3.TEAM[S.pick]))}</b> 합성 · 같은 지후를 누르세요` : `<b>${esc(shortName(T3.TEAM[S.pick]))}</b> 소환 · 빈 칸을 누르세요`;
+const t3Int = () => Math.min(T3.INT_MAX, Math.floor((S.tok.a || 0) / T3.INT_PER)); /* 지금 저축하면 받을 이자 */
 const t3Left = () => Math.max(0, ((S.t3.dl || 0) - Date.now()) / 1000);
-function t3TmDraw() { const e = $('t3Tm'); if (e) e.textContent = t3Bot(t3Cur()) ? '봇' : Math.ceil(t3Left()) + '초'; }
-function t3Timer() { /* 차례 시간 (사람마다 T3.TURN_SEC · 끝나면 남은 토큰 저축 = 완료) */
-  clearInterval(S.timer); clearTimeout(S.t3.bt); const tot = T3.TURN_SEC; if (t3Bot(t3Cur())) { setRing(tot, tot); t3TmDraw(); S.t3.bt = setTimeout(t3BotAct, T3.BOT_ACT_MS); return; } /* 봇 팀원: 한 수씩 연출 */ setRing(t3Left(), tot); t3TmDraw();
-  S.timer = setInterval(() => { if (S.paused) { S.t3.dl += 250; return; } const l = t3Left(); setRing(l, tot); t3TmDraw(); if (l <= 0) { clearInterval(S.timer); if (S.phase === 'deploy') tokSkip(); } }, 250);
+const t3TokOf = i => (i === t3Cur() ? S.tok.a : S.t3.p[t3K(i)].tok) || 0; /* 차례인 사람은 S.tok.a 에 끼워져 있다 */
+function t3Css() { if ($('t3Css')) return; const st = document.createElement('style'); st.id = 't3Css';
+  st.textContent = `html body #screen-battle.t3bot.t3bot.t3bot.t3bot.t3bot #pool, html body #screen-battle.t3bot.t3bot.t3bot.t3bot.t3bot #tokBar button, html body #screen-battle.t3bot.t3bot.t3bot.t3bot.t3bot #h4go button { filter: grayscale(1); pointer-events: none; }
+html body #screen-battle #pool .pcard.pcard .t3ab.t3ab.t3ab { position: absolute !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: 7px !important; width: auto !important; height: 26px !important; display: flex !important; gap: 4px !important; margin: 0 !important; padding: 0 !important; background: none !important; z-index: 4 !important; transform: none !important; }
+html body #screen-battle #pool .pcard.pcard .t3ab.t3ab.t3ab button { all: unset; flex: 1 1 0 !important; height: 26px !important; min-width: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; border-radius: 7px !important; background: #2b2f36 !important; color: #fff !important; font: 400 12px/1 'U5 Body', var(--font) !important; box-shadow: inset 0 -3px 0 #000 !important; cursor: pointer !important; white-space: nowrap !important; text-indent: 0 !important; letter-spacing: 0 !important; visibility: visible !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; overflow: visible !important; }
+html body #screen-battle #pool .pcard.pcard .t3ab.t3ab.t3ab button.mg { background: #3d8bff !important; box-shadow: inset 0 -3px 0 #2459c4 !important; }
+html body #screen-battle #pool .pcard.pcard .t3ab.t3ab.t3ab button.sel { background: #ffc21a !important; color: #3a2600 !important; box-shadow: inset 0 0 0 2px #4a3208, inset 0 -3px 0 #d48d00 !important; }
+html body #screen-battle #pool .pcard.pcard .t3ab.t3ab.t3ab button.off { background: #e3e6ea !important; color: #a3a9b0 !important; box-shadow: none !important; pointer-events: none !important; }
+html body #screen-battle #tokBar .tlw #btnTokRr.t3dial { cursor: default; }
+#btnTokRr.t3dial svg .bg { stroke: #e3e6ea; } #btnTokRr.t3dial svg .fg { stroke: #ffc21a; } #btnTokRr.t3dial.bot svg .fg { stroke: #9aa3ad; }
+#tokBar .t3mt { font-size: 12px; margin: 0 4px; opacity: .8; }
+#fdeckA .t3m .t3l { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-family: 'U5 Title', var(--font); font-size: 16px; color: #2b2f36; }
+#fdeckA .t3m.ok .t3l { color: #a3a9b0; } #fdeckA .t3m .t3k { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; font-size: 11px; font-style: normal; color: #4a5058; white-space: nowrap; } #fdeckA .t3m.on .t3k { color: #b88700; }
+#t3Track { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; align-items: center; gap: 6px; z-index: 3; font-family: 'U5 Body', var(--font); }
+#t3Track small { font-size: 12px; color: #8f969e; margin-right: 2px; }
+#t3Track i { font-style: normal; height: 26px; padding: 0 11px; border-radius: 8px; display: flex; align-items: center; font-size: 13px; background: #3b4048; color: #c8cdd3; }
+#t3Track i.ok { color: #7d848c; } #t3Track i.on { background: #fff; color: #2b2f36; } #t3Track i.on.me { background: #ffc21a; color: #3a2600; }
+#t3Track u { text-decoration: none; color: #5b626b; font-size: 11px; }
+#screen-battle.combat #t3Track, #t3Track[hidden] { display: none; }
+#field .unit .t3ow { position: absolute; right: -3px; bottom: -3px; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; background: #2b2f36; color: #fff; font-size: 11px; font-style: normal; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; z-index: 3; pointer-events: none; }
+#field .unit .t3ow.me { background: #ffc21a; color: #3a2600; }`;
+  document.head.appendChild(st); }
+function t3Draw() { /* renderPool 이 부른다 (3:3 이 아니면 class · 차례 줄만 끈다) */
+  const sb = $('screen-battle'); if (!sb) return; const on = t3On(); sb.classList.toggle('t3', on); sb.classList.toggle('t3bot', on && t3Bot(t3Cur()));
+  const tr = $('t3Track'); if (!on) { if (tr) tr.hidden = true; return; }
+  t3Css(); if (S.pick == null) S.t3.mode = null; t3Hud(); tokBar();
+}
+function t3Hud() { /* 위 왼쪽: 덱 자리에 팀원 셋 (지금 차례 = 노란 테두리 · 아래 글 = 토큰) · 라운드 줄 왼쪽: 차례 순서 */
+  const d = $('fdeckA'), n = $('hudNickA'), cur = S.phase === 'deploy' || S.phase === 'deploy-resolve' ? t3Cur() : -1;
+  if (n && n.textContent !== '우리 팀') n.textContent = '우리 팀';
+  if (d) d.innerHTML = [0, 1, 2].map(i => `<span class="sg t3m${cur === i ? ' on' : ''}${S.t3.done[i] ? ' ok' : ''}" style="--rc:${cur === i ? '#ffc21a' : '#9aa3ad'}; --rb:#fff" title="${t3Name(i)}"><b class="t3l">${i === 0 ? '나' : i}</b><i class="t3k">${cur === i ? '차례' : tokF(t3TokOf(i))}</i></span>`).join('');
+  let tr = $('t3Track'); const mid = $('hudMid'); if (!tr && mid && mid.parentNode) { tr = document.createElement('div'); tr.id = 't3Track'; mid.parentNode.appendChild(tr); } if (!tr) return;
+  tr.hidden = false; tr.innerHTML = '<small>차례</small>' + S.t3.order.map((p, k) => `<i class="${k === S.t3.i ? 'on' : ''}${p === 0 ? ' me' : ''}${S.t3.done[p] ? ' ok' : ''}">${t3Name(p)}${S.t3.done[p] ? ' ✓' : ''}</i>`).join('<u>▶</u>');
+}
+function t3Btns(id, i, m) { /* 카드 아래 [소환 값] [합성 값] (일반전의 가격 칸 자리) */
+  const bot = t3Bot(t3Cur()), dep = S.phase === 'deploy' && !bot, pc = tokCost(id, 'a', true), mc = tokCost(id, 'a'), tk = S.tok.a, sel = S.pick === i ? S.t3.mode : null;
+  const okP = dep && pc < 99 && tk >= pc && canPlaceNew('a', id), okM = dep && m && tk >= mc;
+  return `<span class="t3ab"><button type="button" data-t3a="p" data-i="${i}" class="${okP ? '' : 'off'}${sel === 'p' ? ' sel' : ''}">소환 ${pc >= 99 ? '—' : tokF(pc)}</button><button type="button" data-t3a="m" data-i="${i}" class="mg${okM ? '' : ' off'}${sel === 'm' ? ' sel' : ''}">합성 ${tokF(mc)}</button></span>`; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pool [data-t3a]'); if (!b) return; e.stopPropagation(); e.preventDefault();
+  if (!t3On() || b.classList.contains('off') || S.phase !== 'deploy' || t3Bot(t3Cur())) return; t3Act(+b.dataset.i, b.dataset.t3a); }, true);
+function t3Act(i, a) { /* 소환 · 합성 버튼: 고른 뒤 칸을 누른다 (합성할 곳이 하나뿐이면 바로) */
+  if (S.pick === i && S.t3.mode === a) { S.pick = null; S.t3.mode = null; } else { S.pick = i; S.t3.mode = a; S.moveSel = null; }
+  if (a === 'm' && S.pick != null) { const id = S.pool[i], L = S.place.a.map((p, t) => (stackable(p, id) ? t : -1)).filter(t => t >= 0); if (L.length === 1) return tapTile(L[0]); }
+  renderPool(); renderField(); tip();
+}
+function t3Dial() { /* 리롤 자리: 차례 다이얼 (누구 차례 · 남은 초 · 둥근 게이지) */
+  const i = t3Cur(), bot = t3Bot(i), l = t3Left(), off = (56.5 * (1 - (bot ? 1 : l / T3.TURN_SEC))).toFixed(1);
+  return `<div id="btnTokRr" class="t3dial${bot ? ' bot' : ''}" role="timer" aria-label="${t3Name(i)} 차례"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="bg" cx="12" cy="12" r="9" fill="none" stroke-width="3"></circle><circle class="fg" id="t3DialR" cx="12" cy="12" r="9" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="${off}" transform="rotate(-90 12 12)"></circle></svg><b class="pc">${t3Name(i)}</b><small class="pc" id="t3DialS">${bot ? '고르는 중' : Math.ceil(l) + '초'}</small><span class="c mo" id="t3DialC">${bot ? '…' : Math.ceil(l)}</span><span class="mo">${t3Name(i)}</span></div>`; }
+function t3DialTick() { const l = t3Left(), r = $('t3DialR'), s = $('t3DialS'), c = $('t3DialC'); if (r) r.setAttribute('stroke-dashoffset', (56.5 * (1 - l / T3.TURN_SEC)).toFixed(1)); if (s) s.textContent = Math.ceil(l) + '초'; if (c) c.textContent = Math.ceil(l); }
+function t3TipMsg() { const i = t3Cur(), id = S.pick != null ? S.pool[S.pick] : null, nm = id ? `<b>${esc(shortName(id))}</b>` : '';
+  if (t3Bot(i)) return `<b>${t3Name(i)} 차례</b> · ${S.t3.msg ? esc(S.t3.msg) : '고르는 중'}`;
+  if (id && S.t3.mode === 'p') return `${nm} 소환 · 빈 칸을 누르세요`;
+  if (id && S.t3.mode === 'm') return `${nm} 합성 · 같은 지후를 누르세요 (팀원 것도 돼요)`;
+  if (id) return `${nm} · 빈 칸에 소환 · 같은 지후에 합성`;
+  return `<b>내 차례</b> · 카드에서 소환 또는 합성`; }
+const t3DoneSub = () => `남은 ${tokF(S.tok.a)} 저축 · 이자 +${t3Int()}`;
+function t3Timer() { /* 차례 시간 (사람마다 T3.TURN_SEC · 끝나면 남은 토큰 저축 = 완료) · 봇 팀원은 한 수씩 연출 */
+  clearInterval(S.timer); clearTimeout(S.t3.bt); const tot = T3.TURN_SEC; if (t3Bot(t3Cur())) { setRing(tot, tot); S.t3.bt = setTimeout(t3BotAct, T3.BOT_ACT_MS); return; } setRing(t3Left(), tot); t3DialTick();
+  S.timer = setInterval(() => { if (S.paused) { S.t3.dl += 250; return; } const l = t3Left(); setRing(l, tot); t3DialTick(); if (l <= 0) { clearInterval(S.timer); if (S.phase === 'deploy') tokSkip(); } }, 250);
 }
 // ── 3:3 3단계: 봇 5명 (팀원 2 = 내 팀 차례에 하나씩 연출 · 상대 3 = 라운드 시작에 한꺼번에 · 전투 때 공개) ──
 // 판단 순서 (구안서 「봇 5명 > 배치」): ① 앞줄 빈 칸 → 팀의 앞라인 지후 ② 팀 유닛이 라운드 × 2 보다 적으면 → 보드에 가장 적은 팀 지후 ③ 가장 높은 레벨에 합성 (내가 키우는 유닛 S.t3.grow 는 빼고) ④ 2라운드까지 수입 업그레이드 ⑤ 저축
@@ -36819,10 +36838,10 @@ function t3BotPick(side) { /* 봇 한 수: { k: 'p' | 'm', id, t } · 'up' · nu
 }
 function t3BotAct() { /* 팀원 봇 한 수 (T3.BOT_ACT_MS 마다 · 할 게 없으면 저축 = 완료) */
   if (!t3On() || S.phase !== 'deploy' || !t3Bot(t3Cur())) return; const i = t3Cur();
-  if ((S.t3.n = (S.t3.n | 0) + 1) > 14) return tokSkip();
-  const a = t3BotPick('a'); if (!a) { S.t3.msg = `${t3Name(i)} · 저축`; return tokSkip(); }
-  if (a === 'up') { S.tok.a = r1(S.tok.a - upCost('a')); S.inc.a++; S.t3.msg = `${t3Name(i)} · 수입 업그레이드`; renderPool(); return t3Timer(); }
-  S.t3.msg = `${t3Name(i)} · ${shortName(a.id)} ${a.k === 'm' ? '합성' : '소환'}`; commitAct(a);
+  if ((S.t3.n = (S.t3.n | 0) + 1) > 14) return commitAct({ k: 's', end: 1 });
+  const a = t3BotPick('a'); if (!a) { S.t3.msg = '저축'; return commitAct({ k: 's', end: 1 }); }
+  if (a === 'up') { S.tok.a = r1(S.tok.a - upCost('a')); S.inc.a++; S.t3.msg = '수입 업그레이드'; renderPool(); tip(); r3Dep(); return t3Timer(); }
+  S.t3.msg = `${shortName(a.id)} ${a.k === 'm' ? '합성' : '소환'}`; commitAct(a);
 }
 function t3EnemyAll() { /* 상대 팀 3명: 라운드 시작에 차례대로 · 사람마다 자기 토큰 (배치 단계 동안 숨김 · 전투 때 공개) */
   for (const i of S.t3.order) { const P = S.t3.q[t3K(i)]; S.tok.e = P.tok; S.inc.e = P.inc; S.t3.ei = i;
