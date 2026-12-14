@@ -16,7 +16,7 @@
 3. 진영을 6개로 늘린다 — 전투 엔진을 바꿔야 해서 버림.
 
 ## 정한 것
-- 설정 `T3` 한 곳: `PERSONAL` (false = 팀 공용 토큰) · `SHARED_BOARD` (false = 한 사람 한 줄) · 개인 수입 `INC` [4,3,3,4,4,4,4] · 합성 `MERGE_K` 0.7 · 물량 `CROWD_FROM` 3 · 이자 `INT_PER` 4 / `INT_MAX` 2 · 가격 상한 `PRICE_CAP` 5 · 체력 `HP_K` 1 (처음 2 → 원래 체력으로 · 사용자 2026-12-14) · 차례 `TURN_SEC` 15 · 봇 행동 `BOT_ACT_MS` · 팀 `TEAM` (화염 · 얼음 · 검).
+- 설정 `T3` 한 곳: `PERSONAL` (false = 팀 공용 토큰) · `SHARED_BOARD` (false = 한 사람 한 줄) · 개인 수입 `INC` [4,3,3,4,4,4,4] · 합성 `MERGE_K` 1 (처음 0.7 → 원래 설치 비용 · 사용자 2026-12-14) · 물량 `CROWD_FROM` 3 · 이자 `INT_PER` 4 / `INT_MAX` 2 · 가격 상한 `PRICE_CAP` 5 · 체력 `HP_K` 1 (처음 2 → 원래 체력으로 · 사용자 2026-12-14) · 차례 `TURN_SEC` 15 · 봇 행동 `BOT_ACT_MS` · 팀 `TEAM` (화염 · 얼음 · 검).
 - 경기 상태 `S.t3 = { p: [{ tok, inc, end }×3], order, cur, e: 상대 팀 }` · 차례 순서는 라운드마다 돈다.
 - 유닛 주인 `S.place.a[t].ow` (합성 · 자리 바꿈에도 그대로) · 옮기기는 자기 유닛만 · 합성은 누구 것에든.
 - 물량 비용은 이미 진영 보드 전체를 센다 (`crowdN`) → 팀 전체.
