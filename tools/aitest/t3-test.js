@@ -36,8 +36,8 @@ const { aiOpen } = require('./ai.js');
     ok(o.p0 === r3.p0 + 3, `사람 0 토큰 ${o.p0}`);
   } catch (e) { ok(false, '2라운드: ' + e.message); }
   /* 2단계 (인게임 시안): 카드 [소환] [합성] · 차례 다이얼 · 팀원 셋 · 차례 줄 · 「완료」 · 주인 딱지 (node tools/aitest/t3-test.js [스크린샷.png]) */
-  const b = await g.js("({ n: document.querySelectorAll('#pool .pcard').length, ab: document.querySelectorAll('#pool .t3ab button').length, dial: !!document.querySelector('#tokBar .t3dial'), mem: document.querySelectorAll('#fdeckA .t3m').length, tr: document.querySelectorAll('#t3Track i').length, go: (document.querySelector('#btnTokSkip b') || {}).textContent, ow: document.querySelectorAll('#field .unit .t3ow').length })");
-  ok(b.n === 3 && b.ab === 6 && b.dial && b.mem === 3 && b.tr === 3 && b.go === '완료' && b.ow >= 1, '인게임 시안 구조 ' + JSON.stringify(b));
+  const b = await g.js("({ n: document.querySelectorAll('#pool .pcard').length, ab: document.querySelectorAll('#pool .t3ab button').length, dial: !!document.querySelector('#tokBar .t3dial'), mem: document.querySelectorAll('#t3Ids .t3c').length, tr: document.querySelectorAll('#t3Track i').length, go: (document.querySelector('#btnTokSkip b') || {}).textContent, ow: document.querySelectorAll('#field .unit .t3ow').length })");
+  ok(b.n === 3 && b.ab === 6 && b.dial && b.mem === 6 && b.tr === 3 && b.go === '완료' && b.ow >= 1, '인게임 시안 구조 ' + JSON.stringify(b));
   const tp = await g.tap('#pool [data-t3a="p"][data-i="1"]');
   const s1 = await g.js("({ pick: S.pick, mode: S.t3.mode, hot: document.querySelectorAll('#field .tile.hot').length })");
   ok(s1.pick === 1 && s1.mode === 'p' && s1.hot > 0, `[소환] 버튼 → 빈 칸 표시 ${s1.hot} · 누르기 ${JSON.stringify(tp)}`);
