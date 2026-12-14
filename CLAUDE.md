@@ -292,6 +292,11 @@
 - 서버에 쓰는 기능은 실서버로 시험하지 않는다 → 코드 · 규칙만 맞추고 「실서버 미확인 · 규칙 게시 필요」를 알린다.
 - `dlg` 가 다른 dlg 에 밀리면 `null` — 꼭 골라야 하는 창은 null 이면 다시 묻는다.
 
+## PC판 (Electron · 2026-12-14)
+- `desktop/` · 창이 **jihoobattle.kr 을 그대로 연다** (게임 파일을 넣지 않음 → 웹에 푸시하면 PC판도 바로 새 버전 · 업데이트마다 다시 만들 필요 없음) · `index.html` 은 PC판을 따로 모른다 (UA 끝 `JHBT-Desktop/<버전>` 만 붙여 둠 · 스팀 기능을 붙일 때 쓴다).
+- `cd desktop` → `npm install` (처음 한 번) → `npm start` (켜 보기) · `npm run pack` → `desktop/out/JHBT-win32-x64/JHBT.exe` (폴더째 배포 · 약 360MB · 대부분 Electron 자체) · 바깥 주소는 PC 브라우저로 · 구글 · 파이어베이스 로그인 창만 앱 안 새 창 · F11 전체 화면 · F5 새로고침 · 인터넷이 없으면 `offline.html`.
+- 스팀은 아직 (등록비 · 스팀 로그인 ↔ Firebase 연결 서버 함수 · 결제는 스팀 결제만 · `steamworks.js`).
+
 ## 안드로이드 앱 (APK)
 - **Capacitor 7** · `app/` (패키지 `kr.jihoobattle.app` · 바꿀 수 없음) · 게임 파일을 APK 안에 → 업데이트마다 새 APK.
 - 만들기: `cd app` → `npm run sync` (`tools/app-sync.js`) → `cd android` → `JAVA_HOME=<JDK 21> ./gradlew.bat assembleRelease` → `app/android/app/build/outputs/apk/release/app-release.apk`.
