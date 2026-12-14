@@ -34,6 +34,16 @@ const { aiOpen } = require('./ai.js');
     ok(o.cur === 1 && o.order === '1,2,0', `2라운드 순서 ${o.order}`);
     ok(o.p0 === r3.p0 + 3, `사람 0 토큰 ${o.p0}`);
   } catch (e) { ok(false, '2라운드: ' + e.message); }
+  /* 2단계: 버튼 화면 · 소환 버튼 · 차례 시간 (node tools/aitest/t3-test.js [스크린샷.png]) */
+  const b = await g.js("({ n: document.querySelectorAll('#t3Bar .t3c').length, hid: $('t3Bar').hidden, pool: getComputedStyle($('pool')).display })");
+  ok(b.n === 3 && !b.hid && b.pool === 'none', `버튼 화면 · 카드 ${b.n}`);
+  if (process.argv[2]) await g.shot(process.argv[2]);
+  const tp = await g.tap('#t3Bar button[data-a="p"][data-i="1"]');
+  const s2 = await g.js("(() => { const t = S.place.a.findIndex(p => !p); tapTile(t); return { p: S.place.a[t] && S.place.a[t].id, ow: S.place.a[t] && S.place.a[t].ow }; })()");
+  ok(s2.p === 'ice' && s2.ow === 1, `소환 버튼 → ${s2.p} · 주인 ${s2.ow} · 누르기 ${JSON.stringify(tp)}`);
+  await g.until("S.phase === 'deploy'", 5000);
+  await g.js("S.t3.dl = Date.now() - 1");
+  ok(await g.until("S.phase === 'deploy' && t3Cur() === 2", 5000), '차례 시간 끝 → 다음 사람');
   ok(!g.errors.length, '오류 ' + JSON.stringify(g.errors.slice(0, 3)));
   g.close(); console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);
 })();

@@ -25908,7 +25908,7 @@ function tokRound() { // 라운드 시작: 토큰 지급 (50:50 재경기면 그
   if (t3On()) t3Park(); /* 3:3: 지금 사람 토큰을 자기 칸으로 */ const taxRe = !!S.reTok; /* R3.17 build 7 50:50 재경기면 그 라운드의 세금은 없던 일 */
   if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.loan = o.ln || null; if (o.t3 && S.t3) S.t3 = o.t3; S.reTok = null; }
   else { S.tokPrev = { a: S.tok.a, e: S.tok.e }; /* R3.10 build 7 적금통장: 이전 라운드에 남은 토큰 */ ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s === 'e' && S.botPlus ? 'a' : s] | 0) /* 봇은 유저의 업그레이드 단계를 따른다 */ + (s === 'e' ? botTokAdd() : 0) + (isDeathmatch() ? TOK.DM : 0) + (S.bls ? blsV(s, 'tokR') : 0) + ((S.round | 0) <= 1 && S.art ? av('wallet', s) : 0) /* 지후의 지갑 */); }); artRoundTok(); } /* R3.4 build 6 적금통장 */
-  if (taxRe) S.tax = null; else taxCollect(); /* R3.17 build 7 세무 지후 [세금] */ if (t3On()) { if (!taxRe) t3Round(); t3Load(t3Cur()); } /* 3:3 개인 수입 · 차례 순서 */
+  if (taxRe) S.tax = null; else taxCollect(); /* R3.17 build 7 세무 지후 [세금] */ if (t3On()) { if (!taxRe) t3Round(); t3Load(t3Cur()); S.t3.dl = Date.now() + T3.TURN_SEC * 1000; } /* 3:3 개인 수입 · 차례 순서 */
   S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr, ln: S.loan || null, t3: S.t3 && t3On() ? JSON.parse(JSON.stringify(S.t3)) : undefined }); /* R3.17 build 7 사채업자 빚도 · 3:3 사람마다 토큰 */
 }
 function tokUp() { // 업그레이드: 4 · 6 · 8토큰 → 라운드당 토큰 +1 (최대 8)
@@ -26214,7 +26214,7 @@ function nextDeploy() {
   tip();
   startPickTimer();
 }
-function startPickTimer() {
+function startPickTimer() { if (t3On()) return t3Timer(); /* 3:3 차례 시간 */
   clearInterval(S.timer); S.left = CFG.PICK_TIME; setRing(S.left, CFG.PICK_TIME);
   S.timer = setInterval(() => { if (S.paused) return; /* R3.1 */ S.left--; setRing(Math.max(0, S.left), CFG.PICK_TIME); if (S.left <= 0) { clearInterval(S.timer); autoPlace(); } }, 1000);
 }
@@ -26239,7 +26239,7 @@ function tapTile(t) {
   const me = ME(), p = S.place[me][t];
   if (S.pick != null) {
     const id = S.pool[S.pick];
-    if (p && p.id === id) { if (!stackable(p, id)) return tip(`${CHARS[id].name}은(는) 이미 최대 레벨(Lv${maxLv(id)})이에요.`); banner(id === 'forge' ? '⚒ 강화 시도!' : `${CHARS[id].name} Lv.${p.lv + 1}!`); return commitAct({ k: 'm', id, t }); }
+    if (t3On() && S.t3.mode === 'p' && p) return tip('빈 칸을 누르세요'); if (t3On() && S.t3.mode === 'm' && !p) return tip('합성할 같은 지후를 누르세요'); /* 3:3 소환 · 합성 */ if (p && p.id === id) { if (!stackable(p, id)) return tip(`${CHARS[id].name}은(는) 이미 최대 레벨(Lv${maxLv(id)})이에요.`); banner(id === 'forge' ? '⚒ 강화 시도!' : `${CHARS[id].name} Lv.${p.lv + 1}!`); return commitAct({ k: 'm', id, t }); }
     if (!p && t3On() && !t3TileOk(t3Cur(), t)) return tip('내 줄이 아니에요'); /* 3:3 한 사람 한 줄 */ if (!p) { if (!canPlaceNew(me, id)) return tip('빈 칸이 없어요. 같은 지후에 겹쳐 레벨업하세요.'); if (!canPay(me, id, true)) return tip(tokCost0(id, me, true) >= 99 ? `<b>${CHARS[id].name}</b>는 이미 놓았어요 · 다시 놓으려면 토큰 <b>${tokCost(id, me, true)}</b>` : `토큰이 모자라요 · 새로 놓으려면 <b>${tokCost(id, me, true)}</b> (합체는 <b>${tokCost(id, me)}</b>)`); if (wouldOver(me, id)) return tip(`<b>${CHARS[id].name}</b>는 출격제한 ${OVL_LIM[id]} · 더 놓을 수 없어요`); /* R3.15: 넘겨 놓기 금지 (예전: 놓되 패시브 · 스킬 없음) */ return commitAct({ k: 'p', id, t }); } /* R2.34 */
     return tip('이 칸에는 다른 지후가 있어요. 빈 칸이나 같은 지후를 누르세요.');
   }
@@ -26620,7 +26620,7 @@ function setPhase(t) { // 가운데 필: 단계 이름 (전투 중엔 빨간 점
   $('screen-battle').classList.toggle('deploy', t === '배치 단계'); $('screen-battle').classList.toggle('combat', fight); r3Dep(); if (!fight) { const L = $('bfx'); if (L) L.querySelectorAll('.bcin').forEach(e => e.remove()); } /* R3.0: 전투가 끝나면 컷인 정리 */
 }
 function setRing(left, total) { const t = Math.ceil(left), p = clamp(left / total, 0, 1).toFixed(2), r = setRing.c || (setRing.c = {}); if (r.t !== t) { r.t = t; $('hudTimer').textContent = t; const ug = t <= (total > 20 ? 10 : 5); if (r.u !== ug) { r.u = ug; $('hudMid').classList.toggle('tlurg', ug); } } if (r.p !== p) { r.p = p; $('hudRing').style.setProperty('--p', p); const a = document.querySelector('#screen-battle .r3top'), g = $('h4go'); if (a) a.style.setProperty('--tp', p); if (g) g.style.setProperty('--tp', p); } } /* R3.13 build 9: 탭 아래 줄 · 전투 시작 버튼 줄 (--tp) · 남은 시간이 적으면 주황 (tlurg) */ // R2.12.1: 바뀔 때만 (원은 1% 단위) // 원형 타이머 (남은 비율)
-function renderPool() { if (tlOn() && (S.pool || []).length) { const dp = S.phase === 'deploy', mm = ME(); $('pool').innerHTML = S.pool.map((id, i) => tlCard(id, i, mm, dp)).join(''); return; } /* R3.13 build 9 TUG LINE 카드 */
+function renderPool() { t3Draw(); /* 3:3 배치 화면 */ if (t3On()) return; if (tlOn() && (S.pool || []).length) { const dp = S.phase === 'deploy', mm = ME(); $('pool').innerHTML = S.pool.map((id, i) => tlCard(id, i, mm, dp)).join(''); return; } /* R3.13 build 9 TUG LINE 카드 */
   const deploy = S.phase === 'deploy', me = ME();
   $('pool').innerHTML = (S.pool || []).map((id, i) => { const c = CHARS[id], m = mergeTile(me, id) != null, el = enhOf(me, id); // R2.15 강화
     const ml = m ? S.place[me][mergeTile(me, id)].lv + 1 : 1; /* R3.0 카드 위 레벨 칸 (놓으면 될 레벨) */
@@ -36752,8 +36752,53 @@ function t3Round() { /* tokRound: 라운드 시작 · 사람마다 수입 + 업�
 }
 function t3Pass() { /* 「완료」: 지금 사람 끝 → 다음 사람 (남은 사람이 있으면 true) */
   t3Park(); S.t3.done[t3Cur()] = true;
-  while (S.t3.i < 2) { S.t3.i++; if (!S.t3.done[t3Cur()]) { t3Load(t3Cur()); banner(`${t3Name(t3Cur())} 차례`); return true; } }
+  while (S.t3.i < 2) { S.t3.i++; if (!S.t3.done[t3Cur()]) { t3Load(t3Cur()); S.t3.dl = Date.now() + T3.TURN_SEC * 1000; banner(`${t3Name(t3Cur())} 차례`); return true; } }
   S.end.a = true; return false;
+}
+// ── 3:3 2단계: 배치 화면 (내 차례에 소환 · 합성 · 저축 · 수입 업그레이드 · 차례 시간) · 모양은 임시 (경쟁전 UI 는 마지막에 디자인) ──
+const t3Inc = r => (r <= 1 ? T3.INC[0] : T3.INC[Math.min(r, T3.INC.length) - 1]); /* 라운드 r 의 개인 수입 */
+function t3Css() { if ($('t3Css')) return; const st = document.createElement('style'); st.id = 't3Css';
+  st.textContent = `html body #screen-battle.t3.t3.t3.t3.t3 #pool, html body #screen-battle.t3.t3.t3.t3.t3 #tokBar, html body #screen-battle.t3.t3.t3.t3.t3 #h4go { display: none !important; } /* df2 처럼 예전 배치 칸을 덮는다 */
+#screen-battle.combat #t3Bar { display: none; }
+#t3Bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 40; background: #fff; color: #222; border-radius: 10px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); min-width: 440px; }
+#t3Bar[hidden] { display: none; }
+#t3Bar .t3h { display: flex; gap: 12px; align-items: baseline; font-size: 14px; margin-bottom: 6px; }
+#t3Bar .t3h .tm { margin-left: auto; color: #f04a14; font-weight: 700; }
+#t3Bar .t3cs { display: flex; gap: 8px; }
+#t3Bar .t3c { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 8px; background: #f1f3f5; }
+#t3Bar .t3c.on { outline: 2px solid #f04a14; }
+#t3Bar .t3c .pp { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: block; }
+#t3Bar .t3c .pp img { width: 100%; height: 100%; object-fit: cover; }
+#t3Bar button { border: 0; border-radius: 6px; padding: 5px 8px; background: #2f6fde; color: #fff; font: inherit; font-size: 13px; cursor: pointer; width: 100%; }
+#t3Bar button.sel { background: #f04a14; }
+#t3Bar button.off { background: #b9bfc6; color: #eef0f2; pointer-events: none; }
+#t3Bar .t3b { display: flex; gap: 8px; margin-top: 6px; }
+#t3Bar .t3b .go { background: #1a9c55; }`;
+  document.head.appendChild(st); }
+function t3Draw() { /* renderPool 이 부른다 (3:3 이 아니면 class 만 끈다) */
+  const sb = $('screen-battle'); if (!sb) return; const on = t3On(); sb.classList.toggle('t3', on); let el = $('t3Bar'); if (!on) { if (el) el.hidden = true; return; }
+  if (!el) { t3Css(); el = document.createElement('div'); el.id = 't3Bar'; sb.appendChild(el); el.addEventListener('click', t3Click); }
+  if (S.pick == null) S.t3.mode = null;
+  const dep = S.phase === 'deploy', i = t3Cur(), tk = S.tok.a, it = Math.min(T3.INT_MAX, Math.floor(tk / T3.INT_PER)), md = S.t3.mode;
+  el.hidden = !(dep || S.phase === 'deploy-resolve');
+  const card = (id, k) => { const pc = tokCost(id, 'a', true), mc = tokCost(id, 'a'), cp = dep && pc < 99 && tk >= pc && canPlaceNew('a', id), cm = dep && mergeTile('a', id) != null && tk >= mc;
+    return `<div class="t3c${S.pick === k ? ' on' : ''}"><span class="pp">${pic(skinS('a', id))}</span><b>${esc(shortName(id))}</b><button type="button" data-a="p" data-i="${k}" class="${cp ? '' : 'off'}${S.pick === k && md === 'p' ? ' sel' : ''}">소환 ${pc >= 99 ? '—' : tokF(pc)}</button><button type="button" data-a="m" data-i="${k}" class="${cm ? '' : 'off'}${S.pick === k && md === 'm' ? ' sel' : ''}">합성 ${tokF(mc)}</button></div>`; };
+  el.innerHTML = `<div class="t3h"><b>${esc(t3Name(i))} 차례</b><span>${S.t3.i + 1} / 3</span><span>토큰 <b>${tokF(tk)}</b> · 다음 수입 +${t3Inc((S.round | 0) + 1) + (S.inc.a | 0)}</span><span class="tm" id="t3Tm"></span></div><div class="t3cs">${T3.TEAM.map(card).join('')}</div>`
+    + `<div class="t3b"><button type="button" data-a="up" class="${dep && canUp('a') ? '' : 'off'}">수입 업그레이드 ${S.inc.a >= TOK.MAX_INC ? 'MAX' : tokF(upCost('a'))}</button><button type="button" data-a="done" class="go${dep ? '' : ' off'}">완료 · 저축 ${tokF(tk)}${it ? ` (이자 +${it})` : ''}</button></div>`;
+  t3TmDraw();
+}
+function t3Click(e) { const b = e.target.closest('button'); if (!b || b.classList.contains('off') || S.phase !== 'deploy') return; const a = b.dataset.a;
+  if (a === 'up') return tokUp(); if (a === 'done') return tokSkip();
+  const k = +b.dataset.i; if (S.pick === k && S.t3.mode === a) { S.pick = null; S.t3.mode = null; } else { S.pick = k; S.t3.mode = a; S.moveSel = null; }
+  if (a === 'm' && S.pick != null) { const id = T3.TEAM[k], L = S.place.a.map((p, t) => (stackable(p, id) ? t : -1)).filter(t => t >= 0); if (L.length === 1) return tapTile(L[0]); } /* 합성할 곳이 하나뿐이면 바로 */
+  renderField(); renderPool(); tip(t3Tip());
+}
+const t3Tip = () => S.pick == null ? '' : S.t3.mode === 'm' ? `<b>${esc(shortName(T3.TEAM[S.pick]))}</b> 합성 · 같은 지후를 누르세요` : `<b>${esc(shortName(T3.TEAM[S.pick]))}</b> 소환 · 빈 칸을 누르세요`;
+const t3Left = () => Math.max(0, ((S.t3.dl || 0) - Date.now()) / 1000);
+function t3TmDraw() { const e = $('t3Tm'); if (e) e.textContent = Math.ceil(t3Left()) + '초'; }
+function t3Timer() { /* 차례 시간 (사람마다 T3.TURN_SEC · 끝나면 남은 토큰 저축 = 완료) */
+  clearInterval(S.timer); const tot = T3.TURN_SEC; setRing(t3Left(), tot); t3TmDraw();
+  S.timer = setInterval(() => { if (S.paused) { S.t3.dl += 250; return; } const l = t3Left(); setRing(l, tot); t3TmDraw(); if (l <= 0) { clearInterval(S.timer); if (S.phase === 'deploy') tokSkip(); } }, 250);
 }
 function t3End(win, note) { /* 결과: 보상 · 점수 없음 (1~3단계) */
   sfx(win ? 'match_win' : 'match_lose'); $('resTitle').textContent = note && note.includes('무승부') ? '무승부' : win ? '승리' : '패배'; $('resMeta').textContent = 'TEAM 3:3 · 시험판';
