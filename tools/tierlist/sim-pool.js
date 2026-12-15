@@ -21,6 +21,7 @@ function simWorker(o = {}) {
 
 // 일꾼 수: 요청한 수를 넘지 않고 · CPU 는 2개 남기고 · 메모리는 1.5GB 남긴다 (일꾼 하나 약 150MB)
 function autoWorkers(want, perMB = 150) {
+  if (process.env.JHBT_FORCE_W) return Math.max(1, want); /* 사용자가 일꾼 수를 직접 정할 때 (메모리 검사 건너뜀) */
   const cpu = Math.max(1, os.cpus().length - 2), mem = Math.max(1, Math.floor((os.freemem() / 1048576 - 1536) / perMB));
   return Math.max(1, Math.min(want, cpu, mem));
 }
