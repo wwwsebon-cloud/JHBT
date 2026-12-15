@@ -27,7 +27,7 @@ function pairs(ids, n, seed, extra = []) { // 섞은 주머니에서 10기씩 (�
   for (let p = 0; p < n; p++) { const t = []; let guard = 0; while (t.length < 10 && guard++ < 1000) { if (!bag.length) refill(); const k = bag.findIndex(id => !t.includes(id)); if (k < 0) { refill(); continue; } t.push(bag.splice(k, 1)[0]); } out.push(t); }
   return out;
 }
-const jobsOf = (P, g0, seed0) => P.flatMap((t, p) => [0, 1].map(sw => { const g = g0 + p * 2 + sw; return { g, a: sw ? t.slice(5) : t.slice(0, 5), e: sw ? t.slice(0, 5) : t.slice(5), seed: seed0 + (g >> 1) }; }));
+const jobsOf = (P, g0, seed0) => P.flatMap((t, p) => [0, 1].map(sw => { const g = g0 + p * 2 + sw; return { g, a: sw ? t.slice(5) : t.slice(0, 5), e: sw ? t.slice(0, 5) : t.slice(5), seed: seed0 + (g >> 1), rk: (g >> 1) & 1 ? 'A' : 'S' }; /* R4.2: 경기 짝마다 랭크 A · S 번갈아 (절반씩) */ }));
 const readL = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) : [];
 
 (async () => {
@@ -53,14 +53,14 @@ const readL = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').fil
   else for (let w = 0; w < WORKERS; w++) { const g = await openOne(w); if (g) pages.push(g); }
   if (!pages.length) throw new Error('일꾼을 하나도 못 열었어요');
   console.error(`일꾼 ${pages.length}개 (${ENGINE === 'node' ? 'Node' : '크롬'}) · ${sec()}초`);
-  const run = async job => { const g = pages[job.w]; const call = MODE === 'quick' ? `JSON.stringify(__tl.fight(${JSON.stringify(job.a)}, ${JSON.stringify(job.e)}, ${job.seed}))` : `JSON.stringify(__tm.match(${JSON.stringify(job.a)}, ${JSON.stringify(job.e)}, ${job.seed}))`;
+  const run = async job => { const g = pages[job.w]; const call = MODE === 'quick' ? `JSON.stringify(__tl.fight(${JSON.stringify(job.a)}, ${JSON.stringify(job.e)}, ${job.seed}))` : `JSON.stringify(__tm.match(${JSON.stringify(job.a)}, ${JSON.stringify(job.e)}, ${job.seed}, '${job.rk || 'S'}'))`;
     try { const v = MODE === 'quick' ? await g.page(call) : await g.js(call); return typeof v === 'string' && v[0] === '{' ? JSON.parse(v) : { w: 'err', msg: String(v).slice(0, 200) }; } catch (err) { return { w: 'err', msg: String(err.message || err).slice(0, 200) }; } };
   const NS = MODE === 'quick' ? 'tl' : 'tm', ids = JSON.parse(await pages[0][MODE === 'quick' ? 'page' : 'js'](`JSON.stringify(__${NS}.ids)`));
   fs.writeFileSync(path.join(W, 'info.json'), await pages[0][MODE === 'quick' ? 'page' : 'js'](`JSON.stringify(__${NS}.info)`));
   const OUT = path.join(W, MODE === 'quick' ? 't5_0.jsonl' : 'pm.jsonl'), PLAN = path.join(W, 'pm-plan.jsonl'), RUF = path.join(W, 'reuse.json'), recs = readL(OUT), done = new Set(recs.map(r => r.g));
   async function runAll(jobs) { // 일꾼마다 큐에서 하나씩 · 끝나는 대로 다음
     const q = jobs.filter(j => !done.has(j.g)), out = fs.createWriteStream(OUT, { flags: 'a' }); let n = 0, errs = 0; const N = q.length;
-    await Promise.all(pages.map(async (_, w) => { while (q.length) { const j = q.shift(), r = await run({ ...j, w }); if (r.w === 'err') errs++; const rec = { g: j.g, a: j.a, e: j.e, seed: j.seed, r }; recs.push(rec); done.add(j.g); out.write(JSON.stringify(rec) + '\n');
+    await Promise.all(pages.map(async (_, w) => { while (q.length) { const j = q.shift(), r = await run({ ...j, w }); if (r.w === 'err') errs++; const rec = { g: j.g, a: j.a, e: j.e, seed: j.seed, rk: j.rk || 'S', r }; recs.push(rec); done.add(j.g); out.write(JSON.stringify(rec) + '\n');
       if (++n % 200 === 0) console.error(`  ${n} / ${N} · ${sec()}초`); } }));
     await new Promise(r => out.end(r)); if (errs) console.error(`  오류 ${errs}개 (첫 오류: ${(recs.find(r => r.r.w === 'err') || { r: {} }).r.msg})`);
   }
@@ -69,13 +69,13 @@ const readL = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').fil
     const say = m => { console.error('가져오기: ' + m); const o = { from: dir, changed: ids, n: 0, why: m }; fs.writeFileSync(RUF, JSON.stringify(o)); return o; };
     const ofp = path.join(dir, 'fp.json'); if (!fs.existsSync(ofp)) return say('지난 폴더에 fp.json 이 없어 전체를 잽니다');
     const old = JSON.parse(fs.readFileSync(ofp, 'utf8')), changed = ids.filter(id => old[id] !== FP[id]), same = new Set(ids.filter(id => old[id] === FP[id]));
-    const cand = readL(path.join(dir, 'pm.jsonl')).filter(x => x.r && x.r.w !== 'err' && x.a.concat(x.e).every(id => same.has(id)));
+    const cand = readL(path.join(dir, 'pm.jsonl')).filter(x => x.r && x.r.w !== 'err' && x.rk /* R4.2: A · S 를 나눠 잰 경기만 (예전 폴더는 모두 S 라 못 씀) */ && x.a.concat(x.e).every(id => same.has(id)));
     console.error(`가져오기: 바뀐 · 신규 지후 ${changed.length}기 (${changed.slice(0, 15).join(' ')}${changed.length > 15 ? ' …' : ''}) · 가져올 수 있는 경기 ${cand.length}`);
     if (cand.length < 200) return say('가져올 경기가 너무 적어 전체를 잽니다');
     const K = Math.min(60, cand.length), pick = [...Array(K)].map((_, i) => cand[Math.floor(i * cand.length / K)]); let eq = 0;
-    const q = pick.slice(); await Promise.all(pages.map(async (_, w) => { while (q.length) { const x = q.shift(), v = await run({ a: x.a, e: x.e, seed: x.seed, w }); if (JSON.stringify(v) === JSON.stringify(x.r)) eq++; } }));
+    const q = pick.slice(); await Promise.all(pages.map(async (_, w) => { while (q.length) { const x = q.shift(), v = await run({ a: x.a, e: x.e, seed: x.seed, rk: x.rk, w }); if (JSON.stringify(v) === JSON.stringify(x.r)) eq++; } }));
     if (eq < K * 0.95) return say(`다시 돌린 ${K}경기 중 ${eq}경기만 같아요 (엔진 · 봇이 바뀜) → 전체를 잽니다`);
-    const out = cand.map((x, i) => ({ g: 1e6 + i, a: x.a, e: x.e, seed: x.seed, r: x.r }));
+    const out = cand.map((x, i) => ({ g: 1e6 + i, a: x.a, e: x.e, seed: x.seed, rk: x.rk, r: x.r }));
     fs.appendFileSync(OUT, out.map(x => JSON.stringify(x)).join('\n') + '\n'); out.forEach(x => { recs.push(x); done.add(x.g); });
     const o = { from: dir, changed, n: out.length, check: `${eq}/${K}` }; fs.writeFileSync(RUF, JSON.stringify(o)); console.error(`가져오기: ${out.length}경기 (검사 ${eq}/${K} 같음)`); return o;
   }
