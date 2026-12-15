@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.2"><meta name="jihoo-build" content="15"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.2"><meta name="jihoo-build" content="16"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -2434,6 +2434,12 @@ body.u2-theme .ms-mvp { background:#3b466b; color:#f2f4fa; border:1px solid #465
 .ev5-ok.pop { animation:ev5Pop .34s cubic-bezier(.2,1.6,.4,1); }
 .ev5.hurry .ev5-time { box-shadow:0 0 0 3px #f0453a, 0 6px 16px rgba(0,0,0,.35); } .ev5.hurry .ev5-time b { color:#ffd0cc; }
 @media (max-height:520px) { .ev5-sp { left:47px; } .ev5-sp.c { left:50%; } .ev5-c .rl { inset:2px; border-radius:9px; } }
+/* R4.2 build 16: 카드 뒷면 (빗금 + ? 마름모) → 한 장씩 뒤집힘 */
+.ev5-c .bk { position:absolute; inset:7px; z-index:5; border-radius:13px; display:none; place-items:center; background:repeating-linear-gradient(45deg, var(--bl, var(--fl)) 0 10px, var(--bm, var(--fm)) 10px 20px); box-shadow:inset 0 0 0 2px var(--fi), inset 0 3px 0 rgba(255,255,255,.35); } .ev5-c.fd .bk { display:grid; }
+.ev5-c .bk i { width:66px; height:66px; transform:rotate(45deg); border-radius:12px; background:var(--fb); box-shadow:0 0 0 3px var(--fd), 0 0 18px var(--bh, var(--fh)); display:grid; place-items:center; }
+.ev5-c .bk b { transform:rotate(-45deg); font:400 34px/1 'U5 Title', var(--font); color:#fff; paint-order:stroke fill; -webkit-text-stroke:5px var(--fd); }
+.g3.ev5-c { --bl:#6a4ad8; --bm:#b49bff; --bh:#f3ecff; }
+@media (max-height:520px) { .ev5-c .bk { inset:5px; border-radius:10px; } .ev5-c .bk i { width:46px; height:46px; border-radius:9px; } .ev5-c .bk b { font-size:24px; -webkit-text-stroke-width:4px; } }
 .tile.ev-vet { background:rgba(255,200,61,.22) !important; box-shadow:inset 0 0 0 3px #ffc83d; } .tile.ev-vet::after { content:'😇'; position:absolute; right:4px; top:2px; font-size:16px; } /* 베테랑 칸 */
 #lifeFx { position:fixed; inset:0; z-index:75; display:none; place-items:center; pointer-events:none; }
 #lifeFx.show { display:grid; animation:lfIn 1.5s ease forwards; }
@@ -26519,14 +26525,14 @@ function evShow(done) { // 이벤트 카드 (R4.2 build 14 ui5): 카드를 눌�
   const pick = i => {
     if (picked || S.rk !== rk) return; picked = true; clearInterval(evShow.iv);
     C.pick[me] = i; evTake(me, C[me][i]); evSnap(); renderField(); sfx('gacha_legend'); sfx('ev_land'); ev5Vib([20, 40, 30]);
-    reel.forEach((R, k) => { if (!landed[k]) { landed[k] = true; R.an.cancel(); R.rl.remove(); rows[k].classList.remove('sp'); } });
+    reel.forEach((R, k) => { if (!landed[k]) { landed[k] = true; R.an.cancel(); R.fl.cancel(); R.rl.remove(); rows[k].classList.remove('sp', 'fd'); } });
     box.classList.add('picked'); list.classList.add('sel'); rows.forEach((r, k) => { r.classList.toggle('on', k === i); r.classList.toggle('off', k !== i); });
     { const r = rows[i]; ev5Re(r, 'pk'); const rg = document.createElement('span'); rg.className = 'ev5-rg'; r.appendChild(rg); setTimeout(() => rg.remove(), 700); ev5Burst(r, 22, true); }
     const o = C[op][C.pick[op]], oe = el.querySelector('.ev5-op'); oe.innerHTML = o ? `<span>${esc(S.nick[op] || '상대')}의 선택</span>${evMiniHtml(o)}` : ''; oe.classList.add('show');
     evShow.tm.push(setTimeout(finish, 2300));
   };
   const choose = i => {
-    if (picked || S.rk !== rk) return; if (!landed[i]) { if (reel[i]) reel[i].an.finish(); return; } /* 도는 카드를 누르면 바로 멈춤 */ if (sel === i) return pick(i);
+    if (picked || S.rk !== rk) return; if (!landed[i]) { const R = reel[i]; if (R) { R.fl.cancel(); if (rows[i].classList.contains('fd')) { rows[i].classList.remove('fd'); sfx('ev_flip'); } R.an.finish(); } return; } /* 도는 카드를 누르면 바로 멈춤 */ if (sel === i) return pick(i);
     const first = ok.disabled; sel = i; list.classList.add('sel'); rows.forEach((r, k) => r.classList.toggle('on', k === i));
     ok.disabled = false; ok.textContent = '이걸로 결정'; if (first) ev5Re(ok, 'pop'); ev5Re(rows[i], 'pop'); ev5Re(rows[i], 'shn'); sfx('ev_sel'); ev5Vib(8);
   };
@@ -26538,10 +26544,13 @@ function evShow(done) { // 이벤트 카드 (R4.2 build 14 ui5): 카드를 눌�
     if (landed.filter(Boolean).length === rows.length) { sfx(g >= 2 ? 'gacha_legend' : g === 1 ? 'gacha_epic' : 'gacha_rare'); box.classList.add('lit'); } };
   rows.forEach((r, i) => { const ic = r.querySelector('.ic'), N = 10 + i * 4, rl = document.createElement('span');
     let h = ''; for (let k = 0; k < N - 1; k++) h += `<i><img src="${ev5Ic(pool[Math.floor(Math.random() * pool.length)])}" alt=""></i>`;
-    rl.className = 'rl'; rl.innerHTML = `<span class="rs">${h}<i>${ev5Art(C[me][i])}</i></span>`; ic.appendChild(rl); r.classList.add('sp');
-    const y = (N - 1) * 100, an = rl.firstChild.animate([{ transform: 'translateY(0)', easing: 'cubic-bezier(.3,.55,.4,1)' }, { offset: 0.88, transform: `translateY(-${y + 9}%)`, easing: 'ease-in-out' }, { transform: `translateY(-${y}%)` }], { duration: 760 + i * 380, delay: 120, fill: 'forwards' });
-    an.onfinish = () => land(i); evShow.an.push(an); reel[i] = { rl, an }; });
-  let tkI = 42; const tk = () => { if (!live() || landed.filter(Boolean).length === rows.length) return; sfx('ev_tick'); tkI = Math.min(140, tkI * 1.06); evShow.tm.push(setTimeout(tk, tkI)); }; evShow.tm.push(setTimeout(tk, 130));
+    rl.className = 'rl'; rl.innerHTML = `<span class="rs">${h}<i>${ev5Art(C[me][i])}</i></span>`; ic.appendChild(rl); r.classList.add('sp', 'fd'); r.insertAdjacentHTML('beforeend', '<span class="bk"><i><b>?</b></i></span>');
+    /* R4.2 build 16: 뒷면 → 위아래로 뒤집힘 (반쯤 돌았을 때 앞면) → 릴이 돌다 멈춤 */
+    const fi = 300 + i * 260, P = 'perspective(1000px) rotateX(', fl = r.animate([{ transform: P + '0deg)', easing: 'ease-in' }, { offset: 0.5, transform: P + '90deg)', easing: 'ease-out' }, { transform: P + '0deg)' }], { duration: 380, delay: fi });
+    evShow.an.push(fl); evShow.tm.push(setTimeout(() => { if (live() && r.classList.contains('fd')) { r.classList.remove('fd'); sfx('ev_flip'); ev5Vib(6); } }, fi + 190));
+    const y = (N - 1) * 100, an = rl.firstChild.animate([{ transform: 'translateY(0)', easing: 'cubic-bezier(.3,.55,.4,1)' }, { offset: 0.88, transform: `translateY(-${y + 9}%)`, easing: 'ease-in-out' }, { transform: `translateY(-${y}%)` }], { duration: 640 + i * 280, delay: fi + 190, fill: 'forwards' });
+    an.onfinish = () => land(i); evShow.an.push(an); reel[i] = { rl, an, fl }; });
+  let tkI = 42; const tk = () => { if (!live() || landed.filter(Boolean).length === rows.length) return; if (!rows.every(r => r.classList.contains('fd'))) sfx('ev_tick'); tkI = Math.min(140, tkI * 1.06); evShow.tm.push(setTimeout(tk, tkI)); }; evShow.tm.push(setTimeout(tk, 480));
   const t0 = Date.now(), b = el.querySelector('.ev5-time b');
   evShow.iv = setInterval(() => { if (!live()) return clearInterval(evShow.iv); const left = Math.max(0, Math.ceil(sec - (Date.now() - t0) / 1000)); if (b.textContent !== String(left)) { b.textContent = left; box.classList.toggle('hurry', left <= 5); if (left <= 5 && left > 0) { sfx('ev_tick', 2.5); b.animate([{ transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.2,1.5,.4,1)' }); } } if (left <= 0) pick(sel >= 0 ? sel : Math.floor(Math.random() * C[me].length)); }, 200);
   el.onclick = e => { if (e.target.closest('.ev5-ok')) { if (sel >= 0) pick(sel); return; } const r = e.target.closest('.ev5-c'); if (r) choose(+r.dataset.i); };
@@ -33311,6 +33320,7 @@ const SFX = {
   gacha_epic: { gap: 0.15, vol: 0.9, notes: [[660, 0.07], [880, 0.07], [1320, 0.16]] },
   gacha_legend: { gap: 0.15, vol: 1, notes: [[523, 0.08], [784, 0.08], [1046, 0.08], [1568, 0.3]] },
   ev_tick: { gap: 0.03, vol: 0.28, notes: [[2100, 0.018, 'square']] }, // R2.23 이벤트 카드 릴: 따다닥
+  ev_flip: { gap: 0.05, vol: 0.55, notes: [[2600, 0.05, 'noise'], [900, 0.06, 'noise']] }, // R4.2 build 16 카드 뒤집기: 휙
   ev_sel: { gap: 0.04, vol: 0.6, notes: [[1180, 0.025, 'square'], [1760, 0.05, 'triangle']] }, // R4.2 build 15 이벤트 카드 고르기: 딸깍
   ev_land: { gap: 0.05, vol: 0.9, notes: [[150, 0.09, 'triangle'], [1500, 0.04, 'square'], [500, 0.06, 'noise']] }, // 카드가 멈출 때: 쿵
 };
@@ -33480,7 +33490,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.2', date: '2026.12.15', title: '보상 상자 연출 · 드래그 설치 · 이벤트 카드 새 디자인', build: [1, 15], hl: [{ t: '보상 상자 새 연출', s: '골드 · 아이템도 카드로' }, { t: '카드 끌어 놓기', s: '드래그로 설치 · 합체' }, { t: '토큰 자동 전투 시작', s: '다 쓰면 3초 뒤' }, { t: '경쟁전 밴픽 개편', s: '두 번 눌러 픽 · 잠수 판정' }], sections: [
+  { v: 'R4.2', date: '2026.12.15', title: '보상 상자 연출 · 드래그 설치 · 이벤트 카드 새 디자인', build: [1, 16], hl: [{ t: '보상 상자 새 연출', s: '골드 · 아이템도 카드로' }, { t: '카드 끌어 놓기', s: '드래그로 설치 · 합체' }, { t: '토큰 자동 전투 시작', s: '다 쓰면 3초 뒤' }, { t: '경쟁전 밴픽 개편', s: '두 번 눌러 픽 · 잠수 판정' }], sections: [
     { k: 'system', items: [
       { tag: 'new', t: '신규 지후 픽업', s: '전설 66% · 영웅 33% · 3일' },
       { tag: 'new', t: '보상 상자 연출', s: '열쇠 상자 · 아이템 · 우편 보상' },
@@ -33492,7 +33502,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '경쟁전 밴픽 두 번 눌러 픽', s: '입장 연출 · 매칭 빨라짐' },
       { tag: 'chg', t: '3:3 합성 비용 증가', s: '합성마다 +50% · 팀원 토큰 표시' },
       { tag: 'chg', t: '룬 자동 분해 기본 끔', s: '별 부르기는 바탕을 눌러도' },
-      { tag: 'new', t: '이벤트 카드 새 디자인', s: '슬롯 릴 연출 · 같은 카드 ×N' },
+      { tag: 'new', t: '이벤트 카드 새 디자인', s: '뒤집기 · 슬롯 릴 연출' },
       { tag: 'chg', t: '이펙트 리마스터', s: '거미 · 드래곤 · 스팸 · 소주' },
       { tag: 'dn', t: '커스텀 · 초보자 납치 삭제' },
     ] },
