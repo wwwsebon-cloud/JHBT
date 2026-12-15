@@ -37542,7 +37542,7 @@ const TLB = { // tools/tierlist/bt.js 와 같은 계산
 };
 const TLG_SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf', 'loan', 'roundStart']; /* R3.17 build 7 사채 (봇 판단) · R3.18: 정밀 시뮬 · 봇 리그가 같이 쓴다 · roundStart = 뇌 A 의 상대 판 읽기 */ // 진영 칸: 봇 코드는 'e' 진영만 → A 진영은 바꿔 끼우고 되돌린다
 function tlgSwap() { for (const k of TLG_SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } }
-function tlgMatch(A, E, seed) { return tlgCore(A, E, seed, {}); } // 정밀: 한 경기 — 라운드마다 토큰 → 양쪽 초고수 봇 배치 (botTok · A 진영은 상태를 바꿔 끼워 같은 코드로) → 전투 (beginCombat · stepCombat · S.fast) → 라이프 −1 (시간 종료 50:50 은 같은 라운드 한 번 더)
+function tlgMatch(A, E, seed, rk) { return tlgCore(A, E, seed, rk === 'A' ? { enh: { a: { _: 1 }, e: { _: 1 } } } : {}); } /* R4.2 티어 규칙: rk 'A' = 모두 랭크 A · 없거나 'S' = 모두 랭크 S (경기 짝마다 번갈아 = 절반씩 합산) */ // 정밀: 한 경기 — 라운드마다 토큰 → 양쪽 초고수 봇 배치 (botTok · A 진영은 상태를 바꿔 끼워 같은 코드로) → 전투 (beginCombat · stepCombat · S.fast) → 라이프 −1 (시간 종료 50:50 은 같은 라운드 한 번 더)
 function tlgCore(A, E, seed, o) { /* R3.18 봇 리그: o { bot(side) 한 수 (그 진영이 'e' 로 바뀐 상태), add(side, 라운드) 추가 토큰, sc50 (false 면 진짜 TIER_SC), decks() 덱 (시드 뒤), enh, extra() 결과 x, before(side), after(side) } · 모두 생략하면 tlgMatch 그대로 */
   const res = { v: null }, fns = { beginFinalMoment, endRound, banner }, MR = Math.random; let ms = (seed ^ 0x5bd1e995) >>> 0;
   endRound = (w, timedOut) => { res.v = { w, timed: !!timedOut }; S.phase = 'roundEnd'; }; beginFinalMoment = w => { if (S.phase !== 'combat') return; res.v = { w, timed: false }; S.phase = 'roundEnd'; }; banner = () => {};
@@ -37628,7 +37628,7 @@ async function tlgRun() {
         while (g < N && performance.now() - c0 < 80) {
           let a, e;
           if (P) { if (!q.length) refill(); [a, e] = q.shift(); } else { if (!(g & 1)) pair = next(); const sw = g & 1; a = sw ? pair.slice(5) : pair.slice(0, 5); e = sw ? pair.slice(0, 5) : pair.slice(5); }
-          try { recs.push({ a, e, r: P ? tlgMatch(a, e, o.seed + 1000 + (g >> 1)) : tlgFight(a, e, o.seed + 1000 + (g >> 1), o.lv) }); } catch (err) { TLG.errs++; if (TLG.errs <= 3) console.warn('[tlg]', err); }
+          try { recs.push({ a, e, r: P ? tlgMatch(a, e, o.seed + 1000 + (g >> 1), (g >> 1) & 1 ? 'A' : 'S') : tlgFight(a, e, o.seed + 1000 + (g >> 1), o.lv) }); } catch (err) { TLG.errs++; if (TLG.errs <= 3) console.warn('[tlg]', err); }
           g++;
         }
       } finally { beginFinalMoment = fns.beginFinalMoment; endRound = fns.endRound; sfxState.vol = vol; for (const k of Object.keys(S)) if (!(k in keep)) delete S[k]; Object.assign(S, keep); { const f = $('field'); if (f) for (const el of [...f.children]) if (!el.classList.contains('tile') && !el.classList.contains('rowlab')) el.remove(); } }
