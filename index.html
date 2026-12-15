@@ -23242,12 +23242,16 @@ let pushAsked = false;
 async function pushAsk(force) {
   if (!pushCan() || (pushAsked && !force)) return; pushAsked = true;
   if (Notification.permission === 'granted') return pushGranted(true);
-  if (Notification.permission === 'denied') { if (force) dlg({ icon: '🔕', title: '알림이 막혀 있어요', html: '브라우저 · 기기 설정에서 이 사이트의 알림을 허용해 주세요.' }); profile.pushAsk = 1; save(); return; }
+  if (Notification.permission === 'denied') { if (force) { if (IS_TWA) twaNotifSet(); else dlg({ icon: '🔕', title: '알림이 막혀 있어요', html: '브라우저 · 기기 설정에서 이 사이트의 알림을 허용해 주세요.' }); } profile.pushAsk = 1; save(); return; }
   POPQ.push = true; const ok = await dlg({ icon: '🔔', title: '업데이트 알림 받기', html: `새 지후 · 업데이트 · 점검 소식을 알림으로 알려 드려요.${profile.pushRw ? '' : `<br>허용하면 <b>◆ ${CFG.PUSH_DIA.toLocaleString()}</b> 를 드려요!`}`, ok: '알림 받기', cancel: '나중에' }); POPQ.push = false;
   profile.pushAsk = 1; save(); if (!ok) return;
   let p = 'default'; try { p = await Notification.requestPermission(); } catch (e) {}
-  if (p === 'granted') pushGranted(false); else banner('알림을 허용하지 않았어요 · 환경설정에서 다시 켤 수 있어요');
+  if (p === 'granted') pushGranted(false); else if (IS_TWA && p === 'denied' && force) twaNotifSet(); /* 앱: 예전에 거절해 창이 안 떴다 */ else banner('알림을 허용하지 않았어요 · 환경설정에서 다시 켤 수 있어요');
 }
+// R4.2 build 12 안드로이드 앱 (TWA): 한 번 거절한 알림은 「허용하시겠습니까?」 창을 다시 띄울 수 없다 (안드로이드 · 크롬 규칙) → 앱의 알림 설정 화면을 바로 연다 (twa/ 의 NotifSettingsActivity · jhbt://notif · APK versionCode 5 부터) · 돌아오면 다시 확인
+const TWAN = { wait: 0 };
+async function twaNotifSet() { const ok = await dlg({ icon: '🔕', title: '알림이 꺼져 있어요', html: '설정 화면에서 <b>알림 허용</b>을 켜고 돌아오세요.', ok: '알림 설정 열기', cancel: '닫기' }); if (!ok) return; TWAN.wait = Date.now(); location.href = 'intent://notif#Intent;scheme=jhbt;package=kr.jihoobattle.app;end'; }
+document.addEventListener('visibilitychange', () => { if (document.hidden || !TWAN.wait || Date.now() - TWAN.wait > 600000) return; TWAN.wait = 0; setTimeout(async () => { if (!pushCan()) return; let p = Notification.permission; if (p !== 'granted') { try { p = await Notification.requestPermission(); } catch (e) {} } if (p === 'granted') pushGranted(false); }, 400); }); /* 설정에서 켜고 돌아오면 바로 알림 등록 */
 async function pushGranted(quiet) { profile.pushOff = 0; /* 잠수함: 알림 끄기 토글 */
   if (!profile.pushRw) { profile.pushRw = 1; profile.dia += CFG.PUSH_DIA; save(); renderMoney(); sfx('buy'); banner(`🔔 알림 허용 보상 ◆ ${CFG.PUSH_DIA.toLocaleString()}`); } else if (!quiet) banner('🔔 업데이트 알림을 켰어요');
   pushRegister();
