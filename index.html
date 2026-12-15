@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.2"><meta name="jihoo-build" content="16"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.2"><meta name="jihoo-build" content="17"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -17181,7 +17181,7 @@ const CFG = {
   UPD_DIA: 300, UPD_ITEM: 'pickaxe', // 업데이트 보상 (R2.7 · R3.5 build 5: 다이아 300 + 곡괭이 1): 버전마다 한 번 · 지금 버전 것만 (중첩 안 됨)
   LEVEL_REWARD: 0, /* R3.13 build 11: 레벨업 ◆150 → 없음 · 대신 랭크업 ◆1,000 (RK.UP_DIA) */ // 계정 레벨업마다 ◆150 (R3.7 build 5 · 예전 250)
   EV_ENABLED: true, // R2.23 이벤트 모드 (일반전 로비 토글 · false 면 모든 판이 클래식) · R2.13 build 3 ~ R2.22: 꺼짐
-  EV_LIVES: 4, EV_REWARD: 1.3, EV_PICK_SEC: 15, EV_GRADE: [45, 35, 20], /* R2.24 build 7: 50 · 35 · 15 → 45 · 35 · 20 */ // 이벤트 모드: 하트 · 보상 배율 · 카드 고르기 초 · 등급 확률 (브론즈 · 실버 · 골드 %)
+  EV_LIVES: 4, EV_REWARD: 1.3, EV_PICK_SEC: 15, EV_GRADE: [0, 65, 35], /* R4.2 build 17: 브론즈 삭제 (45 · 35 · 20 → 0 · 65 · 35) · R2.24 build 7: 50 · 35 · 15 → 45 · 35 · 20 */ // 이벤트 모드: 하트 · 보상 배율 · 카드 고르기 초 · 등급 확률 (브론즈 · 실버 · 골드 %)
   EV_EVERY: 1, EV_POS: 75, // 랜덤 이벤트 (R2.6.1 · R2.6.3 부터 매 라운드) · 긍정 75% · 부정 25% (R2.7 build 3 · 예전 60 : 40) (중립으로 보이는 이벤트도 부정에 넣는다)
 };
 const RARITY = { common: '일반', rare: '희귀', epic: '영웅', legend: '전설' }; // R3.12: 한정 등급은 없앴다 → 기존 등급 + 서브 역할군 「한정」 (CHARS 의 lim · isLim)
@@ -26478,7 +26478,7 @@ function evRoundWin(w) { // 레벨업 이벤트: 라운드를 이긴 쪽 · 살�
   const L = S.units.filter(u => u.alive && u.side === w && !u.summoner && !u.small && u.tile != null && S.place[w][u.tile] && S.place[w][u.tile].lv < maxLv(S.place[w][u.tile].id));
   for (let k = 0; k < n && L.length; k++) { const u = L.splice(Math.floor(rng() * L.length), 1)[0], p = S.place[w][u.tile]; p.lv++; if (w === ME() && !S.fast) banner(`⬆️ 레벨업! ${CHARS[p.id] ? CHARS[p.id].name : ''} Lv.${p.lv}`); }
 }
-function evRoll() { // 짝수 라운드 시작: 등급 하나 (양쪽 같다 · 브론즈 50 · 실버 35 · 골드 15) → 카드 3장씩 → 봇은 바로 고르고, 나는 evShow 에서 (같은 라운드 50:50 재경기는 다시 뽑지 않는다)
+function evRoll() { // 짝수 라운드 시작: 등급 하나 (양쪽 같다 · 실버 65 · 골드 35 · R4.2 build 17 브론즈 삭제) → 카드 3장씩 → 봇은 바로 고르고, 나는 evShow 에서 (같은 라운드 50:50 재경기는 다시 뽑지 않는다)
   S.evCards = null;
   if (!S.evOn || S.round < 2 || S.round % 2 || S.evRound === S.round) return;
   S.evRound = S.round; const r = rng, x = r() * 100, g = x < CFG.EV_GRADE[0] ? 0 : x < CFG.EV_GRADE[0] + CFG.EV_GRADE[1] ? 1 : 2;
@@ -33490,7 +33490,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.2', date: '2026.12.15', title: '보상 상자 연출 · 드래그 설치 · 이벤트 카드 새 디자인', build: [1, 16], hl: [{ t: '보상 상자 새 연출', s: '골드 · 아이템도 카드로' }, { t: '카드 끌어 놓기', s: '드래그로 설치 · 합체' }, { t: '토큰 자동 전투 시작', s: '다 쓰면 3초 뒤' }, { t: '경쟁전 밴픽 개편', s: '두 번 눌러 픽 · 잠수 판정' }], sections: [
+  { v: 'R4.2', date: '2026.12.15', title: '보상 상자 연출 · 드래그 설치 · 이벤트 카드 새 디자인', build: [1, 17], hl: [{ t: '보상 상자 새 연출', s: '골드 · 아이템도 카드로' }, { t: '카드 끌어 놓기', s: '드래그로 설치 · 합체' }, { t: '토큰 자동 전투 시작', s: '다 쓰면 3초 뒤' }, { t: '경쟁전 밴픽 개편', s: '두 번 눌러 픽 · 잠수 판정' }], sections: [
     { k: 'system', items: [
       { tag: 'new', t: '신규 지후 픽업', s: '전설 66% · 영웅 33% · 3일' },
       { tag: 'new', t: '보상 상자 연출', s: '열쇠 상자 · 아이템 · 우편 보상' },
@@ -33503,6 +33503,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '3:3 합성 비용 증가', s: '합성마다 +50% · 팀원 토큰 표시' },
       { tag: 'chg', t: '룬 자동 분해 기본 끔', s: '별 부르기는 바탕을 눌러도' },
       { tag: 'new', t: '이벤트 카드 새 디자인', s: '뒤집기 · 슬롯 릴 연출' },
+      { tag: 'chg', t: '이벤트 브론즈 등급 삭제', s: '실버 35 → 65 · 골드 20 → 35%' },
       { tag: 'chg', t: '이펙트 리마스터', s: '거미 · 드래곤 · 스팸 · 소주' },
       { tag: 'dn', t: '커스텀 · 초보자 납치 삭제' },
     ] },
@@ -38196,7 +38197,7 @@ function helpBodyHtml(tab) {
     : tab === 'rule' ? `<p>덱의 지후 5기로 봇과 싸워요. 라이프 <b>${CFG.LIVES}</b>를 먼저 잃는 쪽이 져요${CFG.EV_ENABLED ? ` (이벤트 모드는 <b>${CFG.EV_LIVES}</b>)` : ''}.</p>
     <h4>배치</h4><ul><li><b>토큰</b>: 1라운드 <b>${TOK.BASE[0]}개</b> · 2·3라운드 5개 · 4·5라운드 6개 · 6라운드부터 7개 (남으면 다음 라운드로) · 지후마다 값 2~6</li><li><b>업그레이드</b> 🪙${TOK.UPS.join(' · ')} → 단계마다 라운드당 토큰 +1 (최대 ${TOK.MAX_INC}단계) · <b>리롤</b> 🪙${TOK.RR_COST} (판마다 ${TOK.RR}번) · <b>전투 시작</b>으로 배치를 끝내요</li><li>배치마다 덱에서 카드 <b>3장</b> → 1장을 골라 <b>빈 칸</b>에 놓거나, 전장의 같은 지후 위에 겹쳐 <b>레벨 +1</b> (레벨 상관없이 · 2렙 + 카드 = 3렙 · ${CFG.PICK_TIME}초가 지나면 자동)</li><li><b>합체</b>: 내 지후를 눌러 같은 종류 · <b>같은 레벨</b> 지후(금색) 위로 옮기면 레벨 +1 (2렙 + 2렙 = 3렙 · 전장의 2렙과 1렙은 합칠 수 없어요 · 최대 Lv${CFG.MAX_LV})</li><li>내가 하나 놓으면 상대도 하나 · 배치 수 제한 없음 (빈 칸이 있으면) · 같은 지후는 <b>몇 기든</b> 둘 수 있어요</li><li>놓은 지후는 다음 라운드에도 제자리에서 체력이 가득 찬 채로 다시 나와요 · 내 지후를 눌러 자리를 옮길 수 있어요</li><li><b>비공개 배치</b>: 배치 시간에는 상대가 새로 놓거나 옮긴 지후가 보이지 않아요 · 상대 진영에는 이번 라운드 시작 때 배치가 반투명하게 보이고, 전투가 시작되면 공개돼요</li><li>칸은 앞에서부터 전열 · 중열 · 후열 — 전열이 먼저 맞아요</li></ul>
     <h4>SP · 치명타</h4><ul><li><b>SP</b>: 일반 공격이 맞을 때마다 1씩 차요 (파란 게이지). <b>SP 6</b>이면 6번째 공격에 스킬 발동 · [침묵]이면 멈춰요</li><li>모든 지후는 공격이 <b>2%</b> 확률로 <b>치명타</b> (피해 ×2) · [부상]에 걸린 적은 <b>50%</b></li><li>출격제한이 있는 지후는 그 수만큼만 전장에 둘 수 있어요</li></ul>
-    ${CFG.EV_ENABLED ? `<h4>이벤트 모드</h4><ul><li>로비의 일반전 버튼 아래에서 <b>이벤트 모드 / 클래식</b>을 골라요 · 이벤트 모드는 하트 <b>${CFG.EV_LIVES}</b>개 · 보상 <b>×${CFG.EV_REWARD}</b></li><li><b>짝수 라운드</b>가 시작할 때마다 이벤트 카드 등급 (🥉 브론즈 · 🥈 실버 · 🥇 골드) 이 하나 정해져요 · 상대와 같은 등급</li><li>그 등급 카드 <b>3장</b> 중 하나를 <b>${CFG.EV_PICK_SEC}초</b> 안에 골라요 · 상대는 다른 카드 3장에서 따로 골라요 · 시간이 지나면 무작위</li><li>고른 이벤트는 경기 내내 남고, 같은 이벤트를 또 고르면 수치가 더해져요 · 전투 화면 이름 아래 아이콘을 누르면 양쪽 목록</li></ul>` : ''}
+    ${CFG.EV_ENABLED ? `<h4>이벤트 모드</h4><ul><li>로비의 일반전 버튼 아래에서 <b>이벤트 모드 / 클래식</b>을 골라요 · 이벤트 모드는 하트 <b>${CFG.EV_LIVES}</b>개 · 보상 <b>×${CFG.EV_REWARD}</b></li><li><b>짝수 라운드</b>가 시작할 때마다 이벤트 카드 등급 (🥈 실버 · 🥇 골드) 이 하나 정해져요 · 상대와 같은 등급</li><li>그 등급 카드 <b>3장</b> 중 하나를 <b>${CFG.EV_PICK_SEC}초</b> 안에 골라요 · 상대는 다른 카드 3장에서 따로 골라요 · 시간이 지나면 무작위</li><li>고른 이벤트는 경기 내내 남고, 같은 이벤트를 또 고르면 수치가 더해져요 · 전투 화면 이름 아래 아이콘을 누르면 양쪽 목록</li></ul>` : ''}
     <h4>지후왕국</h4><ul><li>여러 지후들이 살고 있는 <b>지후왕국</b> · 같은 종류의 지후도 1호 · 2호 · 3호… 많이 산다 · 국왕 <b>화염 지후 1호</b>와 오른팔 신하 <b>물 지후</b></li><li><b>반란</b>: 「황사회주의」를 퍼뜨리려는 <b>황사 지후</b>의 지령으로 서쪽 마을의 <b>화염 지후 314호</b>가 반란군을 이끌고 일어났다 (황사 지후도 참전) · 국왕이 소탕군을 모았지만 지원자는 <b>암살 · 쉴드 · 검 · 얼음 지후</b> 넷뿐 — 처음 받는 기본 지후들</li><li>지후들의 서사는 덱 설정의 [서사]에서 · 서로 얽혀 있어요</li></ul>
     <h4>전투</h4><ul><li>지후는 가장 가까운 적에게 다가가 싸워요 · 근접 지후는 공격 직전 <b>빨간 부채꼴</b>로 범위를 보여 줘요</li><li>제한 시간 <b>${CFG.ROUND_TIME}초</b> · <b>${CFG.STALL}초</b> 동안 아무도 피해를 못 주면 바로 판정 · 시간이 끝나면 <b>예상 우세</b>로 판정 (50:50이면 같은 라운드를 다시)</li><li>전투는 1.5배속 · ${CFG.LATE_LEFT}초가 남으면 2.5배속 (VIP 는 1.5배속과 2배속을 고르고 막판 3배속) · <b>자동 배치</b>를 누르면 고른 카드를 알맞은 칸에 바로 놓아요</li><li>전장은 끌어서 옮기고, 휠 · 두 손가락 · ＋/− 버튼으로 확대해요 · 지후를 누르면 사거리 원</li><li>받는 피해 감소는 최대 90% · 공격력 감소는 최대 95% · 피해는 최소 1 (R2.8)</li></ul>`
     : tab === 'status' ? `<div class="stl">${Object.entries(STATUS).map(([k, v]) => `${(FX_OF[k] || STL_FX[k]) ? `<img class="stl-ic" src="${fxSrc(FX_OF[k] || STL_FX[k])}" alt="" loading="lazy">` : `<span>${v.icon}</span>`}<b>${v.name}</b><span>${({ stun: '움직이지도 공격하지도 못한다', freeze: '움직이지도 공격하지도 못한다 · 풀린 뒤 0.5초 동안 다시 안 걸린다', burn: '1초마다 피해 · 여러 번 걸리면 따로 쌓인다', poison: '1초마다 피해', blind: '일반 공격이 40% 빗나간다', silence: '스킬 게이지가 멈춘다', weak: '받는 피해 +20% · 공격력 -15%', stealth: '적이 노리지 못한다 (범위 공격에는 맞는다)', lacer: '체력바 끝이 잘려 최대 체력이 줄어든다', wound: '받는 공격이 치명타일 확률 50%', vuln: '받는 피해 증가', inv: '피해 · 상태이상을 받지 않는다', rage: '공격력 +50% · 공격 속도 +70%', frost: '공격력 -10% · 받는 피해 +10% · 이동속도 -40%', dive: '노릴 수 없고 아무 피해도 받지 않는다', alone: '인접 8칸이 비어 일반 공격에 추가 피해', ban: '이번 라운드 아무것도 못 한다 (랜덤 이벤트)', doom: '공격력 · 공격속도가 크게 오르지만 시간이 다 되면 즉사 (랜덤 이벤트)', addict: '케이크 지후가 아닌 지후를 공격하면 피해 −15%', taunt: '도발한 지후만 노린다', fear: '공격하지 못하고 시전자에게서 도망친다', realm: '아공간 · 바깥 지후와 서로 노리거나 맞힐 수 없다' })[k] || ''}</span>`).join('')}</div>`
