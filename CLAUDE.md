@@ -420,7 +420,7 @@
 - build 2: **경쟁전 탭 들어올 때 연출** (`.u5c-rd` · `.u5c-rw` · `.u5c-bt` 의 CSS 애니메이션 `u5c*` · `.u5c-nd` 는 transform 을 쓰니 `scale` · `translate` 속성으로 움직인다).
 - build 3: **3:3 밴픽** — 내 픽 차례에 카드를 0.5초 안에 두 번 누르면 픽 (픽 버튼 삭제) · 시간이 끝나면 고른 지후 (`D.sel` · 찜 포함) 를 그대로 픽 (`t3dMyEnd`) · 안 골랐으면 `T3DC.AFK` 1.5초 유예 뒤 잠수 = `repHit` + 로비 · 매칭 대기 간격 줄임 (`t3dFind` 의 `gap`).
 - build 3: **3:3 합성 비용** = 원래 값 × (1 + `T3.MG_UP` 0.5 × 그 팀이 그 지후를 합성한 횟수) (`t3MgN` · `S.t3.mg['a:id']` · 더하기 · 경기 내내) · 합성은 `tokPay → levelUp` 한 곳에서 센다.
-- build 3: **소주 숫자판** — 캔버스 `cvSj` (효과 아이콘 위 · 위 주량 초록 · 아래 취기 빨강) · DOM `.sjm` (캔버스 꺼진 기기 · `CV_KID` 에 넣어 캔버스 그리기를 안 막음) · 값 `u.sjD` 를 `sjHead` 가 슬롯처럼 하나씩 (연출만 · setTimeout) · **3:3 토큰 표시판은 시안 확인 대기** (https://claude.ai/artifact/AWYJU84bqiDZonAP4VdxLq).
+- build 3: **소주 숫자판** — 캔버스 `cvSj` (효과 아이콘 위 · 위 주량 초록 · 아래 취기 빨강) · DOM `.sjm` (캔버스 꺼진 기기 · `CV_KID` 에 넣어 캔버스 그리기를 안 막음) · 값 `u.sjD` 를 `sjHead` 가 슬롯처럼 하나씩 (연출만 · setTimeout) · **3:3 토큰 표시판** `t3Tk` (시안 https://claude.ai/artifact/AWYJU84bqiDZonAP4VdxLq · 「내 토큰」 캡슐 자리 · `.tlw.t3w` 면 캡슐 숨김 · 팀원 A · B · 나 세 칸 · 다른 사람 토큰은 `t3Swap` 으로 읽음 · 차례인 칸 `.on`) · 3:3 은 `deploy-resolve` 중에도 `tokBar` 를 유지 (봇 팀원이 둘 때 깜빡임).
 
 ## 최근 변경 (R4.1 · 2026-12-14 · build 1~9)
 - build 9: **밸런스 (1/3) 32명** (체력 위주 하향 · 토큰 버섯 · 네크로맨서 · 황사 · 물 3 · 슬롯머신 3 · `TOK_COST`) · 킥라니 벽 = 즉사가 아니라 추가 피해 `KK.WALL` · 부딪히면 자신도 튕김 `KK.RB` (방향은 `rng()`) · 지후 탭 토큰 필터 `tkChips` (`u3tkf`) · `TIER_SC` 는 R4.2 에 다시 잼.
