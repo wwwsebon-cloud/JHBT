@@ -301,6 +301,7 @@
 
 ## 안드로이드 앱 (APK)
 - **2026-12-15 부터 TWA** (`twa/` · 설명 `twa/README.md`): 크롬이 jihoobattle.kr 을 주소창 없이 앱 화면으로 띄운다 → **웹에 푸시하면 앱도 바로 새 버전** (업데이트마다 APK 를 만들지 않는다 · 아이콘 · 이름 · 주소를 바꿀 때만 `twa/app/build.gradle` 의 `versionCode` +1 → `cd twa` → `JAVA_HOME=<JDK 21> ./gradlew.bat assembleRelease` → `twa/app/build/outputs/apk/release/app-release.apk` 약 0.5MB) · 패키지 · 서명 키는 예전 Capacitor 앱과 같다 (`app/android/keystore.properties` 를 읽는다 · 예전 APK 위에 덮어 설치) · 사이트의 `/.well-known/assetlinks.json` (서명 키 SHA-256 · `_config.yml` 의 `include`) 이 없거나 틀리면 위에 주소 막대가 보인다 · 게임 안 판정 `IS_TWA` (첫 화면 referrer `android-app://kr.jihoobattle.app` · `sessionStorage rejhbt-twa`) · TWA 는 웹 그대로라 구글 로그인 · 웹 푸시 · 서비스 워커가 된다 (`IS_APP` 은 거짓).
+- **알림을 한 번 거절하면 다시 묻는 창은 못 띄운다** (안드로이드 · 크롬 규칙) → 앱이면 `pushAsk(true)` 가 `twaNotifSet` (「알림 설정 열기」 → `intent://notif#Intent;scheme=jhbt;package=kr.jihoobattle.app;end` → 앱의 `NotifSettingsActivity` 가 폰의 앱 알림 설정을 연다 · versionCode 5 부터) · 돌아오면 `visibilitychange` 에서 다시 확인해 `pushGranted`.
 - 아래는 예전 Capacitor 앱 (R3.0 build 2 · versionCode 3 에서 멈춤 · 다시 쓰지 않는다).
 - **Capacitor 7** · `app/` (패키지 `kr.jihoobattle.app` · 바꿀 수 없음) · 게임 파일을 APK 안에 → 업데이트마다 새 APK.
 - 만들기: `cd app` → `npm run sync` (`tools/app-sync.js`) → `cd android` → `JAVA_HOME=<JDK 21> ./gradlew.bat assembleRelease` → `app/android/app/build/outputs/apk/release/app-release.apk`.
