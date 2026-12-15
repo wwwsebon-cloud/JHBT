@@ -27,6 +27,9 @@ s = open(p, 'rb').read().decode('utf-8')
 m = re.search(r'const TIER_SC = \{[^}]*\}', s)
 assert m, 'TIER_SC 를 못 찾았다'
 s = s[:m.start()] + 'const TIER_SC = ' + json.dumps(sc, ensure_ascii=False, separators=(',', ':')) + s[m.end():]
+bm = re.search(r'<meta name="jihoo-build" content="(\d+)"', s)  # 잠수함: 코드 티어표 버전 (서버 등재표가 이보다 오래면 매거진 · 도움말이 코드 표를 쓴다)
+s, k = re.subn(r"const TIER_VER = '[^']*'", "const TIER_VER = '%s b%s'" % (ver, bm.group(1) if bm else '0'), s)
+assert k == 1, 'TIER_VER 를 못 찾았다'
 open(p, 'wb').write(s.encode('utf-8'))
 
 # 2) 티어표 인포그래픽 JSON (2026-11-17 보완: S 를 S · A+ 로 나눔 · ? 티어 · 2티어 이상 변동은 화살표 2개 · 토큰 5 이상 딱지)
