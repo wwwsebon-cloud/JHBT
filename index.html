@@ -11940,6 +11940,13 @@ html body.u5-on.u5-on.u4-on.u3-on #updModal .pn5 .pno { height:44px !important; 
 #kbWin .kw-bt .no { border: 3px solid #555b62; background: linear-gradient(#e6e9ec 0 48%, #c3c8ce 48%); box-shadow: inset 0 -6px 0 #8f969e; color: #4a5058; }
 #kbWin .kw-bt .go { flex: 1.4; border: 3px solid #4a3208; background: linear-gradient(#ffe58a 0 48%, #ffc21a 48%); box-shadow: inset 0 -6px 0 #d48d00; color: #3a2600; }
 #kbWin button:active { translate: 0 2px; }
+#kbWin .kw-pb { position: absolute; left: 12px; top: 12px; height: 36px; padding: 0 12px 4px; border: 2.5px solid #555b62; border-radius: 11px; background: linear-gradient(#e6e9ec 0 48%, #c3c8ce 48%); box-shadow: inset 0 -5px 0 #8f969e; color: #4a5058; font-size: 15px; }
+#kbWin .kw-pt { display: none; max-height: min(400px, calc(96vh - 90px)); overflow-y: auto; box-sizing: border-box; padding: 12px 14px 14px; background: #fff; border-radius: 16px; }
+#kbWin.pr .kw-pt { display: block; } #kbWin.pr .kw-in, #kbWin.pr .kw-bt { display: none; }
+#kbWin .kw-ph { display: block; margin-bottom: 8px; font-size: 13px; color: #6b727a; text-align: center; }
+#kbWin .kw-pc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; } #kbWin .kw-pc > div { display: flex; flex-direction: column; gap: 10px; }
+#kbWin .kw-pg { display: flex; flex-direction: column; gap: 3px; } #kbWin .kw-pg em { font: 16px 'U5 Title', sans-serif; font-style: normal; margin-bottom: 2px; }
+#kbWin .kw-pg span { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px 4px; border-radius: 7px; background: #f1f3f5; font-size: 13px; } #kbWin .kw-pg span i { font-style: normal; min-width: 0; } #kbWin .kw-pg span b { flex: none; font-weight: normal; color: #2b2f36; }
 @media (max-height: 500px) { #kbWin .kw-c { padding-top: 52px; gap: 10px; } #kbWin .kw-t { top: 9px; font-size: 26px; } #kbWin .kw-in { gap: 8px; padding: 12px; } #kbWin .kw-v { font-size: 38px; } #kbWin .kw-bt button { height: 50px; font-size: 20px; } }
 /* R4.2 보상 상자 연출 (#reveal.u5bx · u5Bx) */
 html body #reveal.u5bx, html body.u2-theme #reveal.u5bx, html body.u3-on #reveal.u5bx { display: block; background: #24305a !important; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; overflow: hidden; }
@@ -31770,14 +31777,14 @@ function kbWin(n) { if (needOnline('🌐 열쇠 상자는 온라인 연결이 �
   if (mx < 1) return u2Toast(`열쇠가 모자라요 (🔑 ${DF.BOX} 필요 · 보유 ${profile.keys | 0})`);
   kbwClose(); KBW.n = Math.max(1, Math.min(mx, n || 1));
   const q = [1, 5, 10].map(v => `<button type="button" data-s="${v}">${v}</button>`).join('') + '<button type="button" data-s="max">최대</button>';
-  const el = document.createElement('div'); el.id = 'kbWin'; el.innerHTML = `<div class="kw-c" role="dialog" aria-label="열쇠 상자"><b class="kw-t">열쇠 상자</b><button type="button" class="kw-x" data-kw="x" aria-label="닫기">✕</button>
+  const el = document.createElement('div'); el.id = 'kbWin'; el.innerHTML = `<div class="kw-c" role="dialog" aria-label="열쇠 상자"><b class="kw-t">열쇠 상자</b><button type="button" class="kw-x" data-kw="x" aria-label="닫기">✕</button><button type="button" class="kw-pb" data-kw="p" aria-pressed="false">확률</button><div class="kw-pt">${kbOddsHtml()}</div>
 <div class="kw-in"><div class="kw-top"><span class="kw-ic">${u5Ic('keybox', 76)}</span><div><small>보유 열쇠</small><b>${u5Ic('key', 26)}<span class="kw-k"></span></b><small>상자 하나에 열쇠 ${DF.BOX}</small></div></div>
 <div class="kw-n"><button type="button" data-d="-10">-10</button><button type="button" data-d="-1" aria-label="하나 빼기">−</button><b class="kw-v">1</b><button type="button" data-d="1" aria-label="하나 더하기">+</button><button type="button" data-d="10">+10</button></div>
 <input type="range" min="1" max="${mx}" value="1" aria-label="열 상자 수"><div class="kw-q">${q}</div><div class="kw-cost">열쇠 <b class="kw-use"></b> 사용 · 남는 열쇠 <b class="kw-left"></b></div></div>
 <div class="kw-bt"><button type="button" class="no" data-kw="x">취소</button><button type="button" class="go" data-kw="go"></button></div></div>`;
   document.body.appendChild(el);
   el.onclick = e => { const b = e.target.closest('button'); if (e.target === el || (b && b.dataset.kw === 'x')) return kbwClose(); if (!b || b.disabled) return;
-    if (b.dataset.d) { kbwSet(KBW.n + +b.dataset.d); sfx('place'); } else if (b.dataset.s) { kbwSet(b.dataset.s === 'max' ? kbwMax() : +b.dataset.s); sfx('place'); } else if (b.dataset.kw === 'go') { const k = KBW.n; kbwClose(); keyBox(k); } };
+    if (b.dataset.kw === 'p') { const on = el.classList.toggle('pr'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '돌아가기' : '확률'; sfx('place'); return; } /* R4.2 확률표 */ if (b.dataset.d) { kbwSet(KBW.n + +b.dataset.d); sfx('place'); } else if (b.dataset.s) { kbwSet(b.dataset.s === 'max' ? kbwMax() : +b.dataset.s); sfx('place'); } else if (b.dataset.kw === 'go') { const k = KBW.n; kbwClose(); keyBox(k); } };
   el.querySelector('input').oninput = e => kbwSet(+e.target.value); kbwDraw(); sfx('place');
 }
 function kbwSet(v) { KBW.n = Math.max(1, Math.min(kbwMax(), Math.round(v) || 1)); kbwDraw(); }
@@ -31787,6 +31794,13 @@ function kbwDraw() { const el = $('kbWin'); if (!el) return; const mx = kbwMax()
   el.querySelectorAll('[data-d]').forEach(b => { b.disabled = +b.dataset.d < 0 ? n <= 1 : n >= mx; });
   el.querySelectorAll('[data-s]').forEach(b => { const v = b.dataset.s === 'max' ? mx : +b.dataset.s; b.disabled = v > mx; b.classList.toggle('on', v === n); }); }
 function kbwClose() { const e = $('kbWin'); if (e) e.remove(); }
+/* R4.2 열쇠 상자 확률표: 수치는 코드에서 (keyBox 의 지후 · 골드 · 다이아 줄을 바꾸면 KB_ODDS 도) */
+const KB_ODDS = { ch: [['일반 지후 ×2', 1], ['희귀 지후 ×1', 1], ['영웅 지후 ×1', 0.1], ['전설 지후 ×1', 0.01]], gold: '골드 220 ~ 420', dia: '다이아 30 ~ 50' };
+function kbOddsHtml() { const pc = p => (p >= 1 ? '확정' : (Math.round(p * 1000) / 10) + '%'), row = (t, p) => `<span><i>${esc(t)}</i><b>${pc(p)}</b></span>`, nm = r => r.gold ? '골드 ' + r.gold.toLocaleString() : r.dia ? '다이아 ' + r.dia.toLocaleString() : (ITEMS[r.item] ? ITEMS[r.item].name : r.item) + ' ×' + r.n;
+  const cur = [[KB_ODDS.gold, 1], [KB_ODDS.dia, 1]].concat(KB_EXTRA.filter(([, r]) => r.gold || r.dia).map(([p, r]) => [nm(r), p]));
+  const it = [['곡괭이 ×1', ART_PK.BOX + artPV('bag')], ['별쪼가리 ×1', RUNE.KB]].concat(KB_EXTRA.filter(([, r]) => r.item).map(([p, r]) => [nm(r), p])).sort((a, b) => b[1] - a[1]);
+  const g = (h, L) => `<div class="kw-pg"><em>${h}</em>${L.map(([t, p]) => row(t, p)).join('')}</div>`;
+  return `<small class="kw-ph">상자 1개 기준 · 항목마다 따로 나와요</small><div class="kw-pc"><div>${g('지후', KB_ODDS.ch)}${g('재화', cur)}</div>${g('아이템', it)}</div>`; }
 
 // ═════════ R4.2 보상 상자 연출 (u5Bx · 모집 공고 · 모집 결과 연출을 안 쓰는 ui5 보상 · 시안 https://claude.ai/artifact/5ZVAs3Eg9RouP9eMQ1jp5v) ═════════
 // 상자가 떨어짐 → 흔들림 (뒤 빛 = 가장 높은 등급 색) → 뚜껑 · 번쩍 → 카드가 상자에서 날아 나옴 → 보상 카드 먼저 · 지후는 일반 → 전설 순으로 뒤집기 → 요약 · 한 번 더 · 확인
@@ -33139,7 +33153,7 @@ const PATCH_NOTES = [
     { k: 'system', items: [
       { tag: 'new', t: '보상 상자 연출', s: '열쇠 상자 · 아이템 · 우편 보상' },
       { tag: 'new', t: '열쇠 상자 창', s: '원하는 개수만큼 한 번에' },
-      { tag: 'up', t: '열쇠 상자 보상 상향', s: '◆30~50 확정 · 아이템 확률 ↑' },
+      { tag: 'up', t: '열쇠 상자 보상 상향', s: '◆30~50 확정 · 확률표 추가' },
       { tag: 'new', t: '지후 정보 화살표 넘기기' },
       { tag: 'chg', t: '덱에 넣으면 덱 칸 강조', s: '정보 창은 닫힘' },
       { tag: 'new', t: '경쟁전 입장 연출' },
