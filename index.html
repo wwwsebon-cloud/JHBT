@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.2"><meta name="jihoo-build" content="17"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.2"><meta name="jihoo-build" content="18"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -17181,7 +17181,7 @@ const CFG = {
   UPD_DIA: 300, UPD_ITEM: 'pickaxe', // 업데이트 보상 (R2.7 · R3.5 build 5: 다이아 300 + 곡괭이 1): 버전마다 한 번 · 지금 버전 것만 (중첩 안 됨)
   LEVEL_REWARD: 0, /* R3.13 build 11: 레벨업 ◆150 → 없음 · 대신 랭크업 ◆1,000 (RK.UP_DIA) */ // 계정 레벨업마다 ◆150 (R3.7 build 5 · 예전 250)
   EV_ENABLED: true, // R2.23 이벤트 모드 (일반전 로비 토글 · false 면 모든 판이 클래식) · R2.13 build 3 ~ R2.22: 꺼짐
-  EV_LIVES: 4, EV_REWARD: 1.3, EV_PICK_SEC: 15, EV_GRADE: [0, 65, 35], /* R4.2 build 17: 브론즈 삭제 (45 · 35 · 20 → 0 · 65 · 35) · R2.24 build 7: 50 · 35 · 15 → 45 · 35 · 20 */ // 이벤트 모드: 하트 · 보상 배율 · 카드 고르기 초 · 등급 확률 (브론즈 · 실버 · 골드 %)
+  EV_LIVES: 4, EV_REWARD: 1.3, EV_PICK_SEC: 15, EV_GRADE: [0, 60, 30, 10], /* R4.2 build 18: 플래티넘 10% (실버 65 → 60 · 골드 35 → 30) · R4.2 build 17: 브론즈 삭제 (45 · 35 · 20 → 0 · 65 · 35) · R2.24 build 7: 50 · 35 · 15 → 45 · 35 · 20 */ // 이벤트 모드: 하트 · 보상 배율 · 카드 고르기 초 · 등급 확률 (브론즈 · 실버 · 골드 %)
   EV_EVERY: 1, EV_POS: 75, // 랜덤 이벤트 (R2.6.1 · R2.6.3 부터 매 라운드) · 긍정 75% · 부정 25% (R2.7 build 3 · 예전 60 : 40) (중립으로 보이는 이벤트도 부정에 넣는다)
 };
 const RARITY = { common: '일반', rare: '희귀', epic: '영웅', legend: '전설' }; // R3.12: 한정 등급은 없앴다 → 기존 등급 + 서브 역할군 「한정」 (CHARS 의 lim · isLim)
@@ -22106,39 +22106,39 @@ const EV_OLD = {
 const EV_CAT = { pos: '긍정', neg: '부정' };
 // ═════════ 이벤트 모드 (R2.23): 일반전에서 로비 토글로 고른다 · 하트 4 · 보상 ×1.3 · 짝수 라운드 시작마다 이벤트 카드 ═════════
 // 등급 (브론즈 · 실버 · 골드) 은 양쪽이 같다 · 카드 3장은 따로 받고 따로 하나를 고른다 (15초) · 고른 이벤트는 경기 내내 · 같은 이벤트를 또 고르면 수치가 더해진다
-// v: 등급별 수치 [브론즈, 실버, 골드] (% · 레벨업 · 단체 월반 · 모 아니면 도 · 할렐야루 · 기저귀는 1 · 크고 단단한은 쉴드) · 0 이면 그 등급에는 안 나온다 · deck: 덱의 지후 하나를 정해서 나온다 (c) · ins: 고르는 순간 한 번 (evInstant)
-const EV_GRADES = [{ name: '브론즈', icon: '🥉', color: '#d08a4e' }, { name: '실버', icon: '🥈', color: '#c3ccd8' }, { name: '골드', icon: '🥇', color: '#ffc83d' }, { name: '플래티넘', icon: '💠', color: '#a98bff' }]; /* R4.2 build 14: 플래티넘은 화면 (ev5 g3) 만 · 아직 뽑히지 않는다 (evRoll · 수치 v 는 3칸) */
+// v: 등급별 수치 [브론즈 (R4.2 build 17 삭제 = 0), 실버, 골드, 플래티넘] (% · 레벨업 · 단체 월반 · 모 아니면 도 · 할렐야루 · 기저귀는 1 · 크고 단단한은 쉴드) · 0 이면 그 등급에는 안 나온다 · deck: 덱의 지후 하나를 정해서 나온다 (c) · ins: 고르는 순간 한 번 (evInstant)
+const EV_GRADES = [{ name: '브론즈', icon: '🥉', color: '#d08a4e' }, { name: '실버', icon: '🥈', color: '#c3ccd8' }, { name: '골드', icon: '🥇', color: '#ffc83d' }, { name: '플래티넘', icon: '💠', color: '#a98bff' }]; /* R4.2 build 18: 브론즈 (0) 는 안 뽑힘 · 플래티넘 (3) 은 v 의 네 번째 칸 */
 const EVENTS = { /* R2.36 build 2: 이벤트 개편 (이름 · 수치 · 신규 4종 · 평준화 · 공격속도 강화 삭제) */
-  hardcore: { name: '케인인님 한판해요', icon: '💀', v: [60, 90, 120], desc: v => `하트가 가득 차 있으면 모든 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
-  deckA: { name: '강화', icon: '💪', deck: 1, v: [40, 60, 80], desc: (v, nm) => `<b>${nm}</b> 최대 체력 · 공격력 <b>+${v}%</b>` },
-  rear: { name: '후방주의', icon: '🏹', v: [30, 40, 50], desc: v => `후열 지후 공격속도 <b>+${v}%</b>` },
-  synth: { name: '합성마스터', icon: '🧪', v: [20, 25, 30], desc: v => `레벨업 · 합체할 때 <b>${v}%</b> 확률로 덱의 Lv1 지후 소환` },
-  even: { name: '짝수마스터', icon: '✌️', v: [50, 75, 100], desc: v => `레벨이 짝수인 지후 최대 체력 · 공격력 · 공격속도 <b>+${v}%</b>` },
-  odd: { name: '홀수마스터', icon: '☝️', v: [50, 75, 100], desc: v => `레벨이 홀수인 지후 최대 체력 · 공격력 · 공격속도 <b>+${v}%</b>` },
-  leech: { name: '에드게이', icon: '🩸', v: [15, 20, 25], desc: v => `입힌 피해의 <b>${v}%</b>만큼 회복` },
-  peasant: { name: '농민봉기', icon: '🌾', v: [30, 45, 60], desc: v => `전설이 아닌 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
-  horde: { name: '인해전술', icon: '👥', v: [30, 45, 60], desc: v => `Lv1 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
-  invest: { name: '집중투자', icon: '💰', v: [50, 75, 100], desc: v => `Lv2 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
-  frenzy: { name: '배먹어 배', icon: '🍐', v: [20, 30, 40], desc: v => `배를 먹어 모든 지후 공격속도 <b>+${v}%</b>` },
-  elite: { name: '소수정예', icon: '💎', v: [40, 60, 80], desc: v => `지후가 4기 이하면 모든 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
-  mana: { name: '마력의 힘', icon: '🔮', v: [0, 12, 25], desc: v => `모든 지후 SP 충전 <b>+${v}%</b>` },
-  fuse: { name: '합체마스터', icon: '🔗', v: [5, 10, 15], desc: v => `레벨업 · 합체할 때 <b>${v}%</b> 확률로 레벨이 하나 더 오른다` },
-  fast: { name: '누구보다빠르게남들과는다르게', icon: '💨', v: [20, 40, 60], desc: v => `모든 지후 이동속도 <b>+${v}%</b>` },
-  blitz: { name: '속전속결', icon: '⏱️', v: [30, 50, 70], desc: v => `라운드 시작 8초 동안 모든 지후 공격력 <b>+${v}%</b>` },
-  lvup: { name: '강해져서 돌아왔다', icon: '⬆️', v: [0, 1, 0], desc: () => `라운드에서 이길 때마다 살아남은 지후 하나 레벨 <b>+1</b>` },
-  combo: { name: '스피드 콤보', icon: '🌀', stack: 1, v: [1, 2, 3], desc: v => `레벨업 · 합체할 때마다 스택 +1 · 스택당 모든 지후 공격속도 <b>+${v}%</b>` },
-  mid: { name: '중앙 Good', icon: '👍', v: [40, 60, 80], desc: v => `중열 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
-  front: { name: '선봉대', icon: '🛡️', v: [50, 70, 90], desc: v => `전열 지후 최대 체력 <b>+${v}%</b>` },
-  star: { name: '개싸움', icon: '☄️', v: [60, 45, 30], desc: v => `모든 지후 공격력 <b>+80%</b> · 받는 피해 <b>+${v}%</b>` },
-  allup: { name: '단체 월반', icon: '⏫', ins: 1, v: [0, 0, 1], desc: () => `지금 전장의 모든 지후 레벨 <b>+1</b>` },
-  allin: { name: '모 아니면 도', icon: '🎲', ins: 1, v: [1, 0, 0], desc: () => `모든 지후가 50% 확률로 레벨 <b>+1</b> 또는 <b>−1</b> (Lv1 이 내려가면 사라진다)` },
-  backup: { name: '지원요청', icon: '📞', ins: 1, v: [2, 3, 4], desc: v => `무작위 지후 <b>${v}기</b>를 빈 칸에 소환 (Lv1)` },
-  veteran: { name: '할렐야루', icon: '😇', v: [0, 0, 1], desc: () => `무작위 칸 하나에 할렐야루 버프 · 거기 놓인 지후 최대 체력 · 공격력 <b>+200%</b> · 공격속도 <b>+100%</b>` },
-  regen: { name: '자힐', icon: '💚', v: [4, 6, 8], desc: v => `모든 지후 초당 최대 체력의 <b>${v}%</b> 회복` },
-  weak: { name: '약점공략', icon: '🎯', v: [25, 50, 75], desc: v => `치명타 피해 <b>+${v}%</b>` },
-  phys: { name: '개쩌는 피지컬', icon: '🏋️', v: [3, 6, 9], desc: v => `치명타 확률 · 회피율 <b>+${v}%</b>` },
-  tough: { name: '크고 단단한', icon: '🪨', v: [300, 500, 700], desc: v => `라운드 시작마다 모든 지후 쉴드 <b>+${v}</b>` },
-  diaper: { name: '기저귀', icon: '🧷', v: [0, 0, 1], desc: () => `지후가 3기 이하가 되면 모든 지후 최대 체력의 <b>50%</b> 회복 · 쉴드 <b>+500</b> (라운드마다 한 번)` },
+  hardcore: { name: '케인인님 한판해요', icon: '💀', v: [0, 20, 40, 60], desc: v => `하트가 가득 차 있으면 모든 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
+  deckA: { name: '강화', icon: '💪', deck: 1, v: [0, 10, 20, 30], desc: (v, nm) => `<b>${nm}</b> 최대 체력 · 공격력 <b>+${v}%</b>` },
+  rear: { name: '후방주의', icon: '🏹', v: [0, 10, 20, 30], desc: v => `후열 지후 공격속도 <b>+${v}%</b>` },
+  synth: { name: '합성마스터', icon: '🧪', v: [0, 25, 30, 35], desc: v => `레벨업 · 합체할 때 <b>${v}%</b> 확률로 덱의 Lv1 지후 소환` },
+  even: { name: '짝수마스터', icon: '✌️', v: [0, 10, 20, 30], desc: v => `레벨이 짝수인 지후 최대 체력 · 공격력 · 공격속도 <b>+${v}%</b>` },
+  odd: { name: '홀수마스터', icon: '☝️', v: [0, 10, 20, 30], desc: v => `레벨이 홀수인 지후 최대 체력 · 공격력 · 공격속도 <b>+${v}%</b>` },
+  leech: { name: '에드게이', icon: '🩸', v: [0, 10, 20, 30], desc: v => `입힌 피해의 <b>${v}%</b>만큼 회복` },
+  peasant: { name: '농민봉기', icon: '🌾', v: [0, 15, 30, 45], desc: v => `전설이 아닌 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
+  horde: { name: '인해전술', icon: '👥', v: [0, 8, 16, 24], desc: v => `Lv1 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
+  invest: { name: '집중투자', icon: '💰', v: [0, 20, 40, 60], desc: v => `Lv3 지후 최대 체력 · 공격력 <b>+${v}%</b>` }, /* R4.2 build 18: Lv2 → Lv3 */
+  frenzy: { name: '배먹어 배', icon: '🍐', v: [0, 8, 16, 24], desc: v => `배를 먹어 모든 지후 공격속도 <b>+${v}%</b>` },
+  elite: { name: '소수정예', icon: '💎', v: [0, 30, 45, 60], desc: v => `지후가 4기 이하면 모든 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
+  mana: { name: '마력의 힘', icon: '🔮', v: [0, 4, 8, 12], desc: v => `모든 지후 SP 충전 <b>+${v}%</b>` },
+  fuse: { name: '합체마스터', icon: '🔗', v: [0, 10, 15, 20], desc: v => `레벨업 · 합체할 때 <b>${v}%</b> 확률로 레벨이 하나 더 오른다` },
+  fast: { name: '누구보다빠르게남들과는다르게', icon: '💨', v: [0, 15, 30, 45], desc: v => `모든 지후 이동속도 <b>+${v}%</b>` },
+  blitz: { name: '속전속결', icon: '⏱️', v: [0, 30, 45, 60], desc: v => `라운드 시작 5초 동안 모든 지후 공격력 <b>+${v}%</b>` },
+  lvup: { name: '강해져서 돌아왔다', icon: '⬆️', v: [0, 1, 0, 0], desc: () => `라운드에서 이길 때마다 살아남은 지후 하나 레벨 <b>+1</b>` },
+  combo: { name: '스피드 콤보', icon: '🌀', stack: 1, v: [0, 2, 3, 4], desc: v => `레벨업 · 합체할 때마다 스택 +1 · 스택당 모든 지후 공격속도 <b>+${v}%</b>` },
+  mid: { name: '중앙 Good', icon: '👍', v: [0, 10, 20, 30], desc: v => `중열 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
+  front: { name: '선봉대', icon: '🛡️', v: [0, 15, 30, 45], desc: v => `전열 지후 최대 체력 <b>+${v}%</b>` },
+  star: { name: '개싸움', icon: '☄️', v: [0, 50, 40, 30], desc: v => `모든 지후 공격력 <b>+50%</b> · 받는 피해 <b>+${v}%</b>` },
+  allup: { name: '단체 월반', icon: '⏫', ins: 1, v: [0, 0, 1, 1], desc: () => `지금 전장의 모든 지후 레벨 <b>+1</b>` },
+  allin: { name: '모 아니면 도', icon: '🎲', ins: 1, v: [0, 0, 0, 0], desc: () => `모든 지후가 50% 확률로 레벨 <b>+1</b> 또는 <b>−1</b> (Lv1 이 내려가면 사라진다)` },
+  backup: { name: '지원요청', icon: '📞', ins: 1, v: [0, 0, 0, 2], desc: v => `무작위 지후 <b>${v}기</b>를 빈 칸에 소환 (Lv1)` },
+  veteran: { name: '할렐야루', icon: '😇', v: [0, 0, 1, 1], desc: () => `무작위 칸 하나에 할렐야루 버프 · 거기 놓인 지후 최대 체력 · 공격력 <b>+200%</b> · 공격속도 <b>+100%</b>` },
+  regen: { name: '자힐', icon: '💚', v: [0, 6, 8, 10], desc: v => `모든 지후 초당 최대 체력의 <b>${v}%</b> 회복` },
+  weak: { name: '약점공략', icon: '🎯', v: [0, 50, 75, 100], desc: v => `치명타 피해 <b>+${v}%</b>` },
+  phys: { name: '개쩌는 피지컬', icon: '🏋️', v: [0, 0, 0, 0], desc: v => `치명타 확률 · 회피율 <b>+${v}%</b>` },
+  tough: { name: '크고 단단한', icon: '🪨', v: [0, 200, 400, 600], desc: v => `라운드 시작마다 모든 지후 쉴드 <b>+${v}</b>` },
+  diaper: { name: '기저귀', icon: '🧷', v: [0, 0, 1, 1], desc: () => `지후가 3기 이하가 되면 모든 지후 최대 체력의 <b>50%</b> 회복 · 쉴드 <b>+500</b> (라운드마다 한 번)` },
 };
 const evVal = c => EVENTS[c.id].v[c.g] || 0;
 const evName = c => (EVENTS[c.id].deck && CHARS[c.c] ? `${CHARS[c.c].name} ${EVENTS[c.id].name}` : EVENTS[c.id].name);
@@ -26460,7 +26460,7 @@ function evDeal(side, g, r) { // 같은 등급 카드 3장 (서로 다른 이벤
 function evBotPick(side, cards, r) { // 봇: 상황에 맞는 카드에 점수 (+ 무작위 0 ~ 1.5) · R2.36 build 3: 새 밸런스 기준으로 다시
   const L = S.place[side], P = L.filter(Boolean), lv = n => P.filter(p => p.lv === n).length, full = S.lives[side] >= S.maxLives, row = k => L.filter((p, t) => p && tileKind(t) === k).length;
   const nl = P.filter(p => CHARS[p.id] && CHARS[p.id].rarity !== 'legend').length, even = lv(2) + lv(4), odd = lv(1) + lv(3) + lv(5);
-  const W = { hardcore: full ? 3.4 : 0.2, rear: 0.6 + 0.35 * row(2), synth: 1.5, even: 0.6 + 0.5 * even, odd: 0.6 + 0.5 * odd, leech: 1.8, peasant: 0.5 + 0.3 * nl, horde: 0.5 + 0.3 * lv(1), invest: 0.5 + 0.5 * lv(2), frenzy: 2.4, elite: P.length <= 4 ? 3 : 0.3, mana: 1.8, fuse: 1.6, fast: 1.2, blitz: 1.8, lvup: 2.2, combo: 1.4, mid: 0.5 + 0.4 * row(1), front: 0.5 + 0.3 * row(0), star: 2, allup: 3.2, allin: 0.7, backup: 0.6 + 0.3 * (CFG.MAX_UNITS - P.length) / 3, veteran: 3.2, regen: 1.6, weak: 0.8, phys: 1.5, tough: 1.2 + 0.15 * P.length, diaper: 1.5 };
+  const W = { hardcore: full ? 3.4 : 0.2, rear: 0.6 + 0.35 * row(2), synth: 1.5, even: 0.6 + 0.5 * even, odd: 0.6 + 0.5 * odd, leech: 1.8, peasant: 0.5 + 0.3 * nl, horde: 0.5 + 0.3 * lv(1), invest: 0.5 + 0.5 * lv(3), frenzy: 2.4, elite: P.length <= 4 ? 3 : 0.3, mana: 1.8, fuse: 1.6, fast: 1.2, blitz: 1.8, lvup: 2.2, combo: 1.4, mid: 0.5 + 0.4 * row(1), front: 0.5 + 0.3 * row(0), star: 2, allup: 3.2, allin: 0.7, backup: 0.6 + 0.3 * (CFG.MAX_UNITS - P.length) / 3, veteran: 3.2, regen: 1.6, weak: 0.8, phys: 1.5, tough: 1.2 + 0.15 * P.length, diaper: 1.5 };
   const sc = c => (c.id === 'deckA' ? 1.2 + 0.5 * P.filter(p => p.id === c.c).length : W[c.id] || 1); /* 지후 강화: 그 지후가 전장에 많을수록 */
   let best = 0, bv = -1; cards.forEach((c, i) => { const v = sc(c) * (1 + c.g * 0.2) + r() * 1.5; if (v > bv) { bv = v; best = i; } }); return best;
 }
@@ -26478,10 +26478,10 @@ function evRoundWin(w) { // 레벨업 이벤트: 라운드를 이긴 쪽 · 살�
   const L = S.units.filter(u => u.alive && u.side === w && !u.summoner && !u.small && u.tile != null && S.place[w][u.tile] && S.place[w][u.tile].lv < maxLv(S.place[w][u.tile].id));
   for (let k = 0; k < n && L.length; k++) { const u = L.splice(Math.floor(rng() * L.length), 1)[0], p = S.place[w][u.tile]; p.lv++; if (w === ME() && !S.fast) banner(`⬆️ 레벨업! ${CHARS[p.id] ? CHARS[p.id].name : ''} Lv.${p.lv}`); }
 }
-function evRoll() { // 짝수 라운드 시작: 등급 하나 (양쪽 같다 · 실버 65 · 골드 35 · R4.2 build 17 브론즈 삭제) → 카드 3장씩 → 봇은 바로 고르고, 나는 evShow 에서 (같은 라운드 50:50 재경기는 다시 뽑지 않는다)
+function evRoll() { // 짝수 라운드 시작: 등급 하나 (양쪽 같다 · 실버 60 · 골드 30 · 플래티넘 10 · R4.2 build 17 브론즈 삭제 · build 18 플래티넘) → 카드 3장씩 → 봇은 바로 고르고, 나는 evShow 에서 (같은 라운드 50:50 재경기는 다시 뽑지 않는다)
   S.evCards = null;
   if (!S.evOn || S.round < 2 || S.round % 2 || S.evRound === S.round) return;
-  S.evRound = S.round; const r = rng, x = r() * 100, g = x < CFG.EV_GRADE[0] ? 0 : x < CFG.EV_GRADE[0] + CFG.EV_GRADE[1] ? 1 : 2;
+  S.evRound = S.round; const r = rng, x = r() * 100, G = CFG.EV_GRADE, g = x < G[0] ? 0 : x < G[0] + G[1] ? 1 : x < G[0] + G[1] + G[2] ? 2 : 3;
   const C = S.evCards = { g, a: evDeal('a', g, r), e: evDeal('e', g, r) }, op = OPP();
   C.pick = { [op]: evBotPick(op, C[op], r) }; evTake(op, C[op][C.pick[op]]);
   S.evPending = true;
@@ -26564,14 +26564,14 @@ function evUnit(u, p) { // 전투 시작: 최대 체력 · 공격력 · 이동�
   if (!S.evOn) return;
   const s = u.side, n = id => evN(s, id), row = tileKind(u.tile), /* R3.0: 줄 종류 (전열 · 중열 · 후열) */ cnt = S.place[s].filter(Boolean).length, lv = p.lv, par = lv % 2 ? n('odd') : n('even');
   const vet = ((S.evf[s] && S.evf[s].vet) || []).filter(t => t === u.tile).length, stars = S.ev[s].filter(x => x.id === 'star').length, rar = CHARS[p.id] && CHARS[p.id].rarity; /* R2.36 build 2: 할렐야루 칸마다 +200% · 공격속도 +100% */
-  const both = (S.lives[s] >= S.maxLives ? n('hardcore') : 0) + n('deckA:' + p.id) + par + (rar !== 'legend' ? n('peasant') : 0) + (lv === 1 ? n('horde') : 0) + (lv === 2 ? n('invest') : 0) + (cnt <= 4 ? n('elite') : 0) + (row === 1 ? n('mid') : 0) + vet * 200;
-  const hp = both + (row === 0 ? n('front') : 0), atk = both + 80 * stars; /* 선봉대는 최대 체력만 */
+  const both = (S.lives[s] >= S.maxLives ? n('hardcore') : 0) + n('deckA:' + p.id) + par + (rar !== 'legend' ? n('peasant') : 0) + (lv === 1 ? n('horde') : 0) + (lv === 3 ? n('invest') : 0) /* R4.2 build 18: 집중투자 Lv2 → Lv3 */ + (cnt <= 4 ? n('elite') : 0) + (row === 1 ? n('mid') : 0) + vet * 200;
+  const hp = both + (row === 0 ? n('front') : 0), atk = both + 50 * stars; /* R4.2 build 18: 개싸움 80 → 50 */ /* 선봉대는 최대 체력만 */
   u.evAspd = ((row === 2 ? n('rear') : 0) + par + n('frenzy') + vet * 100 + ((S.evf[s] && S.evf[s].combo) || 0) * n('combo')) / 100;
   if (hp && !u.def.metal) u.baseMaxHp = u.maxHp = u.hp = Math.max(1, Math.round(u.maxHp * (1 + hp / 100))); /* R3.10 build 2: 메탈 지후 제외 */
   if (atk) u.atk = Math.round(u.atk * (1 + atk / 100));
   if (n('fast')) u.speed *= 1 + n('fast') / 100;
 }
-function evCombat() { if (!S.evOn) return; S.evf.a.dp = S.evf.e.dp = false; S.units.forEach(u => { if (u.evAspd) A.buff(u, 'ev', { aspd: u.evAspd }, 9999); const b = evN(u.side, 'blitz'); if (b) A.buff(u, 'ev_blitz', { atk: b / 100 }, 8); const sh = evN(u.side, 'tough'); if (sh && u.alive) A.shield(u, sh); }); } // 공격속도 (후방주의 · 짝수 / 홀수마스터 · 배먹어 배 · 할렐야루 · 스피드 콤보) · 속전속결 8초 · 크고 단단한 쉴드 (R2.36 build 2)
+function evCombat() { if (!S.evOn) return; S.evf.a.dp = S.evf.e.dp = false; S.units.forEach(u => { if (u.evAspd) A.buff(u, 'ev', { aspd: u.evAspd }, 9999); const b = evN(u.side, 'blitz'); if (b) A.buff(u, 'ev_blitz', { atk: b / 100 }, 5); /* R4.2 build 18: 8 → 5초 */ const sh = evN(u.side, 'tough'); if (sh && u.alive) A.shield(u, sh); }); } // 공격속도 (후방주의 · 짝수 / 홀수마스터 · 배먹어 배 · 할렐야루 · 스피드 콤보) · 속전속결 8초 · 크고 단단한 쉴드 (R2.36 build 2)
 function evTick(t0) { // 자힐: 1초마다 최대 체력의 4 · 6 · 8% (숫자 없이 조용히 · [회복 불가] 면 없음)
   if (!S.evOn) return; evDiaper();
   if (Math.floor(S.time) === Math.floor(t0)) return;
@@ -33490,7 +33490,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.2', date: '2026.12.15', title: '보상 상자 연출 · 드래그 설치 · 이벤트 카드 새 디자인', build: [1, 17], hl: [{ t: '보상 상자 새 연출', s: '골드 · 아이템도 카드로' }, { t: '카드 끌어 놓기', s: '드래그로 설치 · 합체' }, { t: '토큰 자동 전투 시작', s: '다 쓰면 3초 뒤' }, { t: '경쟁전 밴픽 개편', s: '두 번 눌러 픽 · 잠수 판정' }], sections: [
+  { v: 'R4.2', date: '2026.12.15', title: '보상 상자 연출 · 드래그 설치 · 이벤트 카드 새 디자인', build: [1, 18], hl: [{ t: '보상 상자 새 연출', s: '골드 · 아이템도 카드로' }, { t: '카드 끌어 놓기', s: '드래그로 설치 · 합체' }, { t: '토큰 자동 전투 시작', s: '다 쓰면 3초 뒤' }, { t: '경쟁전 밴픽 개편', s: '두 번 눌러 픽 · 잠수 판정' }], sections: [
     { k: 'system', items: [
       { tag: 'new', t: '신규 지후 픽업', s: '전설 66% · 영웅 33% · 3일' },
       { tag: 'new', t: '보상 상자 연출', s: '열쇠 상자 · 아이템 · 우편 보상' },
@@ -33503,7 +33503,8 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '3:3 합성 비용 증가', s: '합성마다 +50% · 팀원 토큰 표시' },
       { tag: 'chg', t: '룬 자동 분해 기본 끔', s: '별 부르기는 바탕을 눌러도' },
       { tag: 'new', t: '이벤트 카드 새 디자인', s: '뒤집기 · 슬롯 릴 연출' },
-      { tag: 'chg', t: '이벤트 브론즈 등급 삭제', s: '실버 35 → 65 · 골드 20 → 35%' },
+      { tag: 'chg', t: '이벤트 카드 등급 개편', s: '브론즈 삭제 · 플래티넘 추가' },
+      { tag: 'chg', t: '이벤트 카드 수치 조정', s: '개쩌는 피지컬 삭제' },
       { tag: 'chg', t: '이펙트 리마스터', s: '거미 · 드래곤 · 스팸 · 소주' },
       { tag: 'dn', t: '커스텀 · 초보자 납치 삭제' },
     ] },
@@ -38197,7 +38198,7 @@ function helpBodyHtml(tab) {
     : tab === 'rule' ? `<p>덱의 지후 5기로 봇과 싸워요. 라이프 <b>${CFG.LIVES}</b>를 먼저 잃는 쪽이 져요${CFG.EV_ENABLED ? ` (이벤트 모드는 <b>${CFG.EV_LIVES}</b>)` : ''}.</p>
     <h4>배치</h4><ul><li><b>토큰</b>: 1라운드 <b>${TOK.BASE[0]}개</b> · 2·3라운드 5개 · 4·5라운드 6개 · 6라운드부터 7개 (남으면 다음 라운드로) · 지후마다 값 2~6</li><li><b>업그레이드</b> 🪙${TOK.UPS.join(' · ')} → 단계마다 라운드당 토큰 +1 (최대 ${TOK.MAX_INC}단계) · <b>리롤</b> 🪙${TOK.RR_COST} (판마다 ${TOK.RR}번) · <b>전투 시작</b>으로 배치를 끝내요</li><li>배치마다 덱에서 카드 <b>3장</b> → 1장을 골라 <b>빈 칸</b>에 놓거나, 전장의 같은 지후 위에 겹쳐 <b>레벨 +1</b> (레벨 상관없이 · 2렙 + 카드 = 3렙 · ${CFG.PICK_TIME}초가 지나면 자동)</li><li><b>합체</b>: 내 지후를 눌러 같은 종류 · <b>같은 레벨</b> 지후(금색) 위로 옮기면 레벨 +1 (2렙 + 2렙 = 3렙 · 전장의 2렙과 1렙은 합칠 수 없어요 · 최대 Lv${CFG.MAX_LV})</li><li>내가 하나 놓으면 상대도 하나 · 배치 수 제한 없음 (빈 칸이 있으면) · 같은 지후는 <b>몇 기든</b> 둘 수 있어요</li><li>놓은 지후는 다음 라운드에도 제자리에서 체력이 가득 찬 채로 다시 나와요 · 내 지후를 눌러 자리를 옮길 수 있어요</li><li><b>비공개 배치</b>: 배치 시간에는 상대가 새로 놓거나 옮긴 지후가 보이지 않아요 · 상대 진영에는 이번 라운드 시작 때 배치가 반투명하게 보이고, 전투가 시작되면 공개돼요</li><li>칸은 앞에서부터 전열 · 중열 · 후열 — 전열이 먼저 맞아요</li></ul>
     <h4>SP · 치명타</h4><ul><li><b>SP</b>: 일반 공격이 맞을 때마다 1씩 차요 (파란 게이지). <b>SP 6</b>이면 6번째 공격에 스킬 발동 · [침묵]이면 멈춰요</li><li>모든 지후는 공격이 <b>2%</b> 확률로 <b>치명타</b> (피해 ×2) · [부상]에 걸린 적은 <b>50%</b></li><li>출격제한이 있는 지후는 그 수만큼만 전장에 둘 수 있어요</li></ul>
-    ${CFG.EV_ENABLED ? `<h4>이벤트 모드</h4><ul><li>로비의 일반전 버튼 아래에서 <b>이벤트 모드 / 클래식</b>을 골라요 · 이벤트 모드는 하트 <b>${CFG.EV_LIVES}</b>개 · 보상 <b>×${CFG.EV_REWARD}</b></li><li><b>짝수 라운드</b>가 시작할 때마다 이벤트 카드 등급 (🥈 실버 · 🥇 골드) 이 하나 정해져요 · 상대와 같은 등급</li><li>그 등급 카드 <b>3장</b> 중 하나를 <b>${CFG.EV_PICK_SEC}초</b> 안에 골라요 · 상대는 다른 카드 3장에서 따로 골라요 · 시간이 지나면 무작위</li><li>고른 이벤트는 경기 내내 남고, 같은 이벤트를 또 고르면 수치가 더해져요 · 전투 화면 이름 아래 아이콘을 누르면 양쪽 목록</li></ul>` : ''}
+    ${CFG.EV_ENABLED ? `<h4>이벤트 모드</h4><ul><li>로비의 일반전 버튼 아래에서 <b>이벤트 모드 / 클래식</b>을 골라요 · 이벤트 모드는 하트 <b>${CFG.EV_LIVES}</b>개 · 보상 <b>×${CFG.EV_REWARD}</b></li><li><b>짝수 라운드</b>가 시작할 때마다 이벤트 카드 등급 (🥈 실버 · 🥇 골드 · 💠 플래티넘) 이 하나 정해져요 · 상대와 같은 등급</li><li>그 등급 카드 <b>3장</b> 중 하나를 <b>${CFG.EV_PICK_SEC}초</b> 안에 골라요 · 상대는 다른 카드 3장에서 따로 골라요 · 시간이 지나면 무작위</li><li>고른 이벤트는 경기 내내 남고, 같은 이벤트를 또 고르면 수치가 더해져요 · 전투 화면 이름 아래 아이콘을 누르면 양쪽 목록</li></ul>` : ''}
     <h4>지후왕국</h4><ul><li>여러 지후들이 살고 있는 <b>지후왕국</b> · 같은 종류의 지후도 1호 · 2호 · 3호… 많이 산다 · 국왕 <b>화염 지후 1호</b>와 오른팔 신하 <b>물 지후</b></li><li><b>반란</b>: 「황사회주의」를 퍼뜨리려는 <b>황사 지후</b>의 지령으로 서쪽 마을의 <b>화염 지후 314호</b>가 반란군을 이끌고 일어났다 (황사 지후도 참전) · 국왕이 소탕군을 모았지만 지원자는 <b>암살 · 쉴드 · 검 · 얼음 지후</b> 넷뿐 — 처음 받는 기본 지후들</li><li>지후들의 서사는 덱 설정의 [서사]에서 · 서로 얽혀 있어요</li></ul>
     <h4>전투</h4><ul><li>지후는 가장 가까운 적에게 다가가 싸워요 · 근접 지후는 공격 직전 <b>빨간 부채꼴</b>로 범위를 보여 줘요</li><li>제한 시간 <b>${CFG.ROUND_TIME}초</b> · <b>${CFG.STALL}초</b> 동안 아무도 피해를 못 주면 바로 판정 · 시간이 끝나면 <b>예상 우세</b>로 판정 (50:50이면 같은 라운드를 다시)</li><li>전투는 1.5배속 · ${CFG.LATE_LEFT}초가 남으면 2.5배속 (VIP 는 1.5배속과 2배속을 고르고 막판 3배속) · <b>자동 배치</b>를 누르면 고른 카드를 알맞은 칸에 바로 놓아요</li><li>전장은 끌어서 옮기고, 휠 · 두 손가락 · ＋/− 버튼으로 확대해요 · 지후를 누르면 사거리 원</li><li>받는 피해 감소는 최대 90% · 공격력 감소는 최대 95% · 피해는 최소 1 (R2.8)</li></ul>`
     : tab === 'status' ? `<div class="stl">${Object.entries(STATUS).map(([k, v]) => `${(FX_OF[k] || STL_FX[k]) ? `<img class="stl-ic" src="${fxSrc(FX_OF[k] || STL_FX[k])}" alt="" loading="lazy">` : `<span>${v.icon}</span>`}<b>${v.name}</b><span>${({ stun: '움직이지도 공격하지도 못한다', freeze: '움직이지도 공격하지도 못한다 · 풀린 뒤 0.5초 동안 다시 안 걸린다', burn: '1초마다 피해 · 여러 번 걸리면 따로 쌓인다', poison: '1초마다 피해', blind: '일반 공격이 40% 빗나간다', silence: '스킬 게이지가 멈춘다', weak: '받는 피해 +20% · 공격력 -15%', stealth: '적이 노리지 못한다 (범위 공격에는 맞는다)', lacer: '체력바 끝이 잘려 최대 체력이 줄어든다', wound: '받는 공격이 치명타일 확률 50%', vuln: '받는 피해 증가', inv: '피해 · 상태이상을 받지 않는다', rage: '공격력 +50% · 공격 속도 +70%', frost: '공격력 -10% · 받는 피해 +10% · 이동속도 -40%', dive: '노릴 수 없고 아무 피해도 받지 않는다', alone: '인접 8칸이 비어 일반 공격에 추가 피해', ban: '이번 라운드 아무것도 못 한다 (랜덤 이벤트)', doom: '공격력 · 공격속도가 크게 오르지만 시간이 다 되면 즉사 (랜덤 이벤트)', addict: '케이크 지후가 아닌 지후를 공격하면 피해 −15%', taunt: '도발한 지후만 노린다', fear: '공격하지 못하고 시전자에게서 도망친다', realm: '아공간 · 바깥 지후와 서로 노리거나 맞힐 수 없다' })[k] || ''}</span>`).join('')}</div>`
