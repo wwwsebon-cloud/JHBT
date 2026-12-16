@@ -22906,7 +22906,7 @@ async function devCheck() {
   let op = false, ts = false, tsSure = false;
   try { const u = FB.auth && FB.auth.currentUser; if (u && !u.isAnonymous && (await fbInit())) op = (await FB.sdk.getDoc(FB.sdk.doc(FB.db, 'admins', u.uid))).exists(); } catch (e) { op = false; }
   try { const u = FB.auth && FB.auth.currentUser; if (!op && u && !u.isAnonymous && FB.on) { ts = (await FB.sdk.getDoc(FB.sdk.doc(FB.db, 'testers', u.uid))).exists(); tsSure = true; } } catch (e) { ts = false; } /* 잠수함 테스터 (규칙 게시 전이면 거절 → 일반 유저) */
-  DEV.op = op; DEV.ts = ts; DEV.tsHint = ts; try { localStorage.setItem('rejhbt-tst', ts ? '1' : '0'); } catch (e) {} if ((op || tsSure) && !ts) tstTitleDrop(); /* 테스터가 아니면 「테스터」 칭호를 뺀다 (순위 문서 규칙 tiOk) */ try { tevWatch(); } catch (e) {}
+  DEV.op = op; DEV.ts = ts; DEV.tsHint = ts; try { localStorage.setItem('rejhbt-tst', ts ? '1' : '0'); } catch (e) {} if ((op || tsSure) && !ts) tstTitleDrop(); if (ts && !op) tsBoot(); /* 잠수함: 테스터는 켤 때마다 초기화 */ /* 테스터가 아니면 「테스터」 칭호를 뺀다 (순위 문서 규칙 tiOk) */ try { tevWatch(); } catch (e) {}
   try { supWatch(); } catch (e) {} devSanitize();
   if (typeof renderDeck === 'function') { try { renderDeck(); } catch (e) {} }
   if ($('setBody') && $('setModal').classList.contains('show')) renderSettings();
@@ -23324,6 +23324,13 @@ async function tstWipe() { /* 잠수함: 테스터가 로그아웃하면 계정�
   const uid = myUid(), se = compSeason().number, P = profile, del = (c, id) => FB.sdk.deleteDoc(FB.sdk.doc(FB.db, c, id)).catch(() => {});
   await Promise.all([...['r2lb', 'r2def', 'r2tower', 'r2pub', 'r2df2', 'r2co', 'r2picks'].map(c => del(c, uid)), ...['r2rank', 'r2comp', 'r2dfs'].map(c => del(c, `${se}_${uid}`))]);
   const f = normProfile(null); ['nick', 'rev', 'ownerUid', 'bkWid', 'noPw'].forEach(k => { if (k in P) f[k] = P[k]; }); profile = f;
+}
+async function tsBoot() { /* 잠수함: 테스터 계정으로 새로 켜면 (새로고침 · 같은 탭은 빼고 = sessionStorage) 서버 기록과 맞춰진 뒤 tstWipe → 저장 → 새로고침 */
+  const uid = myUid(); if (!uid || tsBoot.on === uid) return; try { if (sessionStorage.getItem('rejhbt-tsw') === uid) return; } catch (e) { return; } tsBoot.on = uid;
+  for (let i = 0; i < 90 && ACC.synced !== uid; i++) await new Promise(f => setTimeout(f, 1000));
+  if (ACC.synced !== uid || myUid() !== uid || !DEV.ts || DEV.op || !FB.on || !isMember() || ACC.kicked) { tsBoot.on = null; return; }
+  try { sessionStorage.setItem('rejhbt-tsw', uid); } catch (e) {}
+  try { await tstWipe(); writeLocal(); await bkTimed(backupNow()); } catch (e) { return; } location.reload();
 }
 async function logOut() {
   if (!isMember()) return; const code = accCode();
