@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.3"><meta name="jihoo-build" content="5"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.3"><meta name="jihoo-build" content="6"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -8253,8 +8253,9 @@ button.u5-pnl:active { transform: scale(.98); }
 .u4.u5 .u5-ev, .u4.u5 .u5-pu, .u4.u5 .u5-gm { text-align: left; } .u4.u5 .u5-ev { align-items: flex-start; } .u4.u5 .u5-ev img { mix-blend-mode: multiply; } .u4.u5 .u5-ev .u5-dot { right: 8px; top: 8px; }
 .u4.u5 .u5-top { height: var(--tH); flex: none; display: flex; align-items: center; gap: 12px; padding: 0 20px; box-sizing: border-box; }
 .u4.u5 .u5-pf { width: 340px; height: var(--barH); display: flex; align-items: center; gap: 10px; padding: 0 6px; }
-.u4.u5 .u5-pf .av { position: relative; width: calc(var(--barH) - 12px); height: calc(var(--barH) - 12px); flex: none; border: 2.5px solid #fff; box-shadow: 0 0 0 2px var(--u5-gl); border-radius: 9px; background: #fff; overflow: hidden; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
-.u4.u5 .u5-pf .av > * { transform: scale(.62); }
+.u4.u5 .u5-pf .av { position: relative; width: calc(var(--barH) - 2px); height: calc(var(--barH) - 2px); flex: none; overflow: visible; box-sizing: border-box; /* R4.3 build 6: 흰 상자 없이 테두리째 크게 */ display: flex; align-items: center; justify-content: center; }
+.u4.u5 .u5-pf .av > * { transform: scale(.87); flex: none; }
+#ui2.u3mob .u4.u5 .u5-pf .av > * { transform: scale(.77); }
 .u4.u5 .u5-pf .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .u4.u5 .u5-pf .nm { display: flex; align-items: baseline; gap: 6px; font-size: 19px; white-space: nowrap; overflow: hidden; padding: 4px 3px; margin: -4px -3px; } /* 외곽선이 잘리지 않게 안쪽 여백 · 자리는 그대로 */
 .u4.u5 .u5-pf .rkm { flex: none; display: flex; margin: 0 -4px; }
@@ -25273,7 +25274,7 @@ function stepCombat(dt) {
   for (const u of S.units) physIntegrate(u, dt);
   resolveOverlaps();
   for (const u of S.units) if (u.alive) physWalls(u);
-  if (S.tl) tlScan(); /* R3.17 build 7 신호등: 효과 상태 · 빨간불 움직임 판정 */
+  if (S.tl) tlScan(); /* R3.17 build 7 신호등: 효과 상태 · 빨간불 움직임 판정 */ spxCk(t0); /* R4.3 build 6 관전 검산 + 보정 */
   oddsSample();
   if (S.cw) return cwStep(dt); // R2.33 성뿌수기: 라운드 끝 · 60초 판정 대신 웨이브
   const a = S.units.some(u => u.alive && u.side === 'a'), e = S.units.some(u => u.alive && u.side === 'e');
@@ -30761,7 +30762,7 @@ function opColDraw() {
 //   디펜스 · 협동은 (시작 상태 + 시드) 로 정해지지 않아 결과만 (n = 웨이브 · d 없음)
 // 관전: 운영자가 보는 동안 watch/<uid> { until } 를 쓴다 → 그 유저의 화면이 until 까지만 spec/<uid> 에 지금 판을 올린다 (평소에는 아무것도 안 올린다)
 //   보는 쪽은 리플레이 엔진으로 같은 전투를 다시 계산한다 · 유저가 실제로 지나온 시각 (t) 보다 앞서 계산하지 않는다 (그 사이에 쓴 필살기를 놓치지 않게)
-const MR = { MAX: 20, CAP: 250000, off: false }, SPX = { uid: '', unsub: null, err: 0, until: 0, key: '', at: 0, busy: false, ph: '', t: 0 };
+const MR = { MAX: 20, CAP: 250000, off: false }, SPX = { uid: '', unsub: null, err: 0, until: 0, key: '', at: 0, busy: false, ph: '', t: 0, ckS: -1, ck: [] };
 const mrKind = () => (S.net ? (S.net.ranked ? 'online' : 'friendly') : S.arc ? (S.arc.co ? 'co' : t3Arc() ? 'comp' : S.arc.kind) : 'normal');
 const MR_KIND = { normal: '일반전', online: '온라인', friendly: '친선전', mirror: '미러전', random: '랜덤전', comp: '경쟁전', tower: '지후의 탑', defense: '디펜스', co: '협동 디펜스', castle: '성뿌수기', event: '이벤트 모드' };
 async function mrPack(t) { // gzip → base64 (앞에 z:) · 지원하지 않으면 글자 그대로
@@ -30793,6 +30794,27 @@ function spxWatch() {
   if (SPX.unsub) SPX.unsub(); SPX.uid = uid; SPX.until = 0; SPX.key = '';
   SPX.unsub = FB.sdk.onSnapshot(FB.sdk.doc(FB.db, 'watch', uid), s => { if (SPX.uid !== uid) return; const was = SPX.until; SPX.until = s.exists() ? Number(s.data().until) || 0 : 0; if (was < tNow()) SPX.key = ''; }, () => { if (SPX.uid === uid) { SPX.unsub = null; SPX.err = Date.now(); } });
 }
+// ── R4.3 build 6 관전 검산 + 보정: 유저 화면이 전투 1초마다 전장 지문 (spxHash) 을 남겨 보내고 관전 화면이 같은 초에 자기 계산과 비교 · 어긋나면 그 라운드 동안 받은 유닛 목록 (cl · 유저의 지금 시각 t) 으로 위치 · 체력 · 쉴드를 덮어쓴다 · 처음 어긋난 지후는 localStorage rejhbt-spv-drift (결정성 깨는 지후 찾기) ──
+function spxHash() { let h = 2166136261 >>> 0; const mix = v => { h = Math.imul(h ^ (v | 0), 16777619) >>> 0; }; for (const u of S.units) if (u.alive) { mix(u.uid); mix(u.side === 'a' ? 1 : 2); mix(Math.round(u.x)); mix(Math.round(u.y)); mix(Math.round(u.hp)); mix(Math.round(u.shield || 0)); } return h; }
+function spxList() { return S.units.filter(u => u.alive).slice(0, 160).map(u => [u.uid | 0, Math.round(u.x), Math.round(u.y), Math.round(u.hp), Math.round(u.maxHp), Math.round(u.shield || 0), String(u.id || '').slice(0, 20)]); }
+function spxCk(t0) { /* stepCombat 이 매 스텝 부른다 (계산은 1초를 넘을 때만) */
+  if (S.fast || S.cw) return; const R = S.replay;
+  if (R && R.live && R.drift && R.cl && R.cl.t > (R.clT == null ? -1 : R.clT) && S.time >= R.cl.t - 1e-6) spvFix(R);
+  if (Math.floor(t0 + 1e-9) === Math.floor(S.time + 1e-9)) return; const sec = Math.floor(S.time + 1e-9);
+  if (!R) { if (S.net && S.net.spec) return; const last = RP.rounds[RP.rounds.length - 1]; if (!last) return; if (SPX.ckS !== last.seed) { SPX.ckS = last.seed; SPX.ck = []; } SPX.ck.push([sec, spxHash()]); if (SPX.ck.length > 90) SPX.ck.shift(); return; }
+  if (!R.live || R.still || R.fld || R.drift || !Array.isArray(R.ck)) return; const q = R.ck.find(c => Array.isArray(c) && c[0] === sec); if (q && spxHash() !== (q[1] >>> 0)) spvDrift(R, sec);
+}
+function spvCkIn(R, p) { if (!R) return; if (Array.isArray(p.ck)) R.ck = p.ck; if (Array.isArray(p.cl)) R.cl = { t: Number(p.t) || 0, L: p.cl }; }
+function spvDrift(R, sec) { R.drift = { sec, rd: S.round | 0, n: 0 }; const w = $('svW'); if (w && !/보정/.test(w.textContent)) w.textContent += ' · 보정 중'; }
+function spvFix(R) { /* 받은 목록으로 덮어쓰기 · 관전 화면 안에서만 (유저 · 서버와 상관없음) */
+  R.clT = R.cl.t; const M = new Map(), seen = new Set(), dif = []; for (const u of S.units) if (u.alive) M.set(u.uid | 0, u);
+  const fin = v => Number.isFinite(+v); for (const e of R.cl.L) { if (!Array.isArray(e)) continue; const u = M.get(e[0] | 0); if (!u) { dif.push([String(e[6] || '?'), 'miss']); continue; } seen.add(u);
+    const dh = fin(e[3]) ? Math.round(u.hp - e[3]) : 0, dp = fin(e[1]) && fin(e[2]) ? Math.round(Math.hypot(u.x - e[1], u.y - e[2])) : 0; if (Math.abs(dh) > 0 || dp > 1) dif.push([u.id, dh, dp]);
+    if (fin(e[1]) && fin(e[2])) { u.x = u.xPrev = +e[1]; u.y = u.yPrev = +e[2]; } if (fin(e[4]) && +e[4] > 0) u.maxHp = +e[4]; if (fin(e[3])) u.hp = clamp(+e[3], 1, u.maxHp); if (fin(e[5])) u.shield = Math.max(0, +e[5]); }
+  if (R.cl.L.length < 160) for (const u of M.values()) if (!seen.has(u)) { dif.push([u.id, 'extra']); u.alive = false; u.hp = 0; u.deadAt = S.time; u.vx = u.vy = u.desVx = u.desVy = 0; clearTelegraph(u); } S._ix = null;
+  if (R.drift && !R.drift.n++) { const top = dif.sort((a, b) => (typeof b[1] === 'number' ? Math.abs(b[1]) : 1e9) - (typeof a[1] === 'number' ? Math.abs(a[1]) : 1e9)).slice(0, 6); R.drift.top = top; console.warn('[관전] 계산이 어긋나 보정', { 라운드: R.drift.rd, 초: R.drift.sec, 유저: R.rec.b, 나: rpBuild(), 지후: top });
+    try { const L = JSON.parse(localStorage.getItem('rejhbt-spv-drift') || '[]'); L.unshift({ at: Date.now(), b: R.rec.b, me: rpBuild(), rd: R.drift.rd, sec: R.drift.sec, top }); localStorage.setItem('rejhbt-spv-drift', JSON.stringify(L.slice(0, 20))); } catch (e) {} }
+}
 function spxState() { // 지금 화면 → { k: 'r' 전투 | 'd' 배치 | 'f' 디펜스 | 'x' 그 밖 }
   const w = alWhere(), b = rpBuild(), base = { w, b, sp: S.speed || 1, rm: svcRid() /* R3.12 관전 채팅 방 */, ph: String(S.phase || '').slice(0, 20) /* R3.14 build 3 진단 */ }, on = S.phase && S.phase !== 'idle' && !S.replay && !S.fast && document.body.dataset.scr === 'battle';
   if (!on || (S.net && S.net.spec)) return { k: 'x', ...base };
@@ -30802,7 +30824,7 @@ function spxState() { // 지금 화면 → { k: 'r' 전투 | 'd' 배치 | 'f' �
     return { k: 'f', ...base, ...df, W: FW(), H: FH(), v: c ? c.wave | 0 : S.round | 0, tok: c ? Math.round((c.tok || 0) * 10) / 10 : 0, L };
   }
   const last = RP.rounds[RP.rounds.length - 1];
-  if ((S.phase === 'combat' || S.phase === 'roundEnd' || S.phase === 'final') && last) return { k: 'r', ...base, me: ME(), seed: last.seed, s: last.s, u: last.u || [], sq: last.sp || [], /* R3.19 스팸 누른 것 */ t: S.time || 0, done: S.phase !== 'combat' };
+  if ((S.phase === 'combat' || S.phase === 'roundEnd' || S.phase === 'final') && last) return { k: 'r', ...base, me: ME(), seed: last.seed, s: last.s, u: last.u || [], sq: last.sp || [], /* R3.19 스팸 누른 것 */ t: S.time || 0, done: S.phase !== 'combat', ck: SPX.ckS === last.seed ? SPX.ck.slice(-70) : [], cl: spxList() /* R4.3 build 6 관전 검산 */ };
   const s = rpSnap(); if (s) return { k: 'd', ...base, me: ME(), s }; /* R3.14 build 3: 배치 (deploy) 만이 아니라 카드를 놓는 순간 (deploy-resolve) · 기다림 · 기록이 없는 전투도 배치도로 (예전엔 「그 밖」 → 운영자 화면이 전투에서 튕겨 나갔다) */
   return { k: 'x', ...base, why: 'snap' };
 }
@@ -30845,11 +30867,11 @@ function spvLeave() { // 전투 화면에서 나온다
   if (!S.replay || !S.replay.live) return; spvFldOff(); S.replay = null; clearTimeout(S.later); clearInterval(S.timer); S.phase = 'idle'; S.shots.forEach(s => s.el && s.el.remove()); S.shots = []; clearFieldFx(); S.units.forEach(clearTelegraph); document.body.classList.remove('replaying'); rpCtlRender(); renderLobby(); show('lobby');
 }
 function spvGet(V, p) { if (typeof p.rm === 'string' && SVC_RID.test(p.rm)) V.rm = p.rm; /* R3.12 그 유저가 있는 관전 채팅 방 */
-  $('svW').textContent = `${p.w || ''}${p.k === 'd' ? ' · 배치 중' : ''}`;
+  $('svW').textContent = `${p.w || ''}${p.k === 'd' ? ' · 배치 중' : ''}${p.k === 'r' && S.replay && S.replay.live && S.replay.drift ? ' · 보정 중' : ''}`;
   if (p.b && p.b !== rpBuild() && !V.warn) { V.warn = true; banner('유저가 다른 버전이라 전투가 조금 다를 수 있어요'); }
   const R = S.replay, cur = R && R.live && !R.still && !R.fld ? R : null;
   if (p.k === 'x' && !p.why && /^전투/.test(p.w || '') && R && R.live) return; /* R3.14 build 3: 전투 화면 안에서 잠깐 생기는 「그 밖」 (옛 버전의 카드 놓는 순간) 은 보던 화면을 그대로 */
-  if (p.k === 'r' && cur && cur.rec.rounds[0].seed === p.seed) { cur.rec.rounds[0].u = p.u || []; cur.rec.rounds[0].sp = p.sq || []; cur.tmax = p.done ? Infinity : Math.max(cur.tmax, Number(p.t) || 0); cur.usp = p.sp; return; }
+  if (p.k === 'r' && cur && cur.rec.rounds[0].seed === p.seed) { cur.rec.rounds[0].u = p.u || []; cur.rec.rounds[0].sp = p.sq || []; cur.tmax = p.done ? Infinity : Math.max(cur.tmax, Number(p.t) || 0); cur.usp = p.sp; spvCkIn(cur, p); return; }
   if (cur && !cur.lend) { cur.tmax = Infinity; V.pend = p; if (!V.pendAt) V.pendAt = Date.now(); return; } /* 보던 전투를 마저 보고 */
   spvApply(V, p);
 }
@@ -30859,7 +30881,7 @@ function spvApply(V, p) {
   if (p.k !== 'r' && p.k !== 'd') { spvLeave(); full.hidden = false; const f = p.k === 'f'; $('svCv').hidden = !f; $('svMsg').hidden = f; if (f) { V.f0 = V.f1 || p; V.f1 = p; V.fAt = performance.now(); $('svW').textContent = `${p.w || ''} · ${p.v | 0}${/디펜스/.test(p.w || '') ? '웨이브 · 토큰 ' + (Number(p.tok) || 0) : '라운드'}`; spvDraw(V); } else { V.f0 = V.f1 = null; $('svMsg').textContent = `${V.nick} 님은 지금 「${p.w || '로비'}」에 있어요` + (p.why === 'big' ? ' · 화면 정보가 너무 커서 못 받았어요' : p.why ? ' · 화면 정보를 만들지 못했어요' : /^전투/.test(p.w || '') && p.ph ? ` · ${p.ph}` : ''); } return; } /* R3.14 build 3: 이유 · 단계 (진단) */
   V.f0 = V.f1 = null; if (!p.s || typeof p.s !== 'object') return; full.hidden = true; clearTimeout(S.later); spvFldOff();
   if (p.k === 'r' || !(S.replay && S.replay.live && S.replay.still)) matchBase({ replay: true });
-  S.replay = { rec: { b: p.b, me: p.me, rounds: [{ seed: p.seed >>> 0, s: p.s, u: p.u || [], sp: p.sq || [] }] }, i: 0, me: p.me === 'e' ? 'e' : 'a', live: true, still: p.k === 'd', tmax: p.done ? Infinity : Number(p.t) || 0, usp: p.sp, spd: 1, lend: false };
+  S.replay = { rec: { b: p.b, me: p.me, rounds: [{ seed: p.seed >>> 0, s: p.s, u: p.u || [], sp: p.sq || [] }] }, i: 0, me: p.me === 'e' ? 'e' : 'a', live: true, still: p.k === 'd', tmax: p.done ? Infinity : Number(p.t) || 0, usp: p.sp, spd: 1, lend: false }; spvCkIn(S.replay, p);
   replayRound();
 }
 function spvStep(V) { // 속도 맞추기: 유저보다 2.5초쯤 뒤에서 따라간다
@@ -33693,10 +33715,14 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.3', date: '2026.12.16', title: '일반전 이벤트 무작위 · 클래식 모드 · 오케스트라 조정', build: [1, 5], hl: [{ t: '일반전 이벤트 무작위', s: '판마다 50% 이벤트 모드' }, { t: '클래식 모드 추가', s: '이벤트 카드 없이' }], sections: [
+  { v: 'R4.3', date: '2026.12.16', title: '일반전 이벤트 무작위 · 클래식 모드 · 오케스트라 조정', build: [1, 6], hl: [{ t: '일반전 이벤트 무작위', s: '판마다 50% 이벤트 모드' }, { t: '클래식 모드 추가', s: '이벤트 카드 없이' }], sections: [
     { k: 'system', items: [
       { tag: 'chg', t: '이벤트 모드 → 일반전 무작위', s: '판마다 50% · 모드 룰렛' },
       { tag: 'new', t: '클래식 모드', s: '이벤트 카드 없음' },
+      { tag: 'chg', t: '경쟁전 두 번 눌러 밴', s: '시간이 끝나면 고른 지후 · 무작위' },
+      { tag: 'new', t: '경쟁전 픽 제안', s: '팀원 칸의 제안 버튼' },
+      { tag: 'up', t: '로비 프로필 사진 크게' },
+      { tag: 'up', t: '관전 정확도 개선', s: '어긋나면 자동 보정' },
     ] },
     { k: 'balance', items: [
       { id: 'orchestra', ch: [['-', '악기 위치', '맵 전체 → 적 진영'], ['+', '악기 체력', '500 → 1200'], ['-', '마지막 악기 받는 피해 감소', '65% → 35%'], ['+', '공격력', '40 → 75'], ['+', '공격 간격', '2.7초 → 2.5초'], ['+', '3악장 공격 간격', '2.3초 → 2초'], ['-', '토큰', '8 → 11'], ['+', '피날레까지', '13초 → 10초'], ['+', '피날레 · 다카포 시간', '7초 → 10초']] },
@@ -37786,7 +37812,7 @@ function t3End(win, note) { const cp = S.arc.comp ? compSettle(win) : null; /* �
 // 시안 https://claude.ai/artifact/EkVFvcHRP3XmSfJdxfJ9sd (사용자 확정 2026-12-14 · 검은 바탕 · 우리 파랑 · 상대 빨강 · 노랑 = 나) · 화면은 #t3d 한 장 (1280 × 720 무대를 화면에 맞춰 키움 · 폰은 .mob 로 글씨만 크게)
 // 자리 열쇠: 'a0' ~ 'a2' = 우리 (배열 seat[i] = 그 자리의 사람 번호 · 0 이 나) · 'e0' ~ 'e2' = 상대 · 화면의 A1 · B2 는 선픽 팀이 A (t3dCode)
 // 판에 넘기는 것: S.deck = 고른 3종씩 · S.arc.seat = 자리 순서 (배치 차례가 이 순서로 시작) · 밴픽은 경기 밖이라 Math.random 을 쓴다
-const T3DC = { AFK: 1500 /* R4.2: 내 픽 시간이 끝나고 아무것도 안 골랐으면 이만큼 기다렸다 잠수 (그동안은 픽 가능) */, NO: ['loan'] /* 3:3 은 대출이 꺼져 있어 능력이 없다 */, POOL: [6, 8, 7, 3] /* 24종 */, BAN: 20, PICK: 15, READY: 5, FROM: 1100 /* 준비가 이만큼 남으면 전장을 아래에 미리 연다 (ms) */ };
+const T3DC = { SUG: [0.2, 0.4] /* R4.3 build 6 픽 제안을 받아들일 확률 */, AFK: 1500 /* R4.2: 내 픽 시간이 끝나고 아무것도 안 골랐으면 이만큼 기다렸다 잠수 (그동안은 픽 가능) */, NO: ['loan'] /* 3:3 은 대출이 꺼져 있어 능력이 없다 */, POOL: [6, 8, 7, 3] /* 24종 */, BAN: 20, PICK: 15, READY: 5, FROM: 1100 /* 준비가 이만큼 남으면 전장을 아래에 미리 연다 (ms) */ };
 const T3RN = ['앞라인', '딜', '운영', '특수'], T3RO = { 탱커: 0, 딜러: 1, 어쌔신: 1, 폭발형: 1, 서포터: 2, 컨트롤러: 2, 보조형: 2, 소환형: 3, 하이브리드: 3 };
 const t3Role = id => T3RO[CHARS[id].role] ?? 3;
 const T3NOTE = '지금은 봇과 함께하는 팀전이에요'; /* 경쟁전 안내 화면에만 (사용자 2026-12-14) */
@@ -37854,9 +37880,9 @@ function t3dFound() { const D = T3D, e = $('t3d'); clearInterval(D.iv); e.classL
   e.querySelectorAll('.mn').forEach(m => { const w = t3dP(m.dataset.k); m.querySelector('.wh').innerHTML = `${rkEmbC(w.rk, 30)}<b>${esc(w.nick)}</b>`; }); t3dAfter(1700, t3dDraft); }
 
 // ── 밴픽 ──
-function t3dDraft() { const D = T3D; if (!D || D.sc !== 'find') return; profile.comp.dr = 1; save(); /* 밴픽 중 (나가면 평판) */ D.sc = 'draft'; D.pool = t3dPool(); D.n = -1;
+function t3dDraft() { const D = T3D; if (!D || D.sc !== 'find') return; profile.comp.dr = 1; save(); /* 밴픽 중 (나가면 평판) */ D.sc = 'draft'; D.pool = t3dPool(); D.n = -1; D.sug = {}; D.sgA = {};
   const bans = s => `<div class="bans"><small>밴</small>${[0, 1, 2].map(i => `<span class="bn" data-k="${s + i}"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l6 6L20 6" fill="none" stroke="#fff" stroke-width="4"/></svg></span>`).join('')}</div>`;
-  const pan = k => `<div class="pan ${k[0]}" data-k="${k}" style="top:${100 + k[1] * 182}px"><b class="big"></b><em class="say"></em><div class="pf3"></div><div class="ft"><span class="w"></span><span class="s"></span></div></div>`;
+  const pan = k => `<div class="pan ${k[0]}" data-k="${k}" style="top:${100 + k[1] * 182}px"><b class="big"></b><em class="say"></em><div class="pf3"></div><div class="ft"><span class="w"></span><span class="s"></span></div>${k[0] === 'a' ? `<button type="button" class="sg" data-t3d="sug" data-k="${k}" hidden>제안</button>` : ''}</div>`;
   const card = (id, i) => { const n = shortName(id), lg = n.length > 3, rn = T3RN[t3Role(id)]; return `<button type="button" class="cd" data-id="${id}" style="left:${312 + (i % 6) * 110.8}px;top:${100 + Math.floor(i / 6) * 125}px;--d:${i * 22}ms" aria-label="${esc(n)} ${rn}">${t3dPic(id)}<i class="sl"></i><i class="rg"></i><u></u><span class="nm"><b style="--fs:${t3dFs(id, lg ? 90 : 52, 15)}px;--fm:${t3dFs(id, 94, 23)}px">${esc(n)}</b>${lg ? '' : `<small>${rn}</small>`}</span></button>`; };
   t3dRoot('draft').innerHTML = `<i class="bgL"></i><i class="bgR"></i><div class="t3d-st"><div class="top a"><div><b>우리 팀</b><u hidden>선픽</u></div>${bans('a')}</div><div class="top e">${bans('e')}<div><u hidden>선픽</u><b>상대 팀</b></div></div><div class="tm"></div><div class="tb"><i></i></div>
 ${t3dKeys.map(pan).join('')}<div class="cards">${D.pool.map(card).join('')}</div>
@@ -37879,7 +37905,7 @@ function t3dLock(k) { const D = T3D; if (D.ok.has(k)) return; D.ok.add(k); if (k
 function t3dBanMe() { const D = T3D; if (D.stage !== 'ban' || !D.sel || D.ok.has(t3dMe())) return; D.myBan = D.sel; if (D.rsv === D.sel) D.rsv = null; D.sel = null; D.ok.add(t3dMe()); sfx('bash'); t3dDraw();
   t3dAfter(200, () => { t3dKeys.forEach(k => t3dLock(k)); t3dDraw(); }); t3dAfter(500, t3dBanEnd); } /* 내가 밴하면 남은 시간을 기다리지 않는다 (봇도 바로 정한다) */
 function t3dSay(k, txt, ms = 2600) { const D = T3D; D.say[k] = txt; t3dDraw(); t3dAfter(ms, () => { if (D.say[k] === txt) { delete D.say[k]; t3dDraw(); } }); }
-function t3dBanEnd() { const D = T3D; if (D.stage !== 'ban') return; D.stage = 'reveal'; D.sel = null; D.end = 0; D.hov = {};
+function t3dBanEnd() { const D = T3D; if (D.stage !== 'ban') return; const me = t3dMe(); if (!D.ok.has(me)) { const ok = id => id && D.pool.includes(id), no = t3dNoBan(me), L = D.pool.filter(id => !no.includes(id)), id = ok(D.sel) ? D.sel : L[Math.floor(Math.random() * L.length)] || D.pool[0]; D.myBan = id; if (D.rsv === id) D.rsv = null; D.ok.add(me); } /* R4.3 build 6: 시간이 끝나면 고른 지후 · 안 골랐으면 무작위 밴 */ D.stage = 'reveal'; D.sel = null; D.end = 0; D.hov = {};
   const pickBan = no => D.pool.filter(id => !no.includes(id)).map(id => ({ id, k: cscore(id) + Math.random() * 0.35 })).sort((x, y) => y.k - x.k)[0].id;
   const A0 = [D.myBan, D.rsv].filter(Boolean), E0 = []; /* 팀원은 내 밴 · 찜을 피하고 상대는 모른다 (두 팀이 같은 지후를 밴할 수 있다) */
   for (const k of t3dKeys) { if (k === t3dMe()) { if (D.myBan) D.ban[k] = D.myBan; continue; } const no = k[0] === 'a' ? A0 : E0, id = D.mb[k] && !no.includes(D.mb[k]) ? D.mb[k] : pickBan(no); no.push(id); D.ban[k] = id; }
@@ -37890,12 +37916,18 @@ function t3dBanEnd() { const D = T3D; if (D.stage !== 'ban') return; D.stage = '
 function t3dTurn() { const D = T3D; if (D.n >= D.seq.length) return t3dFinal(); const k = D.cur = D.seq[D.n], rs = D.rsv && t3dLeft().includes(D.rsv) ? D.rsv : null; D.soon = null;
   if (k === t3dMe()) { D.sel = rs; D.afk = 0; t3dClock(T3DC.PICK, t3dMyEnd); sfx('mail'); return t3dDraw(); } /* R4.2: 시간이 끝나면 고른 지후 (찜 포함) · 안 골랐으면 잠수 */
   const s = k[0], id = t3dBest(t3dLeft().filter(x => s === 'e' || x !== rs), t3dTeam(s), 0.3), z = Math.random(), w = z < 0.25 ? 1600 + Math.random() * 1400 : z < 0.8 ? 3200 + Math.random() * 3300 : 6500 + Math.random() * 4500, L = t3dShuf(t3dLeft().filter(x => x !== id && (s === 'e' || x !== rs))).sort((x, y) => (t3Role(y) === t3Role(id)) - (t3Role(x) === t3Role(id))).slice(0, 5); /* 팀원은 내 찜을 남겨 둔다 · w 생각하는 시간 (빨리 25% · 보통 · 오래 20%) · L 같이 고민하는 후보 */
-  t3dClock(T3DC.PICK, null); t3dDraw(); if (s === 'a') t3dSay(k, `${T3RN[t3Role(id)]}${t3Role(id) === 3 ? '는' : '은'} 제가 할게요`, 1500);
-  let at = 900 + Math.random() * 900; while (at < w - 1100) { const c = Math.random() < 0.25 ? id : L[Math.floor(Math.random() * L.length)]; if (c) t3dAfter(at, () => { D.soon = c; sfx('ev_tick'); t3dDraw(); }); at += 450 + Math.random() * 1900; } /* 이거 골랐다 저거 골랐다 */
-  t3dAfter(w - 500 - Math.random() * 300, () => { D.soon = id; t3dDraw(); }); t3dAfter(w, () => t3dPick(id)); }
+  const n = D.n, sa = s === 'a' && D.sgA[k] && t3dLeft().includes(D.sgA[k]) ? D.sgA[k] : null; D.want = sa || id; const my = () => T3D === D && D.n === n && D.cur === k && !D.pick[k]; /* R4.3 build 6: 받아들인 제안이 먼저 · 예약은 이 차례에만 */
+  t3dClock(T3DC.PICK, null); t3dDraw(); if (sa) { t3dSay(k, `${shortName(sa)} 할게요`, 1500); D.soon = sa; t3dAfter(1400, () => { if (my()) t3dPick(D.want); }); return; } if (s === 'a') t3dSay(k, `${T3RN[t3Role(id)]}${t3Role(id) === 3 ? '는' : '은'} 제가 할게요`, 1500);
+  let at = 900 + Math.random() * 900; while (at < w - 1100) { const c = Math.random() < 0.25 ? id : L[Math.floor(Math.random() * L.length)]; if (c) t3dAfter(at, () => { if (!my() || D.want !== id) return; D.soon = c; sfx('ev_tick'); t3dDraw(); }); at += 450 + Math.random() * 1900; } /* 이거 골랐다 저거 골랐다 */
+  t3dAfter(w - 500 - Math.random() * 300, () => { if (my() && D.want === id) { D.soon = id; t3dDraw(); } }); t3dAfter(w, () => { if (my()) t3dPick(D.want); }); }
+function t3dSugOk(k) { const D = T3D; return !!D && D.stage === 'pick' && k[0] === 'a' && k !== t3dMe() && !D.pick[k] && !D.sug[k]; } /* 아군 봇이 아직 안 골랐고 이 팀원에게 아직 제안하지 않았다 (한 사람에 한 번) */
+function t3dSug(k) { const D = T3D, id = D.sel; if (!t3dSugOk(k) || !id || !t3dLeft().includes(id)) return; D.sug[k] = id; D.sel = null; sfx('mail'); t3dDraw(); /* R4.3 build 6 픽 제안: 받아들일 확률 20~40% (팀원이 고르려던 역할과 같으면 높다) */
+  const n = D.n, my = () => T3D === D && !D.pick[k] && t3dLeft().includes(id), w0 = D.cur === k ? D.want : t3dBest(t3dLeft(), t3dTeam('a'), 0.3), p = T3DC.SUG[0] + (T3DC.SUG[1] - T3DC.SUG[0]) * (t3Role(id) === t3Role(w0) ? 1 : Math.random() * 0.5);
+  t3dAfter(700 + Math.random() * 900, () => { if (!my()) return; if (Math.random() >= p) return t3dSay(k, '이번엔 제 걸로 할게요');
+    if (D.cur === k && D.n === n) { D.want = id; D.soon = id; t3dSay(k, `좋아요, ${shortName(id)} 할게요`); t3dAfter(1100, () => { if (T3D === D && D.n === n && D.cur === k && !D.pick[k]) t3dPick(D.want); }); } else { D.sgA[k] = id; t3dSay(k, `좋아요, ${shortName(id)} 할게요`); } }); }
 function t3dMyEnd() { const D = T3D, me = t3dMe(); if (!D || D.cur !== me || D.pick[me]) return; if (D.sel && t3dLeft().includes(D.sel)) return t3dPick(D.sel); /* R4.2 고른 지후를 그대로 픽 (무작위 아님) */
   D.afk = 1; t3dDraw(); sfx('ev_tick'); t3dAfter(T3DC.AFK, () => { if (T3D === D && D.cur === me && !D.pick[me]) { t3dLeave(); repHit(); u2Toast('픽을 하지 않아 잠수로 처리됐어요 · 평판 −1'); } }); } /* 잠수: 평판 −1 · 로비로 */
-function t3dPick(id) { const D = T3D, k = D.cur, cut = $('t3d').querySelector('.cut'); if (!k || D.pick[k] || !t3dLeft().includes(id)) return; D.pick[k] = id; D.cur = null; D.soon = id; D.sel = null; D.end = 0; sfx('place'); if (k === t3dMe()) D.rsv = null;
+function t3dPick(id) { const D = T3D, k = D.cur, cut = $('t3d').querySelector('.cut'); if (!k || D.pick[k] || !t3dLeft().includes(id)) return; D.pick[k] = id; D.cur = null; D.soon = id; D.sel = D.sel === id ? null : D.sel; D.end = 0; sfx('place'); if (k === t3dMe()) D.rsv = null;
   cut.innerHTML = `<div class="ct ${k[0]}">${t3dPic(id)}<div class="tx"><span><b>${t3dCode(k)}</b><small>${esc(t3dWho(k))}</small></span><em style="font-size:${t3dFs(id, 400, 124)}px">${esc(shortName(id))}</em></div></div>`; t3dDraw();
   t3dAfter(850, () => { D.shown.add('p' + k); D.soon = null; t3dDraw(); }); t3dAfter(1350, () => { cut.innerHTML = ''; D.n++; t3dTurn(); }); }
 // ── 팀 완성: 5초 준비 → 양쪽 판이 위아래로 빠지며 전장 ──
@@ -37905,12 +37937,12 @@ function t3dPrep() { const D = T3D; if (D.prep) return; D.prep = true; t3Start({
 function t3dGo() { const D = T3D; if (!D || D.going) return; D.going = true; clearInterval(D.iv); t3dPrep(); if (T3D !== D) return; startRound(); $('t3d').classList.add('go'); t3dAfter(800, t3dClose); }
 
 function t3dCap() { const D = T3D, me = t3dMe(), nm = id => esc(shortName(id)); 
-  if (D.stage === 'ban') return ['밴', D.ok.has(me) ? '두 팀의 밴이 정해졌어요' : D.sel ? (D.rsv ? '밴하면 바로 공개해요' : '찜하려면 밴하기 전에 해 주세요') : `나는 ${t3dCode(me)}로 골라요. 하나를 밴해 주세요`];
+  if (D.stage === 'ban') return ['밴', D.ok.has(me) ? '두 팀의 밴이 정해졌어요' : D.sel ? '한 번 더 누르면 밴해요' : `나는 ${t3dCode(me)}로 골라요. 두 번 눌러 밴해요`];
   if (D.stage === 'reveal') { const E = ['e0', 'e1', 'e2'].map(k => D.ban[k]), both = ['a0', 'a1', 'a2'].map(k => D.ban[k]).filter(id => id && E.includes(id)); return ['밴 공개', D.lost ? `찜한 지후가 밴됐어요 (${nm(D.lost)})` : both.length && D.seen ? `두 팀이 같이 밴했어요 (${both.map(nm).join(', ')})` : '두 팀의 밴을 공개해요']; }
   if (D.stage === 'final') return ['팀 완성', '세 명이 이 3종을 함께 써요'];
-  const k = D.cur || D.seq[D.n]; if (k === me) return ['내 차례', D.pick[me] ? '골랐어요' : D.afk ? '지금 고르지 않으면 잠수 처리돼요' : D.sel ? '한 번 더 누르면 픽해요' : '지후를 두 번 눌러 픽해요']; return [k[0] === 'a' ? '우리 픽' : '상대 픽', D.pick[k] ? `${esc(t3dWho(k))} 선택 완료` : `${esc(t3dWho(k))} 차례예요`]; }
+  const k = D.cur || D.seq[D.n]; if (k === me) return ['내 차례', D.pick[me] ? '골랐어요' : D.afk ? '지금 고르지 않으면 잠수 처리돼요' : D.sel ? '한 번 더 누르면 픽해요' : '지후를 두 번 눌러 픽해요']; return [k[0] === 'a' ? '우리 픽' : '상대 픽', D.pick[k] ? `${esc(t3dWho(k))} 선택 완료` : D.sel && t3dKeys.some(t3dSugOk) ? '팀원 칸의 제안을 눌러요' : `${esc(t3dWho(k))} 차례예요`]; }
 function t3dActs() { const D = T3D, me = t3dMe(), s = D.sel, b = (a, t, c = '', off = false) => `<button type="button" class="${c}" data-t3d="${a}"${off ? ' disabled' : ''}>${t}</button>`, info = s ? b('info', '정보') : '';
-  if (D.stage === 'ban') return D.ok.has(me) ? '' : info + (s ? b('rsv', D.rsv === s ? '찜 취소' : '찜', 'y') : '') + b('ban', '밴', 'r', !s);
+  if (D.stage === 'ban') return D.ok.has(me) ? '' : info + (s ? b('rsv', D.rsv === s ? '찜 취소' : '찜', 'y') : ''); /* R4.3 build 6: 밴 버튼 삭제 (두 번 눌러 밴) */
   if (D.stage === 'pick' && D.cur === me) return info; /* R4.2: 픽 버튼 삭제 (두 번 눌러 픽) */
   if (D.stage === 'final') return `<button type="button" class="go" data-t3d="go">배치 시작 <b data-cnt>${T3DC.READY}</b></button>`; return ''; }
 function t3dSet(el, h) { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }
@@ -37923,14 +37955,15 @@ function t3dDraw() { const D = T3D, r = $('t3d'); if (!D || D.sc !== 'draft' || 
     const code = t3dCode(k); t3dSet(e.querySelector('.big'), code); t3dSet(e.querySelector('.say'), on ? '' : esc(D.say[k] || '')); t3dSet(e.querySelector('.w'), `${rkEmbC(t3dP(k).rk, 24)}<b>${esc(t3dWho(k))}</b>`); t3dSet(e.querySelector('.s'), act ? (k === me ? '골라 주세요' : '고르는 중') : on ? T3RN[t3Role(id)] : '');
     const pv = !id && act ? (k === me ? D.sel : D.soon) : null, sh = id || pv; e.classList.toggle('pre', !!pv); /* 고민 중인 지후를 칸에 흐리게 */
     if (sh) t3dSet(e.querySelector('.pf3'), `${t3dPic(sh)}<b>${code}</b><em style="font-size:${t3dFs(sh, 112, 38)}px">${esc(shortName(sh))}</em>`); });
-  const bk = id => t3dKeys.filter(k => D.shown.has(k) && D.ban[k] === id), can = (D.stage === 'ban' && !D.ok.has(me)) || (D.stage === 'pick' && D.cur === me);
+  const sgK = t3dKeys.filter(t3dSugOk); r.querySelectorAll('.sg').forEach(e => { e.hidden = !sgK.includes(e.dataset.k); e.disabled = !D.sel; }); /* R4.3 build 6 픽 제안 */
+  const bk = id => t3dKeys.filter(k => D.shown.has(k) && D.ban[k] === id), can = (D.stage === 'ban' && !D.ok.has(me)) || (D.stage === 'pick' && (D.cur === me || sgK.length > 0));
   r.querySelectorAll('.cd').forEach(e => { const id = e.dataset.id, b = bk(id), p = t3dKeys.find(k => D.pick[k] === id), pk = p && (D.shown.has('p' + p) || D.soon !== id); let tag = '', c = '';
     if (b.length) { tag = b.length > 1 ? '양쪽 밴' : '밴'; c = 'bd ' + (b.length > 1 ? 'x' : b[0][0]); } else if (pk) { tag = t3dCode(p); c = 'pk ' + p[0]; } else if (D.soon === id) c = 'so ' + (p || D.cur || 'a')[0]; else if (D.stage === 'ban' && D.myBan === id) { tag = '밴 확정'; c = 'bs'; } else if (D.rsv === id) { tag = '찜'; c = 'rs'; } else if (D.stage === 'ban') { const h = t3dKeys.find(k => D.hov[k] === id); if (h) { tag = esc(t3Cut(t3dWho(h), 5)) + (D.ok.has(h) ? ' 밴' : ''); c = 'hv' + (D.ok.has(h) ? ' lk' : ''); } }
     if (can && D.sel === id) c += ' sel'; e.className = 'cd ' + c; e.disabled = !can || b.length > 0 || !!p; t3dSet(e.querySelector('u'), tag); });
   t3dSet(q('.ord'), t3dTurns().map(g => { const on = !!cs && g.includes(cs), dn = g.every(k => D.pick[k]) && !on; return `<div class="${on ? 'on ' + g[0][0] : dn ? 'dn' : ''}" style="flex-grow:${g.length}">${g.map(k => `<span><b>${t3dCode(k)}</b><small>${D.shown.has('p' + k) ? `<s style="font-size:${t3dFs(k && D.pick[k], 78, 20)}px">${esc(shortName(D.pick[k]))}</s>` : k === me ? '나' : esc(t3dWho(k))}</small></span>`).join('')}</div>`; }).join(''));
   const cp = t3dCap(); t3dSet(q('.cap'), cp[0]); t3dSet(q('.txt'), cp[1]); t3dSet(q('.acts'), t3dActs()); r.querySelectorAll('.phs i').forEach((e, i) => e.classList.toggle('on', i === ph)); }
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('#t3d'); if (!r || !T3D) return; const D = T3D, c = e.target.closest('.cd'), b = e.target.closest('[data-t3d]');
-  if (c) { if (c.disabled) return; const id = c.dataset.id; if (D.stage === 'pick' && D.seat && D.cur === t3dMe()) { if (D.sel === id && Date.now() - (D.selT || 0) < 500) return t3dPick(id); D.sel = id; D.selT = Date.now(); sfx('ev_tick'); return t3dDraw(); } /* R4.2 내 픽 차례: 두 번 눌러 픽 */ D.sel = D.sel === id ? null : id; sfx('ev_tick'); return t3dDraw(); }
+  if (c) { if (c.disabled) return; const id = c.dataset.id; if (D.stage === 'pick' && D.seat && D.cur === t3dMe()) { if (D.sel === id && Date.now() - (D.selT || 0) < 500) return t3dPick(id); D.sel = id; D.selT = Date.now(); sfx('ev_tick'); return t3dDraw(); } /* R4.2 내 픽 차례: 두 번 눌러 픽 */ if (D.stage === 'ban') { if (D.sel === id && Date.now() - (D.selT || 0) < 500) { D.sel = id; return t3dBanMe(); } D.sel = id; D.selT = Date.now(); sfx('ev_tick'); return t3dDraw(); } /* R4.3 build 6: 밴도 두 번 눌러 */ D.sel = D.sel === id ? null : id; sfx('ev_tick'); return t3dDraw(); }
   if (!b || b.disabled) return; const a = b.dataset.t3d, me = D.seat ? t3dMe() : '';
   if (a === 'draft') return t3dFind();
   if (a === 'leave') return t3dLeave();
@@ -37938,6 +37971,7 @@ document.addEventListener('click', e => { const r = e.target.closest && e.target
   if (a === 'quit') return dlg({ title: '나가기', html: repGet().n > 1 ? `지금 나가면 평판이 깎여요. (지금 ${repGet().n} / ${CPR.MAX})<br>모두 깎이면 <b>${repMin(CPR.LOCK)}분</b> 동안 경쟁전을 할 수 없어요.` : `지금 나가면 <b>${repMin(CPR.LOCK)}분</b> 동안 경쟁전을 할 수 없어요.`, ok: '나가기', cancel: '계속하기' }).then(v => { if (v && T3D === D && !D.prep) { t3dLeave(); repHit(); } });
   if (a === 'info') return D.sel ? charDetail(D.sel, true) : undefined;
   if (a === 'ban') return t3dBanMe();
+  if (a === 'sug') return t3dSug(b.dataset.k);
   if (a === 'rsv' && D.stage === 'ban' && D.sel && !D.ok.has(me)) { const id = D.sel; D.rsv = D.rsv === id ? null : id; D.sel = null; sfx('merge'); for (const k of t3dKeys) if (D.hov[k] === D.rsv) { delete D.hov[k]; delete D.mb[k]; D.hov[k] = t3dCand(k); if (D.ok.has(k)) D.mb[k] = D.hov[k]; } /* 팀원은 내가 찜한 것에서 손을 뗀다 */ if (D.rsv) t3dSay(t3dKeys.find(k => k !== me), '찜한 건 남겨 둘게요'); return t3dDraw(); }
   if (a === 'pick' && D.stage === 'pick' && D.cur === me && D.sel) return t3dPick(D.sel);
   if (a === 'go' && D.stage === 'final') return t3dGo();
@@ -37993,7 +38027,10 @@ function t3dCss() { if ($('t3dCss')) return; const st = document.createElement('
 #t3d .tm { position:absolute; left:560px; top:0; width:160px; height:84px; background:#fff; color:var(--ik); font:400 58px/82px 'U5 Title','Arial Narrow',sans-serif; text-align:center; } #t3d .tm.low { color:var(--rd); }
 #t3d .tb { position:absolute; left:0; top:84px; width:1280px; height:5px; background:#23272f; } #t3d .tb i { display:block; height:5px; background:#fff; transform:scaleX(0); transition:transform .1s linear; } #t3d[data-stage="ban"] .tb i, #t3d[data-turn="me"] .tb i { background:var(--yl); } #t3d[data-turn="a"] .tb i { background:var(--bl); } #t3d[data-turn="e"] .tb i { background:var(--rd); }
 /* 밴픽 양옆 칸 */
-#t3d .pan { position:absolute; width:264px; height:172px; overflow:hidden; background:#191c23; --c:var(--bl); --ck:var(--bd); transition:transform .28s var(--ez),background-color .18s; } #t3d .pan.a { left:24px; } #t3d .pan.e { left:992px; --c:var(--rd); --ck:var(--rk); }
+#t3d .pan { position:absolute; width:264px; height:172px; overflow:hidden; background:#191c23; --c:var(--bl); --ck:var(--bd); transition:transform .28s var(--ez),background-color .18s; } #t3d .pan.a { left:24px; }
+#t3d .sg { position:absolute; right:10px; top:10px; width:64px; height:44px; border-radius:8px; background:var(--yl); color:var(--ik); font:inherit; font-size:17px; font-weight:800; box-shadow:0 4px 0 #b88a00; z-index:3; cursor:pointer; }
+#t3d .sg[hidden] { display:none; }
+#t3d .sg:disabled { background:#5b616d; color:#c9ced6; box-shadow:0 4px 0 #3a3f48; cursor:default; } #t3d .pan.e { left:992px; --c:var(--rd); --ck:var(--rk); }
 #t3d .pan .big { position:absolute; left:16px; top:4px; font:400 74px/92px 'U5 Title','Arial Narrow',sans-serif; color:#4a515e; } #t3d .pan .say { position:absolute; left:16px; right:8px; top:102px; font-size:17px; font-weight:700; white-space:nowrap; }
 #t3d .pan .pf3 { position:absolute; left:0; top:0; width:264px; height:138px; background:#fff; color:var(--ik); clip-path:polygon(0 0,0 0,-15% 100%,-15% 100%); transition:clip-path .42s var(--ez); } #t3d .pan.on .pf3 { clip-path:polygon(0 0,115% 0,100% 100%,-15% 100%); } #t3d .pf3 .pc { position:absolute; right:0; top:0; width:138px; height:138px; } #t3d .pf3 b { position:absolute; left:16px; top:10px; font:700 24px/28px 'U5 Title','Arial Narrow',sans-serif; color:var(--c); } #t3d .pf3 em { position:absolute; left:16px; bottom:8px; font-family:'U5 Title','Black Han Sans',sans-serif; font-weight:400; line-height:44px; white-space:nowrap; }
 #t3d .pan .ft { position:absolute; left:0; bottom:0; width:264px; height:34px; padding:0 16px; display:flex; align-items:center; justify-content:space-between; background:#23272f; font-size:16px; font-weight:700; } #t3d .pan.on .ft { background:var(--ck); }
