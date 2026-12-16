@@ -23320,8 +23320,14 @@ async function banRestart() { // 잠수함: 정지된 계정 (회원 · 게스�
   ACC.restoring = true; profile = normProfile(null); writeLocal(); ACC.restoring = false; ACC.banned = null;
   if (code) await accForget(code).catch(() => {}); obReset(); location.reload();
 }
+async function tstWipe() { /* 잠수함: 테스터가 로그아웃하면 계정을 새로 시작한 것처럼 (닉네임 · 저장 순번만 남김) · 리더보드 문서도 지운다 (r2rank · r2comp 는 규칙이 테스터 본인만 허용) */
+  const uid = myUid(), se = compSeason().number, P = profile, del = (c, id) => FB.sdk.deleteDoc(FB.sdk.doc(FB.db, c, id)).catch(() => {});
+  await Promise.all([...['r2lb', 'r2def', 'r2tower', 'r2pub', 'r2df2', 'r2co', 'r2picks'].map(c => del(c, uid)), ...['r2rank', 'r2comp', 'r2dfs'].map(c => del(c, `${se}_${uid}`))]);
+  const f = normProfile(null); ['nick', 'rev', 'ownerUid', 'bkWid', 'noPw'].forEach(k => { if (k in P) f[k] = P[k]; }); profile = f;
+}
 async function logOut() {
   if (!isMember()) return; const code = accCode();
+  if (DEV.ts && !DEV.op && FB.on) { try { await tstWipe(); } catch (e) {} } /* 잠수함: 테스터는 로그아웃 때 초기화 */
   let ok = true; await bkTimed(backupNow()).catch(() => { ok = false; });
   if (!ok && !ACC.kicked && (await dlg({ icon: '⚠️', title: '서버에 저장하지 못했어요', html: '지금 로그아웃하면 마지막 저장 뒤의 진행이 사라질 수 있어요.', ok: '로그아웃', cancel: '취소' })) !== true) return;
   onlineStop();

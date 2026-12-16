@@ -159,7 +159,7 @@ service cloud.firestore {
     // R3.13 build 11 랭크 시즌 리더보드: r2rank/{시즌}_{uid} = { nickname, tr 트로피, rk 랭크, season, wins, losses (이번 시즌), fav, frame, ti, deck, dr (덱 랭크), updatedAt } · 시즌마다 따로 남는다 (지난 시즌 순위 · 우편) · 지난 시즌에는 쓸 수 없다
     match /r2rank/{docId} {
       allow get, list: if true;
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (isTester() && docId.split('_')[1] == request.auth.uid); // 잠수함: 테스터는 로그아웃 때 자기 순위를 지운다
       allow create, update: if request.auth != null && !banned()
         && request.resource.data.season is int && request.resource.data.season >= 1 && request.resource.data.season <= 100000
         && docId == string(request.resource.data.season) + '_' + request.auth.uid
@@ -177,7 +177,7 @@ service cloud.firestore {
     }
     match /r2comp/{docId} {
       allow get, list: if true;
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (isTester() && docId.split('_')[1] == request.auth.uid); // 잠수함: 테스터는 로그아웃 때 자기 순위를 지운다
       allow create, update: if request.auth != null && !banned()
         && request.resource.data.season is int && request.resource.data.season >= 1 && request.resource.data.season <= 100000
         && docId == string(request.resource.data.season) + '_' + request.auth.uid
