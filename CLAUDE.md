@@ -425,6 +425,7 @@
 - build 6: **경쟁전 봇 밴픽** (`T3B`): 봇 실력 `botTp` 이 브론즈 II 이상 (`t3dTierOn`) 이면 티어표 (`tierSrc()` · `t3dTierK` −1~+1) 를 본다 · 선픽 팀 (`D.first`) 은 픽 점수에 (`t3dBest` 의 `s`) · 후픽 팀은 밴 점수에 (`t3dBanK`) · 공중 카운터 `t3dAirK` (상대에 공중을 못 치는 지후마다 공중 지후 + · 상대 공중마다 공중을 치는 지후 (`airHit`) +) · 같은 역할군 감점 · **경쟁전 화면의 역할군은 지후 탭 역할군** (`t3dRn` · 판 · 완성 칸은 `roleTxt`) · 앞라인 · 딜 · 운영 · 특수 (`T3RN` · `t3Role`) 는 풀 구성과 봇 역할 채우기에만 남음.
 - build 7: **TWA 위 빈 띠 재발** (versionCode 6 의 sticky + SHORT_EDGES 로도 크롬이 몰입 모드를 풀면 상태바 자리가 `twaBar` 색으로 빈다) → 웹에서 `IS_TWA` 이고 창이 화면 짧은 변보다 짧으면 다음 pointerdown 에 `requestFullscreen` (`fsGo` 바로 앞 · 입력 칸 중엔 안 함 · 게임 설정의 전체 화면 `fsCan` 은 TWA 에서 여전히 꺼짐).
 - build 10: **폰 전투 HUD** (`/* ═ R4.3 build 10 폰 전투 HUD` · `@media (max-height:520px)` · 시안 https://claude.ai/artifact/FRySfb3ShtQQFxNKdc84WP): 위 흰 띠 · 검은 라운드 띠 → 투명 · 가운데 알약 · 프로필은 모서리 칩 · 메뉴 · 배속 오른쪽 · 줌 왼쪽 세로 · 아래 독 · 카드 줄 바탕 없음 · 카메라 가림 값은 `mHud()` (같은 조건 · 위 44 · 아래 −26) · **카메라 끌기 범위 `clampCamera` 는 원근 배율 `e` 를 넣는다** (아래 구석까지 닿게).
+- build 11: **효과음 타격음** — `SFX` 음표 종류 `tk` (짧은 잡음 틱 · 대역 Q 3.5) · `kn` (음높이가 반으로 떨어지는 사인 탁) · 둘 다 1.5ms 만에 올라오고 겹쳐 친다 · click (예전엔 정의가 없어 무음) · place · merge · attack (예전 `sfx/attack.mp3` 는 이제 안 씀) · shot · ice · ev_tick · ev_sel 를 바꿈 · 보상 · 모집 · 승패 징글 (`buy` · `gacha_*` · `round_*` · `match_*` · `levelup`) 은 그대로 · **새 효과음도 띠링 대신 tk · kn 으로**.
 - **게임 모드에 「클래식 모드」** (`profile.clsOn` · 모드 목록 `gmList` · 다른 모드를 고르면 `dfModeSet` · `coModeSet` · `mmModeSet` · 일반전이 끈다) · 이벤트 모드 칸은 삭제.
 
 ## 최근 변경 (R4.2 · 2026-12-15 · build 1~23)
