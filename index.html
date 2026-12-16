@@ -33721,6 +33721,8 @@ const PATCH_NOTES = [
       { tag: 'new', t: '클래식 모드', s: '이벤트 카드 없음' },
       { tag: 'chg', t: '경쟁전 두 번 눌러 밴', s: '시간이 끝나면 고른 지후 · 무작위' },
       { tag: 'new', t: '경쟁전 픽 제안', s: '팀원 칸의 제안 버튼' },
+      { tag: 'up', t: '경쟁전 봇 밴픽 개선', s: '티어표 · 공중 카운터' },
+      { tag: 'chg', t: '경쟁전 역할군 표시', s: '지후 탭 역할군으로' },
       { tag: 'up', t: '로비 프로필 사진 크게' },
       { tag: 'up', t: '관전 정확도 개선', s: '어긋나면 자동 보정' },
     ] },
@@ -37840,8 +37842,16 @@ function t3dShuf(L) { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { co
 function t3dPool() { /* 역할 비율대로 24종 (모자라면 남은 지후로 채운다) */
   const all = t3dShuf(pubIds().filter(id => !T3DC.NO.includes(id))), out = []; T3DC.POOL.forEach((n, r) => out.push(...all.filter(id => t3Role(id) === r).slice(0, n)));
   const tot = T3DC.POOL.reduce((a, b) => a + b, 0); for (const id of all) { if (out.length >= tot) break; if (!out.includes(id)) out.push(id); } return out; }
-function t3dBest(L, team, noise) { /* 봇: 서버 통계 점수 + 팀에 없는 역할 (구안서 「봇 5명 > 드래프트」) */
-  const has = new Set(team.map(t3Role)), W = [0.6, 0.5, 0.3, 0.1]; return L.map(id => ({ id, k: cscore(id) + (has.has(t3Role(id)) ? -0.15 : W[t3Role(id)]) + Math.random() * noise })).sort((x, y) => y.k - x.k)[0].id; }
+function t3dBest(L, team, noise, s) { /* 봇: 서버 통계 점수 + 팀에 없는 역할 (구안서 「봇 5명 > 드래프트」) · R4.3 build 7: + 티어표 (선픽 팀) + 공중 카운터 + 같은 역할군 (지후 탭) 감점 */
+  const has = new Set(team.map(t3Role)), rl = new Set(team.map(id => CHARS[id].role)), W = [0.6, 0.5, 0.3, 0.1], tr = s && t3dTierOn() && s === T3D.first, foe = s ? t3dTeam(s === 'a' ? 'e' : 'a') : [];
+  return L.map(id => ({ id, k: cscore(id) + (has.has(t3Role(id)) ? -0.15 : W[t3Role(id)]) + (rl.has(CHARS[id].role) ? -T3B.ROLE : 0) + (tr ? t3dTierK(id) * T3B.PICK : 0) + t3dAirK(id, foe) + Math.random() * noise })).sort((x, y) => y.k - x.k)[0].id; }
+const T3B = { TIER: '브론즈 II' /* 봇 점수가 이 티어부터 티어표를 본다 */, PICK: 0.8 /* 선픽 팀: 픽 점수에 티어 */, BAN: 1.2 /* 후픽 팀: 밴 점수에 티어 */, AIR: 0.25 /* 상대에 공중을 못 치는 지후 하나마다 공중 지후 + */, ANTI: 0.3 /* 상대 공중 하나마다 공중을 치는 지후 + (멀리 쏘는 지후) */, ROLE: 0.1 /* 같은 역할군이 이미 팀에 */ };
+const t3dTierOn = () => !!T3D && compTierInfo(T3D.botTp).index >= Math.max(0, COMP_TIER_NAMES.indexOf(T3B.TIER)); /* R4.3 build 7: 봇 실력 (botTp) 이 브론즈 II 이상 */
+const t3dTierK = id => { const v = tierSrc().sc[id]; return ((v == null ? 50 : v) - 50) / 50; }; /* 티어 점수 0~100 → −1 ~ +1 */
+function t3dAirK(id, foe) { if (!foe.length) return 0; const c = CHARS[id], nh = foe.filter(f => !airHit(f)).length, na = foe.filter(f => CHARS[f].air).length; /* 공중 카운터: 근접 상대 → 공중 · 상대 공중 → 공중을 치는 긴 사거리 */
+  return (c.air ? nh * T3B.AIR : 0) + (na && !c.air && airHit(id) ? na * T3B.ANTI : 0); }
+const t3dBanK = (k, id, noise) => cscore(id) + (t3dTierOn() && k[0] !== T3D.first ? t3dTierK(id) * T3B.BAN : 0) + Math.random() * noise; /* 후픽 팀은 상대 (선픽) 가 가져가면 불리한 높은 티어를 밴 */
+const t3dRn = id => CHARS[id].role, t3dEun = w => { const c = (w || '').charCodeAt((w || '').length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '은' : '는'; }; /* 경쟁전 역할군 = 지후 탭 역할군 */
 function t3dFont() { try { for (const f of ['30px "U5 Title"', '20px "U5 Body"']) document.fonts.load(f, '가A1').catch(() => {}); } catch (e) {} } /* ui5 글꼴 (게임 안 파일) 을 미리 */
 function t3dFit() { const r = $('t3d'); if (!r) return; const k = Math.min(innerWidth / 1280, innerHeight / 720); r.style.setProperty('--k', k.toFixed(4)); r.classList.toggle('mob', k < 0.72); }
 addEventListener('resize', t3dFit);
@@ -37883,7 +37893,7 @@ function t3dFound() { const D = T3D, e = $('t3d'); clearInterval(D.iv); e.classL
 function t3dDraft() { const D = T3D; if (!D || D.sc !== 'find') return; profile.comp.dr = 1; save(); /* 밴픽 중 (나가면 평판) */ D.sc = 'draft'; D.pool = t3dPool(); D.n = -1; D.sug = {}; D.sgA = {};
   const bans = s => `<div class="bans"><small>밴</small>${[0, 1, 2].map(i => `<span class="bn" data-k="${s + i}"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l6 6L20 6" fill="none" stroke="#fff" stroke-width="4"/></svg></span>`).join('')}</div>`;
   const pan = k => `<div class="pan ${k[0]}" data-k="${k}" style="top:${100 + k[1] * 182}px"><b class="big"></b><em class="say"></em><div class="pf3"></div><div class="ft"><span class="w"></span><span class="s"></span></div>${k[0] === 'a' ? `<button type="button" class="sg" data-t3d="sug" data-k="${k}" hidden>제안</button>` : ''}</div>`;
-  const card = (id, i) => { const n = shortName(id), lg = n.length > 3, rn = T3RN[t3Role(id)]; return `<button type="button" class="cd" data-id="${id}" style="left:${312 + (i % 6) * 110.8}px;top:${100 + Math.floor(i / 6) * 125}px;--d:${i * 22}ms" aria-label="${esc(n)} ${rn}">${t3dPic(id)}<i class="sl"></i><i class="rg"></i><u></u><span class="nm"><b style="--fs:${t3dFs(id, lg ? 90 : 52, 15)}px;--fm:${t3dFs(id, 94, 23)}px">${esc(n)}</b>${lg ? '' : `<small>${rn}</small>`}</span></button>`; };
+  const card = (id, i) => { const n = shortName(id), lg = n.length > 3, rn = t3dRn(id); return `<button type="button" class="cd" data-id="${id}" style="left:${312 + (i % 6) * 110.8}px;top:${100 + Math.floor(i / 6) * 125}px;--d:${i * 22}ms" aria-label="${esc(n)} ${rn}">${t3dPic(id)}<i class="sl"></i><i class="rg"></i><u></u><span class="nm"><b style="--fs:${t3dFs(id, lg ? 90 : 52, 15)}px;--fm:${t3dFs(id, 94, 23)}px">${esc(n)}</b>${lg ? '' : `<small>${rn}</small>`}</span></button>`; };
   t3dRoot('draft').innerHTML = `<i class="bgL"></i><i class="bgR"></i><div class="t3d-st"><div class="top a"><div><b>우리 팀</b><u hidden>선픽</u></div>${bans('a')}</div><div class="top e">${bans('e')}<div><u hidden>선픽</u><b>상대 팀</b></div></div><div class="tm"></div><div class="tb"><i></i></div>
 ${t3dKeys.map(pan).join('')}<div class="cards">${D.pool.map(card).join('')}</div>
 <div class="ord"></div><div class="cut"></div><div class="fin"></div>
@@ -37900,29 +37910,29 @@ function t3dBan() { const D = T3D; D.stage = 'ban'; D.sel = null; t3dClock(T3DC.
   for (const k of t3dKeys) if (k !== t3dMe()) { const end = 3000 + Math.random() * 12000; t3dAfter(end, () => { if (D.stage === 'ban') { t3dLock(k); t3dDraw(); } }); if (k[0] === 'a') t3dMull(end, () => { if (D.stage !== 'ban' || D.ok.has(k)) return; D.hov[k] = t3dCand(k); t3dDraw(); }); } } /* 우리 팀이 고민하는 밴은 카드에 보인다 · 상대 것은 안 보인다 */
 function t3dMull(end, fn) { let t = 700 + Math.random() * 1600; while (t < end - 500) { t3dAfter(t, fn); t += 700 + Math.random() * 2400; } } /* 이거 골랐다 저거 골랐다: 들쭉날쭉한 간격으로 fn */
 const t3dNoBan = k => [D0().myBan, D0().rsv, ...t3dKeys.filter(x => x !== k && x[0] === k[0]).flatMap(x => [D0().hov[x], D0().mb[x]])].filter(Boolean), D0 = () => T3D; /* 같은 팀이 이미 보고 있는 것 · 내 찜은 뺀다 */
-function t3dCand(k) { const no = t3dNoBan(k).concat(T3D.hov[k] || []); return T3D.pool.filter(id => !no.includes(id)).map(id => ({ id, k: cscore(id) + Math.random() * 0.5 })).sort((x, y) => y.k - x.k)[0].id; }
+function t3dCand(k) { const no = t3dNoBan(k).concat(T3D.hov[k] || []); return T3D.pool.filter(id => !no.includes(id)).map(id => ({ id, k: t3dBanK(k, id, 0.5) })).sort((x, y) => y.k - x.k)[0].id; }
 function t3dLock(k) { const D = T3D; if (D.ok.has(k)) return; D.ok.add(k); if (k[0] === 'a') { if (!D.hov[k] || t3dNoBan(k).includes(D.hov[k])) D.hov[k] = t3dCand(k); D.mb[k] = D.hov[k]; } }
 function t3dBanMe() { const D = T3D; if (D.stage !== 'ban' || !D.sel || D.ok.has(t3dMe())) return; D.myBan = D.sel; if (D.rsv === D.sel) D.rsv = null; D.sel = null; D.ok.add(t3dMe()); sfx('bash'); t3dDraw();
   t3dAfter(200, () => { t3dKeys.forEach(k => t3dLock(k)); t3dDraw(); }); t3dAfter(500, t3dBanEnd); } /* 내가 밴하면 남은 시간을 기다리지 않는다 (봇도 바로 정한다) */
 function t3dSay(k, txt, ms = 2600) { const D = T3D; D.say[k] = txt; t3dDraw(); t3dAfter(ms, () => { if (D.say[k] === txt) { delete D.say[k]; t3dDraw(); } }); }
 function t3dBanEnd() { const D = T3D; if (D.stage !== 'ban') return; const me = t3dMe(); if (!D.ok.has(me)) { const ok = id => id && D.pool.includes(id), no = t3dNoBan(me), L = D.pool.filter(id => !no.includes(id)), id = ok(D.sel) ? D.sel : L[Math.floor(Math.random() * L.length)] || D.pool[0]; D.myBan = id; if (D.rsv === id) D.rsv = null; D.ok.add(me); } /* R4.3 build 6: 시간이 끝나면 고른 지후 · 안 골랐으면 무작위 밴 */ D.stage = 'reveal'; D.sel = null; D.end = 0; D.hov = {};
-  const pickBan = no => D.pool.filter(id => !no.includes(id)).map(id => ({ id, k: cscore(id) + Math.random() * 0.35 })).sort((x, y) => y.k - x.k)[0].id;
+  const pickBan = (no, k) => D.pool.filter(id => !no.includes(id)).map(id => ({ id, k: t3dBanK(k, id, 0.35) })).sort((x, y) => y.k - x.k)[0].id;
   const A0 = [D.myBan, D.rsv].filter(Boolean), E0 = []; /* 팀원은 내 밴 · 찜을 피하고 상대는 모른다 (두 팀이 같은 지후를 밴할 수 있다) */
-  for (const k of t3dKeys) { if (k === t3dMe()) { if (D.myBan) D.ban[k] = D.myBan; continue; } const no = k[0] === 'a' ? A0 : E0, id = D.mb[k] && !no.includes(D.mb[k]) ? D.mb[k] : pickBan(no); no.push(id); D.ban[k] = id; }
+  for (const k of t3dKeys) { if (k === t3dMe()) { if (D.myBan) D.ban[k] = D.myBan; continue; } const no = k[0] === 'a' ? A0 : E0, id = D.mb[k] && !no.includes(D.mb[k]) ? D.mb[k] : pickBan(no, k); no.push(id); D.ban[k] = id; }
   t3dDraw(); ['a0', 'e0', 'a1', 'e1', 'a2', 'e2'].forEach((k, i) => t3dAfter(60 + i * 110, () => { D.shown.add(k); if (D.ban[k]) sfx('bash'); t3dDraw(); }));
   t3dAfter(800, () => { D.seen = true; if (D.rsv && Object.values(D.ban).includes(D.rsv)) { D.lost = D.rsv; D.rsv = null; } t3dDraw(); });
   t3dAfter(1900, () => { D.stage = 'pick'; D.n = 0; D.seq = t3dTurns().flat(); t3dTurn(); });
 }
 function t3dTurn() { const D = T3D; if (D.n >= D.seq.length) return t3dFinal(); const k = D.cur = D.seq[D.n], rs = D.rsv && t3dLeft().includes(D.rsv) ? D.rsv : null; D.soon = null;
   if (k === t3dMe()) { D.sel = rs; D.afk = 0; t3dClock(T3DC.PICK, t3dMyEnd); sfx('mail'); return t3dDraw(); } /* R4.2: 시간이 끝나면 고른 지후 (찜 포함) · 안 골랐으면 잠수 */
-  const s = k[0], id = t3dBest(t3dLeft().filter(x => s === 'e' || x !== rs), t3dTeam(s), 0.3), z = Math.random(), w = z < 0.25 ? 1600 + Math.random() * 1400 : z < 0.8 ? 3200 + Math.random() * 3300 : 6500 + Math.random() * 4500, L = t3dShuf(t3dLeft().filter(x => x !== id && (s === 'e' || x !== rs))).sort((x, y) => (t3Role(y) === t3Role(id)) - (t3Role(x) === t3Role(id))).slice(0, 5); /* 팀원은 내 찜을 남겨 둔다 · w 생각하는 시간 (빨리 25% · 보통 · 오래 20%) · L 같이 고민하는 후보 */
+  const s = k[0], id = t3dBest(t3dLeft().filter(x => s === 'e' || x !== rs), t3dTeam(s), 0.3, s), z = Math.random(), w = z < 0.25 ? 1600 + Math.random() * 1400 : z < 0.8 ? 3200 + Math.random() * 3300 : 6500 + Math.random() * 4500, L = t3dShuf(t3dLeft().filter(x => x !== id && (s === 'e' || x !== rs))).sort((x, y) => (t3Role(y) === t3Role(id)) - (t3Role(x) === t3Role(id))).slice(0, 5); /* 팀원은 내 찜을 남겨 둔다 · w 생각하는 시간 (빨리 25% · 보통 · 오래 20%) · L 같이 고민하는 후보 */
   const n = D.n, sa = s === 'a' && D.sgA[k] && t3dLeft().includes(D.sgA[k]) ? D.sgA[k] : null; D.want = sa || id; const my = () => T3D === D && D.n === n && D.cur === k && !D.pick[k]; /* R4.3 build 6: 받아들인 제안이 먼저 · 예약은 이 차례에만 */
-  t3dClock(T3DC.PICK, null); t3dDraw(); if (sa) { t3dSay(k, `${shortName(sa)} 할게요`, 1500); D.soon = sa; t3dAfter(1400, () => { if (my()) t3dPick(D.want); }); return; } if (s === 'a') t3dSay(k, `${T3RN[t3Role(id)]}${t3Role(id) === 3 ? '는' : '은'} 제가 할게요`, 1500);
+  t3dClock(T3DC.PICK, null); t3dDraw(); if (sa) { t3dSay(k, `${shortName(sa)} 할게요`, 1500); D.soon = sa; t3dAfter(1400, () => { if (my()) t3dPick(D.want); }); return; } if (s === 'a') t3dSay(k, `${t3dRn(id)}${t3dEun(t3dRn(id))} 제가 할게요`, 1500);
   let at = 900 + Math.random() * 900; while (at < w - 1100) { const c = Math.random() < 0.25 ? id : L[Math.floor(Math.random() * L.length)]; if (c) t3dAfter(at, () => { if (!my() || D.want !== id) return; D.soon = c; sfx('ev_tick'); t3dDraw(); }); at += 450 + Math.random() * 1900; } /* 이거 골랐다 저거 골랐다 */
   t3dAfter(w - 500 - Math.random() * 300, () => { if (my() && D.want === id) { D.soon = id; t3dDraw(); } }); t3dAfter(w, () => { if (my()) t3dPick(D.want); }); }
 function t3dSugOk(k) { const D = T3D; return !!D && D.stage === 'pick' && k[0] === 'a' && k !== t3dMe() && !D.pick[k] && !D.sug[k]; } /* 아군 봇이 아직 안 골랐고 이 팀원에게 아직 제안하지 않았다 (한 사람에 한 번) */
 function t3dSug(k) { const D = T3D, id = D.sel; if (!t3dSugOk(k) || !id || !t3dLeft().includes(id)) return; D.sug[k] = id; D.sel = null; sfx('mail'); t3dDraw(); /* R4.3 build 6 픽 제안: 받아들일 확률 20~40% (팀원이 고르려던 역할과 같으면 높다) */
-  const n = D.n, my = () => T3D === D && !D.pick[k] && t3dLeft().includes(id), w0 = D.cur === k ? D.want : t3dBest(t3dLeft(), t3dTeam('a'), 0.3), p = T3DC.SUG[0] + (T3DC.SUG[1] - T3DC.SUG[0]) * (t3Role(id) === t3Role(w0) ? 1 : Math.random() * 0.5);
+  const n = D.n, my = () => T3D === D && !D.pick[k] && t3dLeft().includes(id), w0 = D.cur === k ? D.want : t3dBest(t3dLeft(), t3dTeam('a'), 0.3, 'a'), p = T3DC.SUG[0] + (T3DC.SUG[1] - T3DC.SUG[0]) * (t3dRn(id) === t3dRn(w0) ? 1 : Math.random() * 0.5);
   t3dAfter(700 + Math.random() * 900, () => { if (!my()) return; if (Math.random() >= p) return t3dSay(k, '이번엔 제 걸로 할게요');
     if (D.cur === k && D.n === n) { D.want = id; D.soon = id; t3dSay(k, `좋아요, ${shortName(id)} 할게요`); t3dAfter(1100, () => { if (T3D === D && D.n === n && D.cur === k && !D.pick[k]) t3dPick(D.want); }); } else { D.sgA[k] = id; t3dSay(k, `좋아요, ${shortName(id)} 할게요`); } }); }
 function t3dMyEnd() { const D = T3D, me = t3dMe(); if (!D || D.cur !== me || D.pick[me]) return; if (D.sel && t3dLeft().includes(D.sel)) return t3dPick(D.sel); /* R4.2 고른 지후를 그대로 픽 (무작위 아님) */
@@ -37932,7 +37942,7 @@ function t3dPick(id) { const D = T3D, k = D.cur, cut = $('t3d').querySelector('.
   t3dAfter(850, () => { D.shown.add('p' + k); D.soon = null; t3dDraw(); }); t3dAfter(1350, () => { cut.innerHTML = ''; D.n++; t3dTurn(); }); }
 // ── 팀 완성: 5초 준비 → 양쪽 판이 위아래로 빠지며 전장 ──
 function t3dFinal() { const D = T3D; D.stage = 'final'; D.cur = null; t3dClock(T3DC.READY, t3dGo); sfx('levelup');
-  $('t3d').querySelector('.fin').innerHTML = t3dKeys.map((k, i) => { const id = D.pick[k]; return `<div class="ln ${k[0]}" style="--d:${(k[0] === 'a' ? i : 5 - i) * 90}ms"><span class="h"><b>${t3dCode(k)}</b>${rkEmbC(t3dP(k).rk, 26)}<small>${esc(t3dWho(k))}</small></span><div class="im">${t3dPic(id)}</div><em style="font-size:${t3dFs(id, 172, 58)}px">${esc(shortName(id))}</em><small class="r">${T3RN[t3Role(id)]}</small></div>`; }).join(''); t3dDraw(); }
+  $('t3d').querySelector('.fin').innerHTML = t3dKeys.map((k, i) => { const id = D.pick[k]; return `<div class="ln ${k[0]}" style="--d:${(k[0] === 'a' ? i : 5 - i) * 90}ms"><span class="h"><b>${t3dCode(k)}</b>${rkEmbC(t3dP(k).rk, 26)}<small>${esc(t3dWho(k))}</small></span><div class="im">${t3dPic(id)}</div><em style="font-size:${t3dFs(id, 172, 58)}px">${esc(shortName(id))}</em><small class="r">${esc(roleTxt(CHARS[id]))}</small></div>`; }).join(''); t3dDraw(); }
 function t3dPrep() { const D = T3D; if (D.prep) return; D.prep = true; t3Start({ a: t3dTeam('a'), e: t3dTeam('e'), seat: D.seat.slice(), who: D.who, hold: true, comp: true, botTp: D.botTp, mine: D.pick[t3dMe()], ban: D.ban[t3dMe()] }); delete profile.comp.dr; save(); /* 이제부터 나가면 패배 (profile.live) */ if (!t3On()) t3dLeave(); /* 점검 등으로 판이 안 열렸다 */ }
 function t3dGo() { const D = T3D; if (!D || D.going) return; D.going = true; clearInterval(D.iv); t3dPrep(); if (T3D !== D) return; startRound(); $('t3d').classList.add('go'); t3dAfter(800, t3dClose); }
 
@@ -37952,7 +37962,7 @@ function t3dDraw() { const D = T3D, r = $('t3d'); if (!D || D.sc !== 'draft' || 
   if (!D.end) { q('.tb i').style.transform = 'scaleX(0)'; if (D.stage !== 'pick') { q('.tm').textContent = 'VS'; q('.tm').classList.remove('low'); } }
   r.querySelectorAll('.bn').forEach(e => { const k = e.dataset.k, id = D.ban[k], on = D.shown.has(k) && !!id; e.classList.toggle('ok', D.stage === 'ban' && D.ok.has(k)); e.classList.toggle('on', on); if (on) t3dSet(e.firstElementChild, t3dPic(id)); });
   r.querySelectorAll('.pan').forEach(e => { const k = e.dataset.k, id = D.pick[k], on = D.shown.has('p' + k), act = D.cur === k; e.classList.toggle('on', on); e.classList.toggle('act', act); e.classList.toggle('me', k === me);
-    const code = t3dCode(k); t3dSet(e.querySelector('.big'), code); t3dSet(e.querySelector('.say'), on ? '' : esc(D.say[k] || '')); t3dSet(e.querySelector('.w'), `${rkEmbC(t3dP(k).rk, 24)}<b>${esc(t3dWho(k))}</b>`); t3dSet(e.querySelector('.s'), act ? (k === me ? '골라 주세요' : '고르는 중') : on ? T3RN[t3Role(id)] : '');
+    const code = t3dCode(k); t3dSet(e.querySelector('.big'), code); t3dSet(e.querySelector('.say'), on ? '' : esc(D.say[k] || '')); t3dSet(e.querySelector('.w'), `${rkEmbC(t3dP(k).rk, 24)}<b>${esc(t3dWho(k))}</b>`); t3dSet(e.querySelector('.s'), act ? (k === me ? '골라 주세요' : '고르는 중') : on ? esc(roleTxt(CHARS[id])) : '');
     const pv = !id && act ? (k === me ? D.sel : D.soon) : null, sh = id || pv; e.classList.toggle('pre', !!pv); /* 고민 중인 지후를 칸에 흐리게 */
     if (sh) t3dSet(e.querySelector('.pf3'), `${t3dPic(sh)}<b>${code}</b><em style="font-size:${t3dFs(sh, 112, 38)}px">${esc(shortName(sh))}</em>`); });
   const sgK = t3dKeys.filter(t3dSugOk); r.querySelectorAll('.sg').forEach(e => { e.hidden = !sgK.includes(e.dataset.k); e.disabled = !D.sel; }); /* R4.3 build 6 픽 제안 */
