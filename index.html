@@ -8283,7 +8283,10 @@ button.u5-pnl:active { transform: scale(.98); }
 .u4.u5 .u5p-bt .im { position: relative; width: 100%; aspect-ratio: 5 / 1; border-radius: 9px; overflow: hidden; background: #d3d7dc; filter: grayscale(1) opacity(.55); }
 .u4.u5 .u5p-bt.has .im { filter: none; } .u4.u5 .u5p-bt.on { border-color: #f2b91c; box-shadow: 0 0 0 2px #f2b91c; }
 .u4.u5 .u5p-bt .tx { display: flex; align-items: baseline; gap: 8px; } .u4.u5 .u5p-bt .tx b { font-size: 16px; } .u4.u5 .u5p-bt .tx em { font-style: normal; font-size: 12px; color: #8a92a0; } .u4.u5 .u5p-bt .tx small { margin-left: auto; font-size: 12px; color: var(--u5-mute, #6b7381); }
-#intro.tli .tli-p img.tlibn { top: 0; left: 0; right: auto; width: 100%; height: 100%; object-fit: cover; opacity: .55; mix-blend-mode: normal; animation: none; transform: none; }
+#intro.tli .tli-bn { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #intro.tli .tli-bn.a { clip-path: polygon(0 0, 54% 0, 46% 100%, 0 100%); } #intro.tli .tli-bn.e { clip-path: polygon(54% 0, 100% 0, 100% 100%, 46% 100%); } /* R4.4 VS 인트로 배너 (각 진영 절반) */
+#intro.tli .tli-bn img { width: 100%; height: 100%; object-fit: cover; opacity: .45; display: block; }
+html body.u5-on #intro.tli .tli-bn { clip-path: none; inset: auto; left: 0; right: 0; height: calc(290 * var(--tu)); } html body.u5-on #intro.tli .tli-bn.a { top: calc(14 * var(--tu)); -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 78%); mask-image: linear-gradient(90deg, #000 40%, transparent 78%); }
+html body.u5-on #intro.tli .tli-bn.e { bottom: calc(14 * var(--tu)); -webkit-mask-image: linear-gradient(270deg, #000 40%, transparent 78%); mask-image: linear-gradient(270deg, #000 40%, transparent 78%); } html body.u5-on #intro.tli .tli-bn img { opacity: .9; }
 .u4.u5 .u5-grow { flex: 1; }
 .u4.u5 .u5-cur { width: 178px; height: var(--barH); position: relative; display: flex; align-items: center; cursor: pointer; background: none; border: 0; padding: 0; }
 .u4.u5 .u5-cur::before { content: ''; position: absolute; left: 18px; right: 0; top: 18%; bottom: 18%; border-radius: 8px; border: 2.5px solid var(--rim); background: linear-gradient(var(--c1) 0 50%, var(--c2) 50%); box-shadow: inset 0 0 0 1.5px var(--ln); }
@@ -22815,6 +22818,24 @@ const framesReady = () => FRAMES.filter(f => frameState(f) === 'claim').length;
 const frameCond = f => f.kind === 'ev' ? f.how : f.kind === 'wn' ? `겨울 이벤트 · ${f.how}` : f.kind === 'free' ? '처음부터 보유' : `업적 「${f.ach}」 · ${frameTxt(f)}`;
 const myPhoto = () => (avHas(profile.fav) ? profile.fav : favChar() || 'fire'); // 프로필 사진 = 고른 아바타 · 없으면 대표 지후 (가장 많이 놓은 지후)
 const botFrame = lv => (FRAMES.filter(f => f.kind === 'lv' && lv >= f.need).pop() || FRAME.none).id; // 봇: 레벨에 맞는 레벨 테두리
+// R4.4 봇 꾸미기: 테두리 · 사진 (지후 · 아바타 · 스킨 · 한정 아바타) · 칭호 · 배너 — 봇 씨앗 (vuRng) 으로 늘 같은 모습 · 전투 난수 rng 는 안 쓴다 · 남의 것처럼 보이면 안 되는 꾸미기 (운영 · 테스터 · 후원 · VIP · 공식 · 순위) 는 빼고
+const BOT_NO = new Set(['gm', 'tester', 'official', 'vip', 'supporter', 'patron', 'conqueror', 'av_gm', 'av_vip', 'av_official', 'av_supporter', 'av_patron', 'av_conqueror', 'av_first', 'av_second', 'av_third']);
+const BOT_LIM_AV = ['av_cold', 'av_cup', 'av_boss']; /* 겨울 이벤트 한정 아바타 */
+const BOT_EV_TI = ['asking', 'lament'], BOT_EV_FR = ['asx', 'lmx'];
+function botLook(lv, seed, o = {}) {
+  const r = vuRng('look', String(seed), Math.floor((lv | 0) / 5)), pick = L => L[Math.floor(r() * L.length)], live = cqLive(), deck = (o.deck || []).filter(id => CHARS[id]);
+  const frOk = f => f.id !== 'none' && FRAME_K[f.kind] && f.kind !== 'wn' && f.kind !== 'ev' && (f.t || 0) <= 0.05 + lv * 0.0015;
+  let fr = botFrame(lv); const fx = r();
+  if (fx < 0.08) fr = pick(FRAMES.filter(f => f.kind === 'wn')).id; else if (live && fx < 0.11) fr = pick(BOT_EV_FR.filter(k => hasKey(FRAME, k))); else if (fx < Math.min(0.85, 0.3 + lv / 60)) { const L = FRAMES.filter(frOk); if (L.length) fr = pick(L).id; }
+  const avs = Object.keys(AVATARS).filter(k => !BOT_NO.has(k) && !AVATARS[k].rank && !BOT_NO.has(AVATARS[k].title || '') && !BOT_LIM_AV.includes(k)), px = r();
+  let ph = deck[0] || 'fire';
+  if (px < 0.10) ph = pick(BOT_LIM_AV.filter(k => hasKey(AVATARS, k))) || ph; else if (px < 0.45) ph = pick(avs) || ph;
+  else if (px < 0.60) { const S1 = Object.keys(SKINS).filter(k => !SKINS[k].ev && deck.includes(SKINS[k].c)), S2 = Object.keys(SKINS).filter(k => !SKINS[k].ev); ph = pick(S1.length ? S1 : S2) || ph; } else ph = pick(deck) || ph;
+  let ti = ''; const tx = r(); if (tx < 0.6) { const T = TITLES.map(t => t.id).filter(k => !BOT_NO.has(k) && !BOT_EV_TI.includes(k)); ti = live && tx < 0.06 ? pick(BOT_EV_TI) : pick(T); }
+  let bn = ''; const bx = r(); if (bx < Math.max(0, Math.min(0.92, (lv - 6) / 34))) { const K = k => Object.keys(BANNERS).filter(id => BANNERS[id].k === k), tr = o.tier != null ? K('tier').filter(id => BANNERS[id].t <= o.tier) : [];
+    const y = r(); bn = tr.length && y < 0.5 ? pick(tr) : live && y < 0.55 ? pick(K('jh')) : lv < 20 || y < 0.6 ? pick(K('st')) : pick(K('mv')); }
+  return { fr, ph, ti, bn };
+}
 const freshAch = () => ({ days: 0, lastDay: '', wins: 0, kills: 0, dailyAll: 0, epic: 0, legend: 0, flawless: 0, dfWave: 0, claimed: {} });
 function freshProfile() { const st = STARTERS(); return { v: 1, nick: '', xp: 0, level: 1, dia: CFG.START_DIA, gold: 0, emos: EMO_START.slice(), emoSlots: [...EMO_START, null, null, null, null], daily: null, owned: Object.fromEntries(st.map(id => [id, 1])), shards: {}, deck: st.slice(0, 5), wins: 0, losses: 0, pulls: 0,
   codes: [], mail: [], giftSeen: [], ach: freshAch(), newbie: { on: true, days: 0, last: '', v: 2 }, fr: { w: 0, l: 0 }, spec: true, legacy: null, items: {}, frames: ['none'], frame: 'none', streak: 0, bestStreak: 0, pity: 0, boost: { day: '', used: 0, until: 0 }, mq: { i: 0, n: 0, done: false, day: '' } }; }
@@ -26507,7 +26528,7 @@ function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ fnHit('
   S.enh = enhMatch(o); if (!o || (o.arc && o.arc.kind === 'defense')) { const a = runeBoard(); S.rn = { a, e: o ? [] : runeBot(S.botD, a, S.deck.e), m: o && o.arc.co ? runeBot(5, a, S.deck.e) : null }; } else S.rn = null; /* R3.17 룬: 봇 판 · 협동 동료 판 (협동은 S.deck.e 가 동료 덱) */ // R2.15 지후 강화 (리플레이는 시작 상태에 같이 남는다)
   S.nick = { a: profile.nick || '나', e: (o && o.nick) || BOT_NAMES[Math.floor(rng() * BOT_NAMES.length)] };
   S.lvl = { a: profile.level, e: o && o.lvl != null ? o.lvl : Math.max(1, profile.level + Math.floor(rng() * 7) - 3) }; // 봇 레벨: 내 레벨 ±3 (경쟁전은 드래프트 때 정한 상대)
-  S.pf = { a: { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title, bn: profile.bn }, e: { fr: botFrame(S.lvl.e), ph: S.deck.e[0] } }; if (VP) vuSet(VP); /* R3.17 build 10: 이름 · 레벨 · 칭호 · 랭크 · 룬 · 유물은 그 사람 것 */ // 프로필 테두리 · 사진
+  S.pf = { a: { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title, bn: profile.bn }, e: Object.assign({ rtb: false }, botLook(S.lvl.e, 'b:' + S.nick.e + ':' + S.lvl.e, { deck: S.deck.e })) }; if (VP) vuSet(VP); /* R4.4 봇 꾸미기 */ /* R3.17 build 10: 이름 · 레벨 · 칭호 · 랭크 · 룬 · 유물은 그 사람 것 */ // 프로필 테두리 · 사진
   S.tutGo = !o && !S.net && (profile.tutGo | 0) > 0; /* R3.2 build 7: 튜토리얼 뒤 첫 일반전 */
   S.boost = boostActive(); /* R3.11: 아케이드도 */ // 부스트 중에 시작한 판은 끝날 때 꺼졌어도 받는다 (아케이드는 없음)
   liveMark(); // R2.13.1 build 2: 진행 중인 판 기록 (새로고침 · 강제 종료 → 다음 접속 때 패배)
@@ -26706,7 +26727,7 @@ function tlFlip(i) { const k = i + ':' + S.pool[i]; TLF[k] = !TLF[k]; if (Object
 function tlIntro(spec, bg) { const who = (s, k) => `<div class="tli-w ${k}"><span class="ey">${spec ? (s === 'a' ? 'HOST' : 'GUEST') : s === ME() ? 'ALLY' : 'ENEMY'}</span><b class="nk">${esc(S.nick[s])}</b><span class="mt">${S.lvl && S.lvl[s] != null ? `<em class="tlirk">${rkEmbC(rankOf(S.lvl[s]), 56)}RANK ${rankOf(S.lvl[s])}</em>` : ''}<span class="it-ttl" data-s="${s}">${titleHtml(((S.pf || {})[s] || {}).ti)}</span></span></div><div class="tli-d ${k}">${S.deck[s].map((id, i) => `<span style="--i:${i}">${pic(skinS(s, id))}${rkDot(s, id)}</span>`).join('')}</div>`;
   const rays = Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i * 25.7 + 6).toFixed(1)}deg; --w:${i % 3 === 0 ? 130 : i % 3 === 1 ? 70 : 96}"></i>`).join('');
   const bnI = sd => bnHtml(((S.pf || {})[sd] || {}).bn, { cls: 'tlibn' }); /* R4.4 배너 */
-  return `<div class="tli-sk"><div class="tli-p a" aria-hidden="true">${bnI(ME())}${bg(ME())}</div><div class="tli-p e" aria-hidden="true">${bnI(OPP())}${bg(OPP())}</div><b class="tli-gh" aria-hidden="true">VS</b><div class="tli-seam"><i></i><i></i></div><div class="tli-burst">${rays}</div><div class="tli-vs"><b${S.net ? ' class="sm"' : ''}>${S.net ? (spec ? '관전' : '친선전') : 'VS'}</b></div><div class="tli-top"><span>ROUND ${String(S.round || 1).padStart(2, '0')}</span><i></i><span>${mmLabel()}</span></div>${who(ME(), 'a')}${who(OPP(), 'e')}</div>`; }
+  return `<div class="tli-sk"><div class="tli-bn a" aria-hidden="true">${bnI(ME())}</div><div class="tli-bn e" aria-hidden="true">${bnI(OPP())}</div><div class="tli-p a" aria-hidden="true">${bg(ME())}</div><div class="tli-p e" aria-hidden="true">${bg(OPP())}</div><b class="tli-gh" aria-hidden="true">VS</b><div class="tli-seam"><i></i><i></i></div><div class="tli-burst">${rays}</div><div class="tli-vs"><b${S.net ? ' class="sm"' : ''}>${S.net ? (spec ? '관전' : '친선전') : 'VS'}</b></div><div class="tli-top"><span>ROUND ${String(S.round || 1).padStart(2, '0')}</span><i></i><span>${mmLabel()}</span></div>${who(ME(), 'a')}${who(OPP(), 'e')}</div>`; }
 function tlRound(n) { const dm = isDeathmatch(), rn = String(S.round).padStart(2, '0'), ob = $('oddsBar'), p = clamp(parseFloat(ob && ob.style.width) || 50, 5, 95);
   n.className = 'bfx-r tlr' + (dm ? ' dm' : ''); n.innerHTML = `<div class="tr-sk"><i class="tr-sh t"></i><i class="tr-sh b"></i><div class="tr-sm"><i style="width:${p}%"></i><i></i><b class="tr-kn" style="left:${p}%"></b></div><b class="tr-gh" aria-hidden="true">${rn}</b><div class="tr-rn"><small>ROUND</small><b>${rn}</b></div><div class="tr-rs"><b>${dm ? '데스매치' : '전투 개시'}</b><small>${dm ? 'SUDDEN DEATH' : 'BATTLE START'}</small></div></div>`; }
 function tlUlt(el, u, U) { const nm = esc(U.name), sh = [[-170, -120, 18], [190, -150, 14], [230, 40, 20], [-200, 90, 12], [40, -210, 16], [-60, 200, 14], [160, 170, 12], [-230, -20, 10]].map(q => `<i style="--x:${q[0]}; --y:${q[1]}; --w:${q[2]}"></i>`).join('');
@@ -27420,7 +27441,7 @@ function vuSkins(u, lv, deck) { /* 스킨: 레벨이 높을수록 많이 (상점
 function vuSet(P) { /* newMatch: 판 상태 (matchBase · rng 뒤) */
   const u = P.u, prof = vbJit(vbProf(u.sk, u.w));
   S.vu = { i: u.i, sk: u.sk, r: P.r, prof, mem: {}, temper: u.temper, emo: u.emo, rude: u.rude, sur: u.sur, think: 0, gone: false, art: vuArts(u, P.lv) };
-  S.nick.e = u.name; S.lvl.e = P.lv; S.pf.e = { fr: botFrame(P.lv), ph: S.deck.e[0], ti: u.ti };
+  S.nick.e = u.name; S.lvl.e = P.lv; S.pf.e = Object.assign(botLook(P.lv, 'v:' + u.i, { deck: S.deck.e }), u.ti ? { ti: u.ti } : {}); /* R4.4 봇 꾸미기 (가상 유저 칭호가 있으면 그것) */
   if (S.enh) S.enh.e = vuRanks(u, P.lv, S.deck.e); if (S.rn) S.rn.e = vuRunes(u, P.lv, S.deck.e); if (S.skin) S.skin.e = vuSkins(u, P.lv, S.deck.e); }
 function vuTok() { /* 봇 한 수 (botTok 대신) */
   const V = S.vu; S.vbSk = V.sk; S.vbMem = V.mem; S.vbCur = null;
@@ -37947,7 +37968,7 @@ const t3Cut = (n, m) => (n.length > m ? n.slice(0, m - 1) + '…' : n);
 const t3Name = i => (i ? t3Cut(t3Who(i).nick, 6) : '나');
 function t3People() { /* 나 + 다섯 명: 봇 닉네임은 겹치지 않게 · 랭크는 내 근처 · 사진은 지후 (경기 밖이라 Math.random) */
   const nm = t3dShuf(BOT_NAMES.filter(n => n !== profile.nick)), P = pubIds(), o = { 0: { nick: profile.nick || '나', rk: rankOf(profile.level), ph: favPic(), fr: profile.frame || 'none' } };
-  for (const k of [1, 2, 'e0', 'e1', 'e2']) { const lv = Math.max(1, (profile.level | 0) + Math.floor(Math.random() * 15) - 6); o[k] = { nick: nm.pop(), rk: rankOf(lv), ph: P[Math.floor(Math.random() * P.length)], fr: Math.random() < 0.35 ? 'none' : botFrame(lv) }; }
+  for (const k of [1, 2, 'e0', 'e1', 'e2']) { const lv = Math.max(1, (profile.level | 0) + Math.floor(Math.random() * 15) - 6); { const nk = nm.pop(), ph = P[Math.floor(Math.random() * P.length)], L = botLook(lv, 't3:' + nk, { deck: [ph], tier: Math.max(0, Math.min(9, Math.floor(lv / 6))) }); o[k] = { nick: nk, rk: rankOf(lv), ph, fr: L.fr, bn: L.bn }; } } /* R4.4 봇 꾸미기 (3:3 칸 사진은 지후 그대로) */
   return o; }
 const t3TileOk = (i, t) => T3.SHARED_BOARD || t % CFG.COLS === i;
 const t3MgN = (side, id) => (S.t3 && S.t3.mg && S.t3.mg[side + ':' + id]) | 0; /* R4.2 그 팀이 이 지후를 합성한 횟수 */

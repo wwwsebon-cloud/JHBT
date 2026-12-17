@@ -130,6 +130,27 @@ const T = {
       return profile.cq.as1.v - v0; })()`);
     ok(v === 1, '실제 처치 훅: 암살 지후 처치만 셈 · 같은 편끼리는 안 셈 (' + v + ')');
   },
+  async bot(g) {
+    const r = await g.js(`(() => { const deck = ['fire', 'ice', 'sword', 'assassin', 'lament'];
+      const a = JSON.stringify(botLook(30, 'x1', { deck })), b = JSON.stringify(botLook(30, 'x1', { deck }));
+      let bad = 0, inv = 0, bn1 = 0, bn60 = 0, tierOver = 0, av = 0, lim = 0, ti = 0, fr = 0;
+      for (let i = 0; i < 1000; i++) { const L = botLook(1 + (i % 70), 's' + i, { deck, tier: i % 10 });
+        if (BOT_NO.has(L.ti) || BOT_NO.has(L.ph) || (AVATARS[L.ph] && (AVATARS[L.ph].rank || BOT_NO.has(AVATARS[L.ph].title)))) bad++;
+        if (!hasKey(FRAME, L.fr) || (L.ti && !hasKey(TITLE, L.ti)) || (L.bn && !hasKey(BANNERS, L.bn)) || !(hasKey(CHARS, L.ph) || hasKey(SKINS, L.ph) || hasKey(AVATARS, L.ph))) inv++;
+        if (L.bn && BANNERS[L.bn].k === 'tier' && BANNERS[L.bn].t > i % 10) tierOver++;
+        if (AVATARS[L.ph]) av++; if (BOT_LIM_AV.includes(L.ph)) lim++; if (L.ti) ti++; if (L.fr !== 'none') fr++; }
+      for (let i = 0; i < 300; i++) { if (botLook(1, 'l' + i, { deck }).bn) bn1++; if (botLook(60, 'h' + i, { deck }).bn) bn60++; }
+      const orig = rng; let calls = 0; rng = (...x) => (calls++, orig(...x)); try { for (let i = 0; i < 50; i++) botLook(40, 'r' + i, { deck }); } finally { rng = orig; }
+      return { same: a === b, bad, inv, tierOver, bn1, bn60, calls, av, lim, ti, fr }; })()`);
+    ok(r.same, '같은 봇은 늘 같은 모습');
+    ok(r.bad === 0, '운영 · 후원 · 순위 꾸미기는 안 씀 (' + r.bad + ')');
+    ok(r.inv === 0, '모든 값이 표에 있음 (' + r.inv + ')');
+    ok(r.tierOver === 0, '경쟁전 봇 티어 배너는 그 티어까지');
+    ok(r.bn1 < 30, '레벨 1 배너 10% 미만 (' + r.bn1 + '/300)');
+    ok(r.bn60 > 210, '레벨 60 배너 70% 넘게 (' + r.bn60 + '/300)');
+    ok(r.calls === 0, '전투 난수 rng 를 안 씀');
+    ok(r.av > 200 && r.lim > 0 && r.ti > 450 && r.fr > 500, '고르게 섞임 ' + JSON.stringify({ av: r.av, lim: r.lim, ti: r.ti, fr: r.fr }));
+  },
 };
 
 (async () => {
