@@ -71,6 +71,15 @@ const T = {
     await shot('pfbanner.png');
     const vs = await g.js(`(() => { const o = [S.pf, S.deck, S.nick, S.lvl]; S.pf = { a: { bn: 'moon' }, e: { bn: 'zz' } }; S.deck = { a: [], e: [] }; S.nick = { a: 'A', e: 'E' }; S.lvl = { a: 1, e: 1 }; let h = ''; try { h = tlIntro(false, () => ''); } finally { [S.pf, S.deck, S.nick, S.lvl] = o; } return { a: (h.match(/tlibn/g) || []).length }; })()`);
     ok(vs.a === 1, 'VS 인트로: 아는 배너만 (' + vs.a + ')');
+    await g.js(`(() => { const gx = document.getElementById('u5Gain'); if (gx) gx.remove(); U5G.q = []; U5G.i = 0; u2Set({ profile: false }); ST.off = 0; profile.cq = {}; profile.owned.assassin = 1; profile.md = 0; evOpen('cq_as1'); })()`);
+    await new Promise(res => setTimeout(res, 900));
+    const ev = await g.js(`(() => ({ st: document.querySelectorAll('#evHub .cq-st').length, lock: document.querySelectorAll('#evHub .cq-st.lock').length, q: [...document.querySelectorAll('#evHub .cq-st.lock b')].map(x => x.textContent).join(), bn: !!document.querySelector('#evHub .cq-bn img'), nav: !!document.querySelector('#evHub [data-evt="cq_as1"]') }))()`);
+    ok(ev.st === 5 && ev.lock === 4 && /\?\?\?/.test(ev.q), '이벤트 단계 5칸 · 다음 단계는 ??? ' + JSON.stringify(ev));
+    ok(ev.bn && ev.nav, '이벤트 배너 · 왼쪽 목록에 이벤트');
+    await shot('event.png');
+    const tp = await g.tap('#evHub [data-cqg="as1"]'); await new Promise(res => setTimeout(res, 300));
+    const md = await g.js('profile.md');
+    ok(md === 100, '받기 버튼을 진짜로 눌러 훈장 +100 (' + md + ') ' + JSON.stringify(tp || ''));
   },
   async banner(g) {
     const r = await g.js(`(() => { profile.bns = {}; profile.bn = '';

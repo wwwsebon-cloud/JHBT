@@ -16808,6 +16808,20 @@ body.u4-dark .evh, body.u4-dark .evnote, body.u4-dark .lotrv { --e-bg:#0b0b0c; -
 .sh-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:14px; padding-right:4px; }
 .sh-it { display:flex; flex-direction:column; gap:7px; padding:12px; background:var(--e-pn); border:2px solid var(--e-ink); box-shadow:4px 4px 0 var(--e-soft); } .sh-it .ic { display:flex; align-items:center; justify-content:center; height:76px; font-size:40px; line-height:1; background:var(--e-tile); } .sh-it b { font:400 18px/1.2 'Do Hyeon', sans-serif; } .sh-it small { font-size:12px; color:var(--e-mute); } .sh-it .evh-btn { width:100%; margin-top:auto; } .sh-it.out { opacity:.5; box-shadow:none; }
 .qs-it { display:grid; grid-template-columns:1fr 180px 66px 76px 96px; gap:14px; align-items:center; padding:14px 16px; margin-bottom:10px; background:var(--e-pn); border:1px solid var(--e-line); }
+/* R4.4 지후 이벤트 페이지 */
+.cq { display:flex; flex-direction:column; gap:12px; }
+.cq-bn { position:relative; aspect-ratio:5 / 1; max-height:150px; border-radius:12px; overflow:hidden; border:2px solid var(--e-ink); }
+.cq-bn .bnimg { width:100%; height:100%; object-fit:cover; display:block; } .cq-bn span { position:absolute; right:10px; bottom:8px; padding:3px 10px; border-radius:8px; background:rgba(12,12,14,.6); color:#fff; font:400 14px 'Do Hyeon', sans-serif; }
+.cq-list { display:flex; flex-direction:column; gap:8px; }
+.cq-st { display:grid; grid-template-columns:34px 1fr 170px 92px auto 84px; gap:12px; align-items:center; min-height:54px; padding:8px 14px; background:var(--e-pn); border:1px solid var(--e-line); }
+.cq-st .no { width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:var(--e-ink); color:var(--e-inv); font:700 15px 'Chakra Petch', sans-serif; }
+.cq-st.cur { border:2px solid var(--c); } .cq-st.cur .no { background:var(--c); color:#fff; } .cq-st.done { opacity:.6; } .cq-st.done .no { background:#3fc46a; }
+.cq-st.lock { grid-template-columns:34px 1fr auto; opacity:.5; } .cq-st b { font:400 17px 'Do Hyeon', sans-serif; } .cq-st em { font-style:normal; font:700 13px 'Chakra Petch', sans-serif; text-align:right; }
+.cq-bar { height:8px; border-radius:4px; background:var(--e-line); overflow:hidden; } .cq-bar i { display:block; height:100%; background:var(--c); transform-origin:0 50%; }
+.cq-rw { display:flex; align-items:center; gap:6px; font:400 14px 'Do Hyeon', sans-serif; white-space:nowrap; } .cq-rw i { display:flex; font-style:normal; } .cq-rw i svg { width:22px; height:22px; }
+.cq-rw.bn i { width:90px; aspect-ratio:5 / 1; border-radius:5px; overflow:hidden; } .cq-rw.bn .bnimg { width:100%; height:100%; object-fit:cover; }
+.cq-st.lock .cq-rw { justify-self:end; } .cq-st.can { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.cq-fin, .cq-nt { margin:0; font:400 14px 'Do Hyeon', sans-serif; opacity:.7; text-align:center; }
 .qs-it b { font:400 18px 'Do Hyeon', sans-serif; } .qs-bar { height:10px; overflow:hidden; background:var(--e-soft); } .qs-bar i { display:block; height:100%; background:var(--e-ink); transform-origin:left; } .qs-v { font:700 14px 'Chakra Petch', sans-serif; text-align:right; } .qs-rw { font:400 17px 'Do Hyeon', sans-serif; } .qs-it.can { border:2px solid var(--e-acc); box-shadow:4px 4px 0 var(--e-acc); } .qs-it.can .qs-bar i { background:var(--e-acc); } .qs-it.can .evh-btn { background:var(--e-acc); color:#fff; } .qs-it.got { opacity:.5; }
 .ru-wrap { display:flex; gap:14px; align-items:stretch; margin-bottom:14px; } /* R3.4 build 9 지후 유적 */
 .ru-lv { flex:none; width:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:12px; background:var(--e-pn); border:2px solid var(--e-ink); }
@@ -28868,6 +28882,16 @@ function rtbqClaim(d) {
   if (w.dia) profile.dia += w.dia; if (w.gold) profile.gold += w.gold; if (w.item) itemAdd(w.item, w.n || 1);
   saveNow(); sfx('buy'); renderMoney(); const [big, unit] = rtbqRw(w); evhToast([['', `${unit} ${big}`]]); evhDraw(); u2Render();
 }
+function evhCq(id) { /* R4.4 지후 이벤트 페이지: 위 배너 · 5단계 (지난 ✔ · 지금 진행 + 받기 · 다음 ???) */
+  const e = CQ_EV.find(x => x.id === id); if (!e || !cqLive()) return '<div class="evh-empty">이벤트가 끝났어요</div>'; cqCheck();
+  const st = cqSt(id), f = n => (Number(n) || 0).toLocaleString('ko-KR'), left = Math.max(1, Math.ceil((CQ_T1 - tNow()) / 864e5));
+  const rwH = rw => rw.md ? `<span class="cq-rw"><i>${u5Ic('medal', 22)}</i>훈장 ${f(rw.md)}</span>` : rw.dia ? `<span class="cq-rw"><i>${u5Ic('gem', 22)}</i>다이아 ${f(rw.dia)}</span>`
+    : rw.ti ? `<span class="cq-rw">칭호 ${titleHtml(rw.ti)}</span>` : rw.fr ? `<span class="cq-rw fr"><i>${pfHtml(rw.fr, 30, favPic(), { badge: false })}</i>테두리 「${esc(FRAME[rw.fr].name)}」</span>` : rw.bn ? `<span class="cq-rw bn"><i>${bnHtml(rw.bn, { still: true })}</i>배너</span>` : '';
+  const rows = e.steps.map((sp, i) => { const done = i < st.i, cur = i === st.i, v = cur ? Math.min(sp.need, st.v) : done ? sp.need : 0, can = cur && v >= sp.need;
+    if (!done && !cur) return `<div class="cq-st lock"><span class="no">${i + 1}</span><b>???</b><span class="cq-rw">???</span></div>`;
+    return `<div class="cq-st${done ? ' done' : ' cur'}${can ? ' can' : ''}"><span class="no">${done ? '✔' : i + 1}</span><b>${esc(sp.t)}</b>${cur ? `<span class="cq-bar"><i style="transform:scaleX(${(v / sp.need).toFixed(3)})"></i></span><em>${f(v)} / ${f(sp.need)}</em>` : '<em>완료</em>'}${rwH(sp.rw)}${cur ? `<button type="button" class="evh-btn" data-cqg="${id}" ${can ? '' : 'disabled'}>받기</button>` : ''}</div>`; }).join('');
+  return `<div class="evh-hd"><div><span class="en">${e.en} · EVENT</span><h3>${esc(e.n)}</h3></div><div class="evh-st"><span>남은 기간 <b>${left}일</b></span><span>단계 <b>${Math.min(st.i, 5)} / 5</b></span></div></div>`
+    + `<div class="cq" style="--c:${e.col}"><div class="cq-bn">${bnHtml(e.bn)}<span>마지막 보상 · ${esc(BANNERS[e.bn].n)} 배너</span></div><div class="cq-list">${rows}</div>${st.i >= 5 ? '<p class="cq-fin">모든 보상을 받았어요</p>' : ''}<p class="cq-nt">일반전 · 경쟁전 · 아케이드에서만 세요</p></div>`; }
 function evhRtb() { // 이벤트 탭 「복귀 퀘스트」: 위 7일 노선 · 아래 그날 퀘스트와 보상
   if (!rtbOn()) return '<div class="evh-empty">복귀 기간이 끝났어요</div>';
   const r = rtbqS(), D = rtbqDay(), sel = EVH.rtbd == null || EVH.rtbd > D ? D : EVH.rtbd, left = r.s + RTB.DAYS - rtbDay();
@@ -31543,7 +31567,7 @@ const EVH = { tab: 'bingo', flip: -1, cap: null, toastT: 0 };
 function evtReady() { const R = {}; if (evtLive()) { const e = evt(), b = e.bg.b, tk = profile.items.bingoT | 0;
     R.bingo = (tk > 0 && (!b || !b.end) && (b || e.bg.n < BG.BOARDS)) || (b && b.end && e.bg.n < BG.BOARDS && tk > 0) ? 1 : 0;
     R.lotto = e.lot.g[stDay()] ? 0 : 1; R.shop = (e.sd.tk | 0) < 1 ? 1 : 0; R.quest = EVT_Q.filter(([, need], i) => !e.qg[i] && (e.qd[i] | 0) >= need).length; }
-  try { Object.assign(R, wnReady()); } catch (er) {} R.cap = (profile.items.capT | 0) > 0 ? 1 : 0; try { R.e7 = e7Live() ? e7Ready() : 0; } catch (er) { R.e7 = 0; } try { R.rtbq = rtbqReadyN(); } catch (er) { R.rtbq = 0; } return R; }
+  try { Object.assign(R, wnReady()); } catch (er) {} R.cap = (profile.items.capT | 0) > 0 ? 1 : 0; try { R.e7 = e7Live() ? e7Ready() : 0; } catch (er) { R.e7 = 0; } try { R.rtbq = rtbqReadyN(); } catch (er) { R.rtbq = 0; } try { CQ_EV.forEach(e => { R['cq_' + e.id] = cqReadyN(e.id); }); } catch (er) {} /* R4.4 */ return R; }
 const evtReadyN = () => { const R = evtReady(); let n = 0; for (const k in R) n += R[k] | 0; return n; };
 function evhList() { const L = [], e = evtLive() ? evt() : null, R = evtReady(); try { L.push(...wnList(R)); } catch (er) {}
   if (e) { const b = e.bg.b; L.push(['bingo', '지후 빙고', 'BINGO', `판 ${Math.max(1, e.bg.n)} / ${BG.BOARDS} · 🔢 ${profile.items.bingoT | 0}`, R.bingo, 'dice', '#c8102e']);
@@ -31551,6 +31575,7 @@ function evhList() { const L = [], e = evtLive() ? evt() : null, R = evtReady();
     L.push(['lotto', '지후 복권', 'LOTTERY', e.lot.g[stDay()] ? `오늘 ${e.lot.g[stDay()]}번 제출` : '오늘 숫자 고르기', R.lotto, 'slot', '#d9a520']); }
   if (e || (profile.items.capT | 0) > 0) L.push(['cap', '캡슐 뽑기', 'CAPSULE', `뽑기권 ${profile.items.capT | 0}`, R.cap, 'gift', '#7a4cff']);
   if (e) { L.push(['shop', '이벤트 상점', 'SHOP', `🎆 폭죽 ${profile.items.fw | 0}`, R.shop, 'coin', '#1f9d6b']); L.push(['quest', '이벤트 퀘스트', 'QUEST', '매일 0시 초기화', R.quest, 'clock', '#2b6fd6']); }
+  try { if (cqLive()) CQ_EV.forEach(e => L.push(['cq_' + e.id, e.n, e.en, `D-${Math.max(1, Math.ceil((CQ_T1 - tNow()) / 864e5))}`, R['cq_' + e.id], e.c, e.col])); } catch (er) {} /* R4.4 지후 이벤트 */
   try { if (rtbOn()) L.push(['rtbq', '복귀 퀘스트', 'RETURN', `${profile.rtb.s + RTB.DAYS - rtbDay()}일 남음`, R.rtbq, 'gift', '#f04a14']); } catch (er) {} /* R3.8 build 8 */
   try { if (e7Show() && (e7St() || !runeOpen() || sd7D() < SD7.last)) L.push(['e7', SD7.n, '7 DAYS', !runeOpen() ? `랭크 ${RK.OPEN} 부터` : e7St() ? `DAY ${Math.min(7, e7Day() + 1)}` : '오늘 시작', R.e7, 'star', '#5b2bb0']); } catch (er) {} /* R3.17 build 10 별의 7일 */
   return L; }
@@ -31565,7 +31590,7 @@ function evhDraw(first) {
   const h = $('evHub'); if (!h || h.hidden) return; const L = evhList(); if (EVH.tab !== 'hub' && !L.some(x => x[0] === EVH.tab)) EVH.tab = 'hub'; const wx = wnShow() && !evtLive(); if (EVH.tab === 'wpre') EVH.tab = 'hub'; h.dataset.tab = EVH.tab; h.classList.toggle('wnx', wx);
   $('evhCur').innerHTML = (wx ? (wnOpen() ? [['❄️', '눈꽃', wn().n.toLocaleString()], ['🔨', '망치', wn().ham]] : []) : [['🎆', '폭죽', (profile.items.fw | 0).toLocaleString()], ['🔢', '빙고 티켓', profile.items.bingoT | 0], ['🥚', '뽑기권', profile.items.capT | 0]]).map(([ic, t, n]) => `<span><i>${ic}</i>${t}<b>${n}</b></span>`).join(''); $('evhLeft').textContent = evtLive() ? evtLeft() : '';
   $('evhNav').innerHTML = L.filter(x => x[0] !== 'e7').map(([k, t, en, sub, dot, art, c], i) => `<button type="button" class="evh-card${EVH.tab === k ? ' on' : ''}${first ? ' in' : ''}" data-evt="${k}" style="--c:${c}; --i:${i}"><img class="evh-art" src="${u2Img(CHARS[art] ? art : 'fire')}" alt="" aria-hidden="true"><span class="en">${en}</span><b title="${t}">${({ bingo: '빙고', ruins: '유적', lotto: '복권', cap: '캡슐', shop: '상점', quest: '퀘스트', rtbq: '복귀' })[k] || t}</b><small>${esc(sub)}</small>${dot ? `<i class="evh-dot">${dot > 1 ? dot : '!'}</i>` : ''}</button>`).join('');
-  const m = $('evhMain'); m.innerHTML = ({ ...WN_V, hub: () => (wx ? wnHub(L) : evhHub(L)), ruins: evhRuins, bingo: evhBingo, lotto: evhLotto, cap: evhCap, shop: evhShop, quest: evhQuest, rtbq: evhRtb }[EVH.tab] || (() => ''))(); if (first) { m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); }
+  const m = $('evhMain'); m.innerHTML = ({ ...WN_V, hub: () => (wx ? wnHub(L) : evhHub(L)), ruins: evhRuins, bingo: evhBingo, lotto: evhLotto, cap: evhCap, shop: evhShop, quest: evhQuest, rtbq: evhRtb, cq_as1: () => evhCq('as1'), cq_lm1: () => evhCq('lm1') /* R4.4 */ }[EVH.tab] || (() => ''))(); if (first) { m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); }
 }
 function evhRuins() { const e = evt(); ruGive(e); const k = e.ru.k | 0, lv = ruLv(e), mx = lv >= RU.MAX, cur = mx ? RU.PER : k % RU.PER; // R3.4 build 9 지후 유적 게이지
   const nodes = Array.from({ length: RU.MAX }, (_, i) => `<i class="${i < lv ? 'got' : i === lv ? 'now' : ''}"><b>${i + 1}</b><span>⛏</span></i>`).join('');
@@ -31618,7 +31643,7 @@ function evhQuest() { const e = evt();
 document.addEventListener('click', e => { const h = e.target.closest && e.target.closest('#evHub'); if (!h) return; const b = e.target.closest('button'); if (!b) return; const D = b.dataset; if (D.wn) { wnAct(D.wn); return; }
   if (D.evt) { if (D.evt === 'e7') return evhE7(); EVH.tab = D.evt; EVH.flip = -1; if (D.evt !== 'cap' || (EVH.cap && EVH.cap.done)) EVH.cap = null; sfx('ev_tick'); evhDraw(); const m = $('evhMain'); m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); }
   else if (b.classList.contains('evh-x')) { if (EVH.tab === 'hub') evClose(); else { EVH.tab = 'hub'; EVH.flip = -1; if (EVH.cap && EVH.cap.done) EVH.cap = null; sfx('ev_tick'); evhDraw(); } } else if (D.bg != null) bgFlip(Number(D.bg)); else if (D.bgnext) bgNext();
-  else if (D.lt) { LOT.pick = Number(D.lt); sfx('ev_tick'); evhDraw(); } else if (D.ltgo) lotPick(LOT.pick); else if (D.cap) capPull(); else if (D.buy) evBuy(D.buy); else if (D.evq != null) evqClaim(Number(D.evq)); else if (D.rtbd != null) { EVH.rtbd = Number(D.rtbd); sfx('ev_tick'); evhDraw(); } else if (D.rtbg != null) rtbqClaim(Number(D.rtbg)); });
+  else if (D.lt) { LOT.pick = Number(D.lt); sfx('ev_tick'); evhDraw(); } else if (D.ltgo) lotPick(LOT.pick); else if (D.cap) capPull(); else if (D.buy) evBuy(D.buy); else if (D.evq != null) evqClaim(Number(D.evq)); else if (D.rtbd != null) { EVH.rtbd = Number(D.rtbd); sfx('ev_tick'); evhDraw(); } else if (D.rtbg != null) rtbqClaim(Number(D.rtbg)); else if (D.cqg) { if (cqTake(D.cqg)) { sfx('ev_sel'); evhDraw(); } } /* R4.4 */ });
 // ── 켤 때: 복권 발표 → 이벤트 공지 (오늘 하루 보지 않기 rejhbt-evnote = 날짜) · 날이 바뀌면 복권만 다시 ──
 const EVB = { busy: false, note: false, lotDay: -1 };
 function evNoteShow() { return new Promise(res => { if (!evtLive()) return res(); let skip = ''; try { skip = localStorage.getItem('rejhbt-evnote') || ''; } catch (er) {} if (skip === todayKey() || (/^u:\d+$/.test(skip) && tNow() < +skip.slice(2))) return res(); /* R3.4 build 5: 'u:<시각>' = 1주일간 보지 않기 */
@@ -40376,7 +40401,7 @@ const u5GTw = twMsg; twMsg = function (t, ms) { if (U5G.tw) { U5G.tw.push([Strin
   const L = u5GDiff(b), m = new Map(), nw = (got || []).filter(g => g.isNew);
   (got || []).filter(g => !g.isNew && CHARS[g.id]).forEach(g => m.set(g.id, (m.get(g.id) || 0) + 1)); m.forEach((n, id) => L.push({ k: 'c:' + id, t: CHARS[id].name + ' 조각', n, nm: n > 1 ? `${n}번` : '이미 있는 지후', ic: `<img class="pt" src="${u2Img(id)}" alt="">` }));
   if (L.length) { if (nw.length) U5G.rv.push(nw); u5GainAdd(L); } else if (nw.length) showReveal(nw); }; }
-achClaim = u5GW(achClaim); achClaimAll = u5GW(achClaimAll); claimFrame = u5GW(claimFrame); mqClaim = u5GW(mqClaim); claimTier = u5GW(claimTier); attTake = u5GW(attTake); rtbTake = u5GW(rtbTake); rtbqClaim = u5GW(rtbqClaim); mdqTake = u5GW(mdqTake); mdBuy = u5GW(mdBuy); /* R4.4 */
+achClaim = u5GW(achClaim); achClaimAll = u5GW(achClaimAll); claimFrame = u5GW(claimFrame); mqClaim = u5GW(mqClaim); claimTier = u5GW(claimTier); attTake = u5GW(attTake); rtbTake = u5GW(rtbTake); rtbqClaim = u5GW(rtbqClaim); mdqTake = u5GW(mdqTake); mdBuy = u5GW(mdBuy); cqTake = u5GW(cqTake); /* R4.4 */
 towerClaim = u5GW(towerClaim); spClaim = u5GW(spClaim); colClaim = u5GW(colClaim); dfRwClaim = u5GW(dfRwClaim); e7Claim = u5GW(e7Claim); claimFree = u5GW(claimFree); commGo = u5GW(commGo); redeemCode = u5GW(redeemCode); arcTicket = u5GW(arcTicket);
 // u5-js-end
 function u3Mob() { try { return matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 560; } catch (e) { return false; } } /* R3.1 build 3 폰: 무대를 높이가 아니라 폭에 맞춰 크게 (논리 높이 540 까지) */
