@@ -57,7 +57,7 @@ const T = {
     ok(r.q === 3, '훈장 퀘스트 3칸 (' + r.q + ')');
     ok(r.bn === 20, '배너 카드 20칸 (' + r.bn + ')');
     ok(/23,456/.test(r.md), '보유 훈장 표시');
-    await shot('shop.png');
+    await shot('shop.png'); await new Promise(res => setTimeout(res, 600));
     const t = await g.tap('#ui2 .u5-mdq .q .u5-btn.y'); const after = await g.js('profile.md');
     ok(after === 23556, '받기 버튼을 진짜로 눌러 +100 (' + after + ') ' + JSON.stringify(t || ''));
     await g.js(`(() => { profile.bns.moon = 1; bnEquip('moon'); u2Set({ u3store: '', profile: false }); openTab('lobby'); })()`);
