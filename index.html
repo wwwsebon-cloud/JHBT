@@ -22591,6 +22591,14 @@ const BANNERS = {
 const CQ_IDS = ['as1', 'lm1']; /* 지후 이벤트 id (암살해라! · 애도해라!) · 표는 CQ_EV */
 const bnHas = id => hasKey(BANNERS, id) && !!(profile.bns && profile.bns[id]);
 const bnSrc = (id, still) => (hasKey(BANNERS, id) ? `icons/bn/${id}${still && BANNERS[id].k !== 'st' ? '-s' : ''}.svg` : '');
+// 훈장 · 훈장 퀘스트 (매일 · 하루 최대 600)
+const MDQ = [{ k: 'games', t: '일반전 3판', need: 3, rw: 100 }, { k: 'wins', t: '일반전 2승', need: 2, rw: 200 }, { k: 'kills', t: '적 200마리 처치', need: 200, rw: 300 }];
+function mdGive(n, why) { n = nat(n); if (!n) return profile.md | 0; alWhy(why || '훈장'); profile.md = nat(profile.md) + n; save(); return profile.md; }
+function mdSpend(n, why) { n = nat(n); if (!n || nat(profile.md) < n) return false; alWhy(why || '훈장 사용'); profile.md = nat(profile.md) - n; save(); return true; }
+function mdqDay() { const q = profile.mdq; if (!q.d || newDay(q.d)) { q.d = todayKey(); q.v = [0, 0, 0]; q.g = [0, 0, 0]; } return q; } /* 날이 바뀌면 진행 · 받음 초기화 */
+function mdqAdd(k, n = 1) { const i = MDQ.findIndex(x => x.k === k); if (i < 0) return; const q = mdqDay(); q.v[i] = Math.min(MDQ[i].need, nat(q.v[i]) + nat(n)); }
+function mdqTake(i) { const q = mdqDay(), m = MDQ[i]; if (!m || q.g[i] || q.v[i] < m.need) return 0; q.g[i] = 1; mdGive(m.rw, '훈장 퀘스트'); return m.rw; }
+const mdqReadyN = () => { const q = mdqDay(); return MDQ.filter((m, i) => !q.g[i] && q.v[i] >= m.need).length; };
 // ═════════ R3.8 build 12 칭호 (profile.titles 얻은 것 · profile.title 장착 · profile.tc 세는 값) · 프로필 「칭호」 탭
 const ttOwnN = p => Object.keys(p.owned || {}).filter(id => CHARS[id] && p.owned[id] > 0).length; /* 개발자 모드와 상관없이 실제 보유 */
 const ttFriendN = () => (isMember() ? ON.fr.filter(f => f.status === 'accepted').length : 0);
@@ -33082,6 +33090,7 @@ const DAILY_TIERS = [ // R3.11: 6구간 (퀘스트 하나 = 100P = 한 구간)
 ];
 function dq() { ensureDaily(); return profile.daily.q; }
 function questAdd(key, n = 1) {
+  mdqAdd(key, n); /* R4.4 훈장 퀘스트 (games · wins · kills) */
   if (key === 'shopBuy' && !hasTitle('shopper')) { const T = profile.tc || (profile.tc = {}); T.shopper = (T.shopper | 0) + n; if (T.shopper >= 100) titleGive('shopper'); }
   e7Add(key, n); // R2.35 build 6: 7일 이벤트 (login · games · wins · kills · gacha · shopBuy)
   const q = DAILY_QUESTS.find(x => x.key === key); if (!q) return;
@@ -40161,9 +40170,9 @@ function u5SpvHtml(V) { /* 관전 띠 (왼쪽 아래) · 유저 화면을 기다
 /* ── ui5 받은 보상 연출 (2026-12-12) ── 받기 함수를 u5GW 로 감싸 앞뒤 프로필의 차이를 모은다 → 하나씩 큰 띠로 · 누르면 다음
    새 「받기」 함수를 만들면 맨 아래 목록에 한 줄 · 새 재화면 u5GSnap · U5G_M 에 한 줄 */
 const U5G = { q: [], i: 0, at: 0, dep: 0, tw: null, mute: false, t: 0, rv: [] };
-const U5G_M = [['dia', '다이아', 'dpile', 'gem'], ['gold', '골드', 'gpile', 'gold'], ['keys', '열쇠', 'key'], ['tix', '아케이드 티켓', 'tkt'], ['pz', '퍼즐 조각', 'puzzle'], ['sh', '별쪼가리', 'rsh'], ['du', '별가루', 'rdu'], ['tk', '신화 룬 획득권', 'rsh']];
+const U5G_M = [['md', '훈장', 'medal'], ['dia', '다이아', 'dpile', 'gem'], ['gold', '골드', 'gpile', 'gold'], ['keys', '열쇠', 'key'], ['tix', '아케이드 티켓', 'tkt'], ['pz', '퍼즐 조각', 'puzzle'], ['sh', '별쪼가리', 'rsh'], ['du', '별가루', 'rdu'], ['tk', '신화 룬 획득권', 'rsh']];
 const u5GOk = () => u5MmOn() && UI2.on && !TUT.on;
-function u5GSnap() { const p = profile, r = p.rune || {}; return { dia: p.dia | 0, gold: p.gold | 0, keys: p.keys | 0, tix: (p.arc || {}).t | 0, pz: p.pz | 0, sh: r.sh | 0, du: r.du | 0, tk: r.tk | 0, items: { ...p.items }, skins: [...(p.skins || [])], titles: [...(p.titles || [])], frames: [...(p.frames || [])], emos: (p.emos || []).length }; }
+function u5GSnap() { const p = profile, r = p.rune || {}; return { md: p.md | 0, dia: p.dia | 0, gold: p.gold | 0, keys: p.keys | 0, tix: (p.arc || {}).t | 0, pz: p.pz | 0, sh: r.sh | 0, du: r.du | 0, tk: r.tk | 0, items: { ...p.items }, skins: [...(p.skins || [])], titles: [...(p.titles || [])], frames: [...(p.frames || [])], emos: (p.emos || []).length }; }
 function u5GDiff(b) {
   const a = u5GSnap(), L = [], em = s => `<em>${esc(s)}</em>`;
   U5G_M.forEach(([k, t, ic, one]) => { const n = a[k] - (b[k] | 0); if (n > 0) L.push({ k, t, n, ic: u5Ic(n === 1 && one ? one : ic, 120) }); });
@@ -40255,7 +40264,7 @@ const u5GTw = twMsg; twMsg = function (t, ms) { if (U5G.tw) { U5G.tw.push([Strin
   const L = u5GDiff(b), m = new Map(), nw = (got || []).filter(g => g.isNew);
   (got || []).filter(g => !g.isNew && CHARS[g.id]).forEach(g => m.set(g.id, (m.get(g.id) || 0) + 1)); m.forEach((n, id) => L.push({ k: 'c:' + id, t: CHARS[id].name + ' 조각', n, nm: n > 1 ? `${n}번` : '이미 있는 지후', ic: `<img class="pt" src="${u2Img(id)}" alt="">` }));
   if (L.length) { if (nw.length) U5G.rv.push(nw); u5GainAdd(L); } else if (nw.length) showReveal(nw); }; }
-achClaim = u5GW(achClaim); achClaimAll = u5GW(achClaimAll); claimFrame = u5GW(claimFrame); mqClaim = u5GW(mqClaim); claimTier = u5GW(claimTier); attTake = u5GW(attTake); rtbTake = u5GW(rtbTake); rtbqClaim = u5GW(rtbqClaim);
+achClaim = u5GW(achClaim); achClaimAll = u5GW(achClaimAll); claimFrame = u5GW(claimFrame); mqClaim = u5GW(mqClaim); claimTier = u5GW(claimTier); attTake = u5GW(attTake); rtbTake = u5GW(rtbTake); rtbqClaim = u5GW(rtbqClaim); mdqTake = u5GW(mdqTake); /* R4.4 */
 towerClaim = u5GW(towerClaim); spClaim = u5GW(spClaim); colClaim = u5GW(colClaim); dfRwClaim = u5GW(dfRwClaim); e7Claim = u5GW(e7Claim); claimFree = u5GW(claimFree); commGo = u5GW(commGo); redeemCode = u5GW(redeemCode); arcTicket = u5GW(arcTicket);
 // u5-js-end
 function u3Mob() { try { return matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 560; } catch (e) { return false; } } /* R3.1 build 3 폰: 무대를 높이가 아니라 폭에 맞춰 크게 (논리 높이 540 까지) */
