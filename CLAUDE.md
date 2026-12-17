@@ -416,7 +416,7 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R4.4 · 2026-12-17 · build 1~3)
+## 최근 변경 (R4.4 · 2026-12-17 · build 1~4)
 - **훈장 · 프로필 배너 · 지후 이벤트** (`// ═════════ R4.4 훈장 · 배너` · `// ═════════ R4.4 지후 이벤트` · 설계 `docs/superpowers/specs/2026-12-17-medal-banner-design.md` · 계획 `docs/superpowers/plans/2026-12-17-medal-banner.md` · 시안 https://claude.ai/artifact/VUNuw1qSwYGQixcKSTw3Ts · 시험 `node tools/aitest/medal-test.js <engine|shop|banner|cq|bot|ui>`).
 - 훈장 `profile.md` (`mdGive` · `mdSpend` · 재화 금고 `led` 밖) · 훈장 퀘스트 `MDQ` (`profile.mdq` · `questAdd` 맨 앞 `mdqAdd` · 날이 바뀌면 `mdqDay` 가 쓸 때 초기화) · 훈장 상점 = ui5 상점 왼쪽 줄 `medal` (`MD_SHOP` · `mdBuy` → `{ ok, why }` · 하루 한도 `profile.mdb` · 화면 `mdShopView`).
 - **배너** `BANNERS` (id 8자 · `k` st 정적 · mv 움직임 · tier 티어 · jh 이벤트) · 그림 `icons/bn/<id>.svg` + 움직이는 것은 `-s.svg` 멈춘 판 (**`node tools/banner/gen.js`** 가 만든다 · 손으로 고치지 않는다 · 시험 `node tools/banner/test.js` · `sw_assets.py` 의 DIRS 에 `icons/bn`) · 보유 `profile.bns` · 장착 `profile.bn` (`bnEquip`) · 표시 `bnHtml(id, { still, cls })` (`BSET.low` 면 늘 멈춤) · 4곳: 로비 `.u5-pf .bnb` · 랭킹 줄 `.rt .bnb` (위 8줄 · 내 줄만 움직임) · 유저 정보 `.u5i-hd .bnb` · VS 인트로 진영 띠 `.tli-bn` · 프로필 창 「배너」 탭 (`pfTab: banner`) · **티어 배너는 `mdPeak()` = `profile.comp.peak` (지금까지 최고) 까지만 산다** · 새 배너 = gen.js 함수 + `BANNERS` 한 줄 (+ 상점 값).
@@ -424,6 +424,7 @@
 - **지후 이벤트** `CQ_EV` (연쇄 5단계 · **지금 단계만 센다** · 기간 `CQ_T0` ~ `CQ_T1` 2026-12-30 0시) · `cqAdd(지후, k, n, side)` (조건 `cqOn` = 일반전 · 경쟁전 · 아케이드) · 훅: 처치 `cqKill` (`dealDamage` 처치 줄 · 은신 처치 = 순간이동 뒤 첫 공격 `u._ambT` 또는 [은신] 중) · 피해 (`hpDmg`) · 모드 (`lamentMode` · `slModeGo`) · 모집 (`pull` 의 `res`) · 상태 단계 (own · rk) 는 `cqCheck` (3초마다) · `cqTake` (받기) · 끝난 뒤 `cqEnd` 가 미수령 보상을 우편 한 번 (`cq-<id>`) · 화면 `evhCq` (이벤트 창 `cq_as1` · `cq_lm1`) · 칭호 `asking` · `lament` · 테두리 `asx` · `lmx` (새 kind `ev`) · 우편 보상 종류에 `medal` · `frame` · `banner`.
 - **봇 꾸미기** `botLook(lv, seed, { deck, tier })` (`vuRng` 씨앗 · 같은 봇은 늘 같은 모습 · 전투 `rng` 안 씀 · `BOT_NO` = 운영 · 테스터 · 후원 · VIP · 공식 · 순위 꾸미기 제외 · 한정 아바타 `BOT_LIM_AV`) · `newMatch` · `vuSet` · 3:3 봇 칸 (사진은 지후 그대로).
 - **머리 위 소품** (build 3 · `// ═════════ R4.4 build 3 머리 위 소품`): 검은 알약 (`.xlv` 글씨를 캔버스가 알약으로) 대신 지후마다 소품 그림 + 떠 있는 숫자 (골프 깃발 · 스팸 봉투 · 모노리스 비석 · 저주 해골 · 부두 인형 · 유령 · 파멸 상자 · 의사봉 / 탄핵 도장 · 불사조 알 · 시험관 · 날씨 · 소주병) · 그림 `HD_ART` · 상태 `HD_ST` ([그림 열쇠, 톡 열쇠, 높이] → 소품 + 숫자를 합친 그림 한 장을 캐시 = 프레임마다 1장 · 50기 벤치 그리기 시간이 예전 알약과 같음) · 전체 움직임 `HD_FX` · 크기 `HD.K` · 모노리스만 바로 그림 (계속 차오름) · **새 머리 위 표시 (`xlv` 새 클래스) 를 만들면 `HD_ART` · `HD_ST` 에 한 줄** (없으면 상자 없는 금색 글씨) · DOM 쪽 (라운드 끝 · `?dom=1`) 은 CSS `.unit span.xlv` · 소주는 `hdSj` · ⚠️ `HB` 는 체력바 이펙트 이름이라 머리 위는 `hd*` · 견본 보기는 hdItem 을 큰 캔버스에 바로 불러 그린다.
+- **시작 화면 새 디자인** (build 4 · `renderGate` · CSS `.gt5`): 하늘 바탕 · 외곽선 제목 · 다섯 단계 길 위를 화염 지후가 달려간다 · 처음 한 번 그린 뒤로는 칸만 고친다 (단계마다 다시 그리지 않음 = 등장 연출이 한 번) · 버튼 id `gtRetry` · `gtOff` 그대로 · 다크 자동 변환 `SKIP` 에 `.gt5`.
 
 ## 최근 변경 (R4.3 · 2026-12-16 · build 1~7)
 - **이벤트 모드 → 일반전 무작위** (`evRollMode`): 일반전 (봇 · `newMatch` 의 `o` 없음) 은 판마다 `CFG.EV_RATE` 50% 로 이벤트 모드 (`er('evmode')` = 새로고침으로 다시 뽑기 안 됨) · 튜토리얼 뒤 첫 판 (`tutGo`) · 클래식 모드는 늘 클래식 · 아케이드 `EV_NEXT` 는 늘 이벤트 · 온라인 · 친선전은 그대로 클래식 · 이벤트 모드 규칙 (하트 4 · 보상 ×1.3) 은 그대로 · `profile.evOn` 은 늘 false (예전 ui3 · ui4 토글은 아무 일도 안 함).
