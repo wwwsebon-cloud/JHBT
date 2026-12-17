@@ -90,6 +90,37 @@ const T = {
     ok(n.d1 === 'moon' && !n.d2 && !n.d3, '순위 문서 bn (규칙 게시 전 · 장착 없음이면 뺌)');
     ok(n.i1 === '' && n.i2 === 'moon' && n.i3 === '', 'unknown bn: 남이 보낸 값 거름');
   },
+  async cq(g) {
+    const r = await g.js(`(() => { ST.off = 0; profile.cq = {}; profile.md = 0; profile.dia = 0; profile.mail = []; delete profile.owned.assassin; profile.titles = (profile.titles || []).filter(x => x !== 'asking');
+      const live = cqLive(); cqAdd('assassin', 'kill', 99); const st0 = JSON.stringify(profile.cq.as1 || null);
+      cqCheck(); const take0 = cqTake('as1');
+      profile.owned.assassin = 1; cqCheck(); const take1 = cqTake('as1'), md1 = profile.md, take1b = cqTake('as1');
+      cqAdd('assassin', 'amb', 15); const take2 = cqTake('as1'), dia2 = profile.dia;
+      profile.enh.assassin = 3; cqCheck(); const take3 = cqTake('as1'), ti3 = hasTitle('asking');
+      cqAdd('assassin', 'pull', 15); const take4 = cqTake('as1'), fr4 = profile.frames.includes('asx');
+      cqAdd('assassin', 'kill', 50); const take5 = cqTake('as1'), bn5 = bnHas('j_as'), i5 = profile.cq.as1.i, take6 = cqTake('as1');
+      cqAdd('lament', 'mode', 10); const lmv = profile.cq.lm1.v;
+      ST.off = CQ_T1 - Date.now() + 60000; const live2 = cqLive(); cqAdd('lament', 'mode', 1); const lmv2 = profile.cq.lm1.v, takeEnd = cqTake('lm1');
+      const m1 = cqEnd(), m2 = cqEnd(), mails = (profile.mail || []).filter(m => /애도해라/.test(m.title || '')).length; ST.off = 0;
+      return { live, st0, take0, take1, md1, take1b, take2, dia2, take3, ti3, take4, fr4, take5, bn5, i5, take6, lmv, live2, lmv2, takeEnd, m1, m2, mails }; })()`);
+    ok(r.live, '오늘은 이벤트 기간');
+    ok(r.st0 === 'null' || /"v":0/.test(r.st0), '지금 단계가 아닌 진행은 안 셈 ' + r.st0);
+    ok(r.take0 === false, '1단계: 암살 지후 없으면 못 받음');
+    ok(r.take1 && r.md1 === 100 && !r.take1b, '1단계 훈장 +100 · double take 막음');
+    ok(r.take2 && r.dia2 === 300, '2단계 다이아 +300');
+    ok(r.take3 && r.ti3, '3단계 칭호 암살왕');
+    ok(r.take4 && r.fr4, '4단계 특별 테두리');
+    ok(r.take5 && r.bn5 && r.i5 === 5 && !r.take6, '5단계 배너 · 끝');
+    ok(r.lmv === 10, '애도 1단계 진행 10');
+    ok(!r.live2 && r.lmv2 === 10 && r.takeEnd === false, 'after end: 더 안 세고 못 받음');
+    ok(r.m1 === 1 && r.m2 === 0 && r.mails === 1, 'after end: 미수령 보상 우편 한 번 (' + r.m1 + '/' + r.m2 + '/' + r.mails + ')');
+    const h = await g.js(`(() => { ST.off = 0; profile.cq = {}; profile.owned.assassin = 1; profile.cq.as1 = { i: 4, v: 0, g: [0,1,2,3] }; return 1; })()`);
+    await g.start();
+    const v = await g.js(`(() => { const me = ME(), op = me === 'a' ? 'e' : 'a', u = makeUnit(me, 'assassin', 1, 100, 100), t = makeUnit(op, 'fire', 1, 140, 100); S.units.push(u, t); S.phase = 'combat';
+      const v0 = profile.cq.as1.v; dealDamage(u, t, 1e7, {}); const t2 = makeUnit(op, 'fire', 1, 160, 100); S.units.push(t2); const e = makeUnit(op, 'fire', 1, 180, 100); S.units.push(e); dealDamage(e, t2, 1e7, {});
+      return profile.cq.as1.v - v0; })()`);
+    ok(v === 1, '실제 처치 훅: 암살 지후 처치만 셈 · 같은 편끼리는 안 셈 (' + v + ')');
+  },
 };
 
 (async () => {
