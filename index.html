@@ -8446,6 +8446,15 @@ button.u5-pnl:active { transform: scale(.98); }
 .u4.u5 .u5-shl .sec .u5-rib .u5-ttl { font-size: 22px; -webkit-text-stroke-width: 5px; }
 .u4.u5 .u5-shl .sec .nt { font-size: 13px; color: var(--u5-lab); order: 2; }
 .u4.u5 .u5-shl .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.u4.u5 .u5-card.bnw { flex-direction: column; gap: 4px; } /* R4.4 훈장 상점 배너 칸: 위 배너 띠 · 아래 이름 · 값 */
+.u4.u5 .u5-card.bnw .art { width: 100%; height: auto; aspect-ratio: 5 / 1; margin-top: 20px; border-radius: 10px; border-width: 3px; overflow: hidden; align-self: stretch; }
+.u4.u5 .u5-card.bnw .art img { width: 100%; height: 100%; object-fit: cover; }
+.u4.u5 .u5-card.bnw .tx { padding-top: 0; flex-direction: row; align-items: center; gap: 8px; }
+.u4.u5 .u5-mdq { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; margin: 4px 0 12px; }
+.u4.u5 .u5-mdq .hdq { font-size: 20px; } .u4.u5 .u5-mdq .nt { justify-self: end; font-size: 13px; color: var(--u5-mute, #6b7381); }
+.u4.u5 .u5-mdq .q { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 16px; }
+.u4.u5 .u5-mdq .q .t { flex: 1; font-size: 17px; } .u4.u5 .u5-mdq .q .v { font-size: 15px; color: var(--u5-mute, #6b7381); }
+.u4.u5 .u5-mdq .q .u5-btn { display: flex; align-items: center; gap: 4px; min-width: 92px; justify-content: center; padding: 6px 10px; } .u4.u5 .u5-mdq .q .u5-btn.off { opacity: .55; pointer-events: none; }
 /* 매물 카드 (가로 · 등급 색 판) */
 .u4.u5 .u5-card { position: relative; height: var(--cH); box-sizing: border-box; border: 3px solid #fff; border-radius: 12px; display: flex; align-items: stretch; gap: 12px; padding: 12px; overflow: hidden; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #ui2.u3mob .u4.u5 .u5-card { padding: 9px; gap: 9px; }
@@ -15420,9 +15429,11 @@ html body.u5-on.u4-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #pool 
             <span class="u5-rib r"><span class="u5-ttl">{{ u5.sh.ttl }}</span></span>
             <sc-if value="{{ u5.sh.daily }}"><span class="tm">매일 자정에 바뀌어요<b>{{ resetIn }}</b></span></sc-if>
             <sc-if value="{{ u5.sh.pz }}"><span class="tm">퍼즐 조각<b>{{ u5.sh.pz }}</b></span></sc-if>
+            <sc-if value="{{ u5.sh.mdN }}"><span class="tm">훈장<b>{{ u5.sh.mdN }}</b></span></sc-if>
             <span class="u5-grow"></span>
             <sc-if value="{{ u5.sh.daily }}"><button type="button" onClick="{{ reroll }}" class="u5-btn r rr {{ u5.sh.rrCls }}"><span>{{ u5.ic.reroll }}</span><span class="t">새로고침<small>{{ u5.sh.rrT }}</small></span></button></sc-if>
           </div>
+          <sc-if value="{{ u5.sh.mq }}"><div class="u5-mdq"><span class="u5-ttl hdq">훈장 퀘스트</span><span class="nt">매일 자정 초기화</span><sc-for list="{{ u5.sh.mq }}" as="q"><div class="u5-pnl w q"><span class="t">{{ q.t }}</span><span class="v">{{ q.n }}</span><button type="button" onClick="{{ q.go }}" class="u5-btn {{ q.cls }}"><span class="i">{{ q.ic }}</span><b class="u5-wt">{{ q.rw }}</b></button></div></sc-for></div></sc-if>
           <sc-for list="{{ u5.sh.secs }}" as="sec">
             <sc-if value="{{ sec.t }}"><div class="sec"><span class="{{ sec.cls }}"><span class="u5-ttl">{{ sec.t }}</span></span><sc-if value="{{ sec.note }}"><span class="nt">{{ sec.note }}</span></sc-if></div></sc-if>
             <div class="grid">
@@ -22599,6 +22610,20 @@ function mdqDay() { const q = profile.mdq; if (!q.d || newDay(q.d)) { q.d = toda
 function mdqAdd(k, n = 1) { const i = MDQ.findIndex(x => x.k === k); if (i < 0) return; const q = mdqDay(); q.v[i] = Math.min(MDQ[i].need, nat(q.v[i]) + nat(n)); }
 function mdqTake(i) { const q = mdqDay(), m = MDQ[i]; if (!m || q.g[i] || q.v[i] < m.need) return 0; q.g[i] = 1; mdGive(m.rw, '훈장 퀘스트'); return m.rw; }
 const mdqReadyN = () => { const q = mdqDay(); return MDQ.filter((m, i) => !q.g[i] && q.v[i] >= m.need).length; };
+// 훈장 상점 · 배너 (지후 배너는 이벤트 전용이라 빠진다) · 재화 · 아이템 (lim = 하루 횟수)
+const MD_SHOP = [...Object.keys(BANNERS).filter(k => BANNERS[k].k !== 'jh').map(k => ({ id: k, bn: 1, n: BANNERS[k].n, p: BANNERS[k].p })),
+  { id: 'dia100', n: '다이아 100', p: 800, lim: 3, give() { profile.dia = (profile.dia | 0) + 100; } }, { id: 'gold5k', n: '골드 5,000', p: 400, lim: 3, give() { profile.gold = (profile.gold | 0) + 5000; } },
+  { id: 'kit', n: '임테기', p: 300, lim: 2, give() { itemAdd('testKit', 1); } }, { id: 'pick', n: '곡괭이', p: 300, lim: 2, give() { itemAdd('pickaxe', 1); } },
+  { id: 'tix', n: '아케이드 티켓', p: 300, lim: 2, give() { profile.arc.t = (profile.arc.t | 0) + 1; } }, { id: 'rune1', n: '별쪼가리', p: 1000, lim: 1, give() { profile.rune.sh = (profile.rune.sh | 0) + 1; } },
+  { id: 'kbox', n: '열쇠', p: 1500, lim: 1, give() { profile.keys = (profile.keys | 0) + 1; } }];
+function mdPeak() { const c = profile.comp; return Math.max(0, COMP_GROUPS.indexOf(compTierInfo((c && c.peak) || 0).group)); } /* 지금까지 가장 높은 티어 (시즌이 바뀌어도 안 깎임) */
+function mdbDay() { const b = profile.mdb; if (!b.d || newDay(b.d)) { b.d = todayKey(); b.n = {}; } return b; }
+function mdBuy(id) { const it = MD_SHOP.find(x => x.id === id); if (!it) return { ok: false, why: 'none' };
+  if (it.bn) { if (bnHas(id)) return { ok: false, why: 'own' }; const b = BANNERS[id]; if (b.k === 'tier' && b.t > mdPeak()) return { ok: false, why: 'tier' }; }
+  const d = mdbDay(); if (it.lim && nat(d.n[id]) >= it.lim) return { ok: false, why: 'lim' };
+  if (!mdSpend(it.p, '훈장 상점')) return { ok: false, why: 'md' };
+  if (it.bn) profile.bns[id] = 1; else { it.give(); d.n[id] = nat(d.n[id]) + 1; }
+  questAdd('shopBuy'); save(); return { ok: true }; }
 // ═════════ R3.8 build 12 칭호 (profile.titles 얻은 것 · profile.title 장착 · profile.tc 세는 값) · 프로필 「칭호」 탭
 const ttOwnN = p => Object.keys(p.owned || {}).filter(id => CHARS[id] && p.owned[id] > 0).length; /* 개발자 모드와 상관없이 실제 보유 */
 const ttFriendN = () => (isMember() ? ON.fr.filter(f => f.status === 'accepted').length : 0);
@@ -39979,10 +40004,10 @@ function u5Card(o, I) { /* u3Shop 한 칸 → ui5 카드 */
   return { go: o.go, c: U5_RAR[r] || 'c0', tg: U5_RTG[r] || '', off: /%/.test(o.tag || '') ? o.tag : '', n: o.name, sub: o.sub || '', img: o.img || '', imc: o.flt && o.flt !== 'none' ? 'sil' : '', gi: gk ? I(gk, 76) : nh ? { html: nh } : '', gl,
     pc: free ? 'pr fr' : 'pr', ci: cur ? I(cur, 24) : '', pt: free ? '무료로 받기' : cur ? p.slice(2) : p, sold: !!o.sold, soldT: o.soldT || '구매 완료' }; }
 function u5Shop(v, u, I) {
-  const s = UI2.st, isRc = !!u.isRecruit, cat = s.u3cat === 'skin' ? 'skin' : 'daily';
-  const RAIL = [['rc', '지후 납치', 'shop', () => openTab('gacha')], ['daily', '재화처분위원회', 'gpile', () => { s.u3store = 'shop'; u2Set({ u3cat: 'daily' }); }], ['skin', '스킨', 'skin', () => { s.u3store = 'shop'; u2Set({ u3cat: 'skin' }); }]];
+  const s = UI2.st, isRc = !!u.isRecruit, cat = s.u3cat === 'skin' || s.u3cat === 'medal' ? s.u3cat : 'daily';
+  const RAIL = [['rc', '지후 납치', 'shop', () => openTab('gacha')], ['daily', '재화처분위원회', 'gpile', () => { s.u3store = 'shop'; u2Set({ u3cat: 'daily' }); }], ['skin', '스킨', 'skin', () => { s.u3store = 'shop'; u2Set({ u3cat: 'skin' }); }], ['medal', '훈장 상점', 'medal', () => { s.u3store = 'shop'; u2Set({ u3cat: 'medal' }); }] /* R4.4 */];
   const cur = isRc ? 'rc' : cat;
-  const rail = RAIL.map(([k, t, ic, go]) => { const on = k === cur; return { t, go, on, dot: false, ic: I(ic, k === 'rc' ? 84 : 40), cls: k === 'rc' ? 'u5-pnl p kid' : on ? 'u5-btn y' : 'u5-pnl w', tc: on || k === 'rc' ? 'u5-ttl' : '' }; }); /* 2026-12-12: 납치는 왼쪽 맨 위 큰 입구 → 별도 페이지 (픽업이 왼쪽에 세로로) */
+  const rail = RAIL.map(([k, t, ic, go]) => { const on = k === cur; return { t, go, on, dot: k === 'medal' && mdqReadyN() > 0, ic: I(ic, k === 'rc' ? 84 : 40), cls: k === 'rc' ? 'u5-pnl p kid' : on ? 'u5-btn y' : 'u5-pnl w', tc: on || k === 'rc' ? 'u5-ttl' : '' }; }); /* 2026-12-12: 납치는 왼쪽 맨 위 큰 입구 → 별도 페이지 (픽업이 왼쪽에 세로로) */
   const o = { rail, isRc, isList: !isRc, bk: { ic: I('next', 16), go: () => { s.u3store = 'shop'; openTab('shop'); } } };
   if (isRc) {
     const rc = u.rc || {}, NB = s => String(s || '').replace(/모집/g, '납치');
@@ -39996,6 +40021,7 @@ function u5Shop(v, u, I) {
     return o;
   }
   u5ShopCat.v = v;
+  if (cat === 'medal') return Object.assign(o, mdShopView(I)); /* R4.4 훈장 상점 */
   if (cat === 'skin') { const sk = u5ShopCat('skin'); o.ttl = '스킨'; o.pz = (profile.pz | 0).toLocaleString('en-US'); o.secs = [{ t: '', items: sk.items.map(x => { const c = u5Card(x, I); c.tg = ''; return c; }) }]; return o; }
   const d = u5ShopCat('daily'), pk = u5ShopCat('pack'), em = u5ShopCat('emo');
   o.ttl = '재화처분위원회'; o.daily = true; o.rrT = d.rrT; o.rrCls = d.rrOp < 1 ? 'off' : '';
@@ -40004,6 +40030,24 @@ function u5Shop(v, u, I) {
     { t: '이모티콘', cls: 'u5-rib p', note: '하루마다 바뀌어요', items: em.items.map(x => { const c = u5Card(x, I); c.tg = '이모티콘'; c.c = 'c1'; return c; }) }];
   return o;
 }
+function mdShopView(I) { /* R4.4 훈장 상점 한 페이지 (u5Shop 의 o 에 섞는다) */
+  const f = n => (Number(n) || 0).toLocaleString('en-US'), q = mdqDay(), b = mdbDay(), pk = mdPeak(), ci = I('medal', 24);
+  const mq = MDQ.map((m, i) => { const done = !!q.g[i], can = !done && q.v[i] >= m.need; return { t: m.t, n: done ? '완료' : `${f(q.v[i])} / ${f(m.need)}`, rw: '+' + m.rw, ic: I('medal', 20), cls: can ? 'y' : 'g off', go: () => { if (mdqTake(i)) u2Render(); } }; });
+  const card = it => { const bn = it.bn ? BANNERS[it.id] : null, own = bn && bnHas(it.id), lockT = bn && bn.k === 'tier' && bn.t > pk, used = !bn && it.lim ? nat(b.n[it.id]) : 0, out = !bn && it.lim && used >= it.lim;
+    return { go: () => mdBuyTap(it.id), c: bn ? (bn.k === 'mv' ? 'c2 bnw' : bn.k === 'tier' ? 'c3 bnw' : 'c1 bnw') : 'c0', tg: bn && bn.k !== 'st' ? '움직임' : '', off: '', n: it.n, sub: bn ? '' : `오늘 ${it.lim - used} / ${it.lim}`, img: bn ? bnSrc(it.id, true) : '', imc: '',
+      gi: bn ? '' : { html: u5It(it.n, 84, '') || u5Ic(it.id === 'dia100' ? 'dpile' : it.id === 'gold5k' ? 'gpile' : it.id === 'kbox' ? 'key' : it.id === 'rune1' ? 'rsh' : it.id === 'tix' ? 'tkt' : 'medal', 76) }, gl: '', pc: 'pr', ci, pt: f(it.p),
+      sold: !!(own || lockT || out), soldT: own ? '보유 중' : lockT ? `최고 티어 ${COMP_GLABEL[bn.t]} 필요` : '오늘은 끝' }; };
+  const S = k => MD_SHOP.filter(x => x.bn && BANNERS[x.id].k === k).map(card);
+  return { ttl: '훈장 상점', mdN: f(profile.md), mq, daily: false, secs: [
+    { t: '정적 배너', cls: 'u5-rib b', items: S('st') }, { t: '움직이는 배너', cls: 'u5-rib p', items: S('mv') },
+    { t: '티어 배너', cls: 'u5-rib r', note: `최고 티어 ${COMP_GLABEL[pk]} 까지`, items: S('tier') }, { t: '재화 · 아이템', cls: 'u5-rib b', note: '매일 자정에 다시 채워져요', items: MD_SHOP.filter(x => !x.bn).map(card) }] }; }
+async function mdBuyTap(id) { const it = MD_SHOP.find(x => x.id === id); if (!it) return;
+  const bn = it.bn ? BANNERS[id] : null;
+  if (bn && bnHas(id)) return u2Toast('이미 가진 배너예요'); if (bn && bn.k === 'tier' && bn.t > mdPeak()) return u2Toast(`최고 티어 ${COMP_GLABEL[bn.t]} 이상만 살 수 있어요`);
+  if (nat(profile.md) < it.p) return u2Toast('훈장이 모자라요');
+  const yes = await dlg({ title: it.n, html: `${bn ? `<img src="${bnSrc(id, false)}" alt="" style="width:100%;aspect-ratio:5/1;object-fit:cover;border-radius:10px;display:block;margin-bottom:10px">` : ''}훈장 <b>${it.p.toLocaleString('en-US')}</b>개로 살까요?`, ok: '사기', cancel: '취소' });
+  if (!yes) return; const r = mdBuy(id); if (!r.ok) return u2Toast(r.why === 'lim' ? '오늘은 다 샀어요' : r.why === 'md' ? '훈장이 모자라요' : '살 수 없어요');
+  if (bn) u2Toast(`배너 「${bn.n}」 를 얻었어요`); u2Render(); }
 function u5Menu(u) { /* ui5 메뉴 (≡) · 항목 · 순서 · 누르면 하는 일은 u3.menu 그대로 · 모양만 */
   const K = { 'LIVE': ['k1', 'r'], '친구': ['k2'], '랭킹': ['k3', 'y'], '전투기록': ['k4'], '커뮤니티': ['k5'], '지후 매거진': ['k6'], '적 도감': ['k7'], '고객지원': ['k2'], 'JHBT 계정': ['k8'], '앱 다운로드': ['k9'], '크레딧': ['k10'], '인벤토리': ['k11'], '환경설정': [''] };
   return (u.menu || []).map(m => { const k = K[m.t] || [''], b = k[1]; return { t: m.t === 'LIVE' ? 'LIVE 관전' : m.t, go: m.go, d: m.d, tag: m.tag, dot: m.dot, ic: k[0], cls: 'u5-btn ' + (b || 'g'), tc: b ? 'u5-wt' : '' }; }); }
@@ -40264,7 +40308,7 @@ const u5GTw = twMsg; twMsg = function (t, ms) { if (U5G.tw) { U5G.tw.push([Strin
   const L = u5GDiff(b), m = new Map(), nw = (got || []).filter(g => g.isNew);
   (got || []).filter(g => !g.isNew && CHARS[g.id]).forEach(g => m.set(g.id, (m.get(g.id) || 0) + 1)); m.forEach((n, id) => L.push({ k: 'c:' + id, t: CHARS[id].name + ' 조각', n, nm: n > 1 ? `${n}번` : '이미 있는 지후', ic: `<img class="pt" src="${u2Img(id)}" alt="">` }));
   if (L.length) { if (nw.length) U5G.rv.push(nw); u5GainAdd(L); } else if (nw.length) showReveal(nw); }; }
-achClaim = u5GW(achClaim); achClaimAll = u5GW(achClaimAll); claimFrame = u5GW(claimFrame); mqClaim = u5GW(mqClaim); claimTier = u5GW(claimTier); attTake = u5GW(attTake); rtbTake = u5GW(rtbTake); rtbqClaim = u5GW(rtbqClaim); mdqTake = u5GW(mdqTake); /* R4.4 */
+achClaim = u5GW(achClaim); achClaimAll = u5GW(achClaimAll); claimFrame = u5GW(claimFrame); mqClaim = u5GW(mqClaim); claimTier = u5GW(claimTier); attTake = u5GW(attTake); rtbTake = u5GW(rtbTake); rtbqClaim = u5GW(rtbqClaim); mdqTake = u5GW(mdqTake); mdBuy = u5GW(mdBuy); /* R4.4 */
 towerClaim = u5GW(towerClaim); spClaim = u5GW(spClaim); colClaim = u5GW(colClaim); dfRwClaim = u5GW(dfRwClaim); e7Claim = u5GW(e7Claim); claimFree = u5GW(claimFree); commGo = u5GW(commGo); redeemCode = u5GW(redeemCode); arcTicket = u5GW(arcTicket);
 // u5-js-end
 function u3Mob() { try { return matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 560; } catch (e) { return false; } } /* R3.1 build 3 폰: 무대를 높이가 아니라 폭에 맞춰 크게 (논리 높이 540 까지) */

@@ -29,6 +29,38 @@ const T = {
     ok(q.sp === false && q.md2 === 100, '훈장 부족이면 못 씀 · 음수 안 됨');
     ok(q.gv === 150 && q.md3 === 150, 'mdGive');
   },
+  async shop(g) {
+    const r = await g.js(`(() => { profile.md = 1e5; profile.bns = {}; profile.mdb = { d: '', n: {} }; profile.comp = Object.assign(profile.comp || {}, { peak: COMP_TIER_POINTS[13] });
+      const pk = mdPeak(), a1 = mdBuy('t_dia'), a2 = mdBuy('t_ace'), a3 = mdBuy('t_dia'), d1 = profile.dia;
+      const L = [mdBuy('dia100'), mdBuy('dia100'), mdBuy('dia100'), mdBuy('dia100')].map(x => x.ok ? 'ok' : x.why), d2 = profile.dia;
+      profile.mdb.d = '2000-1-1'; const d5 = mdBuy('dia100').ok;
+      profile.md = 0; const m0 = mdBuy('deco').why;
+      delete profile.comp; profile.md = 1e5; const pk0 = mdPeak(), ir = mdBuy('t_iron').ok, br = mdBuy('t_brz').why;
+      const k0 = profile.keys | 0, kb = mdBuy('kbox').ok, k1 = profile.keys | 0;
+      return { pk, a1: a1.ok, a2: a2.why, a3: a3.why, L, dd: d2 - d1, d5, m0, pk0, ir, br, kb, kk: k1 - k0, own: bnHas('t_dia'), bad: mdBuy('nope').why }; })()`);
+    ok(r.pk === 5, '최고 티어 다이아 = 5 (' + r.pk + ')');
+    ok(r.a1 && r.own, '다이아 배너 구매');
+    ok(r.a2 === 'tier', '에이스 배너는 tier 로 막힘');
+    ok(r.a3 === 'own', '이미 보유');
+    ok(r.L.join() === 'ok,ok,ok,lim' && r.dd === 300, '◆100 하루 3번 · ' + r.L.join() + ' · +' + r.dd);
+    ok(r.d5, 'day rollover: 다음 날 다시 삼');
+    ok(r.m0 === 'md', '훈장 부족');
+    ok(r.pk0 === 0 && r.ir && r.br === 'tier', 'no comp: 아이언만');
+    ok(r.kb && r.kk === 1, '열쇠 상자 = 열쇠 +1');
+    ok(r.bad === 'none', '없는 상품');
+  },
+  async ui(g) {
+    const path = require('path'), shot = n => shotDir ? g.shot(path.join(shotDir, n)) : null;
+    await g.js(`(() => { profile.md = 23456; profile.level = Math.max(profile.level, 20); profile.comp = Object.assign(profile.comp || {}, { peak: COMP_TIER_POINTS[13] }); profile.bns = { deco: 1 }; mdqAdd('games', 3); save(); UI2.st.u3store = 'shop'; openTab('shop'); u2Set({ u3cat: 'medal' }); })()`);
+    await g.until(`!!document.querySelector('#ui2 .u5-mdq')`, 4000).catch(() => {});
+    const r = await g.js(`(() => ({ q: document.querySelectorAll('#ui2 .u5-mdq .q').length, bn: document.querySelectorAll('#ui2 .u5-card.bnw').length, md: (document.querySelector('#ui2 .u5-shl .hd') || {}).textContent || '' }))()`);
+    ok(r.q === 3, '훈장 퀘스트 3칸 (' + r.q + ')');
+    ok(r.bn === 20, '배너 카드 20칸 (' + r.bn + ')');
+    ok(/23,456/.test(r.md), '보유 훈장 표시');
+    await shot('shop.png');
+    const t = await g.tap('#ui2 .u5-mdq .q .u5-btn.y'); const after = await g.js('profile.md');
+    ok(after === 23556, '받기 버튼을 진짜로 눌러 +100 (' + after + ') ' + JSON.stringify(t || ''));
+  },
 };
 
 (async () => {
