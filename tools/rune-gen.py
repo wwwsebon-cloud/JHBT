@@ -187,7 +187,7 @@ FX = {
     'arcane:s0': ('흡혈 +{v}%p', 'arcane0', 10),
     'scythe:s0': ('[힘줄 끊기] 피해 +{v}%p', 'scythe0', 50),
     'lament:s0': ('[침잠] 고정 피해 +{v}%', 'lament0', 30),
-    'reaper:s0': ('[사신강림] 망령 7개', 'reaper0F', 1),
+    'reaper:s0': ('[사신강림] 망령 6개', 'reaper0F', 1),
     'magic:s0': ('마탄 얻을 확률 +{v}%p', 'magic0', 20),
     'soulcaller:s0': ('영혼 1개 더', 'soulcaller0F', 1),
     'sans:s0': ('밀치기 +1번', 'sans0F', 1),
