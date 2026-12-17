@@ -416,7 +416,7 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R4.4 · 2026-12-17 · build 1~5)
+## 최근 변경 (R4.4 · 2026-12-17 · build 1~6)
 - **훈장 · 프로필 배너 · 지후 이벤트** (`// ═════════ R4.4 훈장 · 배너` · `// ═════════ R4.4 지후 이벤트` · 설계 `docs/superpowers/specs/2026-12-17-medal-banner-design.md` · 계획 `docs/superpowers/plans/2026-12-17-medal-banner.md` · 시안 https://claude.ai/artifact/VUNuw1qSwYGQixcKSTw3Ts · 시험 `node tools/aitest/medal-test.js <engine|shop|banner|cq|bot|ui>`).
 - 훈장 `profile.md` (`mdGive` · `mdSpend` · 재화 금고 `led` 밖) · 훈장 퀘스트 `MDQ` (`profile.mdq` · `questAdd` 맨 앞 `mdqAdd` · 날이 바뀌면 `mdqDay` 가 쓸 때 초기화) · 훈장 상점 = ui5 상점 왼쪽 줄 `medal` (`MD_SHOP` · `mdBuy` → `{ ok, why }` · 하루 한도 `profile.mdb` · 화면 `mdShopView`).
 - **배너** `BANNERS` (id 8자 · `k` st 정적 · mv 움직임 · tier 티어 · jh 이벤트) · 그림 `icons/bn/<id>.svg` + 움직이는 것은 `-s.svg` 멈춘 판 (**`node tools/banner/gen.js`** 가 만든다 · 손으로 고치지 않는다 · 시험 `node tools/banner/test.js` · `sw_assets.py` 의 DIRS 에 `icons/bn`) · 보유 `profile.bns` · 장착 `profile.bn` (`bnEquip`) · 표시 `bnHtml(id, { still, cls })` (`BSET.low` 면 늘 멈춤) · 4곳: 로비 `.u5-pf .bnb` · 랭킹 줄 `.rt .bnb` (위 8줄 · 내 줄만 움직임) · 유저 정보 `.u5i-hd .bnb` · VS 인트로 진영 띠 `.tli-bn` · 프로필 창 「배너」 탭 (`pfTab: banner`) · **티어 배너는 `mdPeak()` = `profile.comp.peak` (지금까지 최고) 까지만 산다** · 새 배너 = gen.js 함수 + `BANNERS` 한 줄 (+ 상점 값).
