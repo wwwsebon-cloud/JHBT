@@ -22651,6 +22651,8 @@ function mdBuy(id) { const it = MD_SHOP.find(x => x.id === id); if (!it) return 
 const bnStill = () => !!(typeof BSET !== 'undefined' && BSET && BSET.low);
 function bnHtml(id, o = {}) { const src = bnSrc(id, o.still || bnStill()); return src ? `<img class="bnimg${o.cls ? ' ' + o.cls : ''}" src="${src}" alt="" loading="lazy" decoding="async">` : ''; }
 function bnEquip(id) { if (id !== '' && !bnHas(id)) return false; profile.bn = id; save(); return true; }
+const bnIn = v => (hasKey(BANNERS, v) ? v : ''); /* 남이 보낸 배너 id (모르면 없음) */
+function lbAddBn(doc) { if (!FB.noBn && profile.bn) doc.bn = profile.bn; return doc; } /* 순위 문서에 장착 배너 (규칙 게시 전이면 FB.noBn 으로 빼고 다시) */
 // ═════════ R3.8 build 12 칭호 (profile.titles 얻은 것 · profile.title 장착 · profile.tc 세는 값) · 프로필 「칭호」 탭
 const ttOwnN = p => Object.keys(p.owned || {}).filter(id => CHARS[id] && p.owned[id] > 0).length; /* 개발자 모드와 상관없이 실제 보유 */
 const ttFriendN = () => (isMember() ? ON.fr.filter(f => f.status === 'accepted').length : 0);
@@ -23142,9 +23144,10 @@ async function lbPush() { // 전적 갱신 후 호출 (실패해도 게임은 �
     if (!FB.noTi && profile.title) doc.ti = profile.title; /* R3.8 build 12 칭호 */
     if (!FB.noTi && (profile.titles || []).length) doc.tl = profile.titles.filter(id => hasKey(TITLE, id)); /* 가진 칭호 (보유 인원 세기) */
     if (!FB.noSk && deckSkins(deck)) doc.sk = deckSkins(deck); /* 잠수함: 덱 스킨 (규칙 게시 전이면 빼고 다시) */
+    lbAddBn(doc); /* R4.4 배너 */
     Object.assign(doc, { dia: Math.min(99999999, profile.dia), gold: Math.min(999999999, profile.gold), pulls: Math.min(999999, profile.pulls | 0), own: Object.keys(profile.owned || {}).length, cheat: Math.min(9999, (profile.cheat && profile.cheat.n) | 0) }); // R2.12 핵 방지: 운영 도구에서 본다
     await FB.sdk.setDoc(FB.sdk.doc(FB.db, 'r2lb', FB.uid), doc);
-  } catch (e) { if (e && e.code === 'permission-denied') { if (!FB.noSk && deckSkins(profile.deck || [])) { FB.noSk = true; return lbPush(); } if (!FB.noRtb && rtbOn()) { FB.noRtb = true; return lbPush(); } if (!FB.noTi && (profile.title || (profile.titles || []).length)) { FB.noTi = true; return lbPush(); } if (!FB.oldIds && (/\d/.test(favChar()) || (profile.deck || []).some(id => /\d/.test(id)))) { FB.oldIds = true; return lbPush(); } if (!FB.noPt) { FB.noPt = true; return lbPush(); } if (!FB.noRk) { FB.noRk = true; return lbPush(); } if (!FB.noCp) { FB.noCp = true; return lbPush(); } if (!FB.noFrame) { FB.noFrame = true; return lbPush(); } } console.warn('[rejhbt] 전적 업로드 실패', e); } // 규칙을 아직 게시하지 않았으면 재화 칸 없이
+  } catch (e) { if (e && e.code === 'permission-denied') { if (!FB.noBn && profile.bn) { FB.noBn = true; return lbPush(); } /* R4.4 */ if (!FB.noSk && deckSkins(profile.deck || [])) { FB.noSk = true; return lbPush(); } if (!FB.noRtb && rtbOn()) { FB.noRtb = true; return lbPush(); } if (!FB.noTi && (profile.title || (profile.titles || []).length)) { FB.noTi = true; return lbPush(); } if (!FB.oldIds && (/\d/.test(favChar()) || (profile.deck || []).some(id => /\d/.test(id)))) { FB.oldIds = true; return lbPush(); } if (!FB.noPt) { FB.noPt = true; return lbPush(); } if (!FB.noRk) { FB.noRk = true; return lbPush(); } if (!FB.noCp) { FB.noCp = true; return lbPush(); } if (!FB.noFrame) { FB.noFrame = true; return lbPush(); } } console.warn('[rejhbt] 전적 업로드 실패', e); } // 규칙을 아직 게시하지 않았으면 재화 칸 없이
 }
 
 // ═════════ 계정: 로그인 · 회원가입 · Google (지후배틀과 같은 계정 · UID 8자리 + 비밀번호) ═════════
@@ -26456,7 +26459,7 @@ function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ fnHit('
   S.enh = enhMatch(o); if (!o || (o.arc && o.arc.kind === 'defense')) { const a = runeBoard(); S.rn = { a, e: o ? [] : runeBot(S.botD, a, S.deck.e), m: o && o.arc.co ? runeBot(5, a, S.deck.e) : null }; } else S.rn = null; /* R3.17 룬: 봇 판 · 협동 동료 판 (협동은 S.deck.e 가 동료 덱) */ // R2.15 지후 강화 (리플레이는 시작 상태에 같이 남는다)
   S.nick = { a: profile.nick || '나', e: (o && o.nick) || BOT_NAMES[Math.floor(rng() * BOT_NAMES.length)] };
   S.lvl = { a: profile.level, e: o && o.lvl != null ? o.lvl : Math.max(1, profile.level + Math.floor(rng() * 7) - 3) }; // 봇 레벨: 내 레벨 ±3 (경쟁전은 드래프트 때 정한 상대)
-  S.pf = { a: { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title }, e: { fr: botFrame(S.lvl.e), ph: S.deck.e[0] } }; if (VP) vuSet(VP); /* R3.17 build 10: 이름 · 레벨 · 칭호 · 랭크 · 룬 · 유물은 그 사람 것 */ // 프로필 테두리 · 사진
+  S.pf = { a: { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title, bn: profile.bn }, e: { fr: botFrame(S.lvl.e), ph: S.deck.e[0] } }; if (VP) vuSet(VP); /* R3.17 build 10: 이름 · 레벨 · 칭호 · 랭크 · 룬 · 유물은 그 사람 것 */ // 프로필 테두리 · 사진
   S.tutGo = !o && !S.net && (profile.tutGo | 0) > 0; /* R3.2 build 7: 튜토리얼 뒤 첫 일반전 */
   S.boost = boostActive(); /* R3.11: 아케이드도 */ // 부스트 중에 시작한 판은 끝날 때 꺼졌어도 받는다 (아케이드는 없음)
   liveMark(); // R2.13.1 build 2: 진행 중인 판 기록 (새로고침 · 강제 종료 → 다음 접속 때 패배)
@@ -30540,7 +30543,7 @@ function startFriendly(m, role, opt) { // opt: { col, ranked } — R3.4 build 7 
   S.net = { id: m.id, role, me: role === 'guest' ? 'e' : 'a', spec, seed: Number(m.seed) >>> 0, host: m.host, guest: m.guest, acts: {}, ends: {}, last: Date.now(), done: false, col: (opt && opt.col) || 'matches', ranked: !!(opt && opt.ranked), art: R.art ? { a: (Xa && Xa.a) || {}, e: (Xe && Xe.a) || {} } : null, noUlt: !R.ult };
   S.net.opR = Math.round(+(role === 'host' ? mRaw.guestR : role === 'guest' ? mRaw.hostR : 0) || 0); /* R3.17 build 10 레이팅 */ rng = mulberry32(hashSeed(S.net.seed, 'start')); S.evOn = false; // 친선전은 늘 클래식 (R2.23 · 이벤트 모드는 일반전만 · 예전엔 시드 맨 아래 비트)
   S.lvl = { a: null, e: null }; if (!spec) S.lvl[S.net.me] = profile.level;
-  S.pf = { a: { fr: 'none', ph: S.deck.a[0] }, e: { fr: 'none', ph: S.deck.e[0] } }; if (!spec) S.pf[S.net.me] = { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title };
+  S.pf = { a: { fr: 'none', ph: S.deck.a[0] }, e: { fr: 'none', ph: S.deck.e[0] } }; if (!spec) S.pf[S.net.me] = { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title, bn: profile.bn };
   $('screen-battle').classList.toggle('spec', spec);
   show('battle'); renderIds(); renderLives(); renderField(); renderPool(); showIntro(); presencePing('battle');
   const n = S.net, T = window.__REJHBT_NET_TEST; // 테스트: { uid, ch } — 같은 브라우저의 두 창을 BroadcastChannel 로 잇는다
@@ -30548,7 +30551,7 @@ function startFriendly(m, role, opt) { // opt: { col, ranked } — R3.4 build 7 
   else n.unlisten = FB.sdk.onSnapshot(FB.sdk.query(FB.sdk.collection(FB.db, n.col, n.id, 'msgs'), FB.sdk.orderBy('at')), snap => {
     snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const d = ch.doc.data(); if (d.from === myUid() && !spec) return; let b; try { b = JSON.parse(d.body); } catch (e) { return; } netOnMessage(d.from, b); });
   }, () => {});
-  if (!spec) netSend({ t: 'lv', lv: profile.level, fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title, gv: gameVersion() }); /* R3.0 gv: 큰 버전이 다르면 (R2 ↔ R3 전장이 다르다) 경기를 멈춘다 */ // 내 레벨 · 테두리 · 사진을 상대 · 관전자에게
+  if (!spec) netSend({ t: 'lv', lv: profile.level, fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title, bn: profile.bn, gv: gameVersion() }); /* R3.0 gv: 큰 버전이 다르면 (R2 ↔ R3 전장이 다르다) 경기를 멈춘다 */ // 내 레벨 · 테두리 · 사진을 상대 · 관전자에게
   n.hb = setInterval(() => {
     if (S.net !== n || n.done) return;
     if (!spec) netSend({ t: 'hb' });
@@ -30567,7 +30570,7 @@ function netOnMessage(from, b) {
   b = netClean(b); n.last = Date.now(); /* R3.8 build 4 */
   if (b.t === 'act' && typeof b.k === 'string') { n.acts[b.k + side] = b.a; netTry(); return; }
   if (b.t === 'lv' && !n.spec && String(b.gv || 'R2').split('.')[0] !== gameVersion().split('.')[0]) return netVerBad(b.gv); /* R3.0 */
-  if (b.t === 'lv') { S.lvl[side] = clamp(nat(b.lv), 0, 9999); S.pf[side] = { fr: hasKey(FRAME, b.fr) ? b.fr : 'none', ph: hasKey(CHARS, b.ph) || hasKey(SKINS, b.ph) ? b.ph : S.deck[side][0], rtb: b.rtb === true, ti: hasKey(TITLE, b.ti) ? b.ti : '' }; renderIds(); const el = document.querySelector(`#intro .it-ttl[data-s="${side}"]`); if (el) el.innerHTML = titleHtml(S.pf[side].ti); return; } // 상대 레벨 · 테두리
+  if (b.t === 'lv') { S.lvl[side] = clamp(nat(b.lv), 0, 9999); S.pf[side] = { fr: hasKey(FRAME, b.fr) ? b.fr : 'none', ph: hasKey(CHARS, b.ph) || hasKey(SKINS, b.ph) ? b.ph : S.deck[side][0], rtb: b.rtb === true, ti: hasKey(TITLE, b.ti) ? b.ti : '', bn: bnIn(b.bn) }; renderIds(); const el = document.querySelector(`#intro .it-ttl[data-s="${side}"]`); if (el) el.innerHTML = titleHtml(S.pf[side].ti); return; } // 상대 레벨 · 테두리
   if (b.t === 'end' && side === 'a') { n.ends[b.rk] = b; netTryEnd(); return; }
   if (b.t === 'emo' && !n.spec && typeof b.key === 'string') { emoShow('bot', b.key); return; }
   if (b.t === 'surrender') netGameOver(side === 'a' ? 'e' : 'a', n.spec ? `${S.nick[side]}님이 항복했어요` : '상대가 항복했어요');

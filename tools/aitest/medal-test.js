@@ -85,6 +85,10 @@ const T = {
     ok(r.h1 === '' && r.h4 === '', 'unknown bn → 빈 html');
     ok(/moon-s\.svg/.test(r.h2) && /moon\.svg/.test(r.h3) && !/moon-s/.test(r.h3), 'bnHtml 멈춤 · 움직임');
     ok(/moon-s\.svg/.test(r.h5), '저사양이면 늘 멈춘 판');
+    const n = await g.js(`(() => { profile.bns = { moon: 1 }; profile.bn = 'moon'; FB.noBn = false; const d1 = lbAddBn({}); FB.noBn = true; const d2 = lbAddBn({}); FB.noBn = false; profile.bn = ''; const d3 = lbAddBn({});
+      return { d1: d1.bn, d2: 'bn' in d2, d3: 'bn' in d3, i1: bnIn('<script>'), i2: bnIn('moon'), i3: bnIn(5) }; })()`);
+    ok(n.d1 === 'moon' && !n.d2 && !n.d3, '순위 문서 bn (규칙 게시 전 · 장착 없음이면 뺌)');
+    ok(n.i1 === '' && n.i2 === 'moon' && n.i3 === '', 'unknown bn: 남이 보낸 값 거름');
   },
 };
 

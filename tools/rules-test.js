@@ -54,6 +54,12 @@ const full = lb({ ...SK, fav: 'c4_hk', cp: 100, pt: 10, rtb: 1, ti: 'fan', tl: A
 test('순위에 덱 스킨 (칸 모두)', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: full });
 test('순위 덱 스킨이 글자가 아님', 'DENY', { method: 'create', p: '/r2lb/u1', data: { ...full, sk: 1 } });
 { const d = { ...full }; delete d.sk; test('순위 칸 모두 (스킨 없이)', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: d }); }
+/* R4.4 배너 bn: 칸을 모두 채운 순위 문서 (새로 쓰기 · 있는 문서 고치기 둘 다 · 식 1,000개 한도) */
+test('순위 칸 모두 + 배너 (새로 쓰기)', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: { ...full, bn: 't_chal' } });
+test('순위 칸 모두 + 배너 (고치기)', 'ALLOW', { p: '/r2lb/u1', data: { ...full, bn: 'moon' }, old: { ...full, bn: 'deco' } });
+test('순위 배너 빈 값', 'ALLOW', { method: 'create', p: '/r2lb/u1', data: lb({ bn: '' }) });
+test('순위 배너가 너무 김', 'DENY', { method: 'create', p: '/r2lb/u1', data: lb({ bn: 'abcdefghi' }) });
+test('순위 배너에 이상한 글자', 'DENY', { method: 'create', p: '/r2lb/u1', data: lb({ bn: '<b>' }) });
 // R3.17 build 6 공개 정보 (프로필 창) 에 룬 판 rn
 { const pub = extra => ({ own: 'fire.1,', art: '', tp: 0, peak: 0, se: 1, updatedAt: 'x', ...extra });
   test('공개 정보 (룬 없이 · 예전 화면)', 'ALLOW', { method: 'create', p: '/r2pub/u1', data: pub() });

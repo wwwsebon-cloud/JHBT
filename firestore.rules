@@ -23,6 +23,7 @@ service cloud.firestore {
     }
     // 잠수함: 순위 문서의 덱 스킨 id (쉼표로 이은 글자 · 없어도 됨 · 목록 검사는 식 1,000개 한도를 넘긴다)
     function skOk() { return !('sk' in request.resource.data) || (request.resource.data.sk is string && request.resource.data.sk.matches('^[a-z0-9_,]{0,124}$')); }
+    function bnOk() { return !('bn' in request.resource.data) || (request.resource.data.bn is string && request.resource.data.bn.matches('^[a-z0-9_]{0,8}$')); } // R4.4 프로필 배너 id
 
     function validDeck(deck) {
       return deck is list && deck.size() <= 5
@@ -333,7 +334,7 @@ service cloud.firestore {
       allow get, list: if true;
       allow delete: if owner(userId) || isAdmin();
       allow create, update: if owner(userId) && !banned()
-        && request.resource.data.keys().hasOnly(['nickname', 'level', 'wins', 'losses', 'deck', 'fav', 'xp', 'frame', 'dia', 'gold', 'pulls', 'own', 'cheat', 'cp', 'rk', 'sk', 'pt', 'rtb', 'ti', 'tl', 'updatedAt']) && tiOk() && tlOk() && skOk()
+        && request.resource.data.keys().hasOnly(['nickname', 'level', 'wins', 'losses', 'deck', 'fav', 'xp', 'frame', 'dia', 'gold', 'pulls', 'own', 'cheat', 'cp', 'rk', 'sk', 'pt', 'rtb', 'ti', 'tl', 'bn', 'updatedAt']) && tiOk() && tlOk() && skOk() && bnOk()
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12 && cleanName(request.resource.data.nickname) && guestNickOk(request.resource.data.nickname)
         && request.resource.data.level is int && request.resource.data.level >= 0 && request.resource.data.level <= 999
         && request.resource.data.wins is int && request.resource.data.wins >= 0 && request.resource.data.wins <= 99999
