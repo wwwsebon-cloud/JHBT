@@ -60,6 +60,31 @@ const T = {
     await shot('shop.png');
     const t = await g.tap('#ui2 .u5-mdq .q .u5-btn.y'); const after = await g.js('profile.md');
     ok(after === 23556, '받기 버튼을 진짜로 눌러 +100 (' + after + ') ' + JSON.stringify(t || ''));
+    await g.js(`(() => { profile.bns.moon = 1; bnEquip('moon'); u2Set({ u3store: '', profile: false }); openTab('lobby'); })()`);
+    await g.until(`!!document.querySelector('#ui2 .u5-pf .bnimg')`, 4000).catch(() => {});
+    ok(await g.js(`!!document.querySelector('#ui2 .u5-pf .bnimg[src*="moon"]')`), '로비 프로필 줄에 배너');
+    await shot('lobby.png');
+    await g.js(`u2Set({ profile: true, pfTab: 'banner' })`);
+    await new Promise(res => setTimeout(res, 1500));
+    const pb = await g.js(`({ n: document.querySelectorAll('#ui2 .u5p-bt').length, on: document.querySelectorAll('#ui2 .u5p-bt.on').length })`);
+    ok(pb.n === 22 && pb.on === 1, '프로필 배너 탭 22칸 · 장착 1 ' + JSON.stringify(pb));
+    await shot('pfbanner.png');
+    const vs = await g.js(`(() => { const o = [S.pf, S.deck, S.nick, S.lvl]; S.pf = { a: { bn: 'moon' }, e: { bn: 'zz' } }; S.deck = { a: [], e: [] }; S.nick = { a: 'A', e: 'E' }; S.lvl = { a: 1, e: 1 }; let h = ''; try { h = tlIntro(false, () => ''); } finally { [S.pf, S.deck, S.nick, S.lvl] = o; } return { a: (h.match(/tlibn/g) || []).length }; })()`);
+    ok(vs.a === 1, 'VS 인트로: 아는 배너만 (' + vs.a + ')');
+  },
+  async banner(g) {
+    const r = await g.js(`(() => { profile.bns = {}; profile.bn = '';
+      const e1 = bnEquip('moon'); profile.bns.moon = 1; const e2 = bnEquip('moon'), eq = profile.bn, e3 = bnEquip(''), eq2 = profile.bn, e4 = bnEquip('zz');
+      const h1 = bnHtml('zz'), h2 = bnHtml('moon', { still: true }), h3 = bnHtml('moon'), h4 = bnHtml('');
+      BSET.low = true; const h5 = bnHtml('moon'); BSET.low = false;
+      return { e1, e2, eq, e3, eq2, e4, h1, h2, h3, h4, h5 }; })()`);
+    ok(r.e1 === false, '없는 배너는 장착 못 함');
+    ok(r.e2 === true && r.eq === 'moon', '장착');
+    ok(r.e3 === true && r.eq2 === '', '빈 배너로 해제');
+    ok(r.e4 === false, 'unknown bn 장착 거절');
+    ok(r.h1 === '' && r.h4 === '', 'unknown bn → 빈 html');
+    ok(/moon-s\.svg/.test(r.h2) && /moon\.svg/.test(r.h3) && !/moon-s/.test(r.h3), 'bnHtml 멈춤 · 움직임');
+    ok(/moon-s\.svg/.test(r.h5), '저사양이면 늘 멈춘 판');
   },
 };
 
