@@ -89,6 +89,8 @@ const T = {
       return { e1, e2, eq, e3, eq2, e4, h1, h2, h3, h4, h5 }; })()`);
     ok(r.e1 === false, '없는 배너는 장착 못 함');
     ok(r.e2 === true && r.eq === 'moon', '장착');
+    const ov = await g.js(`(() => { profile.bn = ''; u2Render(); const el = document.querySelector('#ui2 .u5-pf'); const o1 = el ? getComputedStyle(el).overflow : 'none'; profile.bns.moon = 1; profile.bn = 'moon'; u2Render(); const o2 = el ? getComputedStyle(document.querySelector('#ui2 .u5-pf')).overflow : 'none'; profile.bn = ''; u2Render(); return { o1, o2 }; })()`);
+    ok(ov.o1 === 'visible' && ov.o2 === 'hidden', '로비 프로필 줄: 배너 없으면 테두리 빛이 안 잘림 ' + JSON.stringify(ov));
     ok(r.e3 === true && r.eq2 === '', '빈 배너로 해제');
     ok(r.e4 === false, 'unknown bn 장착 거절');
     ok(r.h1 === '' && r.h4 === '', 'unknown bn → 빈 html');
@@ -123,6 +125,16 @@ const T = {
     ok(r.lmv === 10, '애도 1단계 진행 10');
     ok(!r.live2 && r.lmv2 === 10 && r.takeEnd === false, 'after end: 더 안 세고 못 받음');
     ok(r.m1 === 1 && r.m2 === 0 && r.mails === 1, 'after end: 미수령 보상 우편 한 번 (' + r.m1 + '/' + r.m2 + '/' + r.mails + ')');
+    const fx = await g.js(`(() => { const ok0 = AUTH.ok; AUTH.ok = false; ST.off = CQ_T1 - Date.now() + 60000; profile.cq = { lm1: { i: 0, v: 10, g: [] } }; const n0 = cqEnd(), e0 = !!profile.cq._end; AUTH.ok = ok0; ST.off = 0;
+      profile.cq = { _end: 1, as1: { i: 1, v: 0, g: [0] } }; cqAdd('assassin', 'amb', 15); const v1 = profile.cq.as1.v, t1 = cqTake('as1');
+      const ach = JSON.stringify(u4Ach()), qs = String(qsHtml('frame') || ''); return { n0, e0, v1, t1, achEv: /그림자 일격|흑백의 애도/.test(ach + qs) }; })()`);
+    ok(fx.n0 === 0 && !fx.e0, '서버 시각 전에는 cqEnd 가 안 돎 (_end 안 찍힘)');
+    ok(fx.v1 === 0 && fx.t1 === false, '_end 뒤에는 세지도 받지도 않음');
+    ok(!fx.achEv, '이벤트 테두리는 업적 목록에 안 나옴');
+    const rf = await g.js(`(() => { const box = document.createElement('div'); box.id = 'intro'; box.innerHTML = '<div class="tli-bn e"></div><div class="tli-p e"><span class="tlipf"></span></div>'; const old = document.getElementById('intro'); if (old) old.id = 'intro-old';
+      document.body.appendChild(box); const o = [S.pf, S.deck, S.nick]; const op = ME() === 'a' ? 'e' : 'a'; S.pf = { [ME()]: {}, [op]: { bn: 'moon', fr: 's20', ph: 'fire' } }; S.deck = { a: ['fire'], e: ['fire'] }; S.nick = { a: 'A', e: 'E' };
+      let r; try { tliRefill(op); r = { bn: /moon/.test(box.querySelector('.tli-bn.e').innerHTML), pf: /pf-ring/.test(box.querySelector('.tlipf').innerHTML) }; } finally { [S.pf, S.deck, S.nick] = o; box.remove(); if (old) old.id = 'intro'; } return r; })()`);
+    ok(rf.bn && rf.pf, '친선전: 상대 정보가 늦게 와도 인트로 배너 · 테두리를 다시 채움 ' + JSON.stringify(rf));
     const h = await g.js(`(() => { ST.off = 0; profile.cq = {}; profile.owned.assassin = 1; profile.cq.as1 = { i: 4, v: 0, g: [0,1,2,3] }; return 1; })()`);
     await g.start();
     const v = await g.js(`(() => { const me = ME(), op = me === 'a' ? 'e' : 'a', u = makeUnit(me, 'assassin', 1, 100, 100), t = makeUnit(op, 'fire', 1, 140, 100); S.units.push(u, t); S.phase = 'combat';
