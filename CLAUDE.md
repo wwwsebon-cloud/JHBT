@@ -416,8 +416,11 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R4.5 · 2026-12-18 · build 1)
+## 최근 변경 (R4.5 · 2026-12-18 · build 1~2)
 - **재화 수급 조정**: 일반전 승리 골드에 하루 한도 `GOLD_DAY` (`goldDayK` · 오늘 승리 수 `profile.daily.gw` · 10승까지 100% · 30승까지 50% · 그 뒤 20% · 결과 칩에 % 표시) · 골드 추첨 `Math.random` → `er('mgold')` · 업적 봇전 승리 ◆100 → 50 · 무손실 승리 ◆50 → 10 (**단계 `step` 은 바꾸지 않는다** = `claimed` 는 받은 횟수라 단계를 바꾸면 기록이 어긋난다 · 다이아만) · 부스트 승리 ◆50~200 → 30~80.
+
+- **build 2 · 필살기 13종 · 랭크 S** (`// ── R4.5 build 2 필살기 · 랭크 S 도우미` · `ultSkid` 바로 뒤): 새 랭크 S 설명은 `ENH_SKILL` 아래 `Object.assign(ENH_SKILL, …)` (달 · 태양 · 티타늄 · 구미호 · 데스노트 · 모노리스) · 상태 칸 — 달 `u.moonU` (`MOON.UR` 반경 +2) · 빠따 `u.batU` · 신칸센 `u.trU` → 불길 `trFireSeg` / `trFire` (`TRF` · 캔버스 `trfire`) · 태양 `u.sunUlt` (승천 = 부활 흐름 `sunWait` 을 그대로 쓰고 회복 · 공격력 +40 은 건너뜀 · `sunUsed` 로 그 라운드 부활 막음 · 랭크 S `sunRival`) · 회오리 `u.whU` (공격력 −50% 버프 · 스킬이 덮어쓰지 않음) · 모노리스 `u.mnMx` (= 라운드 열쇠) · 데스노트 `dnWait` · `djBlast(u, 색)` · **버블 랭크 S 는 이제 치명타 버프 `buffs.bub6`** (버블이 터질 때 지운다 · 예전 20% 안 터짐 삭제) · 필살기 버블은 `bub2` 를 1 이상으로 (2번 막음).
+- build 2 · 드래곤 비행은 벽에 닿으면 그 자리에서 멈춘다 (`dragonFly` · 예전엔 한 축만 막혀 벽을 타고 미끄러지며 불길 끝이 따라 움직였다) · 온라인 매칭 화면 상대 칸은 `mmSides(true, { n, lv, deck })` (S 가 아직 없을 때).
 
 ## 최근 변경 (R4.4 · 2026-12-17 · build 1~8)
 - **훈장 · 프로필 배너 · 지후 이벤트** (`// ═════════ R4.4 훈장 · 배너` · `// ═════════ R4.4 지후 이벤트` · 설계 `docs/superpowers/specs/2026-12-17-medal-banner-design.md` · 계획 `docs/superpowers/plans/2026-12-17-medal-banner.md` · 시안 https://claude.ai/artifact/VUNuw1qSwYGQixcKSTw3Ts · 시험 `node tools/aitest/medal-test.js <engine|shop|banner|cq|bot|ui>`).
