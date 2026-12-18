@@ -173,7 +173,7 @@
 - 즉사 `instaKill(src, t, label)` · 피해 `dealDamage` (받는 피해 감소 최대 90% · 최소 1) · 체력 비례 피해는 `pctD(t, v)` 로 (성 5% 한도) · 받는 피해 버프 키 `tk` · SP 는 `skNeed(u)` · `buffSum` 은 스테인리스의 음수 `tk` 를 뒤집지 않는다.
 - 투사체 `S.shots` · 관통탄 `S.lines` 는 목록을 비우고 돈다 (`filter` 한 번으로 바꾸지 말 것).
 - **`u.ghost` 면 물리가 안 움직인다** (위치를 직접) · 성뿌수기 · 디펜스는 쓰러진 유닛을 2.5초 뒤 `S.units` 에서 치운다 (`cwPurge` · 오래 들고 있는 코드는 깨진다 · 새 소환은 `cwFull` 확인).
-- 전장: 가로 (`isEW()` · 릴스만 세로) · 진영마다 세로 3 (`CFG.COLS`) × 가로 5 (`CFG.ROWS`) = 15칸 · `ROW_KIND` [0 전열, 1, 1, 1 중열, 2 후열] · `MAX_UNITS` 15 · 라운드 60초 · 레벨은 경기 안에서만 (최대 Lv5 · 디펜스만 내부 Lv6 · `CFG.LEVEL_ADD` 0.25) · 출격제한 `OVL_LIM`.
+- 전장: 가로 (`isEW()` · 릴스만 세로) · 진영마다 세로 3 (`CFG.COLS`) × 가로 5 (`CFG.ROWS`) = 15칸 · `ROW_KIND` [0 전열, 1, 1, 1 중열, 2 후열] · `MAX_UNITS` 15 · 라운드 60초 · 레벨은 경기 안에서만 (최대 Lv5 · 디펜스만 내부 Lv6 · R4.5 build 3~: 체력 `lvHp` ×`CFG.LV_HP` 1.5 · 공격력 `lvAtk` ×`LV_ATK` 1.25 **복리** · 레벨 공격속도 `LV_ASPD` 0 · `lvMult` = `lvAtk` 별명 = 스킬 수치 (쉴드 · 회복 · 소환체 · `u.mult`) 는 공격력 곡선 · 체력을 곱하는 새 코드는 `lvStatHp` / `lvHp` · 체급 어림은 `lvPow` · 튜토리얼은 둘 다 +60% 합연산 · 합체 효율표 `node tools/levelcurve/eff.js` (k = Lv5 한 기를 이기는 Lv1 수 · 클수록 합체가 셈) · 시험 `node tools/levelcurve/test.js curve`) · 출격제한 `OVL_LIM`.
 - 랭크 (A · A+ · S · SS · SSS · `ENH_MAX` 5 · 이름 `rkN` · **숫자로 보여 주지 않는다**) · 랭크 S 고유능력 `enh6(u)` · SSS 필살기 `ULT` (`u.ult` · `ultStep` · 내 카드 줄 `#ubar` 를 눌러 `ultTap` · 쓸 조건 `ultOk` · 친선전 · 성뿌수기 없음) · 「랭크마다」 수치는 `rkX(u)`.
 - 배속 (R4.1 build 2 · 디펜스 · 리플레이 · 관전 밖 = `spdOn`): 늘 1.5배 · 라운드 30초 남으면 (`CFG.LATE_LEFT`) 2.5배 · VIP (복귀 혜택 포함 `spdVip`) 만 1.5 ↔ 2 를 고르고 막판 3배 · 튜토리얼 2 → 3 (`spdNow` · 루프가 매 프레임 맞춤) · 그 밖 (`fastSpeed`) · 디펜스 2배 (`dfSpd`) · 협동 디펜스 1× → 2× → 3× (`CO.SPD3` · 3배 기억 `rejhbt-speed3`) · 25초 뒤 자동 1.5배 · 루프는 한 프레임에 최대 4스텝 (3배속은 6 · 그 이상 배속은 느린 기기에서 안 나온다).
 
@@ -416,7 +416,8 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R4.5 · 2026-12-18 · build 1~2)
+## 최근 변경 (R4.5 · 2026-12-18 · build 1~3)
+- **레벨 곡선 개편** (build 3 · 설계 `docs/superpowers/specs/2026-12-18-level-curve-design.md` · 계획 `docs/superpowers/plans/2026-12-18-level-curve.md`): 체력 ×1.5 · 공격력 ×1.25 복리 · 레벨 공격속도 0 (「전투 엔진 핵심」 레벨 줄) · `lvShift` 는 두 번 정의돼 있다 (뒤의 것이 쓰임 · 둘 다 고침) · 디펜스 (내부 Lv6) 값은 측정 뒤 따로 정할 일.
 - **재화 수급 조정**: 일반전 승리 골드에 하루 한도 `GOLD_DAY` (`goldDayK` · 오늘 승리 수 `profile.daily.gw` · 10승까지 100% · 30승까지 50% · 그 뒤 20% · 결과 칩에 % 표시) · 골드 추첨 `Math.random` → `er('mgold')` · 업적 봇전 승리 ◆100 → 50 · 무손실 승리 ◆50 → 10 (**단계 `step` 은 바꾸지 않는다** = `claimed` 는 받은 횟수라 단계를 바꾸면 기록이 어긋난다 · 다이아만) · 부스트 승리 ◆50~200 → 30~80.
 
 - **build 2 · 필살기 13종 · 랭크 S** (`// ── R4.5 build 2 필살기 · 랭크 S 도우미` · `ultSkid` 바로 뒤): 새 랭크 S 설명은 `ENH_SKILL` 아래 `Object.assign(ENH_SKILL, …)` (달 · 태양 · 티타늄 · 구미호 · 데스노트 · 모노리스) · 상태 칸 — 달 `u.moonU` (`MOON.UR` 반경 +2) · 빠따 `u.batU` · 신칸센 `u.trU` → 불길 `trFireSeg` / `trFire` (`TRF` · 캔버스 `trfire`) · 태양 `u.sunUlt` (승천 = 부활 흐름 `sunWait` 을 그대로 쓰고 회복 · 공격력 +40 은 건너뜀 · `sunUsed` 로 그 라운드 부활 막음 · 랭크 S `sunRival`) · 회오리 `u.whU` (공격력 −50% 버프 · 스킬이 덮어쓰지 않음) · 모노리스 `u.mnMx` (= 라운드 열쇠) · 데스노트 `dnWait` · `djBlast(u, 색)` · **버블 랭크 S 는 이제 치명타 버프 `buffs.bub6`** (버블이 터질 때 지운다 · 예전 20% 안 터짐 삭제) · 필살기 버블은 `bub2` 를 1 이상으로 (2번 막음).
