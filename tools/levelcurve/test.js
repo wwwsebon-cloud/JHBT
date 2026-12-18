@@ -37,6 +37,7 @@ function testCurve() {
   ok('lvPow 가 유한한 숫자', () => { const x = v('lvPow(5)'); assert.ok(Number.isFinite(x) && Math.abs(x - Math.sqrt(5.0625 * 2.44140625)) < 1e-9, `lvPow(5)=${x}`); });
   ok('vbPow: Lv5 판도 유한한 숫자', () => { const x = v(`(() => { const L = Array(15).fill(null); L[0] = { id: 'fire', lv: 5 }; L[3] = { id: 'assassin', lv: 1 }; const r = vbPow(L); return JSON.stringify(r); })()`); assert.ok(!/NaN|null|Infinity/.test(x), `vbPow=${x}`); });
   ok('index.html 에 CFG.LEVEL_ADD 가 없다', () => { const s = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'); assert.strictEqual((s.match(/CFG\.LEVEL_ADD/g) || []).length, 0); });
+  ok('vbRead 전열 체력이 체력 곡선 (예전 선형식 없음)', () => { const src = v('vbRead.toString()'); assert.ok(!/1 \+ 0\.25 \* \(\(q\.lv/.test(src), '예전 선형식이 남음'); assert.ok(/lvHp\(/.test(src), 'lvHp 를 안 씀'); });
   ok('게임 오류 0', () => assert.deepStrictEqual(g.errors.slice(0, 3), []));
 }
 
