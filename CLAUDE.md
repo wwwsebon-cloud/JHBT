@@ -32,7 +32,7 @@
 14. **⚠️ 브라우저 테스팅 등의 검증 작업을 절대로 오랫동안 하지 말 것** (사용자 · 2026-11-26). 불가피하게 하는 게 좋다고 판단되면 **아주 간편하게, 최대한 압축해서 초고속으로** 테스트한다. 다만 작업 범위가 매우 방대하고 코드 자체에서 문제가 생겼을 때는 제대로 해도 된다. **브라우저 테스트가 어떤 이유로든 실패하면 재시도는 최대 1번만** — 2번 실패하면 검증하지 말고 생략한다 (「확인 못 한 것」에 적는다). (아래 「브라우저 시험」·「작업별 가이드」의 검사 목록보다 이 규칙이 먼저.)
 
 ## 이름 · 버전 · 구조
-- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.5** (build 1 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
+- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.6** (build 1 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
 - **버전은 하루에 한 번만** 둘째 자리 +1 (R3.6 → R3.7). 「하루」는 달력이 아니라 **사용자가 잠들기 전까지** (밤샘은 같은 버전 · 애매하면 묻는다). 같은 날 이어지는 패치는 `<meta name="jihoo-build">` +1 · 패치노트는 그날 항목 하나에 `추가 패치 (build N)` 칸을 맨 위에 더하고 title 을 그날 내용으로 고친다 (셋째 자리 R3.5.1 은 특별한 경우만).
 - 버전 메타 `<meta name="jihoo-version">` (이름은 R1 과 같아야 한다 · 예전 화면이 새로고침 안내를 띄움).
 - **같은 build 번호로 두 번 올리면 열려 있던 앱은 업데이트를 모른다** → 이미 푸시한 것을 고쳐 다시 올릴 때는 build 를 올린다.
@@ -416,22 +416,12 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
+## 최근 변경 (R4.6 · 2026-12-19 · build 1)
+- **아이패드 홈 화면 앱 높이** (`<head>` 첫 스크립트): 아이패드 (iPadOS 26 창 모드 · 오른쪽 아래 크기 손잡이) 홈 화면 앱에서 아래 약 32px 가 안 보인다 · 시작 화면 (`fixed; inset:0`) 은 801 에 맞는데 `100dvh` 는 834 → 홈 화면 앱 (`navigator.standalone` · `display-mode: standalone`) 일 때만 `--vh` = `documentElement.clientHeight` px · 그 밖은 `100dvh` (모르면 `100vh`) · **CSS 에서 `100dvh` 대신 `var(--vh, 100dvh)`** (`@supports` 조건만 그대로) · 전투 HUD 왼쪽 아래 토큰 알약 `#h4mini` 에 `env(safe-area-inset-bottom)` (폰 규칙에만 있었다) · **전장 바닥에 붙는 새 HUD 는 `env(safe-area-inset-bottom)` 를 꼭 더한다** · 실기기 미확인.
+- 성검 `onStart` 가 도둑에게 스킬을 뺏긴 뒤 (`def.skill` null) 오류 → `u.def.skill` 확인 (선물 지후와 같은 막기 · 게임에서는 `stepErr` 가 잡아 콘솔에만 · 정밀 시뮬은 경기 오류로 셌다).
+
 ## 최근 변경 (R4.5 · 2026-12-18 · build 1~2)
 - **재화 수급 조정**: 일반전 승리 골드에 하루 한도 `GOLD_DAY` (`goldDayK` · 오늘 승리 수 `profile.daily.gw` · 10승까지 100% · 30승까지 50% · 그 뒤 20% · 결과 칩에 % 표시) · 골드 추첨 `Math.random` → `er('mgold')` · 업적 봇전 승리 ◆100 → 50 · 무손실 승리 ◆50 → 10 (**단계 `step` 은 바꾸지 않는다** = `claimed` 는 받은 횟수라 단계를 바꾸면 기록이 어긋난다 · 다이아만) · 부스트 승리 ◆50~200 → 30~80.
 
 - **build 2 · 필살기 13종 · 랭크 S** (`// ── R4.5 build 2 필살기 · 랭크 S 도우미` · `ultSkid` 바로 뒤): 새 랭크 S 설명은 `ENH_SKILL` 아래 `Object.assign(ENH_SKILL, …)` (달 · 태양 · 티타늄 · 구미호 · 데스노트 · 모노리스) · 상태 칸 — 달 `u.moonU` (`MOON.UR` 반경 +2) · 빠따 `u.batU` · 신칸센 `u.trU` → 불길 `trFireSeg` / `trFire` (`TRF` · 캔버스 `trfire`) · 태양 `u.sunUlt` (승천 = 부활 흐름 `sunWait` 을 그대로 쓰고 회복 · 공격력 +40 은 건너뜀 · `sunUsed` 로 그 라운드 부활 막음 · 랭크 S `sunRival`) · 회오리 `u.whU` (공격력 −50% 버프 · 스킬이 덮어쓰지 않음) · 모노리스 `u.mnMx` (= 라운드 열쇠) · 데스노트 `dnWait` · `djBlast(u, 색)` · **버블 랭크 S 는 이제 치명타 버프 `buffs.bub6`** (버블이 터질 때 지운다 · 예전 20% 안 터짐 삭제) · 필살기 버블은 `bub2` 를 1 이상으로 (2번 막음).
 - build 2 · 드래곤 비행은 벽에 닿으면 그 자리에서 멈춘다 (`dragonFly` · 예전엔 한 축만 막혀 벽을 타고 미끄러지며 불길 끝이 따라 움직였다) · 온라인 매칭 화면 상대 칸은 `mmSides(true, { n, lv, deck })` (S 가 아직 없을 때).
-
-## 최근 변경 (R4.4 · 2026-12-17 · build 1~8)
-- **훈장 · 프로필 배너 · 지후 이벤트** (`// ═════════ R4.4 훈장 · 배너` · `// ═════════ R4.4 지후 이벤트` · 설계 `docs/superpowers/specs/2026-12-17-medal-banner-design.md` · 계획 `docs/superpowers/plans/2026-12-17-medal-banner.md` · 시안 https://claude.ai/artifact/VUNuw1qSwYGQixcKSTw3Ts · 시험 `node tools/aitest/medal-test.js <engine|shop|banner|cq|bot|ui>`).
-- 훈장 `profile.md` (`mdGive` · `mdSpend` · 재화 금고 `led` 밖) · 훈장 퀘스트 `MDQ` (`profile.mdq` · `questAdd` 맨 앞 `mdqAdd` · 날이 바뀌면 `mdqDay` 가 쓸 때 초기화) · 훈장 상점 = ui5 상점 왼쪽 줄 `medal` (`MD_SHOP` · `mdBuy` → `{ ok, why }` · 하루 한도 `profile.mdb` · 화면 `mdShopView`).
-- **배너** `BANNERS` (id 8자 · `k` st 정적 · mv 움직임 · tier 티어 · jh 이벤트) · 그림 `icons/bn/<id>.svg` + 움직이는 것은 `-s.svg` 멈춘 판 (**`node tools/banner/gen.js`** 가 만든다 · 손으로 고치지 않는다 · 시험 `node tools/banner/test.js` · `sw_assets.py` 의 DIRS 에 `icons/bn`) · 보유 `profile.bns` · 장착 `profile.bn` (`bnEquip`) · 표시 `bnHtml(id, { still, cls })` (`BSET.low` 면 늘 멈춤) · 4곳: 로비 `.u5-pf .bnb` · 랭킹 줄 `.rt .bnb` (위 8줄 · 내 줄만 움직임) · 유저 정보 `.u5i-hd .bnb` · VS 인트로 진영 띠 `.tli-bn` · 프로필 창 「배너」 탭 (`pfTab: banner`) · **티어 배너는 `mdPeak()` = `profile.comp.peak` (지금까지 최고) 까지만 산다** · 새 배너 = gen.js 함수 + `BANNERS` 한 줄 (+ 상점 값).
-- 남의 배너: 순위 문서 `r2lb.bn` (`lbAddBn` · 게시 전이면 `FB.noBn`) · 받은 값은 `bnIn` · 경기 `S.pf[side].bn` · 친선전 `lv` 메시지 `bn` · **규칙 게시 필요** (`bnOk` · rules-test 5칸).
-- **지후 이벤트** `CQ_EV` (연쇄 5단계 · **지금 단계만 센다** · 기간 `CQ_T0` ~ `CQ_T1` 2026-12-30 0시) · `cqAdd(지후, k, n, side)` (조건 `cqOn` = 일반전 · 경쟁전 · 아케이드) · 훅: 처치 `cqKill` (`dealDamage` 처치 줄 · 은신 처치 = 순간이동 뒤 첫 공격 `u._ambT` 또는 [은신] 중) · 피해 (`hpDmg`) · 모드 (`lamentMode` · `slModeGo`) · 모집 (`pull` 의 `res`) · 상태 단계 (own · rk) 는 `cqCheck` (3초마다) · `cqTake` (받기) · 끝난 뒤 `cqEnd` 가 미수령 보상을 우편 한 번 (`cq-<id>`) · 화면 `evhCq` (이벤트 창 `cq_as1` · `cq_lm1`) · 칭호 `asking` · `lament` · 테두리 `asx` · `lmx` (새 kind `ev`) · 우편 보상 종류에 `medal` · `frame` · `banner`.
-- **봇 꾸미기** `botLook(lv, seed, { deck, tier })` (`vuRng` 씨앗 · 같은 봇은 늘 같은 모습 · 전투 `rng` 안 씀 · `BOT_NO` = 운영 · 테스터 · 후원 · VIP · 공식 · 순위 꾸미기 제외 · 한정 아바타 `BOT_LIM_AV`) · `newMatch` · `vuSet` · 3:3 봇 칸 (사진은 지후 그대로).
-- **머리 위 소품** (build 3 · `// ═════════ R4.4 build 3 머리 위 소품`): 검은 알약 (`.xlv` 글씨를 캔버스가 알약으로) 대신 지후마다 소품 그림 + 떠 있는 숫자 (골프 깃발 · 스팸 봉투 · 모노리스 비석 · 저주 해골 · 부두 인형 · 유령 · 파멸 상자 · 의사봉 / 탄핵 도장 · 불사조 알 · 시험관 · 날씨 · 소주병) · 그림 `HD_ART` · 상태 `HD_ST` ([그림 열쇠, 톡 열쇠, 높이] → 소품 + 숫자를 합친 그림 한 장을 캐시 = 프레임마다 1장 · 50기 벤치 그리기 시간이 예전 알약과 같음) · 전체 움직임 `HD_FX` · 크기 `HD.K` · 모노리스만 바로 그림 (계속 차오름) · **새 머리 위 표시 (`xlv` 새 클래스) 를 만들면 `HD_ART` · `HD_ST` 에 한 줄** (없으면 상자 없는 금색 글씨) · DOM 쪽 (라운드 끝 · `?dom=1`) 은 CSS `.unit span.xlv` · 소주는 `hdSj` · ⚠️ `HB` 는 체력바 이펙트 이름이라 머리 위는 `hd*` · 견본 보기는 hdItem 을 큰 캔버스에 바로 불러 그린다.
-- **시작 화면 새 디자인** (build 4 · `renderGate` · CSS `.gt5`): 하늘 바탕 · 외곽선 제목 · 다섯 단계 길 위를 화염 지후가 달려간다 · 처음 한 번 그린 뒤로는 칸만 고친다 (단계마다 다시 그리지 않음 = 등장 연출이 한 번) · 버튼 id `gtRetry` · `gtOff` 그대로 · 다크 자동 변환 `SKIP` 에 `.gt5`.
-- **배치 화면 머리 위 소품** (build 4 · `HD_PL` · `hdPlace` · `renderField`): 배치 단계 DOM 지후에 전투와 같은 `hdItem` 그림을 캔버스 `.hdp` 로 (골프 쌓인 타수 · 파멸 시작 초 · 탄핵 남은 횟수) · 레벨 딱지가 있으면 `.lv` 로 위로 · `CV_KID` 에 `hdp` · 새 지후를 넣으려면 `HD_PL` 에 한 줄 ([글씨 종류, 글] · 시작 상태는 유닛에).
-
-- **build 5**: 밸런스 29명 · **BB탄 `noAir`** (정의에 `noAir: true` → `airNo(u, e)` 가 사거리와 상관없이 공중을 못 치게 · `foes` · `canTarget` · `canHitAt` · `dealDamage` · `addStatus` · `airHit` 이 모두 이것을 본다) · 포탑 수명 `ENGT.LIFE` 15초 (`engDecay`) · 큐피드 `CPD.MX` (최대 1 + MX 배) · `CPD.MIN` (맞아서 쏘는 최소 간격) · 스팸 일반 질문 2종 · **VS 인트로**는 ui5 에서 `--oy` (= 50% − 360tu) 로 1280×720 판을 세로 가운데에 + `dvh` 단위 (4:3 아이패드 겹침 · 폰 주소창 잘림) · **전투 HUD 위 프로필 사진 · 배너** (`hudPfS` 크기 · `hudBn`: `.r3pf` 는 h4 HUD 가 실행 중에 `.hud` 로 옮기니 배너 칸 `.hbn` 은 JS 가 그 부모 안에 만든다 · 데스크톱 = 흰 띠 절반 · 폰 (높이 520 이하) = 칩 바탕 `--hbn` · 랭크 메달은 사진 모서리 배지).
-
