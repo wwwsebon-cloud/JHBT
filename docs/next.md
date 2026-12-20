@@ -5,15 +5,16 @@
 - v8.1 모습 보기: 설계 문서 「참고 자료」 (`.superpowers/v8/` 에 보관본을 풀고 바깥 주소를 막은 크롬으로 `#screen-<이름>` 을 찍는다).
 - **2026-12-20 사용자: A 로 확정** = 홈은 v8 판 · 나머지는 ui5 에 v8 옷 (`/* v8 옷 */` CSS · 색 변수 덮기) · 공개 (`U8_OPEN` true · R4.6 build 4) · 아래 2~11 은 하고 싶어지면 하는 선택 작업 (바깥 작은 모달 틀은 아직 ui5 회색 틀).
 - [x] 1. 틀 (테마 스위치 · 합치기 · 숨김) + `main` 로비 홈 (2026-12-20)
-- [ ] 2. `units` 지후 탭 · `ov:deck` ← `screen-draft`
-- [ ] 3. `recruit` 모집 ← `screen-gacha`
+- [x] 2. `units` 지후 탭 (2026-12-20 · 마크업은 ui5 칸 + 머리 · CURRENT DECK 숫자 · v8 배치 CSS) · `ov:deck` 은 아직
+- [x] 3. `recruit` 모집 (2026-12-20 · 상점은 A 그대로)
 - [ ] 4. `shop` · `ov:mileage` · `ov:arcade-shop` ← `screen-shop`
-- [ ] 5. `ov:quest` · `ov:achievement` · `ov:attendance` ← `screen-quests` · `screen-achievements` · `screen-attendance`
+- [x] 5. `ov:quest` · `ov:achievement` 한 화면 (2026-12-20) · `ov:attendance` 는 아직 · ← `screen-quests` · `screen-achievements` · `screen-attendance`
 - [ ] 6. `rank` · `ov:records` ← `screen-leaderboard`
 - [ ] 7. `arcade` · `pg:comp` · `pg:tower` · `pg:sandbox` ← `screen-complobby` · `screen-compdraft`
 - [ ] 8. `ov:post` · `ov:inventory` ← `screen-inventory`
 - [ ] 9. `ov:profile` · `ov:player` · `pg:social` · `ov:community` ← `screen-chat`
 - [ ] 10. `ov:news` · `ov:patch-notes` · `ov:magazine` · `ov:season-pass` · `ov:starfall-7-days` · `units-emo` (v8.1 에 없는 창은 브루탈 문법으로)
+- [x] 인게임 HUD (2026-12-20 · 전투 화면은 #ui2 밖 = CSS 만 · 머리 `html body.u5-on.u4-on.u8-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2)` 를 붙여야 기존 규칙을 이긴다 · 토큰 막대 · 리롤 동그라미는 아직 ui5 색)
 - [ ] 11. 공용 창 (메뉴 · 구매 확인 · 작은 창 틀 · 결과 화면) → `U8_OPEN = true` · 패치노트
 - ⚠️ 위 띠 (`data-u8="top"`) 는 지금 비워 둔 칸 (홈은 자기 위 줄을 가진다) → 둘째 화면부터는 v8 위 띠를 그 칸에 만든다 · 아래 줄 (`nav`) 도 비움 (v8.1 에 없음 · 홈의 메뉴 버튼 줄이 대신 · 다른 화면은 뒤로 버튼).
 
