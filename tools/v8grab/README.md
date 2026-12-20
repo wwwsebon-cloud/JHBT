@@ -20,6 +20,7 @@
 - v8 옷의 `border-radius:0 !important` 는 `#u8root` 안을 뺐다.
 
 - **인게임 HUD** (2026-12-20): `u8hud.js` (마크업 · 값 비추기) + `u8hud.css` (자리 · 폰) → `python tools/v8grab/patch_hud.py <v8port 결과.css>` 가 index.html 에 넣는다 (다시 돌려도 된다 · `u8hud-js` · `u8hud-css` 표시 사이를 바꿈).
+- **전장** (2026-12-20 · 모든 모드 · 2D 고정): `u8field.css` (격자 종이 · 칸 · 진영 이름표 · 배치 화면 지후 · 라운드 시작 / WIN · LOSE / 결정적인 순간 / 스킬 콜아웃 · `@F` = 전장 머리 · `@C` = 전투 중 → `patch_hud.py` 가 펼친다) + `u8field.js` (전투 중 지후는 캔버스라 `u8Body` · `u8Bar` · `u8Lv` · `u8Num` 이 같은 모양으로) · 치수는 원본 `getComputedStyle` 값 × 1.25 (원본 한 칸 60px → 게임 75px) · 원본과 다른 것: 체력 숫자 8.5 → 13px · 「결정적인 순간」 글씨 흰색 → 검정 (밝은 바탕에서 안 읽힘) · 우리가 왼쪽 · 3 × 5칸.
   - CSS 는 `steps.json` 6화면 + `steps-b.json` 의 `hud-*` 4개 (배치 · 전투 × 위 띠 · 아래 독 · 데스매치 · 긴급 타이머 · 배속 배지 상태까지 켜고 뽑음) 를 `v8port.py` 에 같이 넣어 만든다.
   - 아래 줄도 v8.1 마크업 그대로: 배치 = `pool-card` (동그란 초상화 · 이름 · HP ATK) + 원본 「진형」 줄 자리에 **토큰 줄** (보유 · 업그레이드 · 리롤 · 전투 시작 · `u8Pool`) · 전투 = `v41-card` (스킬 고리 · 체력 · 글자 · `u8Dock` · 필살기가 차면 노란 테두리 → 눌러서 씀) · 게임의 `.tray` · `#ubar` 는 숨기고 값과 함수 (`choosePick` · `tokUp` · `tokReroll` · `tokSkip` · `ultTap` · 끌어 놓기 `DRG`) 만 쓴다.
   - 배치는 원본대로 「독 → 그 아래 카드 줄」 · 「배치」 (배치 단계) · 「접기」 (전투) 로 접는다 · 더한 버튼은 「설정」 하나.

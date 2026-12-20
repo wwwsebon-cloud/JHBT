@@ -2,7 +2,7 @@
 // 튜토리얼 · 3:3 · 샌드박스 · 디펜스 · 릴스 · 성뿌수기는 예전 HUD (눌러야 할 칸 · 여섯 명 프로필이 거기 있다)
 const U8H = { el: null, on: false, open: true, ph: '' };
 function u8HudMake() {
-  const sb = $('screen-battle'), d = document.createElement('div'); d.id = 'u8root'; d.className = 'u8h';
+  const sb = $('screen-battle'), d = document.createElement('div'); d.id = 'u8root'; d.className = 'u8h'; u8Grid();
   d.innerHTML = `<div id="u8_app"><div id="u8_screen-battle" class="screen active">
     <div class="battle-topbar v4-hud">
       <div class="v4-hud-left"><div class="round-badge" id="u8_roundBadge">ROUND <span id="u8_roundNum">1</span></div><div class="speed-badge" id="u8_speedBadge"></div><div class="v4-phase-chip"><i></i><span data-h="ph">배치 단계</span></div></div>
