@@ -49,7 +49,7 @@
 2. 버전 / build 메타.
 3. `PATCH_NOTES` — **아래 「패치노트 작성 규칙」** (R3.13~ 새 형식 · 하루 한 항목을 최종 결과로 고친다 · 「추가 패치 (build N)」 칸은 만들지 않는다).
 4. 검사: `python tools/comment-check.py` · 스크립트 문법 (큰 `<script>` 를 뽑아 `node --check`) · 헤드리스 전투 · 첫 로딩 · 지후 설명을 건드렸으면 `python tools/voice/voice-check.py --ids <id,…>`.
-5. **홍보 사이트 갱신**: 지후 수치 · 설명 · 서사 · 패치노트를 바꿨으면 `node tools/site/build.js` (도감 · 소식 · 홈을 게임에서 다시 뽑는다 · 약 10초) → `about/` 도 같이 커밋.
+5. **홍보 사이트 갱신**: 지후 수치 · 설명 · 서사 · 패치노트를 바꿨으면 `node tools/site/build.js` (도감 · 소식 · 홈을 게임에서 다시 뽑는다 · 약 10초) → `about/` 도 같이 커밋 · **게임 페이지 설명 (`meta description` · `og` · `twitter` · `manifest`) 의 「지후 N종」도 이때 도감 수로 저절로 바뀐다** (`syncMeta` · 문구 「지후끼리 야차까는겜😎 지후 N종을 전부납@치해라!」 · 사용자 2026-12-20) → `index.html` · `manifest.webmanifest` 도 같이 커밋.
 6. 커밋 · 머지 (인포그래픽은 build 마다 만들지 않는다 → 하루의 마지막 업데이트 때 만들고 그때 PNG 를 `SendUserFile`).
 7. 이 파일 맨 아래 「최근 변경」 갱신 (최근 2개 버전만 · 모든 세션이 알아야 할 것은 위쪽 규칙 칸으로).
 
