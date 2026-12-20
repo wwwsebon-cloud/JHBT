@@ -15,7 +15,9 @@ def one(old, new):
 a = s.index('/* v8grab:begin'); b = s.index('/* v8grab:end */') + len('/* v8grab:end */')
 norm = lambda x: x.replace('transparent', 'none')
 cur = {norm(x): x for x in s[a:b].replace('\r\n', '\n').split('\n')}
-s = s[:a] + '\n'.join(cur.get(norm(x), x) for x in rd(sys.argv[1]).rstrip('\n').split('\n')) + s[b:]
+# 화면 폭 규칙은 실제 화면이 아니라 판 (#u8root) 폭으로: 게임은 폰에서 폭 1170 판을 줄여 그린다 (화면 폭 780 으로 보면 지후가 한 줄 3명이 된다)
+port = re.sub(r'@media (?=\((?:max|min)-width)', '@container ', rd(sys.argv[1]))
+s = s[:a] + '\n'.join(cur.get(norm(x), x) for x in port.rstrip('\n').split('\n')) + s[b:]
 # 2. 감싸개 CSS
 wb, we = '/* u8hud-css:begin */\n', '/* u8hud-css:end */\n'
 B = ':not(.reels):not(.cw):not(.df2)'; H = 'html body.u5-on.u4-on.u8-on'  # 전장 CSS 의 @F · @C 머리를 펼친다
@@ -23,12 +25,29 @@ def field(t):
     t = t.replace('body.b-nogrid@F', H + '.b-nogrid #screen-battle.h4.tl' + B).replace('@F.tutorial', H + ' #screen-battle.h4.tl.tutorial' + B)
     return t.replace('@F ', H + ' #screen-battle.h4.tl' + B + ' ').replace('@C ', H + ' #screen-battle.h4.tl.combat' + B + ' ')
 fc = rd(os.path.join(HERE, 'u8field.css')); i = fc.index('*/', fc.index('@F =')) + 2  # 머리 주석의 @F 는 그대로
-css = wb + rd(os.path.join(HERE, 'u8hud.css')) + fc[:i] + field(fc[i:]) + we
+WH = 'html body.u5-on.u5-on.u4-on.u3-on.u8-on.u8-on.u8-on '  # 작은 창 (@W 창 · @T 제목 · @X 닫기 · @P 주 버튼 · @Q 보조)
+WIN = {'W': '#codeModal .box, #rsModal .box, #statsModal .box, #rkUp .box, #presOv .ps-box, #coLobby .col-c, #skinAd:not(.wnx-ad) .sa-card, #supAsk .sk-card, #cpMatch .cpm-card, #charModal .box.cdp.c4m, #bsetFull .u5bs-pop, #screen-battle .emp',
+ 'T': '#codeModal .box > h3, #rsModal .box > h3, #statsModal .ms-head h3, #presOv .ps-tt b, #coLobby .col-h h2, #skinAd:not(.wnx-ad) .sa-en, #supAsk .sk-en, #cpMatch #cpmTitle, #rkUp .rku-h, #screen-battle .emp .hd b, #charModal .c4m .c4l h3, #bsetFull .u5q-tt, #rkUp .box h3, #rkUp .box h2',
+ 'X': '#codeModal h3 .btn, #rsModal h3 .btn, #statsModal #btnStatsClose, #presOv .ps-hd button, #coLobby .col-x, #screen-battle .emp .hd .x, #charModal .c4m > .x, #bsetFull #bsetX',
+ 'P': '#btnCodeOk, #rkUp .rku-ok, #coLobby .col-go, #skinAd:not(.wnx-ad) .sa-bt .go, #supAsk .sk-bt .go, #rsModal .dfrw button, #bsetFull #bsetGo',
+ 'Q': '#cpMatch #cpmCancel, #skinAd:not(.wnx-ad) .sa-bt button:not(.go), #supAsk .sk-bt button:not(.go), #coLobby .col-go.off'}
+def wins(t):
+    out = []
+    for m in re.finditer(r'([^{}]*)\{([^{}]*)\}', t):
+        sel, body = m.group(1), m.group(2); pre = sel[:len(sel) - len(sel.lstrip())]; c = re.match(r'\s*(/\*.*?\*/\s*)*', sel, re.S).group(0); sel = sel[len(c):]
+        L = []
+        for one_ in re.split(r',\s*(?=@)', sel.strip()):
+            k = re.match(r'@([WTXPQ])', one_)
+            L += [WH + x.strip() + one_[2:] for x in WIN[k.group(1)].split(', ')] if k else [one_]
+        out.append(c + ', '.join(L) + ' {' + body + '}')
+    return '\n'.join(x.strip('\n') for x in out) + '\n'
+wc = rd(os.path.join(HERE, 'u8win.css')); j = wc.index('/* 작은 창의 공통 틀'); j = wc.index('*/', j) + 2
+css = wb + rd(os.path.join(HERE, 'u8hud.css')) + fc[:i] + field(fc[i:]) + wc[:j] + '\n' + wins(wc[j:]) + we
 if wb in s: s = s[:s.index(wb)] + css + s[s.index(we) + len(we):]
 else: one('/* u8-css-end */', css + '/* u8-css-end */')
 # 3. JS
 jb, je = '// u8hud-js:begin\n', '// u8hud-js:end\n'
-js = jb + rd(os.path.join(HERE, 'u8hud.js')) + rd(os.path.join(HERE, 'u8field.js')) + je
+js = jb + rd(os.path.join(HERE, 'u8hud.js')) + rd(os.path.join(HERE, 'u8field.js')) + rd(os.path.join(HERE, 'u8win.js')) + je
 if jb in s: s = s[:s.index(jb)] + js + s[s.index(je) + len(je):]
 else: one("const LBY_TH = [...U5TH, ['u3', '크림슨']];", js + "const LBY_TH = [...U5TH, ['u3', '크림슨']];")
 # 4. 게임 쪽 연결: 전장 여백 · 크기 감시 · 이모티콘 창 자리
@@ -60,4 +79,14 @@ s = s.replace("BSET_ROWS.map(", "bsRows().map(").replace("BSET_ROWS.filter(", "b
 s = re.sub(r"\$\{BSET\[k\] \? ' on' : ''\}(\" data-bset=)", r"${bsOn(k) ? ' on' : ''}\1", s)
 one("const k = b.dataset.bset; BSET[k] = !BSET[k];", "const k = b.dataset.bset; if (bsLock(k)) return; BSET[k] = !BSET[k];")
 one("function u3BsetToggle(k) { if", "function u3BsetToggle(k) { if (bsLock(k)) return; if")
+# 7. 매칭 · VS · 결과
+one("function mmSides(found, o) { /*", "function mmSides(found, o) { U8W.op = found ? { n: (o ? o.n : S.nick && S.nick[OPP()]) || '', lv: o ? o.lv : S.lvl && S.lvl[OPP()] } : null; /* 지후배틀1 매칭 */ /*")
+one("  el.classList.toggle('tli', tlUse()); if (tlUse()) el.innerHTML = tlIntro(spec, bg); else", "  const v8 = u8On() && !t3On() && !!S.deck[OPP()] && S.deck[OPP()].length > 0; el.classList.toggle('u8vs', v8); /* 지후배틀1 VS */\n  el.classList.toggle('tli', tlUse() && !v8); if (v8) { el.innerHTML = u8Vs(spec); u8VsGo(el); } else if (tlUse()) el.innerHTML = tlIntro(spec, bg); else")
+one("  if (u5Use()) { resU5(el, o, items, R); return bind(); }", "  if (u5Use()) { if (u8On() && !o.ob && !t3On() && !(S.arc && S.arc.kind === 'tutorial')) u8Settle(el, o, items, R); else resU5(el, o, items, R); return bind(); } /* 지후배틀1 결과 */")
+# 8. 지후 탭: 이름 전체 · 랭크 그림 · 처음에는 고른 카드 없음
+one("src: d.src, nm: d.nm, rk: d.rk, rkc:", "src: d.src, nm: (CHARS[(profile.deck || [])[i]] || {}).name || d.nm, rk: d.rk, rkc:")
+one("(c.sel ? ' u8-sel' : ''), rc: rc(r)", "(c.sel && UI2.st.u3sel ? ' u8-sel' : ''), rc: rc(r)")
+one("src: c.src, nm: c.nm, rk: c.rk, rkc:", "src: c.src, nm: ch.name || c.nm, rk: c.rk, rki: 'icons/u8/' + (U8_RK[c.have ? c.rk : 'A'] || 'ra') + '.webp', rkc:")
+one("}, 0); }, sel: c.sel } }); });", "}, 0); }, sel: c.sel && !!UI2.st.u3sel } }); });")
+one('<span class="rank-badge rank-{{ g.c.rkc }}">{{ g.c.rk }}</span>', '<span class="rank-badge has-art"><img src="{{ g.c.rki }}" alt="{{ g.c.rk }}"></span>')
 open(P, 'w', encoding='utf-8', newline='').write(s); print('ok')

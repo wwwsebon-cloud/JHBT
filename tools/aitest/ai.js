@@ -68,7 +68,7 @@ async function aiOpen(o = {}) {
   const send = (method, params) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
   const raw = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); const x = r.result || {}; if (x.exceptionDetails) throw new Error((x.exceptionDetails.exception && x.exceptionDetails.exception.description) || x.exceptionDetails.text); return x.result ? x.result.value : undefined; };
   await send('Page.enable'); await send('Runtime.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: W < 768 });
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: o.mob ? 2 : 1, mobile: !!o.mob || W < 768 }); if (o.mob) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); /* mob: 손가락 기기 (pointer:coarse · 폰 배치 u3Mob) */
   const url = `http://127.0.0.1:${port}/index.html?ai=1${o.q ? '&' + String(o.q).replace(/^[?&]/, '') : ''}`;
   await send('Page.navigate', { url });
   let ok = false; for (let i = 0; i < 120 && !ok; i++) { await sleep(250); try { ok = await raw('window.__aiReady === true'); } catch (e) {} }

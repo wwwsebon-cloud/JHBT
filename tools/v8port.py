@@ -66,7 +66,7 @@ if kf:
     kre = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(x) for x in sorted(kf, key=len, reverse=True)) + r')(?![\w-])')
 
 # CSSOM 이 var() 가 든 font 줄임말을 잃는 곳 (v8.1 원문에서 찾아 넣음 · 선택자 끝 → 원문 값)
-SHFIX = {'gachaSpotlightName': 'font:900 44px var(--v4-display);', '.gacha-odds': 'font:700 11px var(--v4-mono);', '.m6-tag': 'font:700 11px var(--v7-kr);', '.gacha-nav em': 'font:700 14px var(--v7-exo);', '.m6-bar em': 'font:600 13px var(--v7-exo);'}
+SHFIX = {'.cs-word': 'font:900 44px/1 var(--v7-exo, sans-serif);', '.cs-row em': 'font:900 17px var(--v7-exo, sans-serif);', 'gachaSpotlightName': 'font:900 44px var(--v4-display);', '.gacha-odds': 'font:700 11px var(--v4-mono);', '.m6-tag': 'font:700 11px var(--v7-kr);', '.gacha-nav em': 'font:700 14px var(--v7-exo);', '.m6-bar em': 'font:600 13px var(--v7-exo);'}
 def shfix(sel, b):
     if '__SH__' not in b: return b
     for k, v in SHFIX.items():

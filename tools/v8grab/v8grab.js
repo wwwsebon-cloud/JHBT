@@ -17,7 +17,8 @@ srv.listen(0, '127.0.0.1', async () => {
   const cmd = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); sock.send(JSON.stringify({ id: i, method, params })); });
   const ev = async (expression) => { const r = await cmd('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); return r.result && r.result.result ? r.result.result.value : r; };
   await cmd('Runtime.enable');
-  await cmd('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  const [VW, VH] = (process.argv[5] || '1280x720').split('x').map(Number), MOB = VH < 520; // 4번째 인자 = 화면 크기 (780x360 이면 폰)
+  await cmd('Emulation.setDeviceMetricsOverride', { width: VW, height: VH, deviceScaleFactor: MOB ? 2 : 1, mobile: MOB }); if (MOB) await cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await cmd('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
   await sleep(6000);
   await ev(GRAB);
