@@ -19,10 +19,13 @@
 - 지후 탭 (덱 설정) · 모집 (일반 · 픽업 스포트라이트) · 일일 퀘스트 · 메인 퀘스트 · 업적: 빈 페이지 비교는 원본과 픽셀 동일 · 게임 안 사진도 v8.1 배치.
 - v8 옷의 `border-radius:0 !important` 는 `#u8root` 안을 뺐다.
 
+- **인게임 HUD** (2026-12-20): `u8hud.js` (마크업 · 값 비추기) + `u8hud.css` (자리 · 폰) → `python tools/v8grab/patch_hud.py <v8port 결과.css>` 가 index.html 에 넣는다 (다시 돌려도 된다 · `u8hud-js` · `u8hud-css` 표시 사이를 바꿈).
+  - CSS 는 `steps.json` 6화면 + `steps-b.json` 의 `hud-*` 4개 (배치 · 전투 × 위 띠 · 아래 독 · 데스매치 · 긴급 타이머 · 배속 배지 상태까지 켜고 뽑음) 를 `v8port.py` 에 같이 넣어 만든다.
+  - 배치는 원본대로 「독 → 그 아래 카드 줄」 · 「배치」 (배치 단계) · 「접기」 (전투) 로 접는다 · 더한 버튼은 「설정」 하나.
+  - 원본과 일부러 다른 것: 승률 글자가 EMOTE 버튼 밑으로 파고들던 것을 막대 끝에 맞춤 · 내 라이프를 배치 단계에도 보임 · 전투 중 상태 줄에 토큰.
+  - 튜토리얼 · 3:3 · 디펜스 · 릴스는 예전 HUD (눌러야 할 칸 · 여섯 명 프로필이 거기 있다) → 예전 위 띠 CSS 를 남겨 둠.
+- 버튼 눌러 보기: 빼기 · 1회 납치 · 퀘스트 단계 받기 · 업적 모두 받기 · HUD 의 EMOTE · 스탯 · 배치/접기 (915×412 · 1280×720 헤드리스).
+- 확인: `node tools/v8grab/hb.js <사진 폴더> [1280x720]` (한 라운드를 돌며 사진) · 리눅스는 `CHROME=<no-sandbox 래퍼>`.
+
 ## 남은 것
-1. **인게임 HUD (안 넣음)**: `u8hud.js` = v8.1 `battle-topbar` · `battle-bottom` 마크업을 `#screen-battle` 에 얹고 150ms 마다 게임 HUD 값 (`hudRound` · `hudPhase` · `hudTimer` · `oddsA` / `oddsE` · `S.lives` · `deployTip`) 을 비추며 버튼은 게임 버튼 (`btnEmo` · `speedSeg` · `btnStatsHud` · `btnBset` · `btnQuit`) 을 누른다.
-   - 넣기 전에 확인할 이름: `escHtml` 이 있는지 · `CFG.DEPLOY_TIME` / `CFG.ROUND_TIME` / `S.deployMax` 실제 이름 (타이머 고리 비율).
-   - CSS: `v8port.py` 에 `grab/battle2.json` 도 넣어 다시 뽑는다 · `body.u8-hud #screen-battle .hud { display:none }` · `#screen-battle > #u8root.u8h { position:absolute; inset:0; z-index:60; pointer-events:none }` · 위 띠 · 아래 독만 `pointer-events:auto` · `.u8h-sp { flex:1 }` · `#u8_screen-battle` 배경은 투명으로 덮기 · `body.u8-tf` 면 `.tray` 숨김 (접기) · 게임 카드 줄 (`.tray`) 은 아래 독 위로.
-   - 그 뒤 예전 HUD CSS (u8-css 안 `/* 5단계 인게임 HUD` 블록) 중 위 띠 부분은 지운다.
-2. 버튼 실제 눌러 보기 (빼기 · 모집 · 퀘스트 받기) · 폰 (915×412) 확인.
-3. `docs/next.md` 「v8 테마」 · `CLAUDE.md` 최근 변경에 이 방식 한 줄.
+- 실제 폰 · 아이패드 확인 · 관전 · 리플레이 · 친선전 화면에서 HUD 확인.

@@ -26,8 +26,8 @@ body.u8-on #ui2 .u4.u5.u8 .u8-un.u8-ov .u5-inf { pointer-events: auto; }
 body.u8-on #u8root .v4-seg.u8-x { margin-left: 8px; }
 body.u8-on #u8root .v44-achtabs.u8-sub2 { margin-left: 8px; }
 body.u8-on #u8root .char-card.u8-sel { outline: 4px solid #ffd23f; outline-offset: 2px; }
-body.u8-on #u8root .u8-cact { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 3; display: flex; gap: 6px; }
-body.u8-on #u8root .u8-cact button { all: revert; flex: 1; height: 30px; border: 2px solid #000; background: #fff; box-shadow: 2px 2px 0 #000; font: 900 12px var(--v7-kr); color: #000; cursor: pointer; }
+body.u8-on #u8root .u8-cact { position: absolute; left: 78px; right: 8px; bottom: 9px; z-index: 3; display: flex; gap: 6px; } body.u8-on #u8root .char-card.u8-sel .char-mini-stats { visibility: hidden; } /* 그림 · 이름을 가리지 않게 역할 줄 자리에만 */
+body.u8-on #u8root .u8-cact button { all: revert; flex: 1; height: 26px; padding: 0 4px; white-space: nowrap; border: 2px solid #000; background: #fff; box-shadow: 2px 2px 0 #000; font: 900 12px var(--v7-kr); color: #000; cursor: pointer; }
 body.u8-on #u8root .u8-cact .u8-use { background: #ffd23f; } body.u8-on #u8root .u8-cact .u8-use.off { background: #e9e9e6; color: #6b6b66; }
 body.u8-on #u8root .u8-eq { display: flex; align-items: center; gap: 10px; }
 body.u8-on #u8root .u8-tix { margin-top: 8px; }

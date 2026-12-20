@@ -2,7 +2,7 @@
 // node v8grab.js <v8폴더> <출력폴더> <steps.json>
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process'), os = require('os');
 const ROOT = process.argv[2], OUT = process.argv[3], STEPS = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/json' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 const GRAB = fs.readFileSync(path.join(__dirname, 'v8grab-page.js'), 'utf8');
@@ -33,5 +33,5 @@ srv.listen(0, '127.0.0.1', async () => {
     process.stdout.write(`${st.name}: 규칙 ${d.rules.length} · 키프레임 ${d.kf.length} · html ${d.html.length}자 · ${d.err || ''}\n`);
   }
   process.stdout.write('EX ' + JSON.stringify(EX.slice(0, 5)) + '\n');
-  try { sock.close(); } catch (e) {} spawn('taskkill', ['/PID', String(ch.pid), '/T', '/F'], { stdio: 'ignore' }); srv.close(); setTimeout(() => process.exit(0), 500);
+  try { sock.close(); } catch (e) {} if (process.platform === 'win32') spawn('taskkill', ['/PID', String(ch.pid), '/T', '/F'], { stdio: 'ignore' }); else ch.kill(); srv.close(); setTimeout(() => process.exit(0), 500);
 });

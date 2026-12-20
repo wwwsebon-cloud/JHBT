@@ -2,7 +2,7 @@
 
 ## v8 테마 「지후배틀1」 진행 (2026-12-20 시작 · 설계 `docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md`)
 - 방식: ui5 셋째 테마 `v8` · `ui8Tpl` 의 칸 (`data-u8`) 을 `ui5Tpl` 복제본에 바꿔 끼운다 (`u8Tpl()`) · 옮긴 화면만 `U8_DONE` · 값 `u8Extra` · CSS `/* u8-css-begin */` · **완성 전엔 숨김** (`U8_OPEN` false → 개발 주소 · 운영자 · 테스터 · `?v8=1` · 이미 고른 사람만 목록에 보임 · 다 옮기면 true + 패치노트).
-- **⚠️ 2026-12-20 이어하기: 4화면 (지후 탭 · 모집 · 퀘스트/업적 · HUD) 은 `tools/v8grab/README.md` 부터 읽는다** (v8.1 실제 화면에서 CSS · 마크업을 뽑아 그대로 · HUD 만 남음).
+- ✅ **4화면 (지후 탭 · 모집 · 퀘스트/업적 · 인게임 HUD) v8.1 실제 화면 그대로** (2026-12-20 · 방식과 다시 뽑는 법은 `tools/v8grab/README.md`) · 실기기 (폰 · 아이패드) 는 아직 못 봄.
 - v8.1 모습 보기: 설계 문서 「참고 자료」 (`.superpowers/v8/` 에 보관본을 풀고 바깥 주소를 막은 크롬으로 `#screen-<이름>` 을 찍는다).
 - **2026-12-20 사용자: A 로 확정** = 홈은 v8 판 · 나머지는 ui5 에 v8 옷 (`/* v8 옷 */` CSS · 색 변수 덮기) · 공개 (`U8_OPEN` true · R4.6 build 4) · 아래 2~11 은 하고 싶어지면 하는 선택 작업 (바깥 작은 모달 틀은 아직 ui5 회색 틀).
 - [x] 1. 틀 (테마 스위치 · 합치기 · 숨김) + `main` 로비 홈 (2026-12-20)
@@ -15,7 +15,7 @@
 - [ ] 8. `ov:post` · `ov:inventory` ← `screen-inventory`
 - [ ] 9. `ov:profile` · `ov:player` · `pg:social` · `ov:community` ← `screen-chat`
 - [ ] 10. `ov:news` · `ov:patch-notes` · `ov:magazine` · `ov:season-pass` · `ov:starfall-7-days` · `units-emo` (v8.1 에 없는 창은 브루탈 문법으로)
-- [x] 인게임 HUD (2026-12-20 · 전투 화면은 #ui2 밖 = CSS 만 · 머리 `html body.u5-on.u4-on.u8-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2)` 를 붙여야 기존 규칙을 이긴다 · 토큰 막대 · 리롤 동그라미는 아직 ui5 색)
+- [x] 인게임 HUD (2026-12-20 · v8.1 위 띠 · 아래 독 마크업을 얹음 `u8HudTick` · `body.u8-hud`) · 남은 것: 배치 줄의 토큰 막대 · 리롤 동그라미 · 라운드 결과 띠 · 이모티콘 창은 아직 ui5 모양.
 - [ ] 11. 공용 창 (메뉴 · 구매 확인 · 작은 창 틀 · 결과 화면) → `U8_OPEN = true` · 패치노트
 - ⚠️ 위 띠 (`data-u8="top"`) 는 지금 비워 둔 칸 (홈은 자기 위 줄을 가진다) → 둘째 화면부터는 v8 위 띠를 그 칸에 만든다 · 아래 줄 (`nav`) 도 비움 (v8.1 에 없음 · 홈의 메뉴 버튼 줄이 대신 · 다른 화면은 뒤로 버튼).
 
