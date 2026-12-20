@@ -31,4 +31,6 @@ one("if (s.classList.contains('active') && (v.t || v.b)) VIEW.i = v; return (CAM
 one("ro.observe($('screen-battle').querySelector('.hud'));", "VIEW.ro = ro; ro.observe($('screen-battle').querySelector('.hud'));")
 one("else p.classList.add('free'); }\n  p.addEventListener('click', event => {", "else if (U8H.on && $('u8_btnEmo')) { const u = $('u8_btnEmo').getBoundingClientRect(); p.style.right = Math.max(8, Math.min(scr.right - u.right, scr.width - pw - 8)) + 'px'; p.style.top = Math.max(8, Math.min(u.bottom - scr.top + 10, scr.height - ph - 8)) + 'px'; } /* 지후배틀1 HUD: 위 띠 버튼 바로 아래 */\n    else p.classList.add('free'); }\n  p.addEventListener('click', event => {")
 one("if (!event.target.closest('.emp, #btnEmo')) emoSheetClose();", "if (!event.target.closest('.emp, #btnEmo, #u8_btnEmo')) emoSheetClose();")
+one("function renderPool() { t3Draw();", "function renderPool() { u8Soon(); t3Draw();")
+one("function tokBar() { // 배치 카드 위 토큰 줄: 토큰 · 수입 · 업그레이드 · 리롤 · 전투 시작\n", "function tokBar() { // 배치 카드 위 토큰 줄: 토큰 · 수입 · 업그레이드 · 리롤 · 전투 시작\n  u8Soon(); /* 지후배틀1 HUD */\n")
 open(P, 'w', encoding='utf-8', newline='').write(s); print('ok')
