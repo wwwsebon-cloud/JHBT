@@ -3,6 +3,7 @@
 ## v8 테마 「지후배틀1」 진행 (2026-12-20 시작 · 설계 `docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md`)
 - 방식: ui5 셋째 테마 `v8` · `ui8Tpl` 의 칸 (`data-u8`) 을 `ui5Tpl` 복제본에 바꿔 끼운다 (`u8Tpl()`) · 옮긴 화면만 `U8_DONE` · 값 `u8Extra` · CSS `/* u8-css-begin */` · **완성 전엔 숨김** (`U8_OPEN` false → 개발 주소 · 운영자 · 테스터 · `?v8=1` · 이미 고른 사람만 목록에 보임 · 다 옮기면 true + 패치노트).
 - v8.1 모습 보기: 설계 문서 「참고 자료」 (`.superpowers/v8/` 에 보관본을 풀고 바깥 주소를 막은 크롬으로 `#screen-<이름>` 을 찍는다).
+- **2026-12-20 사용자: A 로 확정** = 홈은 v8 판 · 나머지는 ui5 에 v8 옷 (`/* v8 옷 */` CSS · 색 변수 덮기) · 공개 (`U8_OPEN` true · R4.6 build 4) · 아래 2~11 은 하고 싶어지면 하는 선택 작업 (바깥 작은 모달 틀은 아직 ui5 회색 틀).
 - [x] 1. 틀 (테마 스위치 · 합치기 · 숨김) + `main` 로비 홈 (2026-12-20)
 - [ ] 2. `units` 지후 탭 · `ov:deck` ← `screen-draft`
 - [ ] 3. `recruit` 모집 ← `screen-gacha`

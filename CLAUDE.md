@@ -417,7 +417,7 @@
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
 ## 최근 변경 (R4.6 · 2026-12-19 · build 1~3)
-- **로비 테마 「지후배틀1」 (v8 · 잠수함 · 완성 전 숨김)** (설계 `docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md` · 진행 `docs/next.md` 「v8 테마」): ui5 셋째 테마 `v8` · `ui8Tpl` 의 `data-u8` 칸을 `ui5Tpl` 복제본에 바꿔 끼움 (`u8Tpl()` · 공용 창은 ui5 그대로) · 옮긴 화면만 `U8_DONE` (지금 `main`) · 값 `u8Extra` · CSS `u8-` · 목록 `lbyThList()` (`U8_OPEN` false 면 개발 주소 · 운영자 · 테스터 · `?v8=1` 만) · **새 화면을 옮기면 `U8_DONE` 에 열쇠 + `ui8Tpl` 에 칸 하나**.
+- **로비 테마 「지후배틀1」 (v8 · build 4 공개 · A = 홈만 v8 판 + 나머지 ui5 화면은 `body.u8-on` 의 「v8 옷」 CSS (`--u5-*` 색 변수 덮기 · 각진 모서리 · 검은 테두리 · 딱딱한 그림자))** (설계 `docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md` · 진행 `docs/next.md` 「v8 테마」): ui5 셋째 테마 `v8` · `ui8Tpl` 의 `data-u8` 칸을 `ui5Tpl` 복제본에 바꿔 끼움 (`u8Tpl()` · 공용 창은 ui5 그대로) · 옮긴 화면만 `U8_DONE` (지금 `main`) · 값 `u8Extra` · CSS `u8-` · 목록 `lbyThList()` (`U8_OPEN` false 면 개발 주소 · 운영자 · 테스터 · `?v8=1` 만) · **새 화면을 옮기면 `U8_DONE` 에 열쇠 + `ui8Tpl` 에 칸 하나**.
 - **아이패드 홈 화면 앱 높이** (`<head>` 첫 스크립트): 아이패드 (iPadOS 26 창 모드 · 오른쪽 아래 크기 손잡이) 홈 화면 앱에서 아래 약 32px 가 안 보인다 · 시작 화면 (`fixed; inset:0`) 은 801 에 맞는데 `100dvh` 는 834 → 홈 화면 앱 (`navigator.standalone` · `display-mode: standalone`) 일 때만 `--vh` = `documentElement.clientHeight` px · 그 밖은 `100dvh` (모르면 `100vh`) · **CSS 에서 `100dvh` 대신 `var(--vh, 100dvh)`** (`@supports` 조건만 그대로) · 전투 HUD 왼쪽 아래 토큰 알약 `#h4mini` 에 `env(safe-area-inset-bottom)` (폰 규칙에만 있었다) · **전장 바닥에 붙는 새 HUD 는 `env(safe-area-inset-bottom)` 를 꼭 더한다** · 실기기 미확인.
 - 성검 `onStart` 가 도둑에게 스킬을 뺏긴 뒤 (`def.skill` null) 오류 → `u.def.skill` 확인 (선물 지후와 같은 막기 · 게임에서는 `stepErr` 가 잡아 콘솔에만 · 정밀 시뮬은 경기 오류로 셌다).
 
