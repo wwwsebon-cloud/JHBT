@@ -1,5 +1,21 @@
 # 다음에 할 일
 
+## v8 테마 「지후배틀1」 진행 (2026-12-20 시작 · 설계 `docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md`)
+- 방식: ui5 셋째 테마 `v8` · `ui8Tpl` 의 칸 (`data-u8`) 을 `ui5Tpl` 복제본에 바꿔 끼운다 (`u8Tpl()`) · 옮긴 화면만 `U8_DONE` · 값 `u8Extra` · CSS `/* u8-css-begin */` · **완성 전엔 숨김** (`U8_OPEN` false → 개발 주소 · 운영자 · 테스터 · `?v8=1` · 이미 고른 사람만 목록에 보임 · 다 옮기면 true + 패치노트).
+- v8.1 모습 보기: 설계 문서 「참고 자료」 (`.superpowers/v8/` 에 보관본을 풀고 바깥 주소를 막은 크롬으로 `#screen-<이름>` 을 찍는다).
+- [x] 1. 틀 (테마 스위치 · 합치기 · 숨김) + `main` 로비 홈 (2026-12-20)
+- [ ] 2. `units` 지후 탭 · `ov:deck` ← `screen-draft`
+- [ ] 3. `recruit` 모집 ← `screen-gacha`
+- [ ] 4. `shop` · `ov:mileage` · `ov:arcade-shop` ← `screen-shop`
+- [ ] 5. `ov:quest` · `ov:achievement` · `ov:attendance` ← `screen-quests` · `screen-achievements` · `screen-attendance`
+- [ ] 6. `rank` · `ov:records` ← `screen-leaderboard`
+- [ ] 7. `arcade` · `pg:comp` · `pg:tower` · `pg:sandbox` ← `screen-complobby` · `screen-compdraft`
+- [ ] 8. `ov:post` · `ov:inventory` ← `screen-inventory`
+- [ ] 9. `ov:profile` · `ov:player` · `pg:social` · `ov:community` ← `screen-chat`
+- [ ] 10. `ov:news` · `ov:patch-notes` · `ov:magazine` · `ov:season-pass` · `ov:starfall-7-days` · `units-emo` (v8.1 에 없는 창은 브루탈 문법으로)
+- [ ] 11. 공용 창 (메뉴 · 구매 확인 · 작은 창 틀 · 결과 화면) → `U8_OPEN = true` · 패치노트
+- ⚠️ 위 띠 (`data-u8="top"`) 는 지금 비워 둔 칸 (홈은 자기 위 줄을 가진다) → 둘째 화면부터는 v8 위 띠를 그 칸에 만든다 · 아래 줄 (`nav`) 도 비움 (v8.1 에 없음 · 홈의 메뉴 버튼 줄이 대신 · 다른 화면은 뒤로 버튼).
+
 ## ui5 진행 (2026-12-10 시작)
 - 설계 `docs/superpowers/specs/2026-12-10-ui5-design.md` · 계획 `docs/superpowers/plans/2026-12-10-ui5.md` · 레퍼런스 `C:\Users\User\Desktop\references\` (주 = rw_ 없는 것)
 - 새 기능 멈춤은 R4.0 에서 풀림
