@@ -1,0 +1,38 @@
+# 사이트 배포 (GitHub Pages · jihoobattle.kr) — 2026-12-21
+# 예전 「브랜치에서 배포」와 같이 Jekyll (_config.yml 의 include · exclude) 로 만들고,
+# 게임 페이지 index.html (7MB) 의 큰 CSS · JS 를 g-<해시> 파일로 빼서 2MB 아래로 만든다 (구글봇은 앞 2MB 만 읽는다 · tools/site/split.py)
+# 저장소 설정 Settings → Pages → Source 가 「GitHub Actions」여야 이 작업이 배포한다
+name: Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: 게임 페이지 나누기 (2MB 아래로)
+        run: sudo python3 tools/site/split.py _site
+      - uses: actions/upload-pages-artifact@v3
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

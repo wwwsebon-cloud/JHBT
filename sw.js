@@ -4,6 +4,9 @@
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
 const CACHE = 'rejhbt-r2-core-33'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
+const G = 'rejhbt-r2-g'; /* 2026-12-21 배포 때 index.html 에서 뺀 큰 CSS · JS (g-<해시>.css / .js · tools/site/split.py) · 이름에 해시라 받아 둔 것부터 · 최근 G_KEEP 개만 */
+const G_KEEP = 6;
+const isG = p => /^\/g-[0-9a-f]{12}\.(js|css)$/.test(p);
 const PT = 'rejhbt-r2-pt'; // 지후 그림 (icons/pt/<이름>-<해시>.webp · 내용이 바뀌지 않으니 받아 둔 것을 바로 쓰고 버전이 바뀌어도 남긴다)
 const isPt = path => path.includes('/icons/pt/');
 const SLOW_MS = 10000; // 페이지 응답이 이만큼 없으면 받아 둔 게임으로 연다 (새 버전은 뒤에서 받는다)
@@ -727,12 +730,15 @@ self.addEventListener('message', event => {
 async function fill(lanes) { // 없는 것만 받는다 · 계속 실패하면 (끊김) 멈추고 다음에 이어서
   const core = await caches.open(CACHE), pt = await caches.open(PT), have = new Set();
   for (const c of [core, pt]) for (const r of await c.keys()) have.add(new URL(r.url).pathname);
-  const L = [...SHELL, ...CORE].map(p => new URL(p, self.registration.scope)).filter(u => !have.has(u.pathname)); let bad = 0;
-  const lane = async () => { while (L.length && bad < 5) { const u = L.shift(); try { await (isPt(u.pathname) ? pt : core).add(u.href); } catch (e) { bad++; } } };
+  const gc = await caches.open(G); for (const r of await gc.keys()) have.add(new URL(r.url).pathname);
+  let gs = []; try { gs = ((await (await fetch('./', { cache: 'no-cache' })).text()).match(/g-[0-9a-f]{12}\.(?:js|css)/g) || []); } catch (e) {} /* 지금 페이지가 쓰는 나눈 파일 (오프라인용) */
+  const L = [...SHELL, ...CORE, ...gs].map(p => new URL(p, self.registration.scope)).filter(u => !have.has(u.pathname)); let bad = 0;
+  const lane = async () => { while (L.length && bad < 5) { const u = L.shift(); try { if (isG(u.pathname)) await gPut(u.href); else await (isPt(u.pathname) ? pt : core).add(u.href); } catch (e) { bad++; } } };
   await Promise.all(Array.from({ length: lanes }, lane));
-  if (!bad) for (const k of await caches.keys()) if (![CACHE, RT, PT].includes(k)) await caches.delete(k);
+  if (!bad) for (const k of await caches.keys()) if (![CACHE, RT, PT, G].includes(k)) await caches.delete(k);
 }
 
+async function gPut(href, res) { const c = await caches.open(G); res = res || await fetch(href); if (!res.ok) throw new Error('g'); await c.put(href, res); const K = await c.keys(); for (const k of K.slice(0, Math.max(0, K.length - G_KEEP))) await c.delete(k); } /* 오래된 나눈 파일은 지운다 */
 const put = (name, key, res) => caches.open(name).then(c => c.put(key, res)).catch(() => {});
 const hit = async (key, first = RT) => { for (const n of [first, CACHE]) { const h = await (await caches.open(n)).match(key, { ignoreVary: true }); if (h) return h; } return caches.match(key, { ignoreVary: true }); }; // 최근에 쓴 사본 → 미리 받은 사본 → 예전 사본
 
@@ -754,6 +760,8 @@ self.addEventListener('fetch', event => {
     event.waitUntil(net.then(() => hit(key)).then(h => h || fetch(key).then(full => { if (full.ok) return put(RT, key, full); })).catch(() => {})); // 처음 한 번만 통째로
     return;
   }
+  if (isG(url.pathname)) { const key = url.origin + url.pathname; /* 나눈 게임 파일: 받아 둔 것을 바로 (내용이 바뀌면 이름이 바뀐다) */
+    event.respondWith(hit(key, G).then(h => h || fetch(request).then(res => { if (res.ok && res.type === 'basic') gPut(key, res.clone()).catch(() => {}); return res; }))); return; }
   if (isPt(url.pathname)) { const key = url.origin + url.pathname; // 지후 그림: 받아 둔 것을 바로
     event.respondWith(hit(key, PT).then(h => h || fetch(request).then(res => { if (res.ok && res.type === 'basic') put(PT, key, res.clone()); return res; }))); return; }
   const isPage = request.mode === 'navigate';
