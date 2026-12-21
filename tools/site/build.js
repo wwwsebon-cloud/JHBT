@@ -37,7 +37,8 @@ async function main() {
   let pages = 0;
   try { pages = require('./pages.js').writePages(ABOUT, dex, news); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
   const meta = syncMeta(dex.length);
-  console.log(JSON.stringify({ meta, dex: dex.length, news: news.length, pages, fireHp: (dex.find(c => c.id === 'fire') || {}).stats }));
+  const sitemap = require('./sitemap.js').writeSitemap(); /* 2026-12-21 사이트맵 (구글 색인) */
+  console.log(JSON.stringify({ meta, sitemap, dex: dex.length, news: news.length, pages, fireHp: (dex.find(c => c.id === 'fire') || {}).stats }));
 }
 
 if (require.main === module) main().then(() => process.exit(0), e => { console.error(e); process.exit(1); });
