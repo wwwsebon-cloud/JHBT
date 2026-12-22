@@ -1,5 +1,10 @@
 # 다음에 할 일
 
+## 세로 클라이언트 진행 (2026-12-22 시작 · 설계 `docs/superpowers/specs/2026-12-22-portrait-client-design.md`)
+- 폰은 로비부터 전투까지 세로만 (가로 없앰 · 사용자) · PC · 태블릿은 그대로 · 주요 UI 는 처음부터 새로 · 레퍼런스는 랜덤다이스 구버전이 주 · `rw_*` 는 디테일 · 구조만.
+- 시안 1 전투 묶음 (배치 · 전투 · VS · 결과): https://claude.ai/artifact/CaY5dibT1A24ga6hbVpLCp
+- [ ] 설계 · 시안 1 사용자 확인 → 1단계 (전장 돌려 그리기 · 전투 HUD) 계획
+
 ## v8 테마 「지후배틀1」 진행 (2026-12-20 시작 · 설계 `docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md`)
 - 방식: ui5 셋째 테마 `v8` · `ui8Tpl` 의 칸 (`data-u8`) 을 `ui5Tpl` 복제본에 바꿔 끼운다 (`u8Tpl()`) · 옮긴 화면만 `U8_DONE` · 값 `u8Extra` · CSS `/* u8-css-begin */` · **완성 전엔 숨김** (`U8_OPEN` false → 개발 주소 · 운영자 · 테스터 · `?v8=1` · 이미 고른 사람만 목록에 보임 · 다 옮기면 true + 패치노트).
 - ✅ **4화면 (지후 탭 · 모집 · 퀘스트/업적 · 인게임 HUD) v8.1 실제 화면 그대로** (2026-12-20 · 방식과 다시 뽑는 법은 `tools/v8grab/README.md`) · 실기기 (폰 · 아이패드) 는 아직 못 봄.
