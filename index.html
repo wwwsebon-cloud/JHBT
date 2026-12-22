@@ -27621,7 +27621,7 @@ function coEnd(note) { // 결과 (협동): 최고 기록 profile.coBest · 열�
 // ── 로비: 매칭 화면 (동료 찾기 → 시작) ──
 const COL = { el: null, mate: null, t: 0 };
 function coModeSet() { profile.coOn = true; profile.dfOn = false; profile.mmOn = false; profile.evOn = false; profile.clsOn = false; save(); u2Render(); }
-function coBotDeck() { const L = Object.keys(CHARS).filter(id => !CHARS[id].castle && !CHARS[id].isLim && df2Cost(id) <= 8), out = []; while (out.length < 5 && L.length) out.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return out; }
+function coBotDeck() { const L = Object.keys(CHARS).filter(id => !CHARS[id].castle && !isLim(id) && df2Cost(id) <= 8), out = []; while (out.length < 5 && L.length) out.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return out; }
 function coOpen() {
   if (profile.deck.filter(owned).length < 5) return banner(deckNeedMsg());
   enSync(); if (profile.en.n < 1) return enTap(true).then(ok => { if (ok && profile.en.n >= 1) coOpen(); }); /* R3.10 build 11 협동도 ⚡1 */
@@ -30284,7 +30284,7 @@ function airTipShow(o, n = 0) { if (profile.airTip) return; if (dlgResolve || do
   dlg({ icon: '🪂', title: '공중 유닛', html: `<div class="airtip">${row('상대의 공중 유닛', o.foe)}<ul><li><b>사거리 ${DF2.AIR_R}칸 미만</b>인 지후는 공중 유닛을 공격할 수 없어요 (스킬 포함)</li><li><b>공중 유닛</b>이나 <b>사거리 ${DF2.AIR_R}칸 이상</b> 지후로 맞서세요 · <b>${DF2.AIR_KR}칸 이상</b>은 피해 <b>+25%</b></li><li>상대는 공중 유닛만, 우리는 공중을 못 치는 지후만 남으면 곧 패배해요</li></ul>${row('내 덱에서 공중을 칠 수 있는 지후', o.mine)}</div>`, ok: '확인' }); }
 const GOLD_DAY = { A: 10, B: 30, KA: 0.5, KB: 0.2 }; /* R4.5: 일반전 골드 · 하루 A 승까지 100% · B 승까지 KA · 그 뒤 KB */
 function goldDayK() { ensureDaily(); const d = profile.daily, n = (d.gw | 0) + 1; d.gw = n; return n <= GOLD_DAY.A ? 1 : n <= GOLD_DAY.B ? GOLD_DAY.KA : GOLD_DAY.KB; }
-function endMatch(win, note) { fnHit('m1e'); /* ui5 숫자 세기 */
+function endMatch(win, note) { fnHit('m1e'); /* ui5 숫자 세기 */ dlgDrop('quit'); document.querySelectorAll('.df-fail').forEach(e => e.remove()); /* R4.7: 끝난 뒤 남던 포기 창 · 연출 중에 포기하면 다음 판에 남던 「방어 실패」 글자 */
   { const o = airTipDue(win); if (o) setTimeout(() => airTipShow(o), 1600); }
   alWhy('경기 끝 · ' + alMode() + (win ? ' 승' : ' 패')); try { if (win && !S.arc && !S.net && !S.cw && !S.replay && evtLive() && Math.random() < 0.55) { itemAdd('bingoT', 1); setTimeout(() => banner('🔢 빙고 티켓 +1'), 1200); } } catch (er) {} /* R3.3 build 3: 일반전 승리 55% */ evHide(); if (profile.live) delete profile.live; // 끝까지 한 판은 진행 중 기록을 지운다 (R2.13.1 build 2)
   if (!TUT.on && !S.replay && !sandboxLike() && !(S.net && S.net.spec)) crRegister(); // R2.13.2: 한 판이라도 하면 크레딧 USERS
@@ -30349,7 +30349,7 @@ $('btnResShare').addEventListener('click', () => { if (RP.last) rpShare(RP.last)
 $('btnQuit').addEventListener('click', async () => {
   if (S.replay) return replayExit(); // 리플레이: 바로 나가기
   const spec = S.net && S.net.spec;
-  if (!(await dlg(spec ? { icon: '👁', title: '관전을 그만할까요?', ok: '나가기', cancel: '계속 보기' } : { icon: '🏳', title: '포기할까요?', html: S.net ? '친선전에서 항복하면 상대가 이겨요.' : '포기하면 패배로 처리돼요.', ok: '포기', cancel: '계속하기' }))) return;
+  if (!(await dlg(spec ? { icon: '👁', title: '관전을 그만할까요?', ok: '나가기', cancel: '계속 보기', k: 'quit' } : { icon: '🏳', title: '포기할까요?', html: S.net && !S.net.ranked ? '친선전에서 항복하면 상대가 이겨요.' : '포기하면 패배로 처리돼요.', ok: '포기', cancel: '계속하기', k: 'quit' }))) return;
   if (S.phase === 'idle') return;
   if (spec) { S.phase = 'idle'; netFinish(); renderLobby(); show('lobby'); return; }
   if (S.net) netSend({ t: 'surrender' });
@@ -30406,10 +30406,10 @@ function rollOne(T, rnd = Math.random) { let r = rollRarity(T, rnd), pool = byRa
 const nbLeft = () => 0; /* R4.2 build 10: 초보자 모집 (초보자 납치) 삭제 · 예전: CFG.NB_PULLS - profile.nbPulls */ // 초보자 뽑기 남은 횟수 (0 이면 사라진다)
 const p10Free = () => { const f = profile.p10f && typeof profile.p10f === 'object' ? profile.p10f : (profile.p10f = { k: 0, n: 0 }), cap = vipOn() ? 1 : (stDay() + 4) % 7 === 6 ? 1 : 0; /* R3.4 build 7: VIP 매일 1회 (2 →) · 일반 유저는 매주 토요일 1회 (한국 시간) */ if (stWait()) return 0; /* 잠수함: 서버 시간을 알기 전에는 무료 없음 (오프라인은 기기 시각) */ const k = stDay();
   if (typeof f.k !== 'number') { f.k = k; if (f.day !== todayKey()) f.n = 0; delete f.day; } /* 예전 기록 { day: 날짜 글자 } */ if (k > f.k) { f.k = k; f.n = 0; } else if (k < f.k) return 0; return Math.max(0, cap - (f.n | 0)); }; // R2.37 build 3: 10회 모집 무료
-function pull10Go(pu) { if (pu && !puOk(pu)) return; if (stWait()) { stSync(); return u2Toast('서버 시간을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요'); } if (p10Free() > 0) { profile.p10f.n = (profile.p10f.n | 0) + 1; return pull(10, true, false, pu); } if (profile.dia < pCost(10)) return false; pull(10, false, false, pu); }
-function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라인 연결이 필요해요')) return; if (pu && !puOk(pu)) return; if (!signed && gpWant(n)) { if (nb && (free || n !== 10 || nbLeft() < n)) return; if (!free && profile.dia < pCost(n, nb, pu)) return; if (GP.on) return; return gpOpen({ n, free: !!free, nb: !!nb, pu: pu || false }); } /* R3.13 모집 공고: 5 · 10회는 서명이 끝난 뒤 (signed) 다이아를 쓴다 */ alWhy('모집 ' + n + '회' + (nb ? ' · 초보자' : '') + (free ? ' · 무료' : '') + (pu ? ' · ' + ({ sp: '특별 픽업', td: '오늘의 픽업', cu: '커스텀 픽업' }[pu] || (String(pu).startsWith('nw') ? '신규 픽업' : pu)) : '')); // R3.2 build 15 pu: 픽업 배너 키 // free: 10회 뽑기권 · nb: 초보자 뽑기 (10회만 · R2.20 build 5)
+function pull10Go(pu) { if (pu && !puOk(pu)) return; if (stWait()) { stSync(); return u2Toast('서버 시간을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요'); } if (p10Free() > 0) return pull(10, 'day', false, pu); /* R4.7: 무료 횟수는 진짜로 뽑을 때 쓴다 (예전엔 누르자마자 → 오프라인 · 서명 중에 끄면 사라졌다) */ if (profile.dia < pCost(10)) return false; pull(10, false, false, pu); }
+function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라인 연결이 필요해요')) return; if (pu && !puOk(pu)) return; if (!signed && gpWant(n)) { if (nb && (free || n !== 10 || nbLeft() < n)) return; if (!free && profile.dia < pCost(n, nb, pu)) return; if (GP.on) return; return gpOpen({ n, free: free || false, nb: !!nb, pu: pu || false }); } /* R3.13 모집 공고: 5 · 10회는 서명이 끝난 뒤 (signed) 다이아를 쓴다 */ alWhy('모집 ' + n + '회' + (nb ? ' · 초보자' : '') + (free ? ' · 무료' : '') + (pu ? ' · ' + ({ sp: '특별 픽업', td: '오늘의 픽업', cu: '커스텀 픽업' }[pu] || (String(pu).startsWith('nw') ? '신규 픽업' : pu)) : '')); // R3.2 build 15 pu: 픽업 배너 키 // free: 10회 뽑기권 · nb: 초보자 뽑기 (10회만 · R2.20 build 5)
   if (nb && (free || n !== 10 || nbLeft() < n)) return;
-  const cost = free ? 0 : pCost(n, nb, pu); /* R3.4 build 7: 5회 (커스텀 픽업) */ if (profile.dia < cost) return;
+  const cost = free ? 0 : pCost(n, nb, pu); /* R3.4 build 7: 5회 (커스텀 픽업) */ if (profile.dia < cost) return; if (free === 'day') { if (p10Free() <= 0) return; profile.p10f.n = (profile.p10f.n | 0) + 1; }
   profile.dia -= cost; profile.pulls += n; questAdd('gacha', n); profile.mile = (profile.mile | 0) + n; /* R3.1 build 2 마일리지 */
   const res = [];
   for (let i = 0; i < n; i++) {
@@ -30533,10 +30533,9 @@ function gpOpen(a) {
   $('gpBack').onclick = gpBack;
   sfx('place'); gpLater(() => sfx('place'), 760);
 }
-function gpBack() { // 서명 전 뒤로: 아무것도 쓰지 않았다 (무료 10회는 횟수를 되돌린다)
+function gpBack() { // 서명 전 뒤로: 아무것도 쓰지 않았다 (무료 10회도 뽑을 때 쓴다)
   if (GP.ph !== 'sign') return; const a = GP.a;
   if (a && a.tut) { GP.a = null; gpClose(); TUT.rehint(); return; } /* 튜토리얼: 아무것도 쓰지 않고 돌아간다 */
-  if (a && a.free && profile.p10f && typeof profile.p10f === 'object') { profile.p10f.n = Math.max(0, (profile.p10f.n | 0) - 1); save(); }
   gpClose();
 }
 function gpPt(e) { const r = e.currentTarget.getBoundingClientRect(), x = Math.round((e.clientX - r.left) * 4040 / r.width) / 10, y = Math.round((e.clientY - r.top) * 1040 / r.height) / 10; return [Math.min(400, Math.max(4, x)), Math.min(98, Math.max(4, y)), y]; }
@@ -32990,10 +32989,10 @@ const mmRef = uid => FB.sdk.doc(FB.db, 'mmq', uid), omRef = id => FB.sdk.doc(FB.
 function mmModeSet(on) { profile.mmOn = !!on; if (on) { profile.dfOn = false; profile.coOn = false; profile.clsOn = false; } if (on && profile.evOn) profile.evOn = false; save(); u2Render(); }
 function dfModeSet() { profile.dfOn = true; profile.coOn = false; profile.mmOn = false; profile.evOn = false; profile.clsOn = false; save(); u2Render(); } // R3.6 로비 디펜스 탭: 전투 시작 = 디펜스 (에너지 1) // 로비 모드 버튼: 일반전 · 이벤트 모드 · 온라인
 async function mmStart() { if (mtGuard()) return; /* R3.12 build 3 점검 */
-  if (MM.on || (S.phase && S.phase !== 'idle')) return;
+  if (MM.on || MM.pre || (S.phase && S.phase !== 'idle')) return;
   const deck = fmDeck(); if (deck.length < 5) { banner(deckNeedMsg()); return; }
   if (needOnline('🌐 온라인 매칭은 온라인 연결이 필요해요')) return;
-  const ok = await fbInit(); if (!ok || !FB.auth || !FB.auth.currentUser) { if (await dlg({ icon: '🌐', title: '서버에 연결하지 못했어요', html: '봇과 대전할까요?', ok: '봇과 대전', cancel: '취소' })) newMatch(); return; }
+  let ok = false; MM.pre = true; try { ok = await fbInit(); } finally { MM.pre = false; } if (MM.on || (S.phase && S.phase !== 'idle')) return; /* R4.7: 연결을 기다리는 동안 또 눌러 두 번 시작되던 것 */ if (!ok || !FB.auth || !FB.auth.currentUser) { if (await dlg({ icon: '🌐', title: '서버에 연결하지 못했어요', html: '봇과 대전할까요?', ok: '봇과 대전', cancel: '취소' })) newMatch(); return; }
   MM.on = true; MM.t0 = Date.now(); MM.ask = MM.t0 + MM_ASK; MM.botAt = Math.random() < 0.5 ? MM.t0 + 12000 + Math.random() * 28000 : 0; MM.err = '';
   mmOvShow();
   try { await FB.sdk.setDoc(mmRef(myUid()), { n: (profile.nick || '지휘관').slice(0, 12), deck, lv: profile.level | 0, fr: String(profile.frame || 'none').slice(0, 24), ph: CID_RE.test(favPic()) ? favPic() : deck[0], st: 'wait', at: FB.sdk.serverTimestamp() }); }
@@ -33006,14 +33005,14 @@ function mmOvShow() { const el = $('mmOv'), ids = pubIds(), face = () => { $('mm
   mmStop(); el.classList.remove('found'); el.classList.add('show'); $('mmMode').textContent = 'ONLINE MATCH'; $('mmCancel').hidden = false; $('mmTitle').textContent = '매칭 중'; $('mmName').textContent = '상대를 찾고 있어요'; $('mmTime').textContent = '00:00'; face();
   try { mmSides(false); mxGo(); } catch (e) {}
   MM.tv = setInterval(() => { const s = Math.floor((Date.now() - MM.t0) / 1000); $('mmTime').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 250); MM.fv = setInterval(face, 1000); }
-function mmEnd(keepOv) { MM.on = false; mxHalt(); clearInterval(MM.iv); clearInterval(MM.tv); clearInterval(MM.fv); try { MM.unsub && MM.unsub(); } catch (e) {} MM.unsub = null;
+function mmEnd(keepOv) { MM.on = false; dlgDrop('mm'); mxHalt(); clearInterval(MM.iv); clearInterval(MM.tv); clearInterval(MM.fv); try { MM.unsub && MM.unsub(); } catch (e) {} MM.unsub = null;
   if (FB.on && FB.sdk && FB.auth && FB.auth.currentUser) FB.sdk.deleteDoc(mmRef(myUid())).catch(() => {});
   if (!keepOv) $('mmOv').classList.remove('show'); }
 function mmCancelSearch() { if (!MM.on) return false; mmEnd(); renderLobby(); show('lobby'); return true; }
 async function mmTick() {
   if (!MM.on || MM.busy) return; const now = Date.now(), waited = now - MM.t0;
   if (MM.botAt && now >= MM.botAt) return mmBot();
-  if (now >= MM.ask) { MM.ask = Infinity; const ok = await dlg({ icon: '🤖', title: '상대를 찾지 못했어요', html: '봇과 대전할까요?', ok: '봇과 대전', cancel: '계속 찾기' }); if (!MM.on) return; if (ok) return mmBot(true); MM.ask = Date.now() + MM_ASK; }
+  if (now >= MM.ask) { MM.ask = Infinity; const ok = await dlg({ icon: '🤖', title: '상대를 찾지 못했어요', html: '봇과 대전할까요?', ok: '봇과 대전', cancel: '계속 찾기', k: 'mm' }); if (!MM.on) return; if (ok) return mmBot(true); MM.ask = Date.now() + MM_ASK; }
   if (MM.err) return;
   if (now - (MM.hbAt || MM.t0) > 15000) { MM.hbAt = now; FB.sdk.updateDoc(mmRef(myUid()), { at: FB.sdk.serverTimestamp() }).catch(() => {}); } /* 오래 기다려도 대기열에서 신선하게 */
   MM.busy = true;
@@ -33034,7 +33033,7 @@ async function mmGrab(o) { // 트랜잭션: 둘 다 아직 기다리는 중일 �
   catch (e) { return; }
   if (!MM.on || !m) return; mmFound({ id, ...m, guestLv: o.lv | 0, guestFr: o.fr, guestPh: o.ph }, 'host');
 }
-async function mmJoin(mid) { if (!MM.on) return; MM.on = false; let d = null;
+async function mmJoin(mid) { if (!MM.on) return; MM.on = false; dlgDrop('mm'); $('mmCancel').hidden = true; /* R4.7: 이미 짝이 지어진 뒤에는 취소할 수 없다 */ let d = null;
   for (let i = 0; i < 5 && !d; i++) { try { const s = await FB.sdk.getDoc(omRef(mid)); if (s.exists()) d = { id: mid, ...s.data() }; } catch (e) {} if (!d) await new Promise(r => setTimeout(r, 600)); }
   if (!d) { mmEnd(); banner('연결하지 못했어요'); renderLobby(); show('lobby'); return; } MM.on = true; mmFound(d, 'guest'); }
 function mmFound(m, role) { const op = role === 'host' ? m.guest : m.host, R = (Array.isArray(profile.mmRecent) ? profile.mmRecent : []).filter(x => x !== op); R.unshift(op); profile.mmRecent = R.slice(0, 3); save();
@@ -34450,14 +34449,15 @@ function bgmFade(v, done) {
 
 // ═════════ 확인 창 ═════════
 let dlgResolve = null;
-function dlg({ icon = '', title = '', html = '', ok = '확인', cancel = '' } = {}) {
+function dlg({ icon = '', title = '', html = '', ok = '확인', cancel = '', k = '' } = {}) {
   if (dlgResolve) dlgResolve(null); // 다른 창에 밀린 창은 null (고르지 않음 · 기록 고르기는 다시 묻는다)
   $('dlgIco').textContent = icon; $('dlgTitle').textContent = title; $('dlgBody').innerHTML = html;
   $('dlgOk').textContent = ok; $('dlgNo').textContent = cancel || '취소'; $('dlgNo').hidden = !cancel;
-  $('dlg').classList.add('show');
+  $('dlg').classList.add('show'); dlg.k = k;
   return new Promise(res => { dlgResolve = res; });
 }
-function dlgClose(v) { $('dlg').classList.remove('show'); const r = dlgResolve; dlgResolve = null; if (r) r(v); }
+function dlgClose(v) { $('dlg').classList.remove('show'); dlg.k = ''; const r = dlgResolve; dlgResolve = null; if (r) r(v); }
+function dlgDrop(k) { if (dlgResolve && dlg.k === k) dlgClose(null); } /* R4.7: 물을 까닭이 없어진 질문 창 (매칭 완료 · 경기 끝) 을 닫는다 */
 $('dlgOk').addEventListener('click', () => dlgClose(true));
 $('dlgNo').addEventListener('click', () => dlgClose(false));
 
@@ -36231,7 +36231,9 @@ function joinReward() { // R2.16 가입 보상 (한 계정에 한 번 · 회원�
   if (profile.signRw) return false; profile.signRw = 1; profile.items.legendPick = (profile.items.legendPick || 0) + 1; save();
   setTimeout(() => dlg({ icon: '🎁', title: '가입 보상', html: '<b>선택 전설 지후 모집권</b> 1개를 받았어요!<br>인벤토리 · 뽑기 화면 「내 모집권」에서 원하는 전설 지후를 골라요.', ok: '좋아요' }), 900); return true;
 }
-function showLevelUp(up) { const ru = addXp.ru; if (ru && ru.to > ru.from) return showRankUp(ru); } /* R3.14 build 5: 레벨 알림 없앰 (랭크업 창만) */ /* R3.13 build 11: 레벨업은 알림만 · 랭크업은 창 */
+function showLevelUp(up) { const ru = addXp.ru; if (!(ru && ru.to > ru.from)) return; const w = showLevelUp.w; if (w) { w.to = ru.to; return; } if (rkUpHold()) { showLevelUp.w = { from: ru.from, to: ru.to }; return rkUpWait(); } return showRankUp(ru); }
+const rkUpHold = () => MM.on || (S.phase && S.phase !== 'idle') || $('mmOv').classList.contains('show'); /* R4.7: 결과 화면에서 바로 다음 판을 시작하면 랭크업 창이 매칭 · 전투 위로 뜨던 것 → 그 판이 끝난 뒤에 */
+function rkUpWait() { setTimeout(() => { if (rkUpHold()) return rkUpWait(); const w = showLevelUp.w; showLevelUp.w = null; if (w) showRankUp(w); }, 900); } /* R3.14 build 5: 레벨 알림 없앰 (랭크업 창만) */ /* R3.13 build 11: 레벨업은 알림만 · 랭크업은 창 */
 function showLevelUpOld(up) {
   $('lvNum').textContent = profile.level; $('lvMsg').textContent = `Lv.${profile.level - up} → Lv.${profile.level}`;
   $('lvReward').textContent = `◆ ${(CFG.LEVEL_REWARD * up).toLocaleString()} 받음`;
