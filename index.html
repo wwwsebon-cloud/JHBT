@@ -20227,8 +20227,8 @@ const CHARS = {
   guardian: { name: '수호자 지후', rarity: 'legend', role: '서포터', hp: 2250, atk: 100, atkSpeed: 3, range: 4, speed: 1.6, portrait: PORTRAITS.guardian, sfx: 'bash', color: '#e0b400',
     story: '동네 놀이터의 자칭 보안관이던 지후입니다. 미끄럼틀에서 떨어지는 아이, 그네에서 날아간 아이를 언제나 몸을 날려 받아 냈어요. 딱 한 번, 뺑뺑이를 너무 빨리 돌다 바람이 되어 날아간 회오리 지후만 놓쳤는데, 그날 일기장에 바람은 받는 게 아니라고 적었습니다. 수백 번을 받아 내던 어느 날 등 뒤로 황금 방패가 떠올랐고, 국왕은 그를 근위대장으로 임명했어요. 쉴드 지후는 그의 첫 제자입니다. 광폭화 지후와는 그네 순서로 싸운 뒤로 말을 안 섞어서, 바로 옆에 서도 못 본 척해요.',
     passive: '앞뒤좌우 칸의 아군을 <b>[수호]</b>하며, [수호]를 받는 아군은 쓰러질 때 한 번 버팁니다.',
-    onStart(u, A) { (rnV(u, 'guardian0') ? friends(u).filter(a => a !== u && a.tile != null && u.tile != null && Math.max(Math.abs(Math.floor(a.tile / CFG.COLS) - Math.floor(u.tile / CFG.COLS)), Math.abs(a.tile % CFG.COLS - u.tile % CFG.COLS)) === 1) : A.cross(u)).forEach(a => { if (a.id === 'berserk' || a.guardBy) return; a.guardBy = u; A.status(a, 'guard', 800); }); },
-    tick(u) { if (!enh6(u)) return; const key = S.cw ? 'w' + S.cw.wave : 'r'; for (const a of friends(u)) { if (a.guardBy !== u || a.gdH === key || a.hp >= a.maxHp * 0.4) continue; a.gdH = key; (a.hots || (a.hots = [])).push({ left: 5.05, acc: 0, amt: 80, src: u }); if (!S.fast) { dmgNum(a, '🛡 응급 수호', { heal: true }); fxRing(a.x, a.y, unitRadius(a) * 1.7, 'rgba(224,180,0,.95)', 480, 6); } } } }, /* R3.12 build 7 랭크 S [응급 수호] */
+    onStart(u, A) { gdPut(u, A); },
+    tick(u, dt, A) { if ((u.gdT = (u.gdT || 0) + dt) >= 0.5) { u.gdT = 0; gdPut(u, A); } if (!enh6(u)) return; const key = S.cw ? 'w' + S.cw.wave : 'r'; for (const a of friends(u)) { if (a.guardBy !== u || a.gdH === key || a.hp >= a.maxHp * 0.4) continue; a.gdH = key; (a.hots || (a.hots = [])).push({ left: 5.05, acc: 0, amt: 80, src: u }); if (!S.fast) { dmgNum(a, '🛡 응급 수호', { heal: true }); fxRing(a.x, a.y, unitRadius(a) * 1.7, 'rgba(224,180,0,.95)', 480, 6); } } } }, /* R3.12 build 7 랭크 S [응급 수호] */
   clock: { name: '시계 지후', rarity: 'legend', role: '서포터', hp: 1380, atk: 72, /* R3.7: 90 → 72 · 증감 4 → 3.5% */ atkSpeed: 1, range: 5, speed: 1.6, portrait: PORTRAITS.clock, sfx: 'shot', color: '#555b66',
     story: '왕궁 앞 시계방 집 아들로 태어난 지후입니다. 수백 개의 시계 소리를 들으며 자라서, 이제는 남의 심장 박동까지 초침처럼 들려요. 그가 손목을 한 번 돌리면 친구들의 시간은 빨라지고 적의 시간은 느려집니다. 그런데 자기 시간만은 어쩔 수 없어서 매일 아침 지각해요. 시계방 주인이 지각하는 게 말이 되냐는 항의가 쏟아지자, 그는 가게 시계를 전부 10분씩 늦춰 놓는 것으로 대응했습니다. 매일 아침 정시에 가게 앞을 지나가는 신칸센 지후가 그의 가장 큰 스트레스예요.',
     passive: '살아 있는 동안 맵 전체에서 <b>같은 레벨</b>의 적은 공격속도가 <b>3.5%</b> 느려지고 같은 레벨의 아군은 자신까지 포함해 <b>3.5%</b> 빨라지며, 레벨마다 <b>1%</b>씩 커지고 여러 기면 중첩됩니다.',
@@ -21309,6 +21309,8 @@ function bzSet(u) { const t = u.rageT != null ? 3 : u.hp <= u.maxHp / 3 ? 2 : u.
   if (k > 0) u.buffs.bzK = { atk: k, aspd: k, spd: k, left: 1e9 }; else delete u.buffs.bzK; u._cvRed = t; u.bzC = t ? BZ.C[Math.min(2, t)] : ''; u._fxT = null; drawUnit(u); }
 function bzRage(u, ult) { u.raged = true; u.bzUlt = !!ult; const T = BZ.T + rnV(u, 'berserk0') + BZ.LV * Math.max(0, (u.lv | 0) - 1) + (ult ? BZ.UT : 0); u.rageT = T; u.hp = 1; A.status(u, 'inv', T); A.status(u, 'bzr', T); u.cd = Math.min(u.cd, 0.15); A.portrait(u, u.def.portraitRage); bzSet(u);
   if (!S.fast) { dmgNum(u, ult ? '😡 극대노!' : '광폭화!', { crit: true, stamp: !!ult }); shake(true); fxRing(u.x, u.y, 1.6 * CFG.CELL, 'rgba(200,30,40,.95)', 500, 10); } }
+function gdPut(u, A) { /* R4.7 [수호]: 태어날 때 한 번만 걸어서 디펜스에서 나중에 소환한 아군 · 다시 태어난 수호자는 수호가 없었다 → 0.5초마다 비어 있는 아군에게 */ (rnV(u, 'guardian0') ? friends(u).filter(a => a !== u && a.tile != null && u.tile != null && Math.max(Math.abs(Math.floor(a.tile / CFG.COLS) - Math.floor(u.tile / CFG.COLS)), Math.abs(a.tile % CFG.COLS - u.tile % CFG.COLS)) === 1) : A.cross(u)).forEach(a => { if (a.id === 'berserk' || !a.alive || a.guardUsed || a.guardBy && a.guardBy.alive) return; a.guardBy = u; A.status(a, 'guard', 800); }); }
+function gdDrop(u) { S.units.forEach(a => { if (a.guardBy === u && !a.guardUsed) { a.guardBy = null; a.st.guard = 0; } }); } /* R4.7: 수호자가 쓰러지면 지켜 주지 못하니 표시도 지운다 */
 function bzTick(u, dt) { if (u.rageT != null) { u.rageT -= dt; bzFire(u, dt); if (u.rageT <= 0) { u.rageT = null; u.st.inv = 0; u.st.bzr = 0; u.hp = 0; drawUnit(u); killUnit(u); } return; }
   if (!u.alive) return; u.bzA = (u.bzA || 0) + dt; while (u.bzA >= 0.5) { u.bzA -= 0.5; const d = u.maxHp * BZ.DR * 0.5; if (u.hp - d <= 0) { bzRage(u); return; } u.hp -= d; drawUnit(u); } /* 0.5초마다 2% (체력바 이펙트가 매 프레임 터지지 않게) */ bzSet(u); bzFire(u, dt); }
 function bzFire(u, dt) { if (S.fast || !u.bzTi || (u.bzF = (u.bzF || 0) - dt) > 0) return; const t = u.bzTi; u.bzF = t === 1 ? 0.45 : t === 2 ? 0.3 : 0.2; fxRing(u.x, u.y, unitRadius(u) * (t === 3 ? 1.45 : 1.2), t === 1 ? 'rgba(255,130,40,.45)' : t === 2 ? 'rgba(255,70,30,.6)' : 'rgba(255,40,20,.8)', 520, t === 3 ? 6 : 4); } /* 약한 화염 (단계가 오를수록 자주 · 진하게) */
@@ -26341,7 +26343,7 @@ function killUnit(u) {
   S.lastDeath = { x: u.x, y: u.y }; sfx('death');
   if (!S.replay && !u.leak && u.side === OPP() && S.phase === 'combat' && (S.net ? S.net.ranked && !S.net.spec : !S.arc && !sandboxLike())) ruAdd(1); /* R3.4 build 9 지후 유적: 일반전만 */
   if (!S.net && !S.replay && !sandboxLike() && !(S.arc && S.arc.kind === 'tutorial') && u.side === OPP() && S.phase === 'combat' && !u.leak) { if (!isDf()) { profile.ach.kills++; questAdd('kills', 1); } /* 업적 · 처치 퀘스트는 디펜스 · 협동 디펜스 제외 (R3.13 build 4: 퀘스트도) */ } // 일일 퀘스트 · 업적: 봇전에서 적 처치
-  u.alive = false; u.deadAt = S.time; if (u.dfF && !u.leak) df2Kill(u); if (u.df2A) df2Down(u); /* R3.6 새 디펜스 */ if (S.cw && u.cwU) { const gs = u.side === 'a' ? 'e' : 'a'; S.cw.gold[gs] += CW.KILL * (S.cw.df ? DF.KILL_K : 1) * (S.cw.df && S.cw.evs.bounty && gs === S.cw.me && Math.random() < 0.1 ? 2 : 1); /* build 5: 디펜스 처치 골드 ×0.5 */ } /* R2.33 성뿌수기: 처치 골드 */ u.vx = 0; u.vy = 0; u.desVx = 0; u.desVy = 0; u._engaged = false; S.deaths = (S.deaths || 0) + 1; // S.deaths: 진영 목록 캐시 (sideIx)
+  u.alive = false; u.deadAt = S.time; if (u.id === 'guardian') gdDrop(u); if (u.dfF && !u.leak) df2Kill(u); if (u.df2A) df2Down(u); /* R3.6 새 디펜스 */ if (S.cw && u.cwU) { const gs = u.side === 'a' ? 'e' : 'a'; S.cw.gold[gs] += CW.KILL * (S.cw.df ? DF.KILL_K : 1) * (S.cw.df && S.cw.evs.bounty && gs === S.cw.me && Math.random() < 0.1 ? 2 : 1); /* build 5: 디펜스 처치 골드 ×0.5 */ } /* R2.33 성뿌수기: 처치 골드 */ u.vx = 0; u.vy = 0; u.desVx = 0; u.desVy = 0; u._engaged = false; S.deaths = (S.deaths || 0) + 1; // S.deaths: 진영 목록 캐시 (sideIx)
   clearTelegraph(u); r3Kill(u); /* R3.0 처치 피드 */
   if (u.el) { u.el.classList.add('dead'); spawnDeathEffect(u); }
   (u.fx || []).forEach(e => e.remove()); u.fx = []; if (u.ufxEl) { u.ufxEl.remove(); u.ufxEl = null; }
@@ -34579,12 +34581,12 @@ function claimFree() {
   if (shop.freeType === 'gold') profile.gold = (profile.gold || 0) + 500; else profile.dia += 100;
   save(); shopMsg(shop.freeType === 'gold' ? '무료 보상 ● 500 을 받았어요.' : '무료 보상 ◆ 100 을 받았어요.'); renderShop();
 }
-async function buyOffer(offerId, withDia) {
+async function buyOffer(offerId, withDia, sure) { /* sure: 구매 확인 창에서 이미 물었다 (R4.7: 같은 질문이 두 번 뜨던 것) */
   const shop = ensureDaily(), o = shop.offers.find(x => x.id === offerId);
   if (!o || o.sold || o.item) return; if (withDia) return; // R2.18 build 9: 지후는 다이아로 살 수 없다
   const cost = withDia ? offerDia(o) : offerPrice(o), have = withDia ? profile.dia : profile.gold || 0, cur = withDia ? '◆' : '●';
   if (have < cost) { shopMsg(withDia ? '다이아가 부족합니다.' : '골드가 부족합니다.'); return; }
-  if (!(await dlg({ icon: cur, title: '지후를 살까요?', html: `<b>${offerName(o)}</b> · ${cur} ${cost.toLocaleString()}<br><small>지금 ${withDia ? `다이아 ◆ ${profile.dia.toLocaleString()}` : `골드 ● ${(profile.gold || 0).toLocaleString()}`}</small>`, ok: '구매', cancel: '취소' }))) return;
+  if (!sure && !(await dlg({ icon: cur, title: '지후를 살까요?', html: `<b>${offerName(o)}</b> · ${cur} ${cost.toLocaleString()}<br><small>지금 ${withDia ? `다이아 ◆ ${profile.dia.toLocaleString()}` : `골드 ● ${(profile.gold || 0).toLocaleString()}`}</small>`, ok: '구매', cancel: '취소' }))) return;
   if ((withDia ? profile.dia : profile.gold || 0) < cost || o.sold) return;
   if (withDia) profile.dia -= cost; else profile.gold -= cost;
   if (o.random) { const pool = byRarity(o.rarity); o.charId = pool[Math.floor(er('shopc') * pool.length)]; }
@@ -34623,11 +34625,11 @@ function packOpen(p) { // 패키지 열기 (R2.18 build 9: 오늘의 매물에�
   const res = p.roll().map(r => { const pool = byRarity(r), id = pool[Math.floor(er('pack:' + p.k) * pool.length)], isNew = grantChar(id); if (isNew) mqEvent('newChar'); return { id, isNew, seenBefore: !isNew }; });
   res.sort((a, b) => RARITY_ORDER[CHARS[b.id].rarity] - RARITY_ORDER[CHARS[a.id].rarity]); save(); renderMoney(); gachaLast = res; showReveal(res);
 }
-async function buyEmo(key) {
+async function buyEmo(key, sure) { /* sure: buyOffer 와 같다 */
   const shop = ensureDaily(), o = (shop.emo || []).find(x => x.k === key);
   if (!o || o.sold || emoOwned(key)) return;
   if (profile.dia < EMO_PRICE) { shopMsg('다이아가 부족합니다.'); return; }
-  if (!(await dlg({ icon: '😀', title: '이모티콘을 살까요?', html: `<b>${esc(emoDef(key).name)}</b> · ◆ ${EMO_PRICE}<br><small>지금 다이아 ◆ ${profile.dia.toLocaleString()}</small>`, ok: '구매', cancel: '취소' }))) return;
+  if (!sure && !(await dlg({ icon: '😀', title: '이모티콘을 살까요?', html: `<b>${esc(emoDef(key).name)}</b> · ◆ ${EMO_PRICE}<br><small>지금 다이아 ◆ ${profile.dia.toLocaleString()}</small>`, ok: '구매', cancel: '취소' }))) return;
   if (profile.dia < EMO_PRICE || emoOwned(key)) return;
   profile.dia -= EMO_PRICE; o.sold = true; questAdd('shopBuy', 1); sfx('buy');
   const note = emoGrant(key); save();
@@ -43486,7 +43488,7 @@ function u3Shop(v) { // 상점: 오늘의 매물 (무료 + 매물) · 패키지 
           go: () => o.sold ? null : u3BuyOpen({ name: it.name, sub: it.sub, glyph: it.icon, col, cur, price: pr, pack: it.pack, run: () => u2After(() => buyShopItem(o.id)) }) }, i)); return; }
       const col = RC[o.rarity] || '#9b958a', pr = offerPrice(o), nm = offerName(o);
       items.push(base({ name: o.charId ? CHARS[o.charId].name : nm, sub: `${RARITY[o.rarity]} · ${o.charId ? (owned(o.charId) ? '조각 +10' : '해금') : '랜덤'}`, img: o.charId ? u2Img(o.charId) : u2Img(byRarity(o.rarity)[0] || 'fire'), flt: o.charId ? 'none' : 'brightness(0) opacity(.85)', glyph: o.charId ? '' : '?', gfs: '110px', col, tag: o.disc && !o.sold ? `−${o.disc}%` : '', bd: o.rarity === 'legend' ? 'rgba(233,196,106,.6)' : '#3a3631', price: '● ' + fmt(pr), sold: !!o.sold,
-        go: () => o.sold ? null : u3BuyOpen({ name: o.charId ? CHARS[o.charId].name : nm, sub: RARITY[o.rarity], rv: !!o.charId, img: o.charId ? u2Img(o.charId) : '', glyph: o.charId ? '' : '?', col, cur: 'g', price: pr, run: () => u2After(() => buyOffer(o.id, false)) }) }, i));
+        go: () => o.sold ? null : u3BuyOpen({ name: o.charId ? CHARS[o.charId].name : nm, sub: RARITY[o.rarity], rv: !!o.charId, img: o.charId ? u2Img(o.charId) : '', glyph: o.charId ? '' : '?', col, cur: 'g', price: pr, run: () => u2After(() => buyOffer(o.id, false, true)) }) }, i));
     });
   } else if (cat === 'pack') {
     items = PACKS.filter(p => !p.shopOnly).map((p, i) => { const sold = !!(p.once && profile.packs && profile.packs[p.k]), vd = p.vip && vipOn() ? Math.ceil(vipLeft() / 86400000) : 0, col = p.c || '#e9c46a';
@@ -43497,7 +43499,7 @@ function u3Shop(v) { // 상점: 오늘의 매물 (무료 + 매물) · 패키지 
     if (!Array.isArray(shop.emo) || shop.emo.some(o => !emoDef(o.k))) { shop.emo = emoOffers(); save(); }
     items = shop.emo.map((o, i) => { const have = o.sold || emoOwned(o.k), d = emoDef(o.k);
       return base({ name: d.name, sub: '이모티콘', img: emoSrc(o.k), iw: '70%', artBg: '#16141a', col: '#8fc6dd', price: '◆ ' + fmt(EMO_PRICE), sold: have, soldT: '보유',
-        go: () => have ? null : u3BuyOpen({ name: '이모티콘 · ' + d.name, sub: '전투 중 이모티콘', img: emoSrc(o.k), col: '#8fc6dd', cur: 'd', price: EMO_PRICE, run: () => u2After(() => buyEmo(o.k)) }) }, i); });
+        go: () => have ? null : u3BuyOpen({ name: '이모티콘 · ' + d.name, sub: '전투 중 이모티콘', img: emoSrc(o.k), col: '#8fc6dd', cur: 'd', price: EMO_PRICE, run: () => u2After(() => buyEmo(o.k, true)) }) }, i); });
   }
   const max = shop.rerolls >= SHOP_REROLL_MAX;
   return { cats, items, daily: cat === 'daily', en: { daily: 'DAILY OFFERS', pack: 'PACKAGE', emo: 'EMOTE', skin: 'SKIN · 🧩 ' + (profile.pz | 0).toLocaleString('en-US') }[cat], t: { daily: '오늘의 매물', pack: '패키지', emo: '이모티콘', skin: '스킨' }[cat], cols: cat === 'emo' ? 6 : cat === 'pack' ? 3 : 5, h: cat === 'emo' ? '340px' /* R3.4 build 7: 230 → 340 (그림 칸이 거의 없었다) */ : cat === 'pack' ? '420px' : '430px', rrOp: max ? 0.4 : 1, rrT: String(v.rerollTxt || '').replace(/^[↻⟳🔄]\s*/u, '') };
@@ -44459,7 +44461,7 @@ function u2ValsBase() {
       const r = U2_RAR[o.rarity], b = u2Btn(o.sold ? 'off' : 'gold'), price = offerPrice(o), dia = offerDia(o), nm = offerName(o);
       return { name: o.charId ? shortName(o.charId) : nm, sub: `${RARITY[o.rarity]} · ${o.charId ? (owned(o.charId) ? '조각 +10' : '해금') : '랜덤'}`, img: o.charId ? u2Img(o.charId) : '', glyph: o.charId ? '' : '?', glyphFc: r.c, color: r.c, line: '#3b466b', op: o.sold ? 0.6 : 1, tag: o.disc && !o.sold ? `-${o.disc}%` : '',
         priceTxt: o.sold ? '구매 완료' : '● ' + fmt(price), btnBg: b[0], btnFc: b[1], btnEdge: b[2], diaTxt: '◆ ' + fmt(dia),
-        onClick: () => o.sold ? null : u2Set({ confirm: { name: nm, priceTxt: '● ' + fmt(price), go: () => u2After(() => buyOffer(o.id, false)) } }),
+        onClick: () => o.sold ? null : u2Set({ confirm: { name: nm, priceTxt: '● ' + fmt(price), go: () => u2After(() => buyOffer(o.id, false, true)) } }),
         onDia: null /* R2.18 build 9: 지후는 골드로만 */ }; })];
   const packs = PACKS.filter(p => !p.shopOnly).map(p => { const sold = p.once && profile.packs && profile.packs[p.k], vd = p.vip && vipOn() ? Math.ceil(vipLeft() / 86400000) : 0, b = u2Btn(sold ? 'off' : 'dia'); // R2.17 패키지
     const pics = p.k === 'upm' ? [['legend', '-8px', '-8px'], ['epic', '42px', '-8px'], ['rare', '42px', '42px']] : p.k === 'lite' ? [['rare', '42px', '42px']] : p.k === 'starter1' ? [['epic', '42px', '42px']] : [];
@@ -44467,7 +44469,7 @@ function u2ValsBase() {
       pics: pics.map(([r, x, y]) => { const L = byRarity(r); return { img: u2Img(L[(p.k.length * 7 + r.length) % L.length]), c: U2_RAR[r].c, x, y }; }),
       onClick: () => sold ? u2Toast('이미 구매한 패키지예요 (계정당 1회)') : u2Set({ confirm: { name: p.name + (p.vip && vd ? ' · 30일 연장' : ''), priceTxt: '◆ ' + fmt(p.dia), go: () => buyPack(p.k) } }) }; });
   if (!Array.isArray(shop.emo) || shop.emo.some(o => !emoDef(o.k))) { shop.emo = emoOffers(); save(); }
-  const emoItems = shop.emo.map(o => { const have = o.sold || emoOwned(o.k); return { img: emoSrc(o.k), label: have ? '보유' : String(EMO_PRICE), showDia: !have, btnBg: have ? '#1a2034' : '#7cc8ff', btnFc: have ? '#9aa3bf' : '#0b2a45', onClick: () => have ? null : u2Set({ confirm: { name: '이모티콘 · ' + emoDef(o.k).name, priceTxt: '◆ ' + EMO_PRICE, go: () => u2After(() => buyEmo(o.k)) } }) }; });
+  const emoItems = shop.emo.map(o => { const have = o.sold || emoOwned(o.k); return { img: emoSrc(o.k), label: have ? '보유' : String(EMO_PRICE), showDia: !have, btnBg: have ? '#1a2034' : '#7cc8ff', btnFc: have ? '#9aa3bf' : '#0b2a45', onClick: () => have ? null : u2Set({ confirm: { name: '이모티콘 · ' + emoDef(o.k).name, priceTxt: '◆ ' + EMO_PRICE, go: () => u2After(() => buyEmo(o.k, true)) } }) }; });
   const tickets2 = Object.keys(U2_TIX).filter(k => profile.items[k] > 0 && ITEMS[k] && ITEMS[k].use).map(k => ({ icon: u2Svg(...U2_TIX[k]), label: `${ITEMS[k].name.replace(/ \(.*\)/, '')} ×${profile.items[k]}`, onClick: () => { useItem(k); u2Render(); } }));
   // 아케이드
   const a = arcDay(), tw = profile.tower, ti = compTierInfo(profile.comp.tp), ART = { event: ['weather', '#ff5d8f'], random: ['dice', '#7cc8ff'], mirror: ['joker', '#b26bff'], tower: ['titanium', '#ffc21a'], comp: ['bat', '#ff7a5c'], sandbox: ['slime', '#53d3c0'] };
