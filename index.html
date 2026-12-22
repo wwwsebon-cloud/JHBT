@@ -21246,6 +21246,7 @@ function ultCut(u, U) { // 아군 필살기 컷인: 화면 위 · 아래를 검�
   document.body.appendChild(el); setTimeout(() => el.remove(), 1400); if (!S.net) S.fxHold = Math.max(S.fxHold || 0, performance.now() + 650); shake(true); }
 function ultCleanse(a) { // 디버프 모두 지우기 (상태 · 지속 피해 · 깎는 버프) — 고자 · 침잠 · 아공간처럼 상태를 바꿔 둔 것은 둔다
   for (const k in a.st) { const D = STATUS[k]; if (!D || D.buff || !(a.st[k] > 0) || k === 'goja' || k === 'sink' || k === 'lacer') continue; a.st[k] = 0; delete a.st[k + 'X']; }
+  a.drowsyBy = null; a._frostAfter = false; /* R4.7: [졸음] 을 지우면 바로 [수면] · 빙결을 지우면 [동상] 이 걸리던 것 */
   if (a.stk) for (const k in a.stk) if (!(STATUS[k] && STATUS[k].buff)) delete a.stk[k];
   for (const k in a.buffs) { const b = a.buffs[k]; if (['atk', 'aspd', 'spd', 'dodge', 'crit', 'critB'].some(x => (b[x] || 0) < 0) || (b.tk || 0) > 0) delete a.buffs[k]; }
   a._fxT = null; drawUnit(a); }
@@ -21485,7 +21486,7 @@ function rwDraw(c, e, p, now, W) { const k = e.k; c.save(); c.lineCap = 'round';
   else if (k === 'njrise') { const X = W.x(e.x, e.y), Y = W.y(e.x, e.y), w = 34 * (1 - p * 0.6); c.globalAlpha = (1 - p) * 0.5; c.fillStyle = '#ffe28a'; c.fillRect(X - w, Y - 230 * Math.min(1, p * 4), w * 2, 230 * Math.min(1, p * 4)); c.globalAlpha = 1 - p; c.fillStyle = '#fff'; c.fillRect(X - w * 0.25, Y - 230 * Math.min(1, p * 4), w * 0.5, 230 * Math.min(1, p * 4)); }
   else if (k === 'njgood') { const tu = e.tu, q = p < 0.7 ? 0 : Math.pow((p - 0.7) / 0.3, 2), x = e.x + (tu.x - e.x) * q, y = e.y + (tu.y - e.y) * q, X = W.x(x, y), Y = W.y(x, y) - 24 - Math.sin(now / 240 + e.x) * 5 * (1 - q), al = Math.min(1, p * 6); c.globalAlpha = 0.35 * al; c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(X, Y, 18, 0, Math.PI * 2); c.fill(); c.globalAlpha = al; c.fillStyle = '#fff8d8'; c.strokeStyle = '#d9a400'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 8, Math.PI * 0.95, Math.PI * 0.05); c.quadraticCurveTo(X + 6, Y + 10, X, Y + 17); c.quadraticCurveTo(X - 6, Y + 10, X - 8, Y); c.fill(); c.stroke(); c.beginPath(); c.ellipse(X, Y - 14, 7, 2.5, 0, 0, Math.PI * 2); c.stroke(); }
   c.restore(); }
-function ultStorm(u) { for (let i = 0; i < 10; i++) A.later(i, () => { if (S.phase !== 'combat' || !u.alive) return; const L = targets(u); if (!L.length) return; u.ttZ = 0; u.ttZn = L.length; u.def.bolt(u, L[Math.floor(rng() * L.length)], A, 300); }); }
+function ultStorm(u) { for (let i = 0; i < 10; i++) A.later(i, () => { if (S.phase !== 'combat' || !u.alive || !u.def.bolt) return; const L = targets(u); if (!L.length) return; u.ttZ = 0; u.ttZn = L.length; u.def.bolt(u, L[Math.floor(rng() * L.length)], A, 300); }); }
 // ── R3.11 build 11 필살기 · 랭크 S 도우미 ──
 function bombGone(u) { /* R3.19 폭탄 지후: 닿아 터지면 배치 (디펜스는 로스터) 에서도 사라진다 */
   if (u.alive || u.summoner) return; if (S.cw && S.cw.v2) { const q = coRos(u.uid), o = coOther(); if (q) for (const c of [S.cw, o]) if (c && c.ros) { const i = c.ros.indexOf(q); if (i >= 0) c.ros.splice(i, 1); } return; }
@@ -21967,9 +21968,10 @@ function spyCrit(u, t) { // 스파이 (변신한 뒤에도 u.spyOn): 일반 공�
   if (u.st.silence || blocked(u) || u.st.ban > 0) return; const sk = u.def.skill;
   if (sk && sk.type === 'spy') { u.sk = sk.need; castSkill(u); } else spyMorph(u); // R2.22.2 build 2: 변장한 뒤에도 치명타마다 또 [변장] (변장한 지후의 스킬 게이지 · 스킬은 그대로 · 이중 스킬)
 }
+const trKeep = u => { const o = {}; for (const k of ['coP', 'coH', 'summoner', 'dmgDealt', 'dmgTaken', '_kills', 'grwU']) if (u[k] !== undefined) o[k] = u[k]; return o; }; /* R4.7 변신해도 남는 것: 협동 동료 표시 · 소환사 · 전투 기록 */
 function spyMorph(u) { // [변장]: 방금 날린 지후 (같은 레벨) · 체력 비율 그대로 · 배치 기록은 그대로 (이번 라운드만)
   const L = u.spyLast, c = L && (CHARS[L.id] || SUMMONS[L.id]); if (!c) return;
-  const fr = rnV(u, 'spy0') ? 1 : clamp(u.hp / Math.max(1, u.maxHp), 0.01, 1), n = makeUnit(u.side, L.id, L.lv, u.x, u.y), old = u.el, keep = { uid: u.uid, tile: u.tile, x: u.x, y: u.y, xPrev: u.xPrev, yPrev: u.yPrev, _sidestep: u._sidestep, df2A: u.df2A, spyOn: true, spyLast: L, spyDis: true }; // spyDis: 보라 테두리 (unitEl · build 3)
+  if (u.coP) RN_K = 'm'; const fr = rnV(u, 'spy0') ? 1 : clamp(u.hp / Math.max(1, u.maxHp), 0.01, 1), n = makeUnit(u.side, L.id, L.lv, u.x, u.y), old = u.el; RN_K = ''; const keep = { uid: u.uid, tile: u.tile, x: u.x, y: u.y, xPrev: u.xPrev, yPrev: u.yPrev, _sidestep: u._sidestep, df2A: u.df2A, ...trKeep(u), spyOn: true, spyLast: L, spyDis: true }; // spyDis: 보라 테두리 (unitEl · build 3)
   clearTelegraph(u); (u.fx || []).forEach(e => e.remove()); if (u.ufxEl) u.ufxEl.remove();
   Object.keys(u).forEach(k => delete u[k]); Object.assign(u, n, keep); u.hp = Math.max(1, Math.round(u.maxHp * fr));
   if (old) { u.el = unitEl(u); old.replaceWith(u.el); physSyncDom(u, 1); }
@@ -22007,15 +22009,15 @@ function bgPic(u) { // R2.22 build 3: 도둑 지후 머리 위 = 훔친 스킬 �
   if (!n) { n = document.createElement('div'); n.className = 'bg-pic'; w.appendChild(n); } if (n._id !== o.id) { n._id = o.id; n.innerHTML = pic(o.id, o.src) + '<b>💰</b>'; }
 }
 // C4 지후: [C4] = st.c4 (+ c4X.src = 붙인 C4 지후) · 터뜨릴 때까지 (라운드 끝까지)
-const c4Mine = (u, e) => e.st.c4 > 0 && e.st.c4X && e.st.c4X.src === u;
+const c4By = e => (e.st.c4 > 0 && e.st.c4X && e.st.c4X.L) || [], c4Mine = (u, e) => c4By(e).includes(u); /* R4.7 L: C4 지후가 여럿이면 저마다 따로 (예전엔 마지막에 붙인 것만 남았다) */
 function c4Pick(u) { const L = targets(u); if (!L.length) return null; const c = u.c4t, ok = c && L.includes(c); if (ok && !c4Mine(u, c)) return c; const free = L.filter(e => !c4Mine(u, e)); if (!free.length && ok) return c; const P = free.length ? free : L; return (u.c4t = P[Math.floor(rng() * P.length)]); } // 무작위 · 내 C4 가 없는 적 먼저 (붙으면 다른 적으로)
 function c4Attack(u, t) {
   const mine = foes(u).filter(e => c4Mine(u, e)); if (mine.length && rng() < 0.35) return c4Blow(u, mine); // R2.22.2 build 2: 25 → 35%
-  launchProjectile(u, t, () => { if (!t.alive || rng() >= 0.75) return; A.status(t, 'c4', 600, { src: u }); if (t.st.c4 > 0 && !S.fast) dmgNum(t, '💣 C4', { crit: true }); }, u.skin === 'c4_hk' ? 'c4hk' : 'c4'); /* R3.10 build 9 해커 C4 투사체 */ // 피해 없음 · R2.22.2 build 6: C4 모양의 큰 탄 (예전엔 기본 탄이라 잘 안 보였다)
+  launchProjectile(u, t, () => { if (!t.alive || rng() >= 0.75) return; A.status(t, 'c4', 600, { src: u, L: [...c4By(t).filter(x => x !== u && x.alive), u] }); if (t.st.c4 > 0 && !S.fast) dmgNum(t, '💣 C4', { crit: true }); }, u.skin === 'c4_hk' ? 'c4hk' : 'c4'); /* R3.10 build 9 해커 C4 투사체 */ // 피해 없음 · R2.22.2 build 6: C4 모양의 큰 탄 (예전엔 기본 탄이라 잘 안 보였다)
 }
 function c4Blow(u, L) { // C4 마다 그 자리 반경 2.5칸 · 공격력 100% · 붙어 있던 적은 무작위 방향 3칸 넉백 (큰 폭발 그림 · 숫자는 4개까지)
   const k6 = enh6(u) && L.length >= 3 ? 1.3 : 1, R = 2.5 * CFG.CELL * k6, atk = effAtk(u) * k6 * (1 + rnV(u, 'c40') / 100); /* R3.5 랭크 6 [연쇄 기폭] */ let n = 0; if (!S.fast) { dmgNum(u, '💥 기폭!', { crit: true, stamp: true }); shake(true); } sfx('death');
-  L.forEach(e => { e.st.c4 = 0; delete e.st.c4X; drawUnit(e); const x = e.x, y = e.y, big = n++ < 2;
+  L.forEach(e => { const q = c4By(e).filter(x => x !== u && x.alive); if (q.length) e.st.c4X = { src: q[q.length - 1], L: q }; else { e.st.c4 = 0; delete e.st.c4X; } drawUnit(e); const x = e.x, y = e.y, big = n++ < 2;
     if (!S.fast) { if (big) fxAt('fx-boom', x, y, 650, { width: R * 2 + 'px', height: R * 2 + 'px' }); else fxRing(x, y, R, 'rgba(255,140,40,.9)', 500, 10); } // 큰 폭발 DOM 은 2개까지 · 나머지는 캔버스 원
     foes(u).forEach(f => { if (Math.hypot(f.x - x, f.y - y) <= R + unitRadius(f) && dealDamage(u, f, atk, { skill: true, noCrit: true, lite: !big }) > 0 && big && !S.fast) hitFx(u, f, true); });
     if (e.alive) { const a = rng() * Math.PI * 2; A.knock(u, e, 3, Math.cos(a), Math.sin(a)); } });
@@ -22118,7 +22120,7 @@ function wolfTick(u, dt) {
   const e = L[Math.floor(rng() * L.length)], bd = backDir(e.side), a = Math.atan2(bd.y, bd.x) + (rng() - 0.5) * 2.1, off = bodySeparation(u, e) + 0.3 * CFG.CELL; // 그 적의 등 뒤 (±60°)
   const x0 = u.x, y0 = u.y; physSnap(u, e.x + Math.cos(a) * off, e.y + Math.sin(a) * off); u.tgt = e; u._engaged = false; drawUnit(u);
   w.n++; if (enh6(u) && !u.wf6) { u.wf6 = 1; A.buff(u, 'wolf6', { aspd: 0.2 }, 3); } /* R2.37 build 3 랭크 6 [사냥 개시] */ const p = u.tile != null && S.place && S.place[u.side][u.tile]; if (p && p.id === 'wolf') p.wf = w.n; wolfHunt(u, w.n);
-  if (!S.fast) { wolfBlinkFx(u, x0, y0, e); dmgNum(u, '🐺 치명타 피해 +' + Math.round(w.n * 50) + '%', { crit: true }); } sfx('swing'); drawUnit(u);
+  if (!S.fast) { wolfBlinkFx(u, x0, y0, e); dmgNum(u, '🐺 치명타 피해 +' + Math.round(w.n * 100) + '%', { crit: true }); } sfx('swing'); drawUnit(u);
 }
 function wolfBlinkFx(u, x0, y0, e) { // R2.24 build 3: 그림자 줄기 (캔버스) · 출발 · 도착 고리 (캔버스) · 대상에 발톱 자국 3줄 (작은 DOM · transform · opacity 만) · 몸이 튀어나오듯 (WAAPI)
   const now = performance.now(); FXC.beams.push({ x0, y0, x1: u.x, y1: u.y, t0: now, ms: 380, c1: 'rgba(60,30,100,.45)', w1: 26, c2: 'rgba(235,225,255,.95)', w2: 5 });
@@ -22220,13 +22222,13 @@ function dimOpen(u, t) {
   [u, t].forEach(x => { clearTelegraph(x); if (x.el) x.el.classList.add('in-realm'); if (!S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6, true); });
   if (!S.fast) dmgNum(t, '🌌 아공간', { crit: true, stamp: true }); drawUnit(u); drawUnit(t);
 }
-function dimTick(u, dt) { const d = u.dm; d.left -= dt; if (d.left <= 0 || !d.t.alive) dimClose(u); }
+function dimTick(u, dt) { const d = u.dm; d.left -= dt; if (d.left <= 0 || !d.t.alive || d.t.dmBy !== u) dimClose(u); } /* R4.7 dmBy: 대상이 안에서 변신하면 차원 지후만 남아 아무도 못 때리던 것 */
 function dimLost(x) { // 끌려간 대상이 확인: 데려간 지후가 사라졌으면 (10웨이브 정리 · 업그레이드 · 합체 · 변신은 onDeath 를 거치지 않는다) 혼자 풀려난다
   const b = x.dmBy; if (b.alive && b.dm && b.dm.t === x) return; x.dmBy = null; x.realm = 0; x.st.realm = x.st.silence = x.st.fear = 0; delete x.buffs.realmSlow; x._fxT = null; if (x.el) x.el.classList.remove('in-realm'); if (!S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x);
 }
 function dimClose(u) {
-  const d = u.dm; if (!d) return; u.dm = null; if (u.id === 'dimension' && u.alive && enh6(u)) heal(u, u, u.maxHp * 0.5); /* R2.36 build 5 랭크 6 [차원 회귀] */ u.speed = d.sp; u.realm = 0; u.st.realm = 0; u.st.silence = 0; d.t.st.silence = 0; /* R2.25.4: 아공간이 끝나면 [침묵]도 */ A.portrait(u, u.def.portrait);
-  [u, d.t].forEach(x => { if (x !== u) { x.dmBy = null; x.realm = 0; x.st.realm = 0; x.st.fear = 0; delete x.buffs.realmSlow; } if (x.el) x.el.classList.remove('in-realm'); if (x.alive && !S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x); });
+  const d = u.dm; if (!d) return; u.dm = null; if (u.id === 'dimension' && u.alive && enh6(u)) heal(u, u, u.maxHp * 0.5); /* R2.36 build 5 랭크 6 [차원 회귀] */ u.speed = d.sp; u.realm = 0; u.st.realm = 0; const mine = d.t.dmBy === u; for (const x of mine ? [u, d.t] : [u]) if (!(x.st.silence > Math.max(0, d.left) + 0.1)) x.st.silence = 0; /* R4.7: 다른 지후가 건 더 긴 [침묵] 은 남긴다 */ /* R2.25.4: 아공간이 끝나면 [침묵]도 */ A.portrait(u, u.def.portrait);
+  (mine ? [u, d.t] : [u]).forEach(x => { if (x !== u) { x.dmBy = null; x.realm = 0; x.st.realm = 0; x.st.fear = 0; delete x.buffs.realmSlow; } if (x.el) x.el.classList.remove('in-realm'); if (x.alive && !S.fast) fxRing(x.x, x.y, 1.1 * CFG.CELL, 'rgba(123,63,224,.95)', 420, 6); drawUnit(x); });
 }
 const OC_FINALE = 'icons/pt/OC_FINALE-cdf670d4.webp'; // R3.1 build 5 오케스트라 [피날레] 연출 그림 (사용자 그림)
 // ── R3.1 build 5 신규 지후 도우미 ──
@@ -22251,7 +22253,7 @@ function lmHit(u, t) { const m = u.lm; if (!m || !t || !t.def) return; const red
 function lmSkill(u) { const m = u.lm; if (!m) return; const pure = enh6(u) && (m.r + m.b) > 0 && (!m.r || !m.b) ? 1.5 * (1 + rnV(u, 'litmus0') / 100) : (1 + rnV(u, 'litmus0') / 100), L = friends(u).filter(a => a.alive), now = performance.now(), sh = 400 * pure * lvMult(u.lv || 1); /* R3.7: 600 → 400 */ /* R3.5 랭크 6 [순도 100%] */
   const beam = (a, red) => { if (!S.fast) FXC.beams.push({ x0: u.x, y0: u.y, x1: a.x, y1: a.y, t0: now, ms: 460, c1: red ? 'rgba(230,40,70,.45)' : 'rgba(60,110,255,.45)', w1: 16, c2: red ? 'rgba(255,220,225,1)' : 'rgba(220,230,255,1)', w2: 4 }); };
   L.slice().sort((a, b) => effAtk(b) - effAtk(a)).slice(0, m.r).forEach(a => { A.buff(a, 'lmAtk', { atk: 0.2 * pure }, 7); /* R3.7: 25 → 20% */ beam(a, true); });
-  L.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, m.b).forEach(a => { a.shield = (a.shield || 0) + sh; drawUnit(a); beam(a, false); for (let k = 1; k <= 7; k++) A.later(k, () => { if (a.alive && a.shield > 0) { a.shield = Math.max(0, a.shield - sh / 7); drawUnit(a); } }); });
+  L.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, m.b).forEach(a => { a.shield = (a.shield || 0) + sh; drawUnit(a); beam(a, false); const br = a.shBr | 0; for (let k = 1; k <= 7; k++) A.later(k, () => { if (a.alive && a.shield > 0 && (a.shBr | 0) === br) { a.shield = Math.max(0, a.shield - sh / 7); drawUnit(a); } }); });
   if (!S.fast) dmgNum(u, `🧪 중화! 🔴${m.r} 🔵${m.b}`, { crit: true, stamp: true }); m.r = m.b = 0; lmHead(u); }
 // 제이슨 지후: 치명타마다 공격 간격 −0.01초 (최소 0.05초 · 2초 동안 공격하지 않으면 처음으로 · 랭크 공격속도 비율은 그대로) · 반경 2칸에 처음 들어온 적 [공포] 1초 (적마다 한 번)
 function jsCrit(u) { const j = u.js; if (!j) return; j.n++; u.atkSpeed = j.base * Math.max(0.05, 0.2 - 0.01 * j.n) / 0.2; j.last = S.time; }
@@ -22480,7 +22482,7 @@ function trgDrop(u) { const L = friends(u).filter(a => a.alive); if (!L.length) 
   A.later(0.6, () => { const R = 2.5 * CFG.CELL, atk = effAtk(u); if (!S.fast) { fxRing(x, y, R, 'rgba(255,255,255,.9)', 520, 10); shake(true); }
     foes(u).forEach(e => { if (e.alive && Math.hypot(e.x - x, e.y - y) <= R + unitRadius(e) && dealDamage(u, e, atk * 6, { skill: true }) > 0 && !S.fast) hitFx(u, e, true); });
     if (!t.alive || t.trgGot) return; t.trgGot = true; t.shield = (t.shield || 0) + sh; A.buff(t, 'trgDr', { tk: -0.25, atk: 0.08 /* R3.19 */ }, 3); drawUnit(t); if (!S.fast) dmgNum(t, '🎖 보급!', { heal: true });
-    for (let k = 1; k <= 7; k++) A.later(k, () => { if (t.alive && t.shield > 0) { t.shield = Math.max(0, t.shield - sh / 7); drawUnit(t); } }); }); }
+    const br = t.shBr | 0; for (let k = 1; k <= 7; k++) A.later(k, () => { if (t.alive && t.shield > 0 && (t.shBr | 0) === br) { t.shield = Math.max(0, t.shield - sh / 7); drawUnit(t); } }); }); }
 // 마녀 지후: 사거리 안 무작위 지후 (아군 · 적) 에게 물약 · 10% 빈 물병 (아무에게나 체력 20) · 아군 = 이로운 물약 · 적 = 해로운 물약 (무지개 · 변이는 5%)
 const WITCH_GOOD = ['heal', 'str', 'prot', 'speed', 'regen'], WITCH_BAD = ['harm', 'weak', 'vuln', 'slow', 'poison'];
 function witchAttack(u) { const R = u.range + 6, inR = x => x !== u && x.alive && (x.realm || 0) === (u.realm || 0) && dist(u, x) <= R + unitRadius(x);
@@ -22669,7 +22671,7 @@ function ddPlay(u, c1, c2) { const s1 = c1 % 4, s2 = c2 % 4, m = Math.round((1 +
   if (s1 === 2) { ddFx({ k: 'ddheal', fu: u, ms: s2 === 1 ? 1500 : 1000 }); if (s2 === 0) heal(u, u, a * 2 * m); else if (s2 === 1) { for (let k = 1; k <= 5; k++) A.later(k, () => { if (u.alive) heal(u, u, a * 0.5 * m); }); } else if (s2 === 2) heal(u, u, u.maxHp * 0.15 * m); else heal(u, u, u.hp * 0.25 * m); /* R4.1 build 9: 400 · 100 · 35 · 50 → 200 · 50 · 15 · 25% */ return; }
   ddFx({ k: 'dddia', fu: u, ms: 850, col: s2 === 3 ? '#9f8cff' : s2 === 2 ? '#7cf0d0' : '#5ec8ff' });
   const sh = v => { u.shield = (u.shield || 0) + v; u.maxShield = Math.max(u.maxShield || 0, u.shield); drawUnit(u); };
-  if (s2 === 0) { sh(300 * lm * m); u.ddBoom = m; } else if (s2 === 1) { const v = 400 * lm * m; sh(v); for (let k = 1; k <= 10; k++) A.later(k, () => { if (u.alive && u.shield > 0) { u.shield = Math.max(0, u.shield - v / 10); drawUnit(u); } }); }
+  if (s2 === 0) { sh(300 * lm * m); u.ddBoom = m; } else if (s2 === 1) { const v = 400 * lm * m; sh(v); const br = u.shBr | 0; for (let k = 1; k <= 10; k++) A.later(k, () => { if (u.alive && u.shield > 0 && (u.shBr | 0) === br) { u.shield = Math.max(0, u.shield - v / 10); drawUnit(u); } }); }
   else if (s2 === 2) { sh(300 * lm * m); A.status(u, 'pure', 10); } else A.buff(u, 'ddDef', { tk: -Math.min(0.9, 0.4 * m) }, 8); }
 // R3.4 build 10 더블딜러 ♠ → ♦: 대상 앞에서 130° · 반지름 2.4칸 부채꼴을 두 번 벤다 (각 공격력 75% × 배율 · 붉은 부채꼴) · 베인 적은 4초 동안 받는 피해 +12%
 const DD_SL = { R: 2.4, HALF: 65 * Math.PI / 180, K: 0.75, TK: 0.12, T: 4 };
@@ -23284,7 +23286,7 @@ function satShield(u) { const t = u.sat && u.sat.tg; if (!t || !t.alive || t.def
 function satDr(t) { const u = t.satBy; return u && u.alive && u.sat && u.sat.orb && u.sat.tg === t && enh6(u) ? SAT.R6 : 1; } // 랭크 S [궤도 방어]
 function ultOrbit(u) { // 필살기 [궤도 방어망]
   const L = friends(u); if (!L.includes(u)) L.push(u);
-  for (const o of L) { if (!o.alive || o.def.castle) continue; if (o !== u) { o.satSh = SAT.SH; drawUnit(o); } A.buff(o, 'satU', { tk: -SAT.ULT }, SAT.ULT_T); if (!S.fast) fxRing(o.x, o.y, unitRadius(o) * 1.5, 'rgba(150,140,120,.85)', 420, 4); }
+  for (const o of L) { if (!o.alive || o.def.castle) continue; if (o !== u && !o.def.noShield) { o.satSh = Math.max(o.satSh || 0, SAT.SH); /* R4.7: 더 많은 쉴드를 줄이지 않는다 */ drawUnit(o); } A.buff(o, 'satU', { tk: -SAT.ULT }, SAT.ULT_T); if (!S.fast) fxRing(o.x, o.y, unitRadius(o) * 1.5, 'rgba(150,140,120,.85)', 420, 4); }
   if (!S.fast) dmgNum(u, '🛰 궤도 방어망', { crit: true, stamp: true });
 }
 const BLS = { MAX: 50, /* R3.14 build 13: 진영마다 판에 50개까지 */ BEST: 0.1, BEST6: 0.15, TIER: [1 / 3, 2 / 3], SP6: 0.2, CAP: 0.5, PSN: 0.2, PSN_K: 0.1, PSN_T: 5, CH_N: 2, CH_T: 3, PURE: 60, INV: 5, UP: 0.5, UP_T: 5 }; // 축복 지후: 더 좋은 축복 10% (랭크 S 15%) · 등급은 셋이 같은 확률 · 랭크 S 일반 공격 20% 로 SP +1 · 깎는 효과 한도 50% · 독 20% (공격력 10% · 5초) · 매혹 2기 3초 · 면역 60초 · 무적 5초 · +50% 5초
@@ -23390,8 +23392,8 @@ function agStart(u) { // [반중력]: 라운드 시작 때 자신을 뺀 무작�
   A.later(AG.WAIT, () => agLift(a, dur));
 }
 function agLift(a, dur) { // 공중 유닛이 된다 (사거리 3.5칸) → dur 초 뒤 내려온다
-  if (!a.alive || a.agAir) return; a.agAir = true; a.agWas = !!a.dfFly; a.dfFly = true; a.agSpd = a.speed; a.speed = AG.SPD; /* R3.15 build 3: 이동속도 2 고정 */ S.airN = true; /* R3.14 build 13: 사거리 3.5칸 고정 삭제 */ a.tgt = null; S._ix = null; if (!S.fast) dmgNum(a, '🎈 공중', { crit: true }); drawUnit(a);
-  A.later(dur, () => { if (!a.agAir) return; a.agAir = false; a.dfFly = a.agWas; if (a.agSpd != null) { a.speed = a.agSpd; a.agSpd = null; } a.tgt = null; S._ix = null; if (a.alive) { if (!S.fast) dmgNum(a, '🪂 착지', { crit: true }); drawUnit(a); } });
+  if (!a.alive || a.agAir) return; a.agAir = true; a.agWas = !!a.dfFly; a.dfFly = true; a.agSpd = a.speed; a.speed = AG.SPD * CFG.CELL; /* R4.7: 칸 단위가 빠져 거의 못 움직이던 것 */ /* R3.15 build 3: 이동속도 2 고정 */ S.airN = true; /* R3.14 build 13: 사거리 3.5칸 고정 삭제 */ a.tgt = null; S._ix = null; if (!S.fast) dmgNum(a, '🎈 공중', { crit: true }); drawUnit(a);
+  A.later(dur, () => { if (!a.agAir) return; a.agAir = false; a.dfFly = !a.gvFly && gvAir(a); /* R4.7: [과중력] 과 겹쳐도 원래 공중 지후는 다시 난다 */ if (a.agSpd != null) { a.speed = a.agSpd; a.agSpd = null; } a.tgt = null; S._ix = null; if (a.alive) { if (!S.fast) dmgNum(a, '🪂 착지', { crit: true }); drawUnit(a); } });
 }
 const GRW = { T: 15, DF: 40, RK: 1, /* R3.19: 10 → 15초 · 랭크마다 −0.5 → −1초 · 디펜스 40초 */ K6: 0.5, UT: 7 }; /* R3.14 build 13: 12 → 10초 · 랭크마다 −1 → −0.5초 */ // 성장 지후: 12초 뒤 (R3.10 build 7: 15 → 12) [성장] (랭크가 오를 때마다 −1초 · R3.10) · 랭크 S 양분 +1 확률 50% · 필살기 7초
 const grwT = enh => (isDf() ? GRW.DF : GRW.T) - GRW.RK * (Math.max(1, enh || 1) - 1); // 성장까지 걸리는 시간 (A 15 · A+ 14 · S 13 · SS 12 · SSS 11초)
@@ -23585,7 +23587,7 @@ function taxDraw(c, e, p, W) { /* 2D 층: 왼쪽 → 오른쪽 초록 세로 선
 // [디버프 감소] dbK(u) = 받는 비율 (buffSum 의 깎는 버프 · effAtk · dealDamage 의 취약 · 약화 · 동상 · 졸음)
 const BK = { DR: 0.2, DR6: 0.3, DB: 0.6, ATK: 0.1, IV: 0.2, RZN: 5 }, WK = { X6: 0.1, DB: 0.8, DBT: 20, RZ: 1.25, RZS: 3 }; /* 흑기사 · 백기사 수치 · RZN [공명] 조건 첫 지휘 수 · RZS 백기사 스킬 수 · X6 랭크 S 호위 추가 감소 */
 const knQ = side => { const K = S.kn || (S.kn = {}); return K[side] || (K[side] = { w: 0, b: 0, on: 0 }); }; /* [공명] 진척 (판 동안 누적 · 진영마다) */
-function knRz(m) { if (!m.wkRz) { m.wkRz = 1; m.atk *= WK.RZ; m.maxHp = Math.round(m.maxHp * WK.RZ); m.hp = Math.round(m.hp * WK.RZ); } m.bkRes = 1; m._fxT = null; if (m.def.portraitRz) A.portrait(m, m.def.portraitRz); if (m.el) drawUnit(m); } /* [공명] 모습 (불타는 초상화) */
+function knRz(m) { if (!m.wkRz) { m.wkRz = 1; m.atk *= WK.RZ; m.maxHp = Math.round(m.maxHp * WK.RZ); if (m.baseMaxHp) m.baseMaxHp = Math.round(m.baseMaxHp * WK.RZ); /* R4.7: 절상이 풀려도 남게 */ m.hp = Math.round(m.hp * WK.RZ); } m.bkRes = 1; m._fxT = null; if (m.def.portraitRz) A.portrait(m, m.def.portraitRz); if (m.el) drawUnit(m); } /* [공명] 모습 (불타는 초상화) */
 function knCheck(side) { const q = knQ(side); if (q.on || q.w < WK.RZS || !q.b) return; q.on = 1; /* 그때부터 판 끝까지 */
   for (const u of S.units) { if (!u.alive || u.side !== side || u.id !== 'wknight' || !u.wkM) continue; const bk = u.wkM.find(m => m.id === 'bknight' && m.alive); if (!bk) continue; knRz(u); knRz(bk); if (!S.fast) { A.ring(u.x, u.y, 1.5); dmgNum(u, '⚔ 공명', { crit: true }); } } }
 function dbK(u) { return u.bkRes ? 0 : 1 - Math.max(u.bkT > S.time ? u.bkDb || 0 : 0, u.wkDT > S.time ? u.wkDb || 0 : 0); } /* [디버프 감소] 받는 비율 (공명 = 0) */
@@ -26237,9 +26239,10 @@ function dealDamage(src, t, amount, opts = {}) {
   if (t.satSh > 0) { const sa = Math.min(t.satSh, d - hgAbs); t.satSh -= sa; hgAbs += sa; if (t.satSh <= 0 && !S.fast) dmgNum(t, '🛰 쉴드 깨짐', { crit: true }); } /* R3.9 build 5 인공위성 쉴드 (따로 계산) */
   const hadShield = t.shield > 0, abs = opts.pure ? 0 : Math.min(t.shield, d - hgAbs); /* R3.4 build 8 고정 피해 (opts.pure): 받는 피해 감소 · 쉴드 무시 */ t.shield -= abs; let hpDmg = d - hgAbs - abs;
   if (t.def.metal && hpDmg > 0) { hpDmg = crit && !rnV(t, 'metal0') ? 4 : 2; d = hgAbs + abs + hpDmg; } /* R2.30 메탈 지후: 체력은 2 (치명타 4) 만 · R3.10 build 2: 쉴드는 원래 피해만큼 깎인다 */
+  if (hadShield && t.shield <= 0) { t.guardSh = false; t.shBr = (t.shBr | 0) + 1; } /* R4.7: 보호막이 깨지면 면역도 끝 · 깨진 횟수 (줄어드는 쉴드가 새 쉴드를 깎지 않게) */
   if (hadShield && t.shield <= 0 && t.def.portraitBroken && t.el) { A.portrait(t, t.def.portraitBroken); /* R2.29: 캔버스도 */ dmgNum(t, '쉴드 깨짐', { crit: true }); }
   if (hadShield && t.shield <= 0 && t.id === 'shield' && enh6(t)) shieldBurst(t); // 랭크 6 [파편 폭발]
-  t.hp -= opts.floor != null ? Math.min(hpDmg, Math.max(0, t.hp - t.maxHp * opts.floor)) : hpDmg;
+  const hpB4 = Math.max(0, t.hp); /* 흡혈: 넘친 피해 제외 */ t.hp -= opts.floor != null ? Math.min(hpDmg, Math.max(0, t.hp - t.maxHp * opts.floor)) : hpDmg;
   if (src && src.id === 'lament' && hpDmg > 0 && src !== t) cqAdd('lament', 'dmg', hpDmg, src.side); /* R4.4 애도해라! */ /* R3.3 build 7 floor: 이 피해로는 최대 체력 floor 아래로 안 떨어진다 (오케스트라 피날레) */
   if (t.st.sleep > 0 && d > 0) { t.sleepDmg = (t.sleepDmg || 0) + d; if (t.sleepDmg >= 200) t.st.sleep = 0; } // [수면]: 200 이상 맞으면 깬다 (R2.19: 150 → 200)
   if (d > 0) { S.lastDmgAt = S.time; t.dmgTaken = (t.dmgTaken || 0) + d; if (src) src.dmgDealt = (src.dmgDealt || 0) + d; }
@@ -26256,9 +26259,9 @@ function dealDamage(src, t, amount, opts = {}) {
   drawUnit(t);
   if (hgPop) { t.hg = null; hgBurst(t); } // R2.22 수은 보호막이 깨졌다
   if (hpDmg > 0 && src && src !== t && src.alive && evN(src.side, 'leech')) heal(src, src, hpDmg * evN(src.side, 'leech') / 100); // 피의 갈증 (이벤트 모드 · 15 · 20 · 25%)
-  if (hpDmg > 0 && src && src !== t && src.alive && src.def.lifesteal) heal(src, src, Math.min(hpDmg, Math.max(0, t.hp + hpDmg)) * (src.def.lifesteal + rnV(src, 'arcane0') / 100));
+  if (hpDmg > 0 && src && src !== t && src.alive && src.def.lifesteal) heal(src, src, Math.min(hpDmg, hpB4) * (src.def.lifesteal + rnV(src, 'arcane0') / 100));
   if (hpDmg > 0 && src && src !== t && src.alive && !opts.skill && !opts.dot && dfHas(src, 'blood')) dfHeal(src, hpDmg * 0.1); // R2.34 build 2 디펜스 [피의 갈증] // R2.20 아케인: 체력에 입힌 피해 (쉴드 · 넘친 피해 제외)
-  if (hpDmg > 0 && src && src !== t && src.alive && src.side !== t.side && src.rnL && src.rnL.ls) heal(src, src, Math.min(hpDmg, Math.max(0, t.hp + hpDmg)) * src.rnL.ls); /* R3.19 룬 */
+  if (hpDmg > 0 && src && src !== t && src.alive && src.side !== t.side && src.rnL && src.rnL.ls) heal(src, src, Math.min(hpDmg, hpB4) * src.rnL.ls); /* R3.19 룬 */
   if (refl > 0 && src.alive) dealDamage(t, src, refl, { reflect: true, noCrit: true });
   if (t.gpu && src && src !== t && src.alive && src.melee && src.side !== t.side && !opts.skill && !opts.dot && !opts.reflect) gpuBurn(t.gpu.by, src, EXY.KM); if (src && src.gpu && src !== t && t.alive && src.side !== t.side && !opts.skill && !opts.dot && !opts.reflect) gpuBurn(src.gpu.by, t, src.gpu.by && enh6(src.gpu.by) ? EXY.K6 : EXY.K); /* R3.15 build 3 [발열]: 근접 반격 화상 · 칩 가진 아군의 일반 공격 화상 */ // R2.20 [GPU 칩] 10초 뒤
   if (t.sinkN > 0 && d > 0 && t.alive && !opts.sink) slSinkPop(src, t, opts); /* R3.4 build 8 [침잠] */
@@ -26311,6 +26314,9 @@ function bikerRush(u, dt) { // 폭주족 지후 (R2.10.2): 초당 50칸 · 모�
 }
 function heal(src, t, amount) { if (!t.alive || t.st.noheal > 0 || t.def.noHeal) return; if (t.rnL && t.rnL.hl) amount *= 1 + t.rnL.hl; if (S.art) amount *= artHealM(t); /* R3.4 build 6 지후교 바이블 */ // [회복 불가] · R2.30 메탈 지후
   const h = Math.min(t.maxHp - t.hp, Math.round(amount * (t.st.vweak > 0 ? 0.4 : 1))); t.hp += h; /* 약화 (독): 회복 −60% */ dmgNum(t, h, { heal: true }); drawUnit(t); }
+const DB_SELF = new Set(['whU', 'taxBust']); /* 자기 능력의 대가로 스스로 깎는 것 (면역이어도 받는다) */
+function dbHarm(v) { let bad = false; for (const k in v) { const n = v[k]; if (typeof n !== 'number' || !n) continue; if (k === 'tk') { if (n > 0) bad = true; else return false; } else if (k === 'atk' || k === 'aspd' || k === 'spd' || k === 'dodge' || k === 'crit' || k === 'critB') { if (n < 0) bad = true; else return false; } } return bad; } /* 깎기만 하는 버프인가 (ultCleanse 와 같은 기준) */
+function dbOff(t) { return !!(immune(t) || t.st.pure > 0 || t.st.inv > 0 || t.st.dive > 0 || t.st.gdsh > 0 || t.st.nou > 0 || (t.guardSh && t.shield > 0)); } /* 지금 디버프를 막는가 (addStatus 와 같은 기준) */
 function immune(t) { return !!(t.bkRes || (t.def.immune && t.def.immune(t))); } /* R3.17 build 7 [공명] */
 // 전작 7.6.4 규칙: 빙결 · 기절은 걸려 있는 동안 새로 걸리지 않고, 풀린 뒤 0.5초 동안 다시 걸리지 않는다
 const CC_IMMUNE_SEC = 0.5;
@@ -26328,7 +26334,7 @@ function addStatus(t, key, sec, extra) {
   if (STATUS[key] && STATUS[key].block && (blocked(t) || t._ccImm > 0)) return;
   if (key === 'stealth' && t.st.spot > 0) return; /* R3.2 build 8 [포착]: 은신 불가 */
   if (extra && extra.stack) { const L = (t.stk || (t.stk = {}))[key] || (t.stk[key] = []); L.push({ left: sec, acc: 0, dps: extra.dps, src: extra.src || null }); t.st[key] = Math.max(t.st[key] || 0, sec); t._fxT = null; drawUnit(t); return; } // 중첩: 따로 계산
-  t.st[key] = Math.max(t.st[key] || 0, sec); if (extra) t.st[key + 'X'] = extra; t._fxT = null; /* R3.4 build 7: 아이콘을 바로 (0.2초 묶음을 기다리지 않게) */ drawUnit(t);
+  if (key === 'vuln' && t.st.vuln > 0) extra = { amt: Math.max((t.st.vulnX && t.st.vulnX.amt) || 0.3, (extra && extra.amt) || 0.3) }; /* R4.7 [취약]: 약한 것이 센 것을 덮지 않는다 */ t.st[key] = Math.max(t.st[key] || 0, sec); if (extra) t.st[key + 'X'] = extra; t._fxT = null; /* R3.4 build 7: 아이콘을 바로 (0.2초 묶음을 기다리지 않게) */ drawUnit(t);
 }
 function killUnit(u) {
   botMind.unitDown(u);
@@ -26381,13 +26387,13 @@ const A = {
     const el = document.createElement('div'); el.className = cls; el.style.left = u.x + 'px'; el.style.top = u.y + 'px'; el.style.width = el.style.height = cells * 2 * CFG.CELL + 'px'; $('field').appendChild(el);
     S.zones.push({ side: u.side, x: u.x, y: u.y, r: cells * CFG.CELL, left: sec, el, buff });
   },
-  buff: (u, key, v, sec) => { if (!u.alive) return; u.buffs[key] = { ...v, left: sec }; u._fxT = null; drawUnit(u); }, // 같은 key 는 새로 덮는다
+  buff: (u, key, v, sec) => { if (!u.alive || (dbHarm(v) && !DB_SELF.has(key) && dbOff(u))) return; /* R4.7: 능력치를 깎는 효과도 디버프 면역이 막는다 */ u.buffs[key] = { ...v, left: sec }; u._fxT = null; drawUnit(u); }, // 같은 key 는 새로 덮는다
   cut: (t, f, sec) => { if (!t.alive || immune(t) || t.def.stainless || t.st.inv > 0 || t.guardSh && t.shield > 0) return; t.cuts.push({ f, left: sec }); t.st.lacer = Math.max(t.st.lacer || 0, sec); recut(t); },
   cross: u => friends(u).filter(a => a !== u && a.tile != null && u.tile != null && Math.abs(Math.floor(a.tile / CFG.COLS) - Math.floor(u.tile / CFG.COLS)) + Math.abs(a.tile % CFG.COLS - u.tile % CFG.COLS) === 1), // 십자 (앞뒤좌우 칸)
   alone: u => { if (u.tile == null) return false; const r = Math.floor(u.tile / CFG.COLS), c = u.tile % CFG.COLS; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= CFG.ROWS || cc >= CFG.COLS) continue; if (S.place[u.side][rr * CFG.COLS + cc]) return false; } return true; }, // 인접 8칸이 비었나
   transform: (u, id, lv = u.lv, keepSlot) => { // 선물 · 성장 지후: 다른 지후로 변한다 (같은 레벨(성장은 +1) · 체력 가득 · 같은 자리)
-    const slot = !keepSlot && u.tile != null && S.place && S.place[u.side][u.tile]; if (slot && slot.id === u.id) { slot.id = id; slot.lv = Math.max(slot.lv || 1, lv); } // 배치 기록도 바꿔서 다음 라운드부터 계속 변신한 지후로 나온다
-    const n = makeUnit(u.side, id, lv, u.x, u.y), old = u.el, keep = { uid: u.uid, tile: u.tile, x: u.x, y: u.y, xPrev: u.x, yPrev: u.y, _sidestep: u._sidestep, df2A: u.df2A };
+    const slot = !keepSlot && u.tile != null && S.place && S.place[u.side][u.tile]; if (slot && slot.id === u.id) { slot.id = id; slot.lv = Math.max(slot.lv || 1, lv - (u.grwU | 0)); /* R4.7: 성장 필살기로 잠깐 오른 레벨은 배치에 남기지 않는다 */ } // 배치 기록도 바꿔서 다음 라운드부터 계속 변신한 지후로 나온다
+    if (u.coP) RN_K = 'm'; const n = makeUnit(u.side, id, lv, u.x, u.y), old = u.el; RN_K = ''; const keep = { uid: u.uid, tile: u.tile, x: u.x, y: u.y, xPrev: u.x, yPrev: u.y, _sidestep: u._sidestep, df2A: u.df2A, ...trKeep(u) };
     clearTelegraph(u); (u.fx || []).forEach(e => e.remove()); if (u.ufxEl) u.ufxEl.remove();
     Object.keys(u).forEach(k => delete u[k]); Object.assign(u, n, keep);
     if (u.df2A) coUpMake(u); /* R3.10 build 11 변신해도 영구 업그레이드는 그대로 */
@@ -28474,7 +28480,7 @@ function cvShot(c, p, X, Y, flip, ew) { // 투사체 한 발
   else if (cls === 'bb') { c.fillStyle = '#2d4fa3'; c.beginPath(); c.arc(X, Y, 6.5, 0, Math.PI * 2); c.fill(); c.fillStyle = '#f4f6fb'; c.beginPath(); c.arc(X, Y, 4.5, 0, Math.PI * 2); c.fill(); }
   else if (cls === 'batR' || cls === 'batB') { c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = '#111318'; c.fillRect(-11, -7, 22, 14); c.fillStyle = cls === 'batR' ? '#ff2a6d' : '#22d3ff'; c.fillRect(-9, -5, 18, 10); c.fillStyle = '#111318'; c.fillRect(11, -3, 3, 6); c.restore(); } /* R3.9 build 4 RC 지후 배터리 */
   else if (cls === 'msl') { c.globalAlpha = 0.6; c.drawImage(cvGlow([0.1, 0.35, 0.8], '#ff8a3d'), X - 13, Y - 13, 26, 26); c.globalAlpha = 1; rot(18, 6, '#ff2a6d'); } /* 드론 알파 미사일 */
-  else if (cls === 'grw') { const t = p.target, tx = t ? t.x : p.x, ty = t ? t.y : p.y, L = Math.hypot(tx - p.sx, ty - p.sy) || 1, f = clamp(Math.hypot(p.x - p.sx, p.y - p.sy) / L, 0, 1), o = Math.sin(f * Math.PI) * 46, wx = p.x - (ty - p.sy) / L * o, wy = p.y + (tx - p.sx) / L * o, qx = W.x(wx, wy), qy = W.y(wx, wy); c.globalAlpha = 0.5; c.fillStyle = '#ffe680'; c.beginPath(); c.arc(qx, qy, 9, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; c.fillStyle = '#ffd21a'; c.beginPath(); c.arc(qx, qy, 5, 0, Math.PI * 2); c.fill(); } /* R3.9 build 5 성장 지후 양분: 곡선 */
+  else if (cls === 'grw') { const t = p.target, tx = t ? t.x : p.x, ty = t ? t.y : p.y, L = Math.hypot(tx - p.sx, ty - p.sy) || 1, f = clamp(Math.hypot(p.x - p.sx, p.y - p.sy) / L, 0, 1), o = Math.sin(f * Math.PI) * 46, wx = p.x - (ty - p.sy) / L * o, wy = p.y + (tx - p.sx) / L * o, qx = CV.W.x(wx, wy), qy = CV.W.y(wx, wy); c.globalAlpha = 0.5; c.fillStyle = '#ffe680'; c.beginPath(); c.arc(qx, qy, 9, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; c.fillStyle = '#ffd21a'; c.beginPath(); c.arc(qx, qy, 5, 0, Math.PI * 2); c.fill(); } /* R3.9 build 5 성장 지후 양분: 곡선 */
   else if (cls === 'shell') { c.fillStyle = '#2b2f36'; c.beginPath(); c.arc(X, Y, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = '#8a929c'; c.beginPath(); c.arc(X - 2.5, Y - 2.5, 2.5, 0, Math.PI * 2); c.fill(); } /* 탱크 포탄 */
   else { c.globalAlpha = 0.55; c.drawImage(cvGlow([0.05, 0.3, 0.8], col), X - 12, Y - 12, 24, 24); c.globalAlpha = 1; c.fillStyle = col; c.beginPath(); c.arc(X, Y, 4, 0, Math.PI * 2); c.fill(); }
 }
@@ -30089,7 +30095,7 @@ function beginCombat() {
     u.arcN = p.arc; u.st.arcana = 800; } else if (pr === 'buff') u.atk += 50; // 예언 (R2.7.1): 변신 (R2.8 +150% · 아르카나 하나당 +20%) · 다른 예언 지후는 공격력 +10
     evUnit(u, p);
     u.el = unitEl(u); f.appendChild(u.el); if (pr === 'on') { A.portrait(u, u.def.portraitOn); u.el.classList.add('prophet'); } drawUnit(u); S.units.push(u); if (pr === 'on' && !S.fast) dmgNum(u, `🔮 예언 성공 · 아르카나 ${p.arc}`, { crit: true }); }));
-  S.ultQi = S.spQi = 0; ttBegin(); if (S.art) artCombat(); /* R3.4 build 6 유물: 탕후루 · 전기장판 · 레벨 합 */
+  S.ultQi = S.spQi = S.slQi = 0; /* R4.7 slQi: 리플레이 2라운드부터 솔렘라멘트 모드 버튼이 빠지던 것 */ ttBegin(); if (S.art) artCombat(); /* R3.4 build 6 유물: 탕후루 · 전기장판 · 레벨 합 */
   benchSpawnExtra(); // 벤치 (?bench=50)
   fmbStart(); /* R3.0 편성판: 전투 표시 */ r3Clear();
   evCombat(); CAM.user = false; CAM.follow = !S.fast; CAM.fz = null; CAM.az = null; viewInsets(); camAutoUi(); // R2.12.2: 전투가 시작되면 카메라가 따라간다 (R2.12.3: 확대는 시작할 때 한 번)
