@@ -1,4 +1,4 @@
-# 시안 01 · 세로 전투 화면 (`/design` 에 넣을 재료)
+# 시안 (로비 쪽이 끝난 뒤) · 세로 전투 화면 (`/design` 에 넣을 재료)
 
 설계: `docs/superpowers/specs/2026-12-23-portrait-client-design.md` · 색과 부품: `docs/ui5/README.md` · 지금 가로 HUD 시안: `docs/ui5/board/Hud.dc.html`
 
