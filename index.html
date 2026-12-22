@@ -27168,8 +27168,9 @@ function df2Spawn(id, at) {
   if (el) { u.el = unitEl(u); if (u.big) u.el.classList.add('big'); el.appendChild(u.el); drawUnit(u); deployFx(u, 'drop'); }
   S.units.push(u); return u;
 }
+function dfLive() { const c = S.cw, L = profile.live; if (!c || !L || !L.arc || L.arc.kind !== 'defense' || S.fast || S.replay) return; L.wv = c.wave; L.kl = c.kills | 0; save(); } /* R4.7: 도중에 앱이 꺼져도 도착한 웨이브까지는 기록 (liveForfeit) */
 function df2Next() { // 다음 웨이브: 쓰러진 지후 다시 · 유물 초기화 · 적 줄 세우기 (보스는 맨 뒤)
-  const c = S.cw, w0 = c.wave; df2KeyGive(w0); /* R3.15: 10웨이브 전장 정리 없앰 (df2Wipe 는 남겨 둠 · 쌓인 것은 적 체력 곡선이 따라잡는다) */ c.wave++; c.t = 0; c.clr = false; c.lk = 0; engWave(); /* 엔지니어: 웨이브마다 부서진 포탑을 다시 */
+  const c = S.cw, w0 = c.wave; df2KeyGive(w0); /* R3.15: 10웨이브 전장 정리 없앰 (df2Wipe 는 남겨 둠 · 쌓인 것은 적 체력 곡선이 따라잡는다) */ c.wave++; dfLive(); c.t = 0; c.clr = false; c.lk = 0; engWave(); /* 엔지니어: 웨이브마다 부서진 포탑을 다시 */
   if (c.ne > 0) { c.rbW = true; c.ros.forEach(r => { if (r.px != null && !df2Unit(r)) df2Reborn(r); }); } else df2RebornAll(); /* R3.13 build 4: 적이 남은 채 웨이브가 넘어가면 쓰러진 지후는 필드의 적을 모두 잡은 뒤에 (예전: 바로 다시 생겼다) · build 6: 전장 정리로 치운 지후 (r.px) 는 바로 (예전: 정리 때 모두 사라졌다) */
   for (const u of S.units) if (u.id === 'combo') { u.comboN = 0; cmbSet(u); } /* R3.7 build 3: 콤보 누적만은 웨이브마다 초기화 */
   c.ros.forEach(r => { const u = df2Unit(r); if (u && u.id === 'sommelier' && !u.ovl) smPour(u); }); /* 웨이브 = 라운드: 와인 */
@@ -27480,7 +27481,7 @@ function coSpawn(id, o) { // o: { s 길 위 자리, k 체력 배수 }
 function coNext() { // 다음 웨이브 (15초마다 · 적이 남아 있어도)
   const c = S.cw, w0 = c.wave; coKey(w0);
   if (w0 && w0 % DF2.WIPE === 0) coBuff(); /* R3.15: 전장 정리 없앰 · 보급만 */
-  c.wave++; c.t = 0; c.clr = false; engWave(); /* 엔지니어: 웨이브마다 부서진 포탑을 다시 */
+  c.wave++; dfLive(); c.t = 0; c.clr = false; engWave(); /* 엔지니어: 웨이브마다 부서진 포탑을 다시 */
   coEach(() => c.ros.forEach(r => { if (!df2Unit(r)) df2Reborn(r); }));
   for (const u of S.units) if (u.id === 'combo') { u.comboN = 0; cmbSet(u); }
   coEach(() => c.ros.forEach(r => { const u = df2Unit(r); if (u && u.id === 'sommelier' && !u.ovl) smPour(u); }));
@@ -30274,6 +30275,9 @@ function liveForfeit() { // 지난 판을 다 끝내지 않고 나갔으면 패�
   const L = profile.live; if (!L || !L.deck) { delete profile.live; return false; }
   const ml = L.maxLives || CFG.LIVES; matchBase({ deck: L.deck, evOn: false, arc: L.arc || null, persona: L.persona, botD: L.botD | 0, maxLives: ml, lives: { a: 0, e: (L.lives && L.lives.e) || ml } });
   Object.assign(S, { nick: L.nick || { a: profile.nick, e: '봇' }, lvl: L.lvl || { a: profile.level, e: profile.level }, pf: L.pf || { a: {}, e: {} }, hist: Array.isArray(L.hist) ? L.hist : [], round: L.round || 1, boost: false, quit: true }); RP.rounds = [];
+  if (L.arc && L.arc.kind === 'defense') { /* R4.7: 디펜스는 도착한 웨이브까지 기록 (예전엔 기록이 사라지고 소식에 0웨이브로 올라갔다) */
+    const w = L.wv | 0, mt = L.arc.mate || {}; S.cw = { df: true, v2: true, me: 'a', wave: w, kills: L.kl | 0, keyN: 0, lives: 0, ros: [], gone: {}, coB: {}, coI: 0, mate: { nick: mt.nick || '동료', lv: mt.lv || 1 }, co: L.arc.co ? [null, { ros: [], deck: L.deck.e || [] }] : null };
+    endMatch(false, w ? `게임이 도중에 끊겨 ${w}웨이브까지 기록했어요` : ''); banner(w ? `🏳 지난 디펜스는 ${w}웨이브까지 기록했어요` : '🏳 지난 디펜스를 끝내지 않고 나갔어요'); return true; }
   endMatch(false, '게임 도중 나가서 패배로 처리됐어요'); banner('🏳 지난 판을 끝내지 않고 나가서 패배로 처리됐어요'); return true;
 }
 /* R3.11 build 7: 공중 유닛이 든 봇 덱에게 처음 졌을 때 한 번 안내 */
@@ -32621,12 +32625,12 @@ const spBonusN = () => Math.max(0, Math.floor((spGet().xp - SP_N * SP_STEP) / SP
 const spReady = () => Math.max(0, spTier() - spGet().cl) + Math.max(0, spBonusN());
 const spRwLabel = r => r.gold ? `● ${r.gold.toLocaleString()}` : r.dia ? `◆ ${r.dia}` : ITEMS[r.item].name.replace(' (임시 운빨 테스트기)', '');
 const spRwIcon = r => r.gold ? ['●', '#ffc94a'] : r.dia ? ['◆', '#7cc8ff'] : [ITEMS[r.item].icon, r.item === 'legendRand' ? '#ffd34d' : '#c89bff'];
-function spAdd(n, why) { if (!(n > 0) || !profile.nick) return; const p = spGet(), t0 = spTier(); p.xp += n; save(); const t1 = spTier(); if (t1 > t0) banner(`🎖 시즌 패스 ${t1}단계 달성! · 로비에서 보상 받기`); else if (why) banner(`🎖 시즌 패스 +${n} PP · ${why}`); }
+function spAdd(n, why, wait = 0) { /* R4.7: 점수는 바로 · 알림만 wait ms 뒤 (늦게 넣으면 바로 새로고침할 때 사라졌다) */ if (!(n > 0) || !profile.nick) return; const p = spGet(), t0 = spTier(); p.xp += n; save(); const t1 = spTier(), say = () => { if (t1 > t0) banner(`🎖 시즌 패스 ${t1}단계 달성! · 로비에서 보상 받기`); else if (why) banner(`🎖 시즌 패스 +${n} PP · ${why}`); }; if (wait) setTimeout(say, wait); else say(); }
 function spMatch(kind, win) { // 경기 끝 (전투기록과 같은 자리)
   if (sandboxLike() || kind === 'tutorial') return;
   if (kind === 'friendly') { if (!win) return; const p = spGet(), d = todayKey(); if (p.fd !== d) { p.fd = d; p.fn = 0; } if (p.fn >= SP_XP.friendlyCap) return; p.fn++; return spAdd(SP_XP.friendly, '친선전'); }
   if (!win) return; // 지면 PP 없음
-  const n = (kind === 'normal' ? SP_XP.win : SP_XP.arcWin) * boostX(); setTimeout(() => spAdd(n, kind === 'normal' ? (win ? '일반전 승리' : '일반전') : '아케이드'), 900); }
+  const n = (kind === 'normal' ? SP_XP.win : SP_XP.arcWin) * boostX(); spAdd(n, kind === 'normal' ? (win ? '일반전 승리' : '일반전') : '아케이드', 900); }
 function spClaim(upto) { const p = spGet(), last = Math.min(upto, spTier()); let n = 0;
   for (let i = p.cl; i < last; i++) { const r = SP_RW[i]; if (r.gold) profile.gold += r.gold; if (r.dia) profile.dia += r.dia; if (r.item) profile.items[r.item] = (profile.items[r.item] || 0) + 1; n++; }
   if (last > p.cl) p.cl = last; const b = upto > SP_N ? Math.max(0, spBonusN()) : 0; if (b) { profile.dia += 50 * b; p.bx += b; }
@@ -32806,7 +32810,7 @@ $('lobbyAv').addEventListener('click', e => { e.stopPropagation(); openCustom();
 // matches/<id> 에 code (6자리) · rule (JSON 문자열 { rk own|A|SSS, art, ult, hp }) · hostX · guestX (JSON 문자열 { b 버전, r 덱 랭크, a 유물, s 스킨 }) 를 더한다
 // 상태: room (빈 방 · guest '') → invite (친구에게 신청) → accepted (둘이 로비) → playing → done · declined (방장이 room 으로 되돌림) · cancel (방을 닫음)
 // 신청 중 · 받는 중에는 화면 전체를 막고 · 인게임 (S.phase) 에 들어가면 바로 끝낸다 (fmGuard) · 규칙이 없는 예전 방 · 온라인 일반전은 FM_OLD
-const FM_INVITE_SEC = 20, NET_GONE_MS = 50000, NET_SPEC_GONE_MS = 120000;
+const FM_INVITE_SEC = 20, NET_GONE_MS = 50000, NET_SPEC_GONE_MS = 120000, NET_MINE_MS = 30000;
 const FM = { pending: null, unsub: null, timer: 0 };
 const FM_DEF = { rk: 'own', art: 1, ult: 1, hp: 4, rn: 1 }, FM_OLD = { rk: 'none', art: 0, ult: 0, hp: 3, rn: 0 }; /* R3.17 룬 켜기 (방장) */
 const FM_RK = [['own', '내 랭크'], ['A', '모두 A'], ['SSS', '모두 SSS']], FM_HP = [3, 4, 5];
@@ -32837,8 +32841,9 @@ function fmXRead(str, deck) { let o = null; try { o = typeof str === 'string' &&
   return { b: String(o.b || ''), r, a, s, n: runeUnpack(o.n) }; /* R3.17 룬 (예전 버전 상대는 null) */
 }
 const fmBusy = () => !!(FL.id || FM.pending); // 신청 중 · 받는 중 · 로비
+const fmMatching = () => MM.on || !!MM.pre || $('mmOv').classList.contains('show'); /* R4.7: 온라인 상대를 찾는 중 (S.phase 는 아직 idle) */
 function fmGuard() { // 1초마다: 신청 · 로비 중에 인게임으로 들어갔으면 바로 끝낸다
-  if (!fmBusy()) return; const inGame = S.phase && S.phase !== 'idle' && !(S.net && !S.net.done);
+  if (!fmBusy()) return; const inGame = S.phase && S.phase !== 'idle' && !(S.net && !S.net.done && S.net.col === 'matches'); /* R4.7: 온라인 일반전도 인게임 */
   if (!inGame) return; if (FL.id) fmLobbyClose(true); if (FM.pending) { const p = FM.pending; if (p.role === 'guest') FB.sdk.updateDoc(matchRef(p.id), { status: 'declined', guestDeck: [], at: FB.sdk.serverTimestamp() }).catch(() => {}); fmStop(); }
 }
 setInterval(() => { try { fmGuard(); if (FL.id && FL.m && !FL.m.guest && (FL.n = (FL.n | 0) + 1) % 4 === 0) fmLobbyDraw(); /* 빈 방: 초대할 친구 목록 */ } catch (e) {} }, 1000);
@@ -32946,7 +32951,7 @@ function watchInvites() {
       if (ch.type !== 'added') return; const m = { id: ch.doc.id, ...ch.doc.data() }, key = m.id + ':' + ts(m.at);
       if (ON.seenInv.has(key)) return; ON.seenInv.add(key);
       if (m.at && Date.now() - ts(m.at) > (FM_INVITE_SEC + 5) * 1000) return; // 오래된 신청
-      if ((S.phase && S.phase !== 'idle') || fmBusy() || ACC.banned) { FB.sdk.updateDoc(matchRef(m.id), { status: 'declined', guestDeck: [], at: FB.sdk.serverTimestamp() }).catch(() => {}); return; } // 게임 · 다른 신청 중이면 자동 거절
+      if ((S.phase && S.phase !== 'idle') || fmBusy() || fmMatching() || ACC.banned) { FB.sdk.updateDoc(matchRef(m.id), { status: 'declined', guestDeck: [], at: FB.sdk.serverTimestamp() }).catch(() => {}); return; } // 게임 · 다른 신청 중이면 자동 거절
       fmIncoming(m);
     });
   }, () => {}));
@@ -32956,11 +32961,11 @@ function fmIncoming(m) {
   const answer = async ok => {
     if (!FM.pending || FM.pending.id !== m.id) return;
     const deck = fmDeck();
-    if (ok && mtGuard()) ok = false; /* R3.12 build 3 점검 */ if (ok && (deck.length < 5 || (S.phase && S.phase !== 'idle'))) { banner(deck.length < 5 ? deckNeedMsg() : '지금은 친선전을 받을 수 없어요'); ok = false; }
+    if (ok && mtGuard()) ok = false; /* R3.12 build 3 점검 */ if (ok && (deck.length < 5 || fmMatching() || (S.phase && S.phase !== 'idle'))) { banner(deck.length < 5 ? deckNeedMsg() : '지금은 친선전을 받을 수 없어요'); ok = false; }
     const legacy = typeof m.rule !== 'string'; /* 예전 화면의 신청 (방이 없다) */
     try { await FB.sdk.updateDoc(matchRef(m.id), ok ? (legacy ? { status: 'accepted', guestDeck: deck, at: FB.sdk.serverTimestamp() } : { status: 'accepted', guestDeck: deck, guestX: fmX(), at: FB.sdk.serverTimestamp() }) : { status: 'declined', guestDeck: [], at: FB.sdk.serverTimestamp() }); } catch (e) { fmStop(); banner('신청이 취소됐어요'); return; }
     if (!ok) { fmStop(); return; }
-    if (!legacy) { fmStop(); fmLobbyEl().classList.add('on'); fmLobbyWatch(m.id, 'guest'); return; } /* R3.14 build 6: 둘이 로비에서 방장이 시작 */
+    if (!legacy) { fmStop(); coClose(); /* R4.7 */ fmLobbyEl().classList.add('on'); fmLobbyWatch(m.id, 'guest'); return; } /* R3.14 build 6: 둘이 로비에서 방장이 시작 */
     fmCard(`<div class="h"><b>${esc(m.hostName)}</b>님을 기다리는 중…</div>`, 15, () => { fmStop(); banner('연결하지 못했어요'); });
     FM.unsub = FB.sdk.onSnapshot(matchRef(m.id), snap => {
       const d = snap.exists() ? { id: m.id, ...snap.data() } : null; if (!d || !FM.pending) return;
@@ -33046,14 +33051,14 @@ function startFriendly(m, role, opt) { // opt: { col, ranked } — R3.4 build 7 
   const spec = role === 'spec', deck = d => (Array.isArray(d) ? d : []).filter(id => hasKey(CHARS, id)).slice(0, 5);
   const R = opt && opt.col === 'omatch' ? (mRaw.hostX && mRaw.guestX ? { ...FM_OLD, rk: 'own', art: 1, rn: 1 } : { ...FM_OLD }) : fmRule(mRaw); /* R3.17 build 10: 일반전에서 만난 사람끼리는 가상 유저 판과 같게 (랭크 · 유물 · 룬) */ /* R3.14 build 6 방장 규칙 (규칙이 없는 예전 방 · 온라인 일반전은 예전 그대로) */
   matchBase({ deck: { a: deck(m.hostDeck), e: deck(m.guestDeck) }, maxLives: R.hp, lives: { a: R.hp, e: R.hp } });
-  if (!S.deck.a.length || !S.deck.e.length) { banner('덱 정보가 올바르지 않아요'); return; }
+  if (!S.deck.a.length || !S.deck.e.length) { S.phase = 'idle'; /* R4.7: 로비인데 게임 중으로 남아 아무것도 시작되지 않던 것 */ banner('덱 정보가 올바르지 않아요'); return; }
   S.slowK = 0; document.body.classList.remove('reels-on'); $('screen-battle').classList.remove('reels'); cwUi(false); /* R3.14 build 6: 디펜스를 한 뒤 친선전 화면이 디펜스처럼 남던 것 (newMatch 와 같게) */
   const Xa = fmXRead(mRaw.hostX, S.deck.a), Xe = fmXRead(mRaw.guestX, S.deck.e);
   S.enh = R.rk === 'own' ? { a: (Xa && Xa.r) || {}, e: (Xe && Xe.r) || {} } : R.rk === 'A' ? { a: { _: 1 }, e: { _: 1 } } : R.rk === 'SSS' ? { a: { _: ENH_MAX }, e: { _: ENH_MAX } } : null;
   S.skin = { a: (Xa && Xa.s) || {}, e: (Xe && Xe.s) || {} }; S.rn = R.rn ? { a: (Xa && Xa.n) || [], e: (Xe && Xe.n) || [], m: null } : null; /* R3.17 룬 (친선전 · 온라인 일반전은 준비물이 없어 끔) */
   S.nick = { a: safeNick(String(m.hostName || '방장').slice(0, 12)), e: safeNick(String(m.guestName || '참가자').slice(0, 12)) };
   S.coinSlot = Number.isInteger(m.cs) ? m.cs : undefined;
-  S.net = { id: m.id, role, me: role === 'guest' ? 'e' : 'a', spec, seed: Number(m.seed) >>> 0, host: m.host, guest: m.guest, acts: {}, ends: {}, last: Date.now(), done: false, col: (opt && opt.col) || 'matches', ranked: !!(opt && opt.ranked), art: R.art ? { a: (Xa && Xa.a) || {}, e: (Xe && Xe.a) || {} } : null, noUlt: !R.ult };
+  S.net = { id: m.id, role, me: role === 'guest' ? 'e' : 'a', spec, seed: Number(m.seed) >>> 0, host: m.host, guest: m.guest, acts: {}, ends: {}, last: Date.now(), ack: Date.now(), /* R4.7: 내 메시지를 서버가 마지막으로 받은 시각 */ done: false, col: (opt && opt.col) || 'matches', ranked: !!(opt && opt.ranked), art: R.art ? { a: (Xa && Xa.a) || {}, e: (Xe && Xe.a) || {} } : null, noUlt: !R.ult };
   S.net.opR = Math.round(+(role === 'host' ? mRaw.guestR : role === 'guest' ? mRaw.hostR : 0) || 0); /* R3.17 build 10 레이팅 */ rng = mulberry32(hashSeed(S.net.seed, 'start')); S.evOn = false; // 친선전은 늘 클래식 (R2.23 · 이벤트 모드는 일반전만 · 예전엔 시드 맨 아래 비트)
   S.lvl = { a: null, e: null }; if (!spec) S.lvl[S.net.me] = profile.level;
   S.pf = { a: { fr: 'none', ph: S.deck.a[0] }, e: { fr: 'none', ph: S.deck.e[0] } }; if (!spec) S.pf[S.net.me] = { fr: profile.frame, ph: favPic(), rtb: rtbOn(), ti: profile.title, bn: profile.bn };
@@ -33068,14 +33073,14 @@ function startFriendly(m, role, opt) { // opt: { col, ranked } — R3.4 build 7 
   n.hb = setInterval(() => {
     if (S.net !== n || n.done) return;
     if (!spec) netSend({ t: 'hb' });
-    if (Date.now() - n.last > (spec ? NET_SPEC_GONE_MS : NET_GONE_MS)) { if (spec) { S.phase = 'idle'; netFinish(); renderLobby(); show('lobby'); dlg({ icon: '👁', title: '관전이 끝났어요', html: '두 선수의 연결이 끊겼어요.' }); } else netGameOver(ME(), '상대의 연결이 끊겨서 승리했어요'); }
+    if (Date.now() - n.last > (spec ? NET_SPEC_GONE_MS : NET_GONE_MS)) { if (spec) { S.phase = 'idle'; netFinish(); renderLobby(); show('lobby'); dlg({ icon: '👁', title: '관전이 끝났어요', html: '두 선수의 연결이 끊겼어요.' }); } else if (!n.tch && Date.now() - n.ack > NET_MINE_MS) netGameOver(OPP(), '내 인터넷 연결이 끊겨서 패배했어요'); /* R4.7: 내 연결이 끊겨도 승리하던 것 */ else netGameOver(ME(), '상대의 연결이 끊겨서 승리했어요'); }
   }, 12000);
   clearTimeout(newMatch.t); newMatch.t = setTimeout(() => { if (S.phase === 'intro') startRound(); }, 3000);
 }
 function netSend(body) {
   const n = S.net; if (!n || n.spec || n.done) return;
   if (n.tch) { n.tch.postMessage({ from: window.__REJHBT_NET_TEST.uid, body }); return; }
-  FB.sdk.addDoc(FB.sdk.collection(FB.db, n.col || 'matches', n.id, 'msgs'), { from: myUid(), body: JSON.stringify(body).slice(0, 4000), at: FB.sdk.serverTimestamp() }).catch(e => console.warn('[친선전] 전송 실패', e));
+  FB.sdk.addDoc(FB.sdk.collection(FB.db, n.col || 'matches', n.id, 'msgs'), { from: myUid(), body: JSON.stringify(body).slice(0, 4000), at: FB.sdk.serverTimestamp() }).then(() => { n.ack = Date.now(); }, e => { if (e && e.code === 'permission-denied') n.ack = Date.now(); /* 서버가 답했으니 연결은 살아 있다 */ console.warn('[친선전] 전송 실패', e); });
 }
 function netOnMessage(from, b) {
   const n = S.net; if (!n || n.done || !b) return;
@@ -34597,7 +34602,7 @@ const PACKS = [ // 다이아로 사면 바로 열린다 (중복은 조각 10) ·
   { k: 'vip', name: 'VIP (30일)', dia: 8900, icon: '💎', c: '#ffc21a', d: '#c98a1c', tag: 'VIP', vip: true, sub: '배속 선택 · 막판 3배속 · 매일 접속하면 우편으로 ● 3,000 + ◆ 100' },
 ];
 const VIP_DAYS = 30, VIP_MAIL = { gold: 3000, dia: 100 };
-const vipLeft = () => Math.max(0, ((profile.vip && profile.vip.until) || 0) - Date.now()), vipOn = () => vipLeft() > 0;
+const vipLeft = () => Math.max(0, ((profile.vip && profile.vip.until) || 0) - tNow()), vipOn = () => vipLeft() > 0;
 function rk5Mail() { if (profile.rk5m || Date.now() > RK5.END) return; profile.rk5m = 1; addMail({ id: 'rk5-reset', icon: '↺', title: '랭크 개편 · 지후 초기화권', body: '랭크가 A · A+ · S · SS · SSS 다섯 단계로 바뀌었어요. 예전 랭크는 새 랭크로 옮겼고, 남는 조각과 골드는 돌려 드렸어요.', rewards: [{ kind: 'item', key: 'resetTicket', amount: 1 }], exp: RK5.END }); save(); renderMailDot(); } // R3.5 build 2: 계정당 한 번 · 2026-12-08 까지
 const RK19_END = Date.UTC(2026, 11, 31, 15); /* 2027-01-01 0시 (한국) 까지 */
 function rk19Mail() { if (profile.rk19m || Date.now() > RK19_END) return; profile.rk19m = 1; addMail({ id: 'rk19-reset', icon: '↺', title: '랭크업 조정 · 지후 초기화권', body: '영웅과 희귀 지후의 랭크업 조각이 늘고 SS 랭크 능력치가 15%에서 10%로 바뀌었어요. 조정 보상으로 지후 초기화권을 드려요.', rewards: [{ kind: 'item', key: 'resetTicket', amount: 1 }], exp: RK19_END }); save(); renderMailDot(); } /* R3.19: 계정당 한 번 */
@@ -34611,7 +34616,7 @@ async function buyPack(k) {
   if (p.once && profile.packs && profile.packs[k]) return u2Toast('이미 구매한 패키지예요 (계정당 1회)');
   if (profile.dia < p.dia) return u2Toast(`다이아가 ◆ ${(p.dia - profile.dia).toLocaleString()} 모자라요`);
   profile.dia -= p.dia; (profile.packs || (profile.packs = {}))[k] = (profile.packs[k] || 0) + 1; questAdd('shopBuy', 1); mqEvent('shop'); sfx('buy');
-  if (p.vip) { const v = profile.vip || (profile.vip = { until: 0, day: '' }); v.until = Math.max(Date.now(), v.until || 0) + VIP_DAYS * 86400000; save(); vipDaily(); document.body.classList.add('vip-on'); renderMoney(); u2Render(); return dlg({ icon: '💎', title: 'VIP 시작!', html: `<b>${Math.ceil(vipLeft() / 86400000)}일</b> 동안 VIP 예요.<br>전투 화면 위쪽 배속 버튼으로 <b>2배속</b>을 쓸 수 있고,<br>매일 접속하면 우편함으로 <b>● 3,000 + ◆ 100</b> 이 와요. (오늘 것은 지금 보냈어요)` }); }
+  if (p.vip) { const v = profile.vip || (profile.vip = { until: 0, day: '' }); v.until = Math.max(tNow(), v.until || 0) + VIP_DAYS * 86400000; save(); vipDaily(); document.body.classList.add('vip-on'); renderMoney(); u2Render(); return dlg({ icon: '💎', title: 'VIP 시작!', html: `<b>${Math.ceil(vipLeft() / 86400000)}일</b> 동안 VIP 예요.<br>전투 화면 위쪽 배속 버튼으로 <b>2배속</b>을 쓸 수 있고,<br>매일 접속하면 우편함으로 <b>● 3,000 + ◆ 100</b> 이 와요. (오늘 것은 지금 보냈어요)` }); }
   packOpen(p);
 }
 function packOpen(p) { // 패키지 열기 (R2.18 build 9: 오늘의 매물에서 산 패키지도)
@@ -35672,7 +35677,7 @@ function questAdd(key, n = 1) {
   e7Add(key, n); // R2.35 build 6: 7일 이벤트 (login · games · wins · kills · gacha · shopBuy)
   const q = DAILY_QUESTS.find(x => x.key === key); if (!q) return;
   const d = dq(); d.progress[key] = (d.progress[key] || 0) + n;
-  if (!d.awarded[key] && d.progress[key] >= q.goal) { d.awarded[key] = true; d.points += q.points; banner(`퀘스트 완료 · ${q.label}`); setTimeout(() => spAdd(SP_XP.quest, '일일 퀘스트'), 1200); if (d.points >= DAILY_GOAL && !d.allDone) { d.allDone = true; profile.ach.dailyAll++; mqEvent('dailyAll'); e7Add('dailyAll'); ttDaily(); if (runeOpen()) profile.rune.sh++; /* R3.17 룬: 일일 퀘스트 모두 완료 +1 */ } }
+  if (!d.awarded[key] && d.progress[key] >= q.goal) { d.awarded[key] = true; d.points += q.points; banner(`퀘스트 완료 · ${q.label}`); spAdd(SP_XP.quest, '일일 퀘스트', 1200); if (d.points >= DAILY_GOAL && !d.allDone) { d.allDone = true; profile.ach.dailyAll++; mqEvent('dailyAll'); e7Add('dailyAll'); ttDaily(); if (runeOpen()) profile.rune.sh++; /* R3.17 룬: 일일 퀘스트 모두 완료 +1 */ } }
   save(); renderQuestDot(); renderRewardsDot();
 }
 function tiersReady() { const d = dq(); return DAILY_TIERS.filter(t => d.points >= t.p && !d.tiers.includes(t.p)); }
@@ -43344,9 +43349,9 @@ const PU_DAY = 86400000, PU_KST = 9 * 3600000, PU_RATE = 0.666, PU_ERATE = 0.33;
 const PU_SP = { id: 'orchestra', t0: Date.UTC(2026, 10, 16, 15), ms: 7 * PU_DAY }; /* 2026-11-17 0시 (KST) 부터 7일 */
 const PU_NEW = { ids: ['gravj', 'sixsev', 'minifire', 'golf', 'spider', 'spamj'], ep: ['cupid', 'kickr', 'soju'] /* 영웅이 나오면 PU_ERATE 로 이 중 하나 */, t0: Date.UTC(2026, 11, 14, 15), ms: 3 * PU_DAY }; /* R4.2 build 5: 신규 지후 픽업 = 배너 하나 (key 'nw') · 전설이 나오면 PU_RATE 로 이 묶음 중 하나 · 2026-12-15 0시 (KST) 부터 3일 · 예전: 지후마다 배너 nw:<id> 48시간 */
 const puList = () => byRarity('legend').filter(id => !isLim(id));
-const puLive = P => Date.now() >= P.t0 && Date.now() < P.t0 + P.ms;
+const puLive = P => tNow() >= P.t0 && tNow() < P.t0 + P.ms; /* R4.7: 서버 시각 (기기 시계를 바꿔 픽업을 고를 수 있었다) */
 const puSpOn = () => !!CHARS[PU_SP.id] && puLive(PU_SP), puNew = () => (puLive(PU_NEW) ? PU_NEW.ids.filter(id => CHARS[id] && CHARS[id].rarity === 'legend' && !isLim(id)) : []);
-const puDay = () => Math.floor((Date.now() + PU_KST) / PU_DAY);
+const puDay = () => Math.floor((tNow() + PU_KST) / PU_DAY);
 const puToday = () => { const L = puList(); if (!L.length) return 'fire'; let h = Math.imul(puDay() + 7, 2654435761) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h ^= h >>> 13; return L[(h >>> 0) % L.length]; }; /* R3.7: ^ 가 음수를 만들어 L[-n] → 화염 지후로 빠지던 버그 */
 const cuPick = () => { const c = Array.isArray(profile.cuPick) ? profile.cuPick.filter(id => CHARS[id] && CHARS[id].rarity === 'legend' && !isLim(id)) : []; return c.length === 5 ? c : null; };
 const puTarget = k => (k === 'sp' ? PU_SP.id : k === 'td' ? puToday() : typeof k === 'string' && k.startsWith('nw:') ? k.slice(3) : null);
@@ -43354,7 +43359,7 @@ const puGrp = k => (k === 'nw' ? puNew() : null); /* R4.2 build 5 신규 지후 
 const puGrpE = k => (k === 'nw' && puLive(PU_NEW) ? PU_NEW.ep.filter(id => CHARS[id] && CHARS[id].rarity === 'epic' && !isLim(id)) : []); /* 신규 영웅 지후 */
 const puOk = k => (k === 'sp' ? puSpOn() : k === 'td' ? true : k === 'nw' ? puNew().length > 0 : k === 'cu' ? !!cuPick() : typeof k === 'string' && k.startsWith('nw:') ? puNew().includes(k.slice(3)) : false);
 const puEnd = k => (k === 'sp' ? PU_SP.t0 + PU_SP.ms : k === 'td' ? (puDay() + 1) * PU_DAY - PU_KST : k === 'nw' || typeof k === 'string' && k.startsWith('nw:') ? PU_NEW.t0 + PU_NEW.ms : 0);
-const puLeft = k => { const ms = puEnd(k) - Date.now(); return ms <= 0 ? '' : ms >= 2 * PU_DAY ? `D-${Math.ceil(ms / PU_DAY) - 1}` : fmtLeft(ms); };
+const puLeft = k => { const ms = puEnd(k) - tNow(); return ms <= 0 ? '' : ms >= 2 * PU_DAY ? `D-${Math.ceil(ms / PU_DAY) - 1}` : fmtLeft(ms); };
 function puRoll(k, rnd = Math.random) { // 픽업 모집 한 번 (전설이면 픽업 판정 · R3.2 build 17: 천장 없음)
   let id = rollOne(rtbGacha(CFG.GACHA), rnd);
   if (CHARS[id].rarity === 'legend') {
@@ -44446,7 +44451,7 @@ function u2ValsBase() {
   const lbBtn = ([k, label]) => { const to = k === 'etc' ? (lbIsEtc(lbTab) ? lbTab : LB_ETC[0][0]) : k, on = k === 'etc' ? lbIsEtc(lbTab) : k === 'df2' ? lbDfS(lbTab) : lbTab === k; return { k, label, on, cls: on ? 'on' : '', bg: on ? '#3b466b' : 'transparent', fc: on ? '#fff' : '#9aa3bf', onClick: () => { if (lbTab === to) return; lbTab = to; u2LbLoad(); u2Render(); } }; };
   const lbTabs = LB_MAIN.map(lbBtn), lbSubs = lbSubL().map(x => { const b = lbBtn(x), on = lbTab === x[0]; return { ...b, on, cls: on ? 'on' : '', bg: on ? '#3b466b' : 'transparent', fc: on ? '#fff' : '#9aa3bf' }; }); /* R3.16 디펜스 시즌 줄도 */
   // 상점
-  const shop = ensureDaily(), free = shop.freeType === 'gold' ? { ic: '●', n: 500, label: '골드' } : { ic: '◆', n: 100, label: '다이아' }, ms = Math.max(0, new Date().setHours(24, 0, 0, 0) - Date.now()), pad = v => String(v).padStart(2, '0');
+  const shop = ensureDaily(), free = shop.freeType === 'gold' ? { ic: '●', n: 500, label: '골드' } : { ic: '◆', n: 100, label: '다이아' }, ms = Math.max(0, (stDay() + 1) * ST_DAY - ST_KST - tNow()) /* R4.7: 한국 시간 자정까지 */, pad = v => String(v).padStart(2, '0');
   const offers = [(() => { const b = u2Btn(shop.freeClaimed ? 'off' : 'mint'); return { name: '무료 보상', sub: `${free.ic} ${fmt(free.n)} · 하루 한 번`, glyph: free.ic, glyphFc: free.ic === '●' ? '#d18e00' : '#2a8fc0', color: '#53d3c0', line: shop.freeClaimed ? '#3b466b' : '#53d3c0', op: shop.freeClaimed ? 0.6 : 1, priceTxt: shop.freeClaimed ? '받음' : '받기', btnBg: b[0], btnFc: b[1], btnEdge: b[2], onClick: () => shop.freeClaimed ? null : u2After(claimFree) }; })(),
     ...shop.offers.filter(o => (o.charId && CHARS[o.charId]) || o.random || (o.item && SHOP_ITEMS[o.item])).map(o => { if (o.item) { const it = SHOP_ITEMS[o.item], cur = it.dia ? '◆ ' : '● ', b = u2Btn(o.sold ? 'off' : it.dia ? 'dia' : 'gold'), rc = U2_RAR[shopItemRar(it)].c; // R2.18 build 9: 아이템 매물
         return { name: it.name, sub: it.sub, img: '', glyph: it.icon, glyphFc: rc, color: rc, line: '#3b466b', op: o.sold ? 0.6 : 1, tag: '', priceTxt: o.sold ? '구매 완료' : cur + fmt(it.dia || it.gold), btnBg: b[0], btnFc: b[1], btnEdge: b[2], diaTxt: '', onDia: null,
@@ -44950,7 +44955,7 @@ function askClose() { const e = $('supAsk'); if (e) e.remove(); }
 setInterval(askTick, 700);
 // ═════════ 프로필 (R2.12): 로비 프로필 배지 → 꾸미기 (테두리 · 대표 지후) + 닉네임 변경 (첫 번째 무료 · 그다음 ● 100 · 24시간에 한 번) ═════════
 const NICK_GOLD = 100, NICK_CD = 24 * 3600 * 1000;
-function nickLeft() { return Math.max(0, (profile.nickAt || 0) + NICK_CD - Date.now()); }
+function nickLeft() { return Math.max(0, Math.min(tNow(), profile.nickAt || 0) + NICK_CD - tNow()); }
 async function nextJihooNick(op) { // R2.17.2: 비어 있는 「지후님N」 (닉네임 등록부를 1부터 10개씩 본다 · 오프라인이면 무작위 번호)
   if (!(await fbInit().catch(() => false))) return '지후님' + (1000 + Math.floor(Math.random() * 9000));
   for (let s = 1; s < 2000; s += 10) { const names = Array.from({ length: 10 }, (_, i) => '지후님' + (s + i)), docs = await Promise.all(names.map(nickDoc)), tk = new Set(NBL.m.values()); const i = docs.findIndex((d, j) => (!d || (d.owner === myUid() && !op)) && !tk.has(s + j)); /* 검열로 맡아 둔 번호는 건너뛴다 */ if (i >= 0) return names[i]; }
@@ -44971,9 +44976,10 @@ async function changeNick(n) {
   if (nickBad(n)) throw new Error('쓸 수 없는 말이 들어 있어요.'); if (n.includes('/')) throw new Error('「/」는 쓸 수 없어요.'); if (nickRule(n)) throw new Error(nickRule(n) + '.');
   const left = nickLeft(); if (left > 0) throw new Error(`닉네임은 24시간에 한 번 바꿀 수 있어요 · ${Math.ceil(left / 3600000)}시간 뒤`);
   if (!free && (profile.gold || 0) < NICK_GOLD) throw new Error(`골드가 부족해요 · ● ${NICK_GOLD}`);
-  if (vuNick(nickKey(n)) && nickKey(n) !== nickKey(profile.nick)) throw new Error('다른 계정이 쓰는 닉네임이에요.'); /* R3.17 build 11 */ if (isMember()) { const d = await nickDoc(n); if (d && d.owner !== myUid()) throw new Error('다른 계정이 쓰는 닉네임이에요.'); }
+  if (vuNick(nickKey(n)) && nickKey(n) !== nickKey(profile.nick)) throw new Error('다른 계정이 쓰는 닉네임이에요.'); /* R3.17 build 11 */ if (isMember() && !vuNick(nickKey(n))) { const d = await nickDocStrict(n); /* R4.7: 확인하지 못하면 바꾸지 않는다 */ if (d && d.owner !== myUid()) throw new Error('다른 계정이 쓰는 닉네임이에요.'); }
+  if (n === profile.nick) return free; /* R4.7: 확인하는 동안 또 눌러 두 번 값을 내던 것 */
   if (!free) profile.gold -= NICK_GOLD;
-  profile.nick = n; profile.nickN = (profile.nickN || 0) + 1; profile.nickAt = Date.now(); save(); renderLobby();
+  profile.nick = n; profile.nickN = (profile.nickN || 0) + 1; profile.nickAt = tNow(); save(); renderLobby();
   if (isMember()) { claimNick(); lbPush(); accRemember(); }
   return free;
 }
