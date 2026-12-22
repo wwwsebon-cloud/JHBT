@@ -36469,6 +36469,7 @@ const PATCH_NOTES = [
   { v: 'R4.7', date: '2026.12.22', title: '버그 수정의 날 · 지후 능력 충돌 · 디펜스 기록 · 온라인 규칙', build: [1, 1], hl: [{ t: '지후 능력 충돌 수정', s: 'C4 · 정화 · 흡혈 · 변신 외' }, { t: '디펜스 기록 보호', s: '도중에 꺼져도 저장' }, { t: '온라인 대전 중 앱을 끄면 패배' }, { t: '겹쳐 뜨던 창 정리', s: '구매 · 랭크업 · 매칭' }], sections: [
     { k: 'system', items: [
       { tag: 'chg', t: '온라인 대전 중 앱을 끄면 패배' },
+      { tag: 'chg', t: '로비 테마 2종 임시 중단', s: '크림슨 · 지후배틀1' },
     ] },
     { k: 'balance', items: [
       { id: 'dice', ch: [['+', '랭크 · 디펜스 강화 공격력', '미적용 → 적용']] },
@@ -41379,8 +41380,9 @@ function helpBodyHtml(tab) {
 // 환경설정: 효과음 음량 · 배속 기억 · 닉네임
 // ═════════ 인게임 설정 (R2.12.1) — 이 기기에만 저장 ═════════
 /* R3.4 build 2: U4 는 bsetApply() 가 처음 불리기 전에 선언해야 한다 (const 를 선언 전에 읽으면 typeof 도 오류 → 첫 로딩이 멈췄다) */
+const TH_OFF = ['u3', 'v8']; /* R4.7: 잠시 내린 로비 테마 (크림슨 · 지후배틀1) · 다시 열 때는 빈 목록 [] 으로 · 코드와 고른 기록 (v8) 은 그대로 */
 const U4 = { on: true, dark: false, fail: 0, miss: new Set(), missT: 0 }; const U5 = { on: false, fail: 0 }; /* ui5 (R4.0 부터 기본) · ?ui5=0 끔 · ?ui5=1 다시 켬 (localStorage rejhbt-ui5) */
-(function () { try { const q = new URLSearchParams(location.search).get('ui4'); if (q === '0') localStorage.setItem('rejhbt-ui4', '0'); else if (q) localStorage.removeItem('rejhbt-ui4'); if (q === 'dark' || q === 'light') localStorage.setItem('rejhbt-ui4-theme', q); U4.on = localStorage.getItem('rejhbt-ui4') !== '0'; U4.dark = localStorage.getItem('rejhbt-ui4-theme') === 'dark'; } catch (e) {} })();
+(function () { try { const q = new URLSearchParams(location.search).get('ui4'); if (TH_OFF.includes('u3') && q !== '0' && localStorage.getItem('rejhbt-ui4') === '0') { localStorage.removeItem('rejhbt-ui4'); localStorage.removeItem('rejhbt-ui5'); } /* R4.7: 크림슨을 쓰던 기기는 ui5 로 */ if (q === '0') localStorage.setItem('rejhbt-ui4', '0'); else if (q) localStorage.removeItem('rejhbt-ui4'); if (q === 'dark' || q === 'light') localStorage.setItem('rejhbt-ui4-theme', q); U4.on = localStorage.getItem('rejhbt-ui4') !== '0'; U4.dark = localStorage.getItem('rejhbt-ui4-theme') === 'dark'; } catch (e) {} })();
 (function () { try { const q = new URLSearchParams(location.search).get('ui5'); if (q === '1' || q === '0') localStorage.setItem('rejhbt-ui5', q); U5.on = localStorage.getItem('rejhbt-ui5') !== '0'; /* R4.0: 기본으로 켬 · ?ui5=0 이면 예전 화면 */ if (U5.on) U4.dark = false; /* ui5 는 다크 없음 · ui4 다크 설정 (rejhbt-ui4-theme) 은 건드리지 않는다 */ } catch (e) {} })();
 const BSET_KEY = 'rejhbt-bset', BSET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(BSET_KEY) || '{}') || {}; } catch (e) {} return { dark: !!o.dark, light: !!o.light, cam3d: !!o.cam3d, flat2d: !!o.flat2d, fs: o.fs !== false, gl: o.glv ? !!o.gl : (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return true; } })(), glv: 1, /* 2026-12-12: PC 는 2D 가 기본 (WebGL 층은 화면 아래쪽 지후가 일자로 잘려 보이는 기기가 있고 빠르기도 같다) · 직접 켜면 그대로 · 폰은 예전처럼 WebGL */ ubar: o.ubar !== false, low: !!o.low, grid: o.grid !== false, hpnum: o.hpnum !== false, dmg: o.dmg !== false, tka: o.tka !== false /* R4.2 build 9: 토큰을 다 쓰면 3초 뒤 자동 전투 시작 */ }; })();
 function bsetApply() { const c = document.body.classList; c.toggle('b-dark', BSET.dark); if (U4.on) BSET.light = !U4.dark; /* R3.4: ui4 가 켜져 있으면 ui4 테마와 같이 */ c.toggle('b-light', BSET.light); /* R3.0 전투 화면 라이트 */ c.toggle('b-low', BSET.low); c.toggle('b-noubar', !BSET.ubar); /* R3.0 build 6 */ c.toggle('b-nogrid', !BSET.grid); c.toggle('b-nohp', !BSET.hpnum); try { localStorage.setItem(BSET_KEY, JSON.stringify(BSET)); } catch (e) {} }
@@ -42350,14 +42352,14 @@ function u5S15(v, u, o, I) {
 }
 /* ── 전투 탭 테마 (2026-12-12 · 시안 https://claude.ai/artifact/M5M76mafAt9pBcHV8tA5df): pass 시즌 패스 길 (기본 · B) · field 지후왕국 들판 (A) · 이 기기에만 저장 · 고르는 곳 환경설정 「테마」 ── */
 const U5TH = [['pass', '시즌 패스'], ['field', '지후왕국 들판'], ['v8', '지후배틀1']], U5TH_KEY = 'rejhbt-lobby-th'; /* R4.6: v8 = 지후배틀1 테마 (U8_DONE 화면만 v8 판) */
-function u5Th() { if (!u5Th.v) { try { u5Th.v = localStorage.getItem(U5TH_KEY); } catch (e) {} if (!U5TH.some(x => x[0] === u5Th.v)) u5Th.v = 'pass'; } return u5Th.v; }
-function u5ThSet(k) { if (!U5TH.some(x => x[0] === k)) return; const o8 = u5Th() === 'v8'; u5Th.v = k; try { localStorage.setItem(U5TH_KEY, k); } catch (e) {} if (o8 !== (k === 'v8')) u8ThApply(); /* 2D 고정 · 전장 모양 */ u2Render(); }
+function u5Th() { if (!u5Th.v) { try { u5Th.v = localStorage.getItem(U5TH_KEY); } catch (e) {} if (!U5TH.some(x => x[0] === u5Th.v) || TH_OFF.includes(u5Th.v)) u5Th.v = 'pass'; } return u5Th.v; }
+function u5ThSet(k) { if (!U5TH.some(x => x[0] === k) || TH_OFF.includes(k)) return; const o8 = u5Th() === 'v8'; u5Th.v = k; try { localStorage.setItem(U5TH_KEY, k); } catch (e) {} if (o8 !== (k === 'v8')) u8ThApply(); /* 2D 고정 · 전장 모양 */ u2Render(); }
 // ═════════ R4.6 지후배틀1 테마 (v8 · ui5 위 셋째 테마 · 설계 docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md)
 // 옮긴 화면 열쇠 (u5Key 와 같다) 만 v8 판 · 나머지는 ui5 그대로 · 템플릿은 ui5Tpl 을 복제해 ui8Tpl 의 칸 (data-u8) 으로 바꿔 끼운다 (공용 창은 ui5 그대로 따라온다)
 const U8_DONE = new Set(['main', 'units', 'units-emo', 'recruit', 'ov:quest', 'ov:achievement']); /* C: 홈 · 지후 · 모집 · 퀘스트/업적 (나머지는 A = ui5 + v8 옷) */ /* 2026-12-20: 지후 탭 (C) */
 const U8_OPEN = true; /* R4.6 build 4: 공개 (A = 홈은 v8 판 · 나머지는 ui5 에 v8 옷) · false 면 개발 주소 · 운영자 · 테스터 · ?v8=1 에서만 테마 목록에 보인다 */
 const u8Vis = () => U8_OPEN || DEV_HOST || DEV.op || DEV.ts || /[?&]v8=1\b/.test(location.search) || u5Th() === 'v8';
-const lbyThList = () => LBY_TH.filter(x => x[0] !== 'v8' || u8Vis());
+const lbyThList = () => LBY_TH.filter(x => !TH_OFF.includes(x[0]) && (x[0] !== 'v8' || u8Vis()));
 const u8On = () => u5Use() && u5Th() === 'v8';
 function u8Tpl() { if (u8Tpl.c) return u8Tpl.c; const t = document.createElement('template'); t.innerHTML = $('ui5Tpl').innerHTML; const root = t.content.querySelector('div.u5'), rep = {};
   $('ui8Tpl').content.querySelectorAll('[data-u8]').forEach(d => { rep[d.getAttribute('data-u8')] = d; });
@@ -42630,7 +42632,7 @@ function u8Settle(el, o, items, R) { /* 경기 결과: ① 양쪽 덱 WIN · LOS
 // u8hud-js:end
 const LBY_TH = [...U5TH, ['u3', '크림슨']]; /* R4.6 build 3: 로비 테마 셋째 = 예전 ui3 로비 그대로 (블랙 · 레드 · 크림슨 레저) · ui3 로 가거나 돌아올 때만 새로고침 */
 const lbyTh = () => (u4Use() ? u5Th() : 'u3');
-function lbyThSet(k) { if (!LBY_TH.some(x => x[0] === k) || k === lbyTh()) return; const was3 = lbyTh() === 'u3'; if (k !== 'u3' && !was3) return u5ThSet(k); /* ui5 안에서는 새로고침 없이 */
+function lbyThSet(k) { if (!LBY_TH.some(x => x[0] === k) || TH_OFF.includes(k) || k === lbyTh()) return; const was3 = lbyTh() === 'u3'; if (k !== 'u3' && !was3) return u5ThSet(k); /* ui5 안에서는 새로고침 없이 */
   if (document.body.dataset.scr === 'battle') return banner('전투가 끝난 뒤에 바꿀 수 있어요');
   try { if (k === 'u3') { localStorage.setItem('rejhbt-ui5', '0'); localStorage.setItem('rejhbt-ui4', '0'); } else { localStorage.setItem('rejhbt-ui5', '1'); localStorage.removeItem('rejhbt-ui4'); localStorage.setItem(U5TH_KEY, k); } localStorage.removeItem('rejhbt-ui3'); } catch (e) {}
   try { save(); } catch (e) {} banner('테마를 바꾸는 중이에요'); setTimeout(() => { const u = new URL(location.href); ['ui3', 'ui4', 'ui5'].forEach(q => u.searchParams.delete(q)); location.replace(u.toString()); }, 350); }
