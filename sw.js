@@ -752,7 +752,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(hit(request.url).then(h => h || fetch(request).then(res => { if (res.ok || res.type === 'opaque') put(RT, request.url, res.clone()); return res; })));
     return;
   }
-  if (url.searchParams.has('vc')) return; // 새 버전 확인
+  if (url.searchParams.has('vc') || url.pathname.endsWith('.apk')) return; // 새 버전 확인 · 앱 파일 (페이지 사본을 덮지 않게)
   if (request.headers.has('range')) { // 배경음악 (audio 는 범위 요청): 네트워크 · 처음 들은 곡은 통째로 받아 두고 · 오프라인이면 받아 둔 곡
     const key = url.origin + url.pathname;
     const net = fetch(request);
