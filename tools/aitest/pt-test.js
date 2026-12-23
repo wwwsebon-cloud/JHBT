@@ -39,6 +39,20 @@ const T = {
     ok((await g.tap('#ui2 [aria-label="닫기"]')).ok === true, '메뉴를 연 채 돌려도 버튼이 눌림'); await g.sleep(150); ok(await g.js('!UI2.st.menuOpen') === true, '메뉴가 닫힘');
     ok(await load(g, '?ai=1'), 'pt 없이 다시'); await is(false, '주소에 pt 가 없으면 꺼짐'); ok((await rot()).some(x => /가로로 돌려/.test(x)), '그때는 지금처럼 가로 안내');
   },
+  async cast(g) { // 덱 지후 자동 배치
+    const r = await g.js(`ptCast(['fire', 'ice', 'sword', 'assassin', 'shield'])`), f = (k, d = 2) => r.pts.map(p => +p[k].toFixed(d)).join();
+    ok(r.pts.map(p => p.id).join() === 'sword,shield,ice,fire,assassin', `기본 덱 점선 순서 (${r.pts.map(p => p.id)})`);
+    ok(f('y') === '0.16,0.16,0.5,0.5,0.84' && f('x') === '0.23,0.77,0.68,0.33,0.5' && r.rows === 3, `기본 덱 자리 (${f('x')} / ${f('y')} / ${r.rows}줄)`);
+    const b = await g.js(`ptCast(['heal', 'moon', 'magic', 'gun', 'dice'])`); ok(b.rows === 1 && b.pts.map(p => +p.y.toFixed(2)).join() === '0.21,0.79,0.21,0.79,0.21', `모두 후열이면 지그재그 (${b.pts.map(p => p.y.toFixed(2))})`);
+    ok(await g.js(`JSON.stringify(ptCast([]))`) === '{"pts":[],"rows":0,"most":0}', '빈 덱');
+    const bad = await g.js(`(() => { const keep = roleRow, bad = []; let n = 0; try { roleRow = id => +id[0];
+      for (let t = 1; t <= 5; t++) for (let a = 0; a <= t; a++) for (let b = 0; a + b <= t; b++) { const ids = [[0, a], [1, b], [2, t - a - b]].flatMap(([q, k]) => Array.from({ length: k }, (_, i) => q + 'x' + i)), L = ptCast(ids);
+        for (const [W, H] of [[412, 318], [412, 204], [412, 335], [412, 420]]) for (const ratio of [.8, 1, 1.29]) { n++; const s = ptCastBox(W, H, L.rows, L.most, ratio), P = L.pts.map(p => ptCastAt(W, H, p, s));
+          for (const p of P) if (p.x - s.w / 2 < 11 || p.x + s.w / 2 > W - 11 || p.y - s.h / 2 < -1 || p.y + s.h / 2 > H + 1) bad.push(['밖', a, b, t - a - b, W, H, ratio]);
+          for (let i = 0; i < P.length; i++) for (let j = 0; j < i; j++) { const ox = (s.w - Math.abs(P[i].x - P[j].x)) / s.w, oy = (s.h - Math.abs(P[i].y - P[j].y)) / s.h; if (ox > .08 && oy > .08) bad.push([a, b, t - a - b, W, H, ratio, +Math.min(ox, oy).toFixed(2)]); } } }
+      } finally { roleRow = keep; } return { n, bad: bad.slice(0, 6), k: bad.length }; })()`);
+    ok(bad.n === 55 * 12 && bad.k === 0, `모든 줄 조합 (${bad.n}가지) 에서 겹치거나 나가지 않음 (${JSON.stringify(bad)})`);
+  },
 };
 
 (async () => {

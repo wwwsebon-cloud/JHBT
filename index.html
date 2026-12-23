@@ -42394,6 +42394,21 @@ function ptTpl() { if (ptTpl.c) return ptTpl.c; const t = document.createElement
 function ptFail(e) { ptFail.n = (ptFail.n | 0) + 1; if (DEV_HOST) console.warn('세로 → 이번 차례는 ui5', e); }
 function ptExtra(v) { return {}; }
 addEventListener('resize', () => { const k = [ptOn(), innerWidth, innerHeight].join(); if (ptWant() && ptBody.k !== k) { ptBody.k = k; ptBody(false); u2Render(); } });
+/* ── 덱 지후 자동 배치: 줄 = 전투 자동 배치와 같은 roleRow (0 전열 · 위 → 2 후열 · 아래) · 없는 줄은 접음 · 난수 없음 · 표는 docs/portrait/README.md ── */
+const PT_Y = [[], [.5], [.25, .75], [.16, .5, .84]], PT_S = [0, .35, .36, .31];
+function ptCast(ids) { /* → pts (점선이 지나는 순서 · 0 ~ 1) */
+  const L = [0, 1, 2].map(q => ids.filter(id => roleRow(id) === q)).filter(r => r.length), rows = L.length, pts = []; let prev = ''; /* 바로 윗줄 모양 */
+  L.forEach((r, j) => { const n = r.length; let xs, wig = 0, k = 'n' + n;
+    if (n === 1) { const off = prev === 'mid'; xs = [off ? .34 : .5]; k = off ? 'off' : 'mid'; }
+    else if (n === 2) { const nar = prev === 'wide'; xs = nar ? [.33, .68] : [.23, .77]; k = nar ? 'nar' : 'wide'; }
+    else if (n === 3) xs = [.17, .5, .83];
+    else if (n === 4) { xs = [.14, .38, .62, .86]; wig = rows > 1 ? .09 : .22; }
+    else { xs = [.16, .29, .51, .72, .84]; wig = .29; }
+    prev = k; const row = r.map((id, i) => ({ id, x: xs[i], y: PT_Y[rows][j] + (i % 2 ? wig : -wig) })); pts.push(...(j % 2 ? row.reverse() : row)); });
+  return { pts, rows, most: Math.max(0, ...L.map(r => r.length)) }; }
+function ptCastBox(W, H, rows, most, ratio) { /* 그림 한 장의 크기 (비율이 달라도 덩치가 비슷하게) */
+  let s = H * PT_S[rows]; if (most === 4 && rows === 2) s = Math.min(s, W * .205); const h = Math.min(s / Math.max(1, ratio * .92), W * (most > 2 ? .3 : .36) / ratio); /* 긴 화면에서는 폭이 한도 */ return { w: h * ratio, h }; }
+function ptCastAt(W, H, p, b) { return { x: clamp(p.x * W, b.w / 2 + 12, W - b.w / 2 - 12), y: clamp(p.y * H, b.h / 2, H - b.h / 2) }; }
 // pt-js-end
 // ═════════ R4.6 지후배틀1 테마 (v8 · ui5 위 셋째 테마 · 설계 docs/superpowers/specs/2026-12-20-jhbt1-theme-design.md)
 // 옮긴 화면 열쇠 (u5Key 와 같다) 만 v8 판 · 나머지는 ui5 그대로 · 템플릿은 ui5Tpl 을 복제해 ui8Tpl 의 칸 (data-u8) 으로 바꿔 끼운다 (공용 창은 ui5 그대로 따라온다)
