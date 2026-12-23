@@ -40,7 +40,7 @@
 ---
 
 ### Task 0: 시작 준비
-- [ ] **Step 1:** 작업 폴더에 남아 있는 R4.7 build 3 변경 (`index.html` · `CLAUDE.md` · `about/`) 을 사용자가 정한 대로 처리한다. 정하기 전에는 `index.html` 을 고치지 않는다.
+- [x] (2026-12-23 끝 · main 에 합침) **Step 1:** 작업 폴더에 남아 있는 R4.7 build 3 변경 (`index.html` · `CLAUDE.md` · `about/`) 을 사용자가 정한 대로 처리한다. 정하기 전에는 `index.html` 을 고치지 않는다.
 - [ ] **Step 2:** `main` 최신에서 브랜치 `portrait-1` 을 만들고 문서 커밋 (설계 · 확정 값 · 이 계획) 을 넣는다.
 
 ### Task 1: 스위치
