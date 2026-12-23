@@ -28072,7 +28072,10 @@ function spawnDeathEffect(u) {
 const ENG = { v: DEV_HOST && /[?&]eng=2(&|$)/.test(location.search) ? 2 : 1 };
 const BE = { STK: 0.6, STV: 0.35, AVD: 4, SWT: 3, DET: 7, RKEEP: 0.35, RT: 2, SWK: 1.7, SWC: 1, FULL: 2.5, KEEP: 0.8, PEN: 1.7, HOLD: 0.3, JAM: 2, SIDE: 0.7, SDT: 0.9, LOOK: 150, EV: 4, ALLY: 0.35, YLD: 0.6, YCD: 1, KCH: 0.4, IT: 8 }; // 막힘 초 · 막힘 속도 비율 · 피하기 초 · 다시 바꾸기까지 초 · 돌아가는 길 한도 (칸) · 정한 쪽 유지 (배수 · 초) · 대상 바꾸기 배수 · 칸 · 둘레 찬 적 (칸) · 대상 유지 비율 · 부딪힘 무게 · 방향 유지 · 바로 앞이 막힘 · 도는 쪽 유지 (무게 · 초) · 앞을 보는 거리 · 방향 다시 정하기 (스텝) · 함께 걷는 아군 · 비켜 주기 칸 · 초 · 이어지는 넉백 · 충돌 풀기 횟수
 const BE_D = [0]; for (let i = 1; i <= 6; i++) BE_D.push(i * Math.PI / 9, -i * Math.PI / 9);
-const BE_C = BE_D.map(a => [Math.cos(a), Math.sin(a)]), BE_N = [], BE_P = [], BE_S = [], BE_Q = []; let beMk = 0;
+const BE_C = BE_D.map(a => [Math.cos(a), Math.sin(a)]), BE_N = [], BE_P = [], BE_S = [], BE_Q = [], BE_L = [];
+function beLive() { BE_L.length = 0; for (const u of S.units) if (u.alive) { u._gi = BE_L.length; BE_L.push(u); } } // 살아 있는 지후 (격자보다 그냥 훑는 쪽이 빠르다)
+function beNear(x, y, r, fn) { for (const o of BE_L) if (Math.abs(o.x - x) < r && Math.abs(o.y - y) < r) fn(o); }
+let beMk = 0;
 // 스스로 움직이지 않는 지후 (가판대 · 오케스트라 · 선물 …): 맞으면 오뚝이처럼 밀렸다가 제자리로 돌아온다 (_home = 제자리)
 const BE_R = { K: 0.5, MAX: 1.5, MIN: 0.25, T: 0.22, HOLD: 0.12, BACK: 7, PUSH: 0.12 }; // 밀리는 비율 · 최대 칸 · 최소 칸 · 밀리는 초 · 버티는 초 · 돌아오는 빠르기 · 부딪힐 때 밀리는 비율
 const beLen = (x, y) => Math.sqrt(x * x + y * y), beD = (a, b) => { const x = a.x - b.x, y = a.y - b.y; return Math.sqrt(x * x + y * y); }; // Math.hypot 은 느리다 (제곱근은 모든 브라우저가 같다)
@@ -28084,7 +28087,7 @@ function beStep(dt) {
   const t0 = stepHead(dt); let i = 0; beK = beNo();
   for (const u of S.units) { u._bi = i++; u._act = null; if (u.alive) { u.xPrev = u.x; u.yPrev = u.y; } }
   beList(0).forEach(u => { artCur = u; try { stepUnit(u, dt); } catch (e) { stepErr(u, e); } });
-  beSlots(); gridBuild(); BE_S.length = 0; for (const u of GRID.list) { u._ru = unitRadius(u); if (beStay(u) && !u.ghost && !u.aud && !(u.st.dive > 0)) BE_S.push(u); } // 서 있는 지후 (길을 막는 줄) 는 스텝마다 한 번만 모은다
+  beSlots(); beLive(); BE_S.length = 0; for (const u of BE_L) { u._ru = unitRadius(u); if (beStay(u) && !u.ghost && !u.aud && !(u.st.dive > 0)) BE_S.push(u); } // 서 있는 지후 (길을 막는 줄) 는 스텝마다 한 번만 모은다
   beList(1).forEach(u => { artCur = u; try { beThink(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
   beMove(dt);
   beList(2).forEach(u => { artCur = u; try { beAct(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
@@ -28142,9 +28145,9 @@ function beRoute(u, tx, ty, gx, gy, gd, tgt) { // 곧장 가는 길이 서 있�
 }
 function beHead(u, gx, gy, gd, tgt) {
   const N = BE_N, ru = u._ru || unitRadius(u), look = Math.min(BE.LOOK, gd), pad = Math.max(PHYS.WALL_PAD, ru), W = FW(), H = FH(); N.length = 0;
-  gridNear(u.x, u.y, BE.LOOK, o => {
-    if (o === u || !o.alive || (o === tgt && !u.melee) || !beHit(u, o)) return; const dx = o.x - u.x, dy = o.y - u.y, d = beLen(dx, dy), need = ru + (o._ru || unitRadius(o)) + (o === tgt ? 2 : PHYS.SKIN + 1); if (d > look + need) return;
-    N.push(dx, dy, Math.min(need, d * 0.97), /* 닿아 있어도 옆으로는 스쳐 지나간다 */ o.side === u.side && !o._engaged && beLen(o.vx, o.vy) > 40 ? BE.ALLY : 1, o); });
+  const RR = look + ru * 2.6; for (const o of BE_L) {
+    const dx = o.x - u.x, dy = o.y - u.y; if (dx > RR || dx < -RR || dy > RR || dy < -RR || o === u || !o.alive || (o === tgt && !u.melee) || !beHit(u, o)) continue; const d = beLen(dx, dy), need = ru + (o._ru || unitRadius(o)) + (o === tgt ? 2 : PHYS.SKIN + 1); if (d > look + need) continue;
+    N.push(dx, dy, Math.min(need, d * 0.97), /* 닿아 있어도 옆으로는 스쳐 지나간다 */ o.side === u.side && !o._engaged && beLen(o.vx, o.vy) > 40 ? BE.ALLY : 1, o); }
   const sg = gx < 0 ? -1 : 1, sd = u._sdT > S.time && u._hg === tgt ? u._sd : 0; let best = -1e9, bx = gx, by = gy, bh = 1e9;
   for (let i = 0; i < BE_C.length; i++) {
     const c = BE_C[i][0], s = BE_C[i][1] * sg /* 왼쪽 · 오른쪽 진영이 거울처럼 같은 쪽으로 돌게 */; let x = gx * c - gy * s, y = gx * s + gy * c, pen = 0, near = 1e9, w = 0; if (c + BE.HOLD < best) break; /* 남은 방향은 아무리 비어도 더 나을 수 없다 */
@@ -28167,7 +28170,7 @@ function beFull(u, e, cur) { const L = e._bm; if (!L) return false; const m = be
 function beSlot(u, e) { // 자리는 방향을 다시 정하는 스텝에만 고른다
   const c = u._sc; if (c && c.e === e && !beTurn(u)) return { x: e.x + c.x, y: e.y + c.y };
   const want = Math.atan2(u.y - e.y, u.x - e.x), g = beGap(u, e) * 0.94, L = (e._bm || []).filter(o => beFirst(o, u, e) && (o._engaged || o._ba != null)).map(o => (o._engaged ? Math.atan2(o.y - e.y, o.x - e.x) : o._ba)), ru = unitRadius(u), R0 = attackDist(u) - 4, O = [];
-  gridNear(e.x, e.y, R0 + ru * 2, o => { if (o !== u && o !== e && o.alive && !(o.melee && o.tgt === e && !o._engaged) && beStay(o) && beHit(u, o)) O.push(o); }); // 이미 누가 서 있는 자리는 자리가 아니다
+  beNear(e.x, e.y, R0 + ru * 2, o => { if (o !== u && o !== e && o.alive && !(o.melee && o.tgt === e && !o._engaged) && beStay(o) && beHit(u, o)) O.push(o); }); // 이미 누가 서 있는 자리는 자리가 아니다
   const pad = Math.max(PHYS.WALL_PAD, ru) - 4, free = a => { if (!L.every(b => angGap(a, b) >= g)) return false; const x = e.x + Math.cos(a) * R0, y = e.y + Math.sin(a) * R0; return x > pad && y > pad && x < FW() - pad && y < FH() - pad && O.every(o => beLen(o.x - x, o.y - y) >= ru + unitRadius(o) - 6); };
   let a = u._ba != null && free(u._ba) ? u._ba : null; if (a == null) for (let i = 0; i <= 18 && a == null; i++) for (const s of [1, -1]) { const b = want + s * i * Math.PI / 18; if (free(b)) { a = b; break; } }
   u._ba = a; u._wq = a == null; const R = attackDist(u) - 4 + (a == null ? unitRadius(u) * 2.4 : 0), k = a == null ? want : a, x = Math.cos(k) * R, y = Math.sin(k) * R; u._sc = { e, x, y }; return { x: e.x + x, y: e.y + y }; // 자리가 없으면 한 줄 바깥에서 기다린다
@@ -28179,7 +28182,7 @@ function beYield(u, t, reach) { // 때리면서 옆으로 0.6칸까지 (1초에 
   if (!(u._yl > S.time - 0.1) || u._yc > S.time) return; u._yc = S.time + BE.YCD;
   const nx = -u._yy, ny = u._yx, off = (u.x - u._yox) * nx + (u.y - u._yoy) * ny, m = BE.YLD * CFG.CELL, pad = Math.max(PHYS.WALL_PAD, unitRadius(u));
   for (const s of off >= 0 ? [1, -1] : [-1, 1]) { const x = u.x + nx * s * m, y = u.y + ny * s * m; if (x < pad || y < pad || x > FW() - pad || y > FH() - pad || beLen(x - t.x, y - t.y) > reach) continue; let ok = true;
-    gridNear(x, y, unitRadius(u) * 2 + 12, o => { if (ok && o !== u && o.alive && beHit(u, o) && beLen(o.x - x, o.y - y) < unitRadius(u) + unitRadius(o)) ok = false; }); if (ok) { u._ys = { x, y, t: S.time + 0.7 }; return; } }
+    beNear(x, y, unitRadius(u) * 2 + 12, o => { if (ok && o !== u && o.alive && beHit(u, o) && beLen(o.x - x, o.y - y) < unitRadius(u) + unitRadius(o)) ok = false; }); if (ok) { u._ys = { x, y, t: S.time + 0.7 }; return; } }
 }
 // ── 움직임: 걷기 · 넉백 → 겹침 풀기 → 벽 → 막힌 시간 ──
 const beRoot = u => !!u.def.immobile && !u.def.castle && !u.ghost && !u.dfF && u.id !== 'turret';
@@ -28197,8 +28200,8 @@ function beMove(dt) {
     const v = beLen(u.desVx, u.desVy), m = beLen(u.x - u.xPrev, u.y - u.yPrev) / dt; u._bt = u._hs || u._wq && m < 20 || v > 20 && m < v * BE.STV ? (u._bt || 0) + dt : Math.max(0, (u._bt || 0) - dt * 2);
     if (u._bt > BE.STK && !(u._swE > S.time)) { u._avU = u.tgt; u._avE = S.time + BE.AVD; u._swE = S.time + BE.SWT; u._bt = 0; } /* 대상을 자주 바꾸면 그 사이를 오간다 → 3초에 한 번 */ }
 }
-function beSolve() { gridBuild(); const L = GRID.list, r = GRID.cs; const P = BE_P; P.length = 0;
-  for (const a of L) gridNear(a.x, a.y, r, b => { if (b._gi > a._gi && beHit(a, b) && Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < r) P.push(a, b); }); // 가까운 쌍은 한 번만 찾는다
+function beSolve() { beLive(); const L = BE_L, n = L.length, r = CFG.UNIT_R * WS * 3.4; const P = BE_P; P.length = 0;
+  for (let i = 0; i < n; i++) { const a = L[i], ax = a.x, ay = a.y; for (let j = i + 1; j < n; j++) { const b = L[j], dx = ax - b.x, dy = ay - b.y; if (dx < r && dx > -r && dy < r && dy > -r && beHit(a, b)) P.push(a, b); } } // 가까운 쌍은 한 번만 찾는다
   for (let i = 0; i < BE.IT; i++) { let hit = false; if (i & 1) { for (let j = P.length - 2; j >= 0; j -= 2) if (bePair(P[j], P[j + 1], false)) hit = true; } else for (let j = 0; j < P.length; j += 2) if (bePair(P[j], P[j + 1], !i)) hit = true; if (!hit) break; } }
 function bePair(a, b, first) { // 위치만 푼다 (튕김 없음) · 무거운 쪽이 덜 밀린다 · 때리는 중이면 잘 안 밀린다
   let dx = b.x - a.x, dy = b.y - a.y, d = beLen(dx, dy); const min = unitRadius(a) + unitRadius(b) + (a._engaged && b._engaged && a.side !== b.side ? 1.2 : PHYS.SKIN); if (d >= min) return false;
