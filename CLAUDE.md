@@ -224,6 +224,12 @@
 - ⚠️ **튜토리얼 중에는 `.tut-hot` 이 붙은 것만 눌린다** (`body.tut-deck3`) → 튜토리얼이 지나는 버튼 (모집 10회 · 덱에 넣기 · 덱 칸) 을 새로 그리면 `tut-hot` 을 붙이고 튜토리얼을 끝까지 돌려 본다 (R4.0 을 켜기 직전에 처음 온 유저가 막히는 것을 두 군데 찾았다 · 화면 밖이면 `tutReveal` 이 내린다).
 - 시험 `node tools/aitest/ui5-test.js <switch|parts|lobby|funnel|shop|units|left|rest>` · 화면을 옮길 때마다 그 화면 열쇠로 시험 한 칸.
 
+## 세로 클라이언트 (폰 전용 · 만드는 중 · 유저에게 안 보임 · 진행 `docs/next.md` · 확정 값 `docs/portrait/README.md`)
+- 세로인지는 **`ptOn()` 하나로만** 본다 (폭 · 방향을 따로 재지 않는다) · `PT_OPEN` 은 모든 화면과 새 APK (`PT_APK`) 가 끝난 뒤에만 true · 확인은 `?ai=1&pt=1`.
+- 화면을 옮기면 `uiPTpl` 에 `data-pt` 칸 (ui5 맨 위 `sc-if` 의 value) + `PT_DONE` 에 열쇠 + 값은 `ptExtra` · 안 옮긴 화면은 ui5 가 줄어든 모습이 정상 · CSS 머리 `body.pt-on #ui2 .u4.u5.pt` · 자리는 `pt-css` · `pt-begin` · `pt-js` 표시 사이.
+- 화면마다 **브리프 → 사용자가 `/design` → 확정 → 구현** · 시험 `node tools/aitest/pt-test.js all` (360×640 · 412×915 · 430×932).
+- 지금 PC · 가로 폰 화면의 ui5 칸 (value 이름 · `u5Qs` · `u5Att` · `u4.gm` · `u3.menu` 의 이름) 을 바꾸면 세로 시험도 돌린다.
+
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
 - 데이터 표 `RSUBJ` (과목 15) · `RSJ` (지후 → 과목) · `REX` (지후 → 전용 줄 `{ k: c0 · c1 공용 / s0… 특수, t, v, st, ok }`) 는 **`python tools/rune-gen.py --write`** 가 `docs/rune-attr-draft.md` · `docs/rune-exclusive.md` 에서 만든다 (`RUNE-DATA-BEGIN` ~ `END` 손으로 고치지 말 것) · `ok: false` 는 아직 구현 안 된 특수전용 = 뽑기에 안 나온다 · 구현된 기능 줄은 `rune-gen.py` 의 `FN` 표 (R3.17 build 7 · 세무 `taxP` · `taxD`) → `runeUnit` 이 `u.rnF` 에 값.
 - **일반 줄 17종** (R3.19 · `RUNE.U` 일반 등급 값 · `STK` 열쇠 · `STN` 이름 · 새 줄은 세 배열 끝에 · 번호를 바꾸지 않는다 = 저장된 룬): 0~4 예전 · 5 · 6 치명타 · 7~16 희귀 줄 (`RARE` 7 · 나올 무게 `RW` 0.5 · 와일드만 `WW` 0.2 · 한 룬에 같은 것 하나) · 값 = `PP[등급]` × 0.7~1.3 × `U` (12 사망 토큰은 확률 20% 안팎 · 토큰이 등급으로 `TKV`) · 13 와일드 = 모든 과목 · 전투 `u.rnL` (cp · cd · sh · ls · la · ld · hl) · 쓰러질 때 `rnDie` · 설치 할인 `rnDisc` (한도 `DCM` 50% · `tokCost(…, true)` · `df2SumCost`) · 환급 `rnRefund` (`placeAt` · `df2Summon` · 한도 `RFM` 30%) · 레벨업 `rnLvUp` / `rnDfLv` · 글 `runeLnTxt(l, r)` · 뽑기 `runeLines`.
