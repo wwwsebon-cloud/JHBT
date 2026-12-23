@@ -105,6 +105,18 @@ const T = {
     await size(g, 360, 640); await open(); await shot(g, 'menu-360'); await g.js(`document.querySelector('.pt-mn > button.i:nth-of-type(8)').scrollIntoView({ block: 'nearest' })`); ok((await g.tap('.pt-mn > button.i:nth-of-type(8)')).ok, '작은 폰에서도 설정이 눌림'); await g.js(`closeModal('setModal')`); await size(g, 412, 915); await open(); await shot(g, 'menu-412');
     await g.js(`document.querySelector('.pt-dim').click()`); ok(await g.js('!UI2.st.menuOpen'), '바탕을 누르면 닫힘');
   },
+  async quest(g) { // 퀘스트 창: 일일 · 메인 · 업적 · 출석
+    const home = () => g.js(`(() => { UI2.st.tab = 'battle'; u2Set({ menuOpen: false, ptm: false, qs: false, att: false }); })()`), open = async () => { await home(); await g.sleep(80); const t = await g.tap('.pt-nav button:nth-child(4)'); await g.sleep(200); return t.ok && g.js(`!!document.querySelector('.pt-q')`); };
+    const st = () => g.js(`JSON.stringify([UI2.st.qs || '', !!UI2.st.att, document.querySelectorAll('.pt-q').length, (document.querySelector('.pt-q .sg .on') || {}).textContent])`), fit = () => g.js(`(() => { const w = document.querySelector('.pt-q'), r = w.getBoundingClientRect(), b = w.querySelector('.in'), bad = []; if (r.x < 0 || r.right > innerWidth || r.y < 0 || r.bottom > innerHeight) bad.push('창이 밖'); if (b.scrollWidth > b.clientWidth + 1) bad.push('가로 넘침 ' + b.scrollWidth + '/' + b.clientWidth); const k = innerWidth / 412; for (const e of w.querySelectorAll('button')) { const q = e.getBoundingClientRect(); if (q.height < 43.5 * k || q.width < 43.5 * k) bad.push('작음 ' + e.textContent.trim().slice(0, 10) + Math.round(q.width / k) + 'x' + Math.round(q.height / k)); } return bad.slice(0, 5); })()`);
+    ok(await open(), '퀘스트 탭 → 창');
+    for (const [i, want] of [[1, '["quest",false,1,"일일"]'], [2, '["main",false,1,"메인"]'], [3, '["ach",false,1,"업적"]'], [4, '["",true,1,"출석"]'], [1, '["quest",false,1,"일일"]']]) { const t = await g.tap(`.pt-q .sg button:nth-child(${i})`); await g.sleep(150); const v = await st(); ok(t.ok && v === want, `탭 ${i} (${v})`); }
+    for (const [w, h] of SIZES) { await size(g, w, h); await open(); for (const [i, n] of [[1, '일일'], [2, '메인'], [3, '업적'], [4, '출석']]) { await g.tap(`.pt-q .sg button:nth-child(${i})`); await g.sleep(120); const b = await fit(); ok(!b.length, `${w} ${n} 넘침 없음 (${b})`); if (w !== 430) await shot(g, `quest-${w}-${i}`); } }
+    await size(g, 412, 915); await g.js(`(() => { const d = dq(); d.points = 200; d.tiers = []; u2Render(); })()`); await open();
+    const d0 = await g.js('profile.dia'); ok(await g.js(`document.querySelectorAll('.pt-q .tr button.on').length`) === 2, '200점이면 받을 보상 둘'); await g.tap('.pt-q .tr button:nth-child(1)'); await g.sleep(150); const d1 = await g.js('profile.dia'); await g.tap('.pt-q .tr button:nth-child(1)'); await g.sleep(150); const d2 = await g.js('profile.dia'); ok(d1 > d0 && d2 === d1, `보상은 한 번만 (${d0} → ${d1} → ${d2})`);
+    await g.js(`(() => { document.querySelectorAll('#u5Gain').forEach(e => e.click()); })()`); await g.sleep(700);
+    ok((await g.js(`(() => { document.querySelectorAll('#u5Gain').forEach(e => e.remove()); document.querySelector('.pt-q .pt-x').click(); return !UI2.st.qs && !document.querySelector('.pt-q') && !!document.querySelector('.pt-home'); })()`)) === true, 'X → 홈');
+    await g.js(`(() => { UI2.st.tab = 'units'; u2Set({ qs: 'quest' }); })()`); ok(await g.js(`!document.querySelector('#ui2 > .pt') && !!document.querySelector('.u5q')`), '안 옮긴 탭 위에서 열면 그 탭의 판 그대로'); await home();
+  },
 };
 
 (async () => {
