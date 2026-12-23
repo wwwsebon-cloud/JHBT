@@ -50,7 +50,7 @@ function serve() { // 저장소 정적 서버 (127.0.0.1 · 빈 포트)
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
 }
 
-async function aiOpen(o = {}) {
+async function aiOpen(o = {}) { if (process.env.JHBT_ENG) o = Object.assign({}, o, { q: (o.q ? o.q + '&' : '') + 'eng=' + process.env.JHBT_ENG }); /* 전투 엔진 고르기: JHBT_ENG=2 */
   const [W, H] = String(o.size || '1280x720').split('x').map(Number), t0 = Date.now();
   const srv = await serve(), port = srv.address().port, dbg = await freePort();
   sweepOrphans(); hookExit();
