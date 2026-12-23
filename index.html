@@ -27880,7 +27880,7 @@ function kbBounce(u, k) { // R3.2 build 13 넉백 벽 튕김 (샌즈): 벽에 �
   const r = unitRadius(u), W = FW(), H = FH(), hx = k.dx > 0 ? u.x > W - r : k.dx < 0 ? u.x < r : false, hy = k.dy > 0 ? u.y > H - r : k.dy < 0 ? u.y < r : false; if (!hx && !hy) return false;
   u.x = clamp(u.x, r, W - r); u.y = clamp(u.y, r, H - r); const T = 0.24, ex = hx ? -k.dx : 0, ey = hy ? -k.dy : 0, d = Math.hypot(ex, ey) || 1;
   u.kb = { dx: ex / d, dy: ey / d, v: 2 * k.bn * CFG.CELL / T, T, left: T, bn: 0 }; if (!S.fast) fxRing(u.x - ex / d * r, u.y - ey / d * r, r * 1.3, 'rgba(255,255,255,.9)', 240, 5); return true; }
-const canKnock = t => !(!t.alive || t.def.immobile || t.def.stainless || t.st.inv > 0 || t.st.dive > 0 || t.ghost || (S.evOn && evN(t.side, 'afarm'))); // 밀 수 있는가
+const canKnock = t => !(!t.alive || ENG.v === 2 && t.st.seal > 0 /* 엔진 2: 봉인된 사신은 설명대로 안 밀린다 */ || t.def.immobile || t.def.stainless || t.st.inv > 0 || t.st.dive > 0 || t.ghost || (S.evOn && evN(t.side, 'afarm'))); // 밀 수 있는가
 function physIntegrate(u, dt) {
   if (!u.alive || u.ghost || u.aud) return; // 신칸센 돌진 중: 위치를 직접 옮긴다
   if (u.kb) { const k = u.kb, v = k.v * ((ENG.v === 2 ? Math.max(0, k.left - dt / 2) : k.left) / k.T); /* 엔진 2: 스텝 가운데 값 → 적힌 칸 수 그대로 */ u.x += k.dx * v * dt; u.y += k.dy * v * dt; if (S.tl) u.tlKb = S.time; /* R3.17 build 7 신호등: 강제 이동 */ u.vx = u.vy = 0; k.left -= dt; if (k.bn && kbBounce(u, k)) return; if (k.left <= 0) u.kb = null; return; } // 넉백
