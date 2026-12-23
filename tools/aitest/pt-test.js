@@ -30,13 +30,14 @@ const T = {
     await size(g, 412, 915);
     const f = await g.js(`(() => { const k = ptExtra; ptExtra = () => { throw new Error('세로 시험 오류'); }; u2Render(); const r = { pt: !!document.querySelector('#ui2 > .pt'), u5: $('ui2').classList.contains('u5m'), n: document.querySelectorAll('#ui2 [data-u2click]').length }; ptExtra = k; u2Render(); return r; })()`);
     ok(!f.pt && f.u5 && f.n > 5, `값이 틀리면 그 차례는 ui5 (${JSON.stringify(f)})`); g.errors.length = 0;
+    ok(await g.js(`(() => { u2Set({ u3mail: true }); const r = !document.querySelector('#ui2 > .pt') && $('ui2').classList.contains('u5m'); u2Set({ u3mail: false }); return r && !!document.querySelector('#ui2 > .pt'); })()`) === true, '아직 안 옮긴 창 (우편) 은 ui5 판에서 열리고, 닫으면 세로 판');
     // 돌리기 안내
     const rot = () => g.js(`[...document.querySelectorAll('#rotAll, #rotPt, #rotOv, .u3-rot')].filter(e => getComputedStyle(e).display !== 'none' && e.getClientRects().length).map(e => (e.id || 'u3-rot') + ':' + e.textContent.replace(/\\s+/g, ' ').trim())`);
     ok((await rot()).length === 0, `세로에서는 안내 없음 (${await rot()})`);
     await size(g, 915, 412); { const r = await rot(); ok(r.length === 1 && /세로로 돌려/.test(r[0]), `가로로 들면 「세로로 돌려 주세요」 하나 (${r})`); }
     await size(g, 412, 915); ok((await rot()).length === 0, '다시 세로면 사라짐');
     await g.js(`u2Set({ menuOpen: true })`); await size(g, 915, 412); await size(g, 412, 915);
-    ok((await g.tap('#ui2 [aria-label="닫기"]')).ok === true, '메뉴를 연 채 돌려도 버튼이 눌림'); await g.sleep(150); ok(await g.js('!UI2.st.menuOpen') === true, '메뉴가 닫힘');
+    ok((await g.tap('.pt-mn > button.i:nth-of-type(1)')).ok === true, '메뉴를 연 채 돌려도 버튼이 눌림'); await g.sleep(150); ok(await g.js('!UI2.st.menuOpen') === true, '메뉴가 닫힘');
     ok(await load(g, '?ai=1'), 'pt 없이 다시'); await is(false, '주소에 pt 가 없으면 꺼짐'); ok((await rot()).some(x => /가로로 돌려/.test(x)), '그때는 지금처럼 가로 안내');
   },
   async cast(g) { // 덱 지후 자동 배치
@@ -77,6 +78,32 @@ const T = {
     await g.js(`(() => { window.__lv = profile.level; profile.level = 1; UI2.st.toast = null; })()`); await go('.pt-nav button:nth-child(5)', "UI2.st.tab === 'battle' && /랭크 3 부터/.test([...document.querySelectorAll('#twStack, #twBand')].map(e => e.textContent).join())", '랭크가 낮으면 모드 탭은 잠금 안내');
     await g.js(`(() => { profile.level = 30; })()`); await go('.pt-nav button:nth-child(5)', "UI2.st.tab === 'arcade'", '랭크가 되면 모드 탭'); await g.js('profile.level = window.__lv');
     await g.js(`(() => { window.__co = 0; window.__cf = coOpen; coOpen = () => { window.__co++; }; })()`); await go('.pt-go .co', 'window.__co === 1', '협동'); await g.js('coOpen = window.__cf'); await g.js(`(() => { UI2.st.tab = 'battle'; u2Set({ qs: false }); })()`);
+  },
+  async match(g) { // 대전 창
+    const home = () => g.js(`(() => { UI2.st.tab = 'battle'; u2Set({ menuOpen: false, ptm: false, qs: false }); })()`), open = async () => { await home(); await g.sleep(80); const t = await g.tap('.pt-go .bt'); await g.sleep(150); return t.ok && await g.js(`UI2.st.ptm === true && !!document.querySelector('.pt-mt')`); };
+    for (const [w, h] of SIZES) { await size(g, w, h); ok(await open() && await g.js(`S.phase === 'idle' || !$('screen-battle').classList.contains('active')`), `${w} 대전 → 창만 열림`);
+      const r = await g.js(`(() => { const p = document.querySelector('.pt-mt').getBoundingClientRect(); return p.x >= 0 && p.right <= innerWidth && p.y >= 0 && p.bottom <= innerHeight; })()`); ok(r, `${w} 창이 화면 안`); await shot(g, `match-${w}`); }
+    await size(g, 412, 915); await open(); ok((await g.tap('.pt-mt .pt-x')).ok && await g.js('!UI2.st.ptm'), 'X 로 닫힘');
+    await open(); await g.js(`document.querySelector('.pt-dim').click()`); ok(await g.js('!UI2.st.ptm'), '바탕을 누르면 닫힘');
+    await open(); await g.tap('.pt-mt .sg button:nth-child(1)'); ok(await g.js(`profile.clsOn === true && UI2.st.ptm === true`), '클래식만 (창은 그대로)'); await g.sleep(80); await g.tap('.pt-mt .sg button:nth-child(2)'); ok(await g.js(`profile.clsOn === false && UI2.st.ptm === true`), '이벤트 포함');
+    const L = await g.js('boostLeft()'); await g.js(`(() => { window.__b = 0; window.__bf = boostTap; boostTap = async () => { window.__b++; }; })()`); await open(); ok(await g.js(`boostLeft() === ${L} && window.__b === 0`), '열기만 해서는 부스트가 줄지 않음'); await g.tap('.pt-mt .bo'); ok(await g.js('window.__b === 1'), '「시작」 을 눌러야 묻는 창'); await g.js('boostTap = window.__bf');
+    ok(/5분.*시작/.test(await g.js(`document.querySelector('.pt-mt .bo').textContent.replace(/\s+/g, ' ')`)), '켜기 전 글'); await g.tap('.pt-mt .bo'); await g.sleep(300); ok(await g.js(`!!document.querySelector('#dlgOk, .dlg-ok, [data-dlg="ok"]') || /부스트를 켤까요/.test(document.body.innerText)`), '한 번 더 묻는다'); await g.js(`[...document.querySelectorAll('button')].filter(b => b.textContent.trim() === '취소' && b.getClientRects().length).forEach(b => b.click())`); await g.sleep(150);
+    await g.js(`(() => { window.__pb = JSON.stringify(profile.boost); profile.boost = { ...profile.boost, until: tNow() + 200000 }; u2Render(); })()`); ok(/3:\d\d/.test(await g.js(`document.querySelector('.pt-mt .bo').textContent`)), '켜면 남은 시간'); await g.js(`(() => { profile.boost = { day: todayKey(), used: CFG.BOOST_PER_DAY, until: 0 }; u2Render(); })()`); ok(/내일 다시/.test(await g.js(`document.querySelector('.pt-mt .bo').textContent`)), '다 쓰면 내일 다시'); await g.js(`(() => { profile.boost = JSON.parse(window.__pb); u2Render(); })()`);
+    await g.js(`(() => { window.__f = 0; window.__ff = fmLobbyOpen; fmLobbyOpen = () => { window.__f++; }; })()`); await open(); await g.tap('.pt-mt .fr'); ok(await g.js('window.__f === 1 && !UI2.st.ptm'), '친구와 대전'); await g.js('fmLobbyOpen = window.__ff');
+    await g.js(`(() => { profile.coOn = true; u2Render(); })()`); await open(); await g.tap('.pt-mt .qk'); ok(await g.until(`$('screen-battle').classList.contains('active') || S.phase !== 'idle' || document.querySelector('#mmOv.show')`, 8000) && await g.js(`!UI2.st.ptm && !profile.coOn && !profile.dfOn && !profile.mmOn && !isDf()`), '빠른 대전 → 일반전 (협동을 골라 두었어도)');
+  },
+  async menu(g) { // 메뉴 8칸
+    const open = async () => { await g.js(`(() => { UI2.st.tab = 'battle'; u2Set({ menuOpen: false, ptmore: false, u3mail: false, comm: false, hist: false, page: null }); document.querySelectorAll('.modal.show, .modal.open').forEach(m => closeModal(m.id)); })()`); await g.sleep(80); const t = await g.tap('.pt-top .mn'); await g.sleep(150); return t.ok && g.js(`!!document.querySelector('.pt-mn')`); };
+    ok(await open(), '메뉴 열림'); ok(await g.js(`[...document.querySelectorAll('.pt-mn > button.i')].map(b => b.textContent.trim()).join()`) === '우편,소식,랭킹,친구,전투기록,커뮤니티,도감,설정', '여덟 칸 차례');
+    const go = async (i, code, m) => { await open(); const t = await g.tap(`.pt-mn > button.i:nth-of-type(${i})`); await g.sleep(500); const v = await g.js(code); ok(t.ok && v === true, `${m} (${JSON.stringify(t)} ${v})`); };
+    await go(1, 'UI2.st.u3mail === true && !UI2.st.menuOpen', '우편'); await go(3, "UI2.st.tab === 'rank'", '랭킹'); await go(5, 'UI2.st.hist === true', '전투기록'); await go(6, 'UI2.st.comm === true', '커뮤니티');
+    await go(8, `$('setModal').getClientRects().length > 0 && getComputedStyle($('setModal')).visibility !== 'hidden'`, '설정'); await g.js(`closeModal('setModal')`);
+    const shutOv = () => g.js(`(() => { ['helpModal', 'patchModal', 'updateOverlay'].forEach(i => $(i) && $(i).classList.remove('show')); [...document.querySelectorAll('#ui2 [aria-label="닫기"]')].filter(b => b.getClientRects().length).forEach(b => b.click()); u2Render(); })()`);
+    await go(2, "u5Key(u3Vals()) === 'ov:patch-notes' || u5Key(u3Vals()) === 'ov:news'", '소식'); await shutOv(); await go(7, "u5Key(u3Vals()) === 'ov:magazine'", '도감 (지후 매거진)'); await shutOv();
+    await g.js(`(() => { window.__s = 0; window.__sf = openSocial; openSocial = () => { window.__s++; }; })()`); await go(4, 'window.__s === 1', '친구'); await g.js('openSocial = window.__sf');
+    await open(); await g.tap('.pt-mn .mo'); await g.sleep(120); const all = await g.js(`[...document.querySelectorAll('.pt-mn .al button')].map(b => b.textContent.trim()).join()`); ok(['LIVE', '적 도감', '고객지원', 'JHBT 계정', '앱 다운로드', '크레딧'].every(x => all.includes(x)), `더 보기 (${all})`);
+    await size(g, 360, 640); await open(); await shot(g, 'menu-360'); await g.js(`document.querySelector('.pt-mn > button.i:nth-of-type(8)').scrollIntoView({ block: 'nearest' })`); ok((await g.tap('.pt-mn > button.i:nth-of-type(8)')).ok, '작은 폰에서도 설정이 눌림'); await g.js(`closeModal('setModal')`); await size(g, 412, 915); await open(); await shot(g, 'menu-412');
+    await g.js(`document.querySelector('.pt-dim').click()`); ok(await g.js('!UI2.st.menuOpen'), '바탕을 누르면 닫힘');
   },
 };
 
