@@ -27656,7 +27656,7 @@ const A = {
   ring: (x, y, cells) => { if (CV.on) { CVF.under.push({ k: 'ring', t0: performance.now(), ms: 450, x, y, r: cells * CFG.CELL }); return; } /* R2.29 캔버스 */ const r = document.createElement('div'); r.className = 'fx-ring'; r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.width = r.style.height = cells * CFG.CELL * 2 + 'px'; $('field').appendChild(r); setTimeout(() => r.remove(), 460); },
   shot: (u, e, onHit) => launchProjectile(u, e, onHit),
   knock: (src, t, cells, dx, dy, o) => { /* o.bounce: 벽에 부딪히면 그만큼 (칸) 튕겨 나온다 (R3.2 build 13 · 샌즈) */ // 넉백: dx, dy 방향 (없으면 src → t) 으로 cells 칸을 0.35초 동안 미끄러진다 (움직이지 않는 지후 · 무적은 그대로)
-    if (!t.alive || cells <= 0 || t.def.immobile || t.def.stainless || t.st.inv > 0 || t.st.dive > 0 || t.ghost || (S.evOn && evN(t.side, 'afarm'))) return; /* R2.30 스테인리스: 넉백 없음 · R4.2 build 20 아우라 파밍 */
+    if (cells <= 0 || !canKnock(t)) return; /* R2.30 스테인리스: 넉백 없음 · R4.2 build 20 아우라 파밍 */
     if (dx == null) { dx = t.x - src.x; dy = t.y - src.y; } const d = Math.hypot(dx, dy) || 1, T = 0.35;
     t.kb = { dx: dx / d, dy: dy / d, v: 2 * cells * CFG.CELL / T, T, left: T, bn: (o && o.bounce) || 0 };
   },
@@ -27752,6 +27752,7 @@ function stepUnit(u, dt) {
   if (sk && sk.type === 'cooldown' && !u.st.silence && !blocked(u)) { u.sk = Math.min(sk.cd, u.sk + dt * evSp(u)); if (u.sk >= sk.cd) castSkill(u); }
   if (sk && sk.type === 'sec' && !u.skillDone && !u.st.silence && !blocked(u)) { u.sk = Math.min(sk.need, u.sk + dt * evSp(u) * (sk.rate ? sk.rate(u) : 1)); /* R3.17 build 7 sk.rate: 초당 SP 배율 (백기사) */ if (u.sk >= sk.need && (!sk.can || sk.can(u))) { /* R3.1 잠수함 sk.can: 쓸 대상이 없으면 가득 찬 채 기다린다 */ if (sk.once) u.skillDone = true; castSkill(u); if (!u.alive) return; } } // 초당 SP 1
   if (sk || u.def.gauge) drawUnit(u); // SP · 쿨타임 게이지는 피해를 받지 않아도 매 프레임 차오른다
+  if (ENG.v === 2) return; /* 생각 · 행동은 beThink · beAct */
   aiSteerAndAttack(u, dt);
   if (u.st.lock > 0 || u.st.seal > 0 || u.s7S > S.time /* R3.19 67 흔들림 */) { u.desVx = 0; u.desVy = 0; } // [잠금]: 움직이지 못한다 (공격은 한다) · 사신 지후 [봉인] 도 (R2.22)
 }
@@ -27847,10 +27848,11 @@ function gridNear(x, y, r, fn) {
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) for (const o of GRID.cells[cy * GRID.w + cx]) fn(o);
 }
 // ── 이동 (R2.12): 목표 쪽으로 곧장 · 겹침 회피 · 전방 장애물 우회 (근처만 격자로) ──
-function moveToward(u, tx, ty, mul, tgt) {
+function unitSpeed(u, mul) { const dc = dfSlowCap(u), sk = Math.max(0.2, 1 + buffSum(u, 'spd')) * (u.st.vweak > 0 ? 0.8 : 1) * (1 + relV(u.side, 'spd')) * dfK(u, 'spd') * (S.art ? artSpd(u) : 1) * (S.bls ? blsSpd(u) : 1) * (u.rnM ? runeSpd(u) : 1) /* R3.17 룬 */ * (S.tlS ? tlSpd(u) : 1) /* R3.17 build 7 신호등 */ * (dc && u.st.frost > 0 && !u.slowImm ? 0.6 : 1); return Math.max(35, u.speed * (mul || 1) * (dc ? Math.max(DF2.SLOW_MIN, sk) : sk)); }
+function moveToward(u, tx, ty, mul, tgt) { if (ENG.v === 2) return beGo(u, tx, ty, mul, tgt);
   if (u.def.immobile || u.def.speed === 0) { u.desVx = 0; u.desVy = 0; return; }
   const angle = Math.atan2(ty - u.y, tx - u.x);
-  const dc = dfSlowCap(u), sk = Math.max(0.2, 1 + buffSum(u, 'spd')) * (u.st.vweak > 0 ? 0.8 : 1) * (1 + relV(u.side, 'spd')) * dfK(u, 'spd') * (S.art ? artSpd(u) : 1) * (S.bls ? blsSpd(u) : 1) * (u.rnM ? runeSpd(u) : 1) /* R3.17 룬 */ * (S.tlS ? tlSpd(u) : 1) /* R3.17 build 7 신호등 */ * (dc && u.st.frost > 0 && !u.slowImm ? 0.6 : 1), sp = Math.max(35, u.speed * (mul || 1) * (dc ? Math.max(DF2.SLOW_MIN, sk) : sk)); /* R3.15: 디펜스 적은 감속 합계 최대 30% (동상도 여기서) */ // 순풍 (R2.10) · 비 · 약화 (독)
+  const sp = unitSpeed(u, mul); /* R3.15: 디펜스 적은 감속 합계 최대 30% (동상도 여기서) */ // 순풍 (R2.10) · 비 · 약화 (독)
   let vx = Math.cos(angle) * sp, vy = Math.sin(angle) * sp;
   const fx = Math.cos(angle), fy = Math.sin(angle), look = 58 * WS / (60 / 45); // 전작 58px (60px 격자 기준)
   let sx = 0, sy = 0, avoidX = 0, avoidY = 0, avoidW = 0;
@@ -27877,9 +27879,10 @@ function kbBounce(u, k) { // R3.2 build 13 넉백 벽 튕김 (샌즈): 벽에 �
   const r = unitRadius(u), W = FW(), H = FH(), hx = k.dx > 0 ? u.x > W - r : k.dx < 0 ? u.x < r : false, hy = k.dy > 0 ? u.y > H - r : k.dy < 0 ? u.y < r : false; if (!hx && !hy) return false;
   u.x = clamp(u.x, r, W - r); u.y = clamp(u.y, r, H - r); const T = 0.24, ex = hx ? -k.dx : 0, ey = hy ? -k.dy : 0, d = Math.hypot(ex, ey) || 1;
   u.kb = { dx: ex / d, dy: ey / d, v: 2 * k.bn * CFG.CELL / T, T, left: T, bn: 0 }; if (!S.fast) fxRing(u.x - ex / d * r, u.y - ey / d * r, r * 1.3, 'rgba(255,255,255,.9)', 240, 5); return true; }
+const canKnock = t => !(!t.alive || t.def.immobile || t.def.stainless || t.st.inv > 0 || t.st.dive > 0 || t.ghost || (S.evOn && evN(t.side, 'afarm'))); // 밀 수 있는가
 function physIntegrate(u, dt) {
   if (!u.alive || u.ghost || u.aud) return; // 신칸센 돌진 중: 위치를 직접 옮긴다
-  if (u.kb) { const k = u.kb, v = k.v * (k.left / k.T); u.x += k.dx * v * dt; u.y += k.dy * v * dt; if (S.tl) u.tlKb = S.time; /* R3.17 build 7 신호등: 강제 이동 */ u.vx = u.vy = 0; k.left -= dt; if (k.bn && kbBounce(u, k)) return; if (k.left <= 0) u.kb = null; return; } // 넉백
+  if (u.kb) { const k = u.kb, v = k.v * ((ENG.v === 2 ? Math.max(0, k.left - dt / 2) : k.left) / k.T); /* 엔진 2: 스텝 가운데 값 → 적힌 칸 수 그대로 */ u.x += k.dx * v * dt; u.y += k.dy * v * dt; if (S.tl) u.tlKb = S.time; /* R3.17 build 7 신호등: 강제 이동 */ u.vx = u.vy = 0; k.left -= dt; if (k.bn && kbBounce(u, k)) return; if (k.left <= 0) u.kb = null; return; } // 넉백
   const frozen = u.st.freeze > 0, stunned = u.st.stun > 0, slow = u.st.frost > 0 && !u.slowImm && !dfSlowCap(u) ? 0.6 : 1; /* 디펜스 적은 moveToward 에서 */ // [동상]: 이동속도 -40%
   const desX = frozen || stunned ? 0 : u.desVx * slow, desY = frozen || stunned ? 0 : u.desVy * slow;
   const k = 1 - Math.exp(-(frozen ? 22 : stunned ? 5 : PHYS.STEER) * dt);
@@ -28061,6 +28064,126 @@ function spawnDeathEffect(u) {
   html += '<div class="death-smoke"><i></i><i></i><i></i></div><div class="death-skull"><b>💀</b></div>'; /* R2.34 build 7: 연기 + 해골 */
   wrap.innerHTML = html; $('field').appendChild(wrap); setTimeout(() => wrap.remove(), 2100);
 }
+
+// ═════════ 전투 엔진 2 (설계 docs/superpowers/specs/2026-12-23-battle-engine-design.md) — 개발 주소의 ?eng=2 에서만 · 유저는 엔진 1
+// 한 스텝: 상태 · 능력 (stepUnit) → 모두 같은 순간을 보고 생각 (beThink) → 움직임 (beMove) → 행동 (beAct) → 투사체 · 지대 (stepWorld) → 판정 (stepJudge)
+// 난수 · 시계 · 화면 크기를 읽지 않는다 (온라인 두 화면 · 다시보기가 같아야 한다). 재기 · 시험: tools/engine
+const ENG = { v: DEV_HOST && /[?&]eng=2(&|$)/.test(location.search) ? 2 : 1 };
+const BE = { STK: 0.6, STV: 0.35, AVD: 1.5, SWK: 1.7, SWC: 1, FULL: 2.5, KEEP: 0.8, PEN: 1.7, HOLD: 0.3, JAM: 2, LOOK: 190, EV: 3, ALLY: 0.35, YLD: 0.6, YCD: 1, KCH: 0.4, IT: 8 }; // 막힘 초 · 막힘 속도 비율 · 피하기 초 · 대상 바꾸기 배수 · 칸 · 둘레 찬 적 (칸) · 대상 유지 비율 · 부딪힘 무게 · 방향 유지 · 바로 앞이 막힘 · 앞을 보는 거리 · 방향 다시 정하기 (스텝) · 함께 걷는 아군 · 비켜 주기 칸 · 초 · 이어지는 넉백 · 충돌 풀기 횟수
+const BE_D = [0]; for (let i = 1; i <= 11; i++) BE_D.push(i * Math.PI / 12, -i * Math.PI / 12);
+const BE_C = BE_D.map(a => [Math.cos(a), Math.sin(a)]), BE_N = [];
+const beNo = () => Math.round(S.time * 60), beAir = u => !!(u.def.air || u.agAir);
+const beHit = (a, b) => !(beAir(a) !== beAir(b) || a.ghost || b.ghost || a.aud || b.aud || a.st.dive > 0 || b.st.dive > 0 || (a.realm || 0) !== (b.realm || 0)); // 서로 몸이 부딪히는 사이인가
+const beOff = u => !u.alive || u.aud || u.yeetT > 0;
+function beStep(dt) {
+  const t0 = stepHead(dt); let i = 0;
+  for (const u of S.units) { u._bi = i++; u._act = null; if (u.alive) { u.xPrev = u.x; u.yPrev = u.y; } }
+  gridBuild();
+  S.units.slice().forEach(u => { artCur = u; try { stepUnit(u, dt); } catch (e) { stepErr(u, e); } });
+  beSlots(); gridBuild();
+  S.units.slice().forEach(u => { artCur = u; try { beThink(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
+  beMove(dt);
+  const L = S.units.slice(); if (beNo() & 1) L.reverse(); /* 앞뒤를 번갈아: 한쪽 진영이 늘 먼저 때리지 않게 */
+  L.forEach(u => { artCur = u; try { beAct(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
+  stepWorld(dt); stepJudge(t0, dt);
+}
+// ── 생각: 누구를 칠지 · 어디로 갈지 (위치는 바꾸지 않는다) ──
+function beThink(u, dt) {
+  if (beOff(u)) return; u.desVx = 0; u.desVy = 0; u._go = false; beAim(u, dt);
+  if (u.st.lock > 0 || u.st.seal > 0 || u.s7S > S.time) { u.desVx = 0; u.desVy = 0; u._go = false; } // [잠금] · [봉인]: 움직이지 못한다 (공격은 한다)
+}
+function beAim(u, dt) { // 앞부분의 순서는 엔진 1 (aiSteerAndAttack) 과 같다
+  if (blocked(u) || u.locked || u.def.noAttack && !u.def.steer) { clearTelegraph(u); return; }
+  if (u.st.hyp > 0 && !u.vdOn) { hypSteer(u); return; }
+  if (u.def.steer && u.def.steer(u, dt)) { clearTelegraph(u); return; }
+  if (u.st.fear > 0 && u.st.fearX && u.st.fearX.by && u.st.fearX.by.alive) { const f = u.st.fearX.by; clearTelegraph(u); u._engaged = false; moveToward(u, u.x + (u.x - f.x) * 4, u.y + (u.y - f.y) * 4, 1); return; }
+  const tb = u.st.taunt > 0 && !(u.st.charm > 0) && u.st.tauntX && u.st.tauntX.by;
+  const t = (u.st.smel > 0 && ocMel(u)) || (tb && canTarget(u, tb) ? tb : null) || (u.def.pickTarget && !(u.st.charm > 0) && u.def.pickTarget(u)) || beTarget(u);
+  if (!t) { clearTelegraph(u); u._engaged = false; u.tgt = null; if (u.dfE) dfMarch(u); return; }
+  if (t !== u.tgt) { u.tgt = t; u._engaged = false; u._ba = null; u._ys = null; }
+  const d = dist(u, t), reach = attackDist(u);
+  if (d <= reach || u._engaged && d <= reach + ENGAGE_HYST) { u._engaged = true; u._act = t; if (u.melee) u._ba = Math.atan2(u.y - t.y, u.x - t.x); else beYield(u, t, reach); return; }
+  clearTelegraph(u); u._engaged = false; u._ys = null; u.cd = Math.max(0, u.cd - dt * aspdRate(u)); u._go = true;
+  const g = u.melee ? beSlot(u, t) : t; beGo(u, g.x, g.y, 1, t);
+}
+function beTarget(u) { // 가장 가까운 적 · 근접은 둘레가 찬 적을 멀게 · 못 가고 있는 적은 잠깐 피한다
+  const c = u.tgt && canTarget(u, u.tgt) ? u.tgt : null, av = u._avE > S.time ? u._avU : null;
+  if (c && u._engaged && dist(u, c) <= attackDist(u) + ENGAGE_HYST) return c;
+  const cost = e => dist(u, e) + (u.melee && beFull(u, e) ? BE.FULL * CFG.CELL : 0);
+  let n = null, nc = Infinity, b = null, bc = Infinity; for (const e of foeList(u)) { if (!canTarget(u, e)) continue; const k = cost(e); if (k < nc) { nc = k; n = e; } if (e !== av && k < bc) { bc = k; b = e; } }
+  if (!n) return null;
+  if (av && b && bc <= dist(u, av) * BE.SWK + BE.SWC * CFG.CELL) { n = b; nc = bc; if (c === av) return b; }
+  return c && c !== n && nc >= cost(c) * BE.KEEP ? c : n;
+}
+// ── 이동: 여러 방향을 견줘 빈 쪽으로 (엔진 2 의 moveToward) ──
+function beGo(u, tx, ty, mul, tgt) {
+  if (u.def.immobile || u.def.speed === 0) return; const gx = tx - u.x, gy = ty - u.y, gd = Math.hypot(gx, gy); if (gd < 1) return;
+  if (u._hx == null || u._hg !== tgt || (beNo() + (u._bi | 0)) % BE.EV === 0) beHead(u, gx / gd, gy / gd, gd, tgt);
+  if (u._hs) return; const sp = unitSpeed(u, mul) * Math.min(1, gd / 14); u.desVx = u._hx * sp; u.desVy = u._hy * sp;
+}
+function beHead(u, gx, gy, gd, tgt) {
+  const N = BE_N, ru = unitRadius(u), look = Math.min(BE.LOOK, gd), pad = Math.max(PHYS.WALL_PAD, ru), W = FW(), H = FH(); N.length = 0;
+  gridNear(u.x, u.y, BE.LOOK, o => {
+    if (o === u || !o.alive || (o === tgt && !u.melee) || !beHit(u, o)) return; const dx = o.x - u.x, dy = o.y - u.y, d = Math.hypot(dx, dy), need = ru + unitRadius(o) + (o === tgt ? 2 : PHYS.SKIN + 1); if (d > BE.LOOK + need) return;
+    N.push(dx, dy, need, o.side === u.side && !o._engaged && Math.hypot(o.vx, o.vy) > 40 ? BE.ALLY : 1, o); });
+  let best = -1e9, bx = gx, by = gy, bh = 1e9;
+  for (let i = 0; i < BE_C.length; i++) {
+    const c = BE_C[i][0], s = BE_C[i][1]; let x = gx * c - gy * s, y = gx * s + gy * c, pen = 0, near = 1e9, w = 0;
+    if (x < 0 && u.x + x * 40 < pad || x > 0 && u.x + x * 40 > W - pad) { x = 0; w = 1; } if (y < 0 && u.y + y * 40 < pad || y > 0 && u.y + y * 40 > H - pad) { y = 0; w = 1; } if (w) { const l = Math.hypot(x, y); if (l < 0.2) continue; x /= l; y /= l; } // 벽에 닿는 방향은 벽을 따라
+    for (let j = 0; j < N.length; j += 5) { const dx = N[j], dy = N[j + 1], need = N[j + 2], t = dx * x + dy * y; if (t <= 0) continue; const p = Math.abs(dx * y - dy * x); if (p >= need) continue;
+      const hit = Math.max(0, t - Math.sqrt(need * need - p * p)); if (hit >= look) continue; const v = N[j + 3] * (1 - hit / look); if (v > pen) pen = v; if (hit < near) { near = hit; if (i === 0 && hit < 60) beAsk(u, N[j + 4], gx, gy); } }
+    let k = x * gx + y * gy - BE.PEN * pen - (near < 14 ? BE.JAM : 0); if (u._hx != null && u._hg === tgt) k += BE.HOLD * (x * u._hx + y * u._hy);
+    if (k > best + 1e-9) { best = k; bx = x; by = y; bh = near; }
+  }
+  u._hs = bh < 3; u._hx = bx; u._hy = by; u._hg = tgt; // 가장 나은 쪽도 바로 막혔으면 기다린다 (밀치며 떨지 않게)
+}
+// ── 자리: 근접은 적 둘레에 나눠 서고 · 원거리는 길을 막으면 비켜 준다 ──
+function beSlots() { for (const u of S.units) u._bm = null; for (const u of S.units) if (!beOff(u) && u.melee && u.tgt && u.tgt.alive && u.tgt.side !== u.side) (u.tgt._bm || (u.tgt._bm = [])).push(u); }
+const beGap = (u, e) => 2 * Math.asin(Math.min(1, (unitRadius(u) + PHYS.SKIN) / (attackDist(u) - 4 + unitRadius(e) - CFG.UNIT_R * WS))), beCap = (u, e) => Math.max(1, Math.floor(Math.PI * 2 / beGap(u, e) + 0.05)); // 한 자리의 각도 · 자리 수 (보통 6)
+const beFirst = (o, u, e) => { if (o === u) return false; if (o._engaged) return true; const a = dist(o, e), b = dist(u, e); return a < b - 0.01 || Math.abs(a - b) <= 0.01 && (o._bi | 0) < (u._bi | 0); }; // 나보다 먼저 자리를 잡는 근접
+function beFull(u, e) { const L = e._bm; if (!L) return false; const m = beCap(u, e); if (L.length < m) return false; let n = 0; for (const o of L) if (beFirst(o, u, e) && dist(o, e) < 3 * CFG.CELL) n++; return n >= m; }
+function beSlot(u, e) {
+  const want = Math.atan2(u.y - e.y, u.x - e.x), g = beGap(u, e) * 0.94, L = (e._bm || []).filter(o => beFirst(o, u, e) && (o._engaged || o._ba != null)).map(o => (o._engaged ? Math.atan2(o.y - e.y, o.x - e.x) : o._ba)), free = a => L.every(b => angGap(a, b) >= g);
+  let a = u._ba != null && free(u._ba) ? u._ba : null; if (a == null) for (let i = 0; i <= 18 && a == null; i++) for (const s of [1, -1]) { const b = want + s * i * Math.PI / 18; if (free(b)) { a = b; break; } }
+  u._ba = a; const R = attackDist(u) - 4 + (a == null ? unitRadius(u) * 2.4 : 0), k = a == null ? want : a; return { x: e.x + Math.cos(k) * R, y: e.y + Math.sin(k) * R }; // 자리가 없으면 한 줄 바깥에서 기다린다
+}
+function beAsk(u, o, gx, gy) { if (o.side !== u.side || o.melee || !o._engaged) return; o._yl = S.time; o._yx = gx; o._yy = gy; o._yox = u.x; o._yoy = u.y; } // 「비켜 줘」
+function beYield(u, t, reach) { // 때리면서 옆으로 0.6칸까지 (1초에 한 번 · 적이 사거리 안에 남는 자리만)
+  if (u.def.immobile || u.def.speed === 0) return;
+  if (u._ys) { const gx = u._ys.x - u.x, gy = u._ys.y - u.y, d = Math.hypot(gx, gy); if (d < 4 || S.time >= u._ys.t) { u._ys = null; return; } const sp = Math.min(unitSpeed(u, 1), d * 9); u.desVx = gx / d * sp; u.desVy = gy / d * sp; return; }
+  if (!(u._yl > S.time - 0.1) || u._yc > S.time) return; u._yc = S.time + BE.YCD;
+  const nx = -u._yy, ny = u._yx, off = (u.x - u._yox) * nx + (u.y - u._yoy) * ny, m = BE.YLD * CFG.CELL, pad = Math.max(PHYS.WALL_PAD, unitRadius(u));
+  for (const s of off >= 0 ? [1, -1] : [-1, 1]) { const x = u.x + nx * s * m, y = u.y + ny * s * m; if (x < pad || y < pad || x > FW() - pad || y > FH() - pad || Math.hypot(x - t.x, y - t.y) > reach) continue; let ok = true;
+    gridNear(x, y, unitRadius(u) * 2 + 12, o => { if (ok && o !== u && o.alive && beHit(u, o) && Math.hypot(o.x - x, o.y - y) < unitRadius(u) + unitRadius(o)) ok = false; }); if (ok) { u._ys = { x, y, t: S.time + 0.7 }; return; } }
+}
+// ── 움직임: 걷기 · 넉백 → 겹침 풀기 → 벽 → 막힌 시간 ──
+function beMove(dt) {
+  for (const u of S.units) physIntegrate(u, dt); beSolve();
+  for (const u of S.units) { if (!u.alive) continue; physWalls(u); if (!u._go || u.kb) { u._bt = 0; continue; }
+    const v = Math.hypot(u.desVx, u.desVy), m = Math.hypot(u.x - u.xPrev, u.y - u.yPrev) / dt; u._bt = u._hs || v > 20 && m < v * BE.STV ? (u._bt || 0) + dt : Math.max(0, (u._bt || 0) - dt * 2);
+    if (u._bt > BE.STK) { u._avU = u.tgt; u._avE = S.time + BE.AVD; u._bt = 0; } }
+}
+function beSolve() { gridBuild(); const L = GRID.list, r = GRID.cs; for (let i = 0; i < BE.IT; i++) for (const a of L) gridNear(a.x, a.y, r, b => { if (b._gi > a._gi) bePair(a, b, i === 0); }); }
+function bePair(a, b, first) { // 위치만 푼다 (튕김 없음) · 무거운 쪽이 덜 밀린다 · 때리는 중이면 잘 안 밀린다
+  if (!beHit(a, b)) return; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); const min = unitRadius(a) + unitRadius(b) + (a._engaged && b._engaged && a.side !== b.side ? 1.2 : PHYS.SKIN); if (d >= min) return;
+  if (d < 0.01) { const k = ((a._bi | 0) * 7 + (b._bi | 0) * 13) % 16 * Math.PI / 8; dx = Math.cos(k); dy = Math.sin(k); d = 1; } const nx = dx / d, ny = dy / d;
+  if (first && (a.kb || b.kb)) { beChain(a, b, nx, ny); beChain(b, a, -nx, -ny); }
+  const w = u => u.invMass * (u.st.freeze > 0 ? 0.4 : 1) * (u._engaged ? 0.2 : 1), wa = w(a), wb = w(b), W = wa + wb; if (W <= 1e-8) return;
+  const pen = min - Math.hypot(b.x - a.x, b.y - a.y) - 0.3; if (pen > 0) { const c = pen * 0.85 / W; a.x -= nx * c * wa; a.y -= ny * c * wa; b.x += nx * c * wb; b.y += ny * c * wb; }
+  const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel > 0) { const j = rel / W; a.vx -= j * nx * wa; a.vy -= j * ny * wa; b.vx += j * nx * wb; b.vy += j * ny * wb; }
+}
+function beChain(a, b, nx, ny) { // 날아가다 부딪히면 상대도 남은 거리의 40% (한 번만 이어진다)
+  const k = a.kb; if (!k || k.ch || b.kb || !canKnock(b) || b.def.castle || k.dx * nx + k.dy * ny < 0.2) return; const rem = k.v * k.left * k.left / (2 * k.T); if (rem < 8) return;
+  const T = 0.25; k.ch = true; b.kb = { dx: nx, dy: ny, v: 2 * rem * BE.KCH / T, T, left: T, bn: 0, ch: true };
+}
+// ── 행동: 생각할 때 고른 대상을 친다 (그사이 사라졌으면 다음 스텝에 다시 고른다) ──
+function beAct(u, dt) {
+  const t = u._act; if (!t || beOff(u) || blocked(u) || u.locked) return;
+  if (!t.alive || t.st.dive > 0 || t.yeetT > 0 || t.aud || (t.realm || 0) !== (u.realm || 0) || t.st.stealth > 0 && t.side !== u.side || dist(u, t) > attackDist(u) + ENGAGE_HYST) { clearTelegraph(u); u.cd = Math.max(0, u.cd - dt * aspdRate(u)); return; }
+  u.cd -= dt * aspdRate(u); tickTelegraph(u, t); let n = 0;
+  while (u.cd <= 0 && t.alive && u.alive && n++ < 20) { performAttack(u, t); if (t.alive && u.alive && dfHas(u, 'multi') && rng() < 0.08) performAttack(u, t); u.cd += baseInterval(u); }
+}
+// be-end
 
 // ── 전투 한 스텝 (전작 physicsStep 순서: 상태 → 조향 · 공격 → 투사체 → 적분 → 충돌 해소 → 벽) ──
 const STEP_ERR = new Set(); function stepErr(u, e) { const k = (u && u.id) + ':' + (e && e.message); if (STEP_ERR.has(k)) return; STEP_ERR.add(k); console.error('[step]', u && u.id, e); } // R2.29: 같은 오류는 한 번만 알린다
@@ -29025,19 +29148,17 @@ $('cwGrid').addEventListener('click', e => { // 칸을 누르고 → 다른 칸:
   const a = c.sel; c.sel = null; if (a !== t && L[a] && L[t] && (dfCan(me, L[a], L[t]) || jokerCan(L[a], L[t]))) cwFuse(me, a, t); else if (a !== t && L[t]) c.sel = t; cwRender();
 });
 // ═════════ 전투 루프: 한 스텝 (stepCombat) · 예상 우세 · 프레임 루프 (loop) ═════════
-function stepCombat(dt) {
+function stepHead(dt) {
   if (!S.started) { bgBegin(); /* R4.1 build 9 도둑 */ S.ocM = null; S.units.slice().forEach(u => { if (u.id === 'orchestra' && u.def.onStart) u.def.onStart(u, A); }); /* 오케스트라가 먼저: 관객은 시작 효과도 쓰지 않는다 */ S.started = true; S.units.forEach(u => u.id !== 'orchestra' && !u.aud && u.def.onStart && u.def.onStart(u, A)); }
   ultStep(dt); /* R3.5 build 2 필살기 */ // 시작 효과는 [밴]이어도 (원자 · 데스노트 등 준비 상태) · 스킬은 castSkill 이 막는다
   const t0 = S.time; S.time += dt; evTick(t0); relTick(dt); if (S.art) artStep(dt); /* R3.4 build 6 유물 */
-  for (const u of S.units) if (u.alive) { u.xPrev = u.x; u.yPrev = u.y; u._sl = null; }
-  for (const u of S.units) if (u.alive && u.melee && u._engaged && u.slotT && u.slotT.alive) (u.slotT._sl || (u.slotT._sl = [])).push(u); // 때리는 중인 근접은 자리를 먼저 차지한다
-  gridBuild(); // R2.12: 이동 · 회피가 근처만 본다 (걷는 근접은 이번 스텝에 다시 예약)
-  S.units.slice().forEach(u => { artCur = u; try { stepUnit(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null; /* 컨트롤 부적: 누가 건 디버프인가 */ // R2.29: 한 지후의 오류로 전투가 멈추지 않게 (예전엔 loop 가 다음 프레임을 못 걸어 영원히 멈췄다)
+  return t0;
+}
+function stepWorld(dt) {
   stepShots(dt); stepLines(dt); stepZones(dt); njStep(dt); if (S.spm) spmStep(dt); /* R3.19 스팸 */ /* R3.6 build 3 밭 · 홀로그램 · 버프 공간 */
   if (S.timed && S.timed.length) { const due = S.timed.filter(q => S.time >= q.at); S.timed = S.timed.filter(q => S.time < q.at); due.forEach(q => { try { q.fn(); } catch (e) { stepErr(null, e); } }); } // A.later (폭탄 · 핵미사일 · R2.9)
-  for (const u of S.units) physIntegrate(u, dt);
-  resolveOverlaps();
-  for (const u of S.units) if (u.alive) physWalls(u);
+}
+function stepJudge(t0, dt) {
   if (S.tl) tlScan(); /* R3.17 build 7 신호등: 효과 상태 · 빨간불 움직임 판정 */ spxCk(t0); /* R4.3 build 6 관전 검산 + 보정 */
   oddsSample();
   if (S.cw) return cwStep(dt); // R2.33 성뿌수기: 라운드 끝 · 60초 판정 대신 웨이브
@@ -29046,6 +29167,19 @@ function stepCombat(dt) {
   if (S.airN) { const w = airWin(); if (!w) S.airW = null; else if (!S.airW || S.airW.w !== w || S.airW.t > S.time) S.airW = { w, t: S.time }; else if (S.time - S.airW.t >= 1.5 && !(S.timed || []).some(q => q.hold)) return beginFinalMoment(w); } /* R3.9 build 4: 한쪽은 공중 유닛만 · 다른 쪽은 공중을 못 치는 지후만 1.5초 남으면 공중 쪽 승리 */
   const stall = S.time - (S.lastDmgAt || 0) >= CFG.STALL;
   if (S.time >= CFG.ROUND_TIME - 1e-9 || stall) { const p = allyOdds(); S.stallEnded = stall && S.time < CFG.ROUND_TIME; return endRound(p > 50 ? 'a' : p < 50 ? 'e' : 'draw', true); } // 판정은 화면에 보이는 정수 승률 · 50:50 은 재경기
+}
+function stepCombat(dt) {
+  if (ENG.v === 2) return beStep(dt);
+  const t0 = stepHead(dt);
+  for (const u of S.units) if (u.alive) { u.xPrev = u.x; u.yPrev = u.y; u._sl = null; }
+  for (const u of S.units) if (u.alive && u.melee && u._engaged && u.slotT && u.slotT.alive) (u.slotT._sl || (u.slotT._sl = [])).push(u); // 때리는 중인 근접은 자리를 먼저 차지한다
+  gridBuild(); // R2.12: 이동 · 회피가 근처만 본다 (걷는 근접은 이번 스텝에 다시 예약)
+  S.units.slice().forEach(u => { artCur = u; try { stepUnit(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null; /* 컨트롤 부적: 누가 건 디버프인가 */ // R2.29: 한 지후의 오류로 전투가 멈추지 않게 (예전엔 loop 가 다음 프레임을 못 걸어 영원히 멈췄다)
+  stepWorld(dt);
+  for (const u of S.units) physIntegrate(u, dt);
+  resolveOverlaps();
+  for (const u of S.units) if (u.alive) physWalls(u);
+  stepJudge(t0, dt);
 }
 // 예상 우세 (전작 updateOddsBar): 남은 유효 체력 × 예상 초당 피해 (최근 3초 실제 피해 반영)
 function sideOdds(name) {
