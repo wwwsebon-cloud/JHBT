@@ -1,0 +1,11 @@
+// 튜토리얼 대본 승패 시험: 1라운드 승 · 2라운드 패 · 3라운드 승이 늘 나와야 한다 (Node 시뮬 · 몇 초)   node tools/engine/tutorial-test.js [판=200] [엔진=2] [라운드]
+'use strict';
+const g = require('../tierlist/sim-node.js').simOpen(), N = +process.argv[2] || 200, eng = +process.argv[3] || 2;
+g.ev(`(() => { ENG.v = ${eng}; if (${+process.env.TK || 0}) TUT_EBUFF[2].atk = ${+process.env.TK || 0}; S.lives = { a: 2, e: 2 }; S.maxLives = 2; let fin = null; beginFinalMoment = w => { fin = w; }; endRound = w => { fin = w; };
+  const P = { 1: [[['fire', 1, 4]], [['water', 1, 4]]], 2: [[['fire', 2, 4], ['ice', 2, 5]], [['water', 2, 4], ['shield', 2, 1]]], 3: [[['fire', 2, 4], ['ice', 2, 5], ['sword', 1, 1]], [['water', 2, 4], ['shield', 2, 1]]] };
+  tlgFight(['fire'], ['fire'], 1, 5); const run = (rd, seed, mv) => { Object.assign(S, { phase: 'combat', time: 0, started: false, units: [], shots: [], lines: [], zones: [], timed: [], deaths: 0, lastDmgAt: 0, odds: [], _ix: null, round: rd, arc: { kind: 'tutorial' }, place: { a: [], e: [] } }); rng = mulberry32(seed); fin = null;
+    P[rd].forEach((L, k) => L.forEach(([id, lv, t]) => { const side = k ? 'e' : 'a', tt = !k && id === 'ice' && mv ? 3 : t, q = tileXY(side, tt), u = makeUnit(side, id, lv, q.x, q.y); u.tile = tt; S.place[side][tt] = { id, lv }; S.units.push(u); }));
+    for (let i = 0; i < 3700 && !fin; i++) { stepCombat(1 / 60); if (!fin) S.phase = 'combat'; } const hp = s => S.units.filter(u => u.side === s && u.alive).reduce((x, u) => x + u.hp / u.maxHp, 0); return [fin, S.time, hp('a') - hp('e')]; };
+  globalThis.__tt = (rd, mv, n) => { let a = 0, t = 0, m = 0; for (let i = 0; i < n; i++) { const r = run(rd, i * 977 + rd, mv); if (r[0] === 'a') a++; t += r[1]; m += r[2]; } return JSON.stringify({ win: a / n, t: +(t / n).toFixed(1), left: +(m / n).toFixed(2) }); }; return 1; })()`);
+let bad = 0; const only = process.argv[4]; for (const [rd, mv] of [[1, 0], [2, 0], [2, 1], [3, 0], [3, 1]]) { if (only && +only !== rd) continue; const v = JSON.parse(g.ev(`__tt(${rd}, ${mv}, ${N})`)), want = rd === 2 ? 0 : 1, ok = v.win === want; if (!ok) bad++; process.stdout.write(`${ok ? '통과' : '실패'}  ${rd}라운드${mv ? ' (얼음 앞칸)' : ''}  플레이어 승 ${(v.win * 100).toFixed(1)}% (대본 ${want * 100}%) · ${v.t}초 · 남은 체력 차 ${v.left}\n`); }
+process.stdout.write(`엔진 ${eng} · ${N}판씩\n`); process.exit(bad ? 1 : 0);

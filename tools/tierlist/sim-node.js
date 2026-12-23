@@ -102,7 +102,7 @@ function simOpen(o = {}) {
     for (const k of ['window', 'self', 'top', 'parent', 'frames']) Object.defineProperty(globalThis, k, { value: globalThis, writable: true, configurable: true });
     try { vm.runInThisContext(SRC.code, { filename: 'index.html#game' }); } catch (e) { fatal = String(e && e.stack || e).slice(0, 1200); }
   }
-  const H = W.__rejhbt; ctx = W;
+  const H = W.__rejhbt; ctx = W; if (process.env.JHBT_ENG && H && H.ev) try { H.ev('ENG.v = ' + (+process.env.JHBT_ENG === 2 ? 2 : 1)); } catch (e) {} /* 전투 엔진 고르기: JHBT_ENG=2 (티어표 · 봇 리그도) */
   const g = { ok: !!(H && H.ev), fatal, errors, loadMs: Date.now() - t0, ctx,
     ev: code => H.ev(code), // 게임 안에서 실행 (S · CHARS · tlgMatch … 그대로)
   };
