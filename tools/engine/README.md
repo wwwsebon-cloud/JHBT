@@ -1,8 +1,15 @@
 # 전투 엔진 재기 · 시험
 
 - `node tools/engine/measure.js [--eng 1|2] [--only move,rounds,mirror,same,perf]` — 설계 문서의 「확인」 표를 잰다 (일꾼 5개 · 약 1분 · 기준을 넘으면 종료 코드 1).
-- `node tools/engine/measure.js --only hash` — 옛 엔진 전투 60판의 결과 지문. **옛 엔진을 건드리지 않았으면 늘 같다**: `6c3e88424e893b0dc5f99c069f280c358c9f4aba` (R4.7 build 3).
-- `node tools/engine/test.js [step|go|slot|solve]` — 새 엔진의 동작 시험.
+- `node tools/engine/measure.js --only hash` — 옛 엔진 전투 60판의 결과 지문. **옛 엔진을 건드리지 않았으면 늘 같다**: `3bacb6b0eec07b5fa98d358df05a32a6ac29d993` (R4.7 build 3 · 코인 시세를 고정한 뒤의 값 · 다른 파일로 재려면 `JHBT_FILE=<index.html>`).
+- `node tools/engine/test.js [step|go|wait|slot|solve|root]` — 새 엔진의 동작 시험.
 
 ## 기준값 (옛 엔진 · R4.7 build 3 · 2026-12-23)
 막힘 6.6% · 겹침 0.1% · 떨림 0.090번/초 · 라운드 23.5초 (10% 12.6 · 90% 38.5) · 시간 초과 1.3% · 같은 덱 왼쪽 승률 54.5% · 50기 1.857ms / 스텝
+
+## 새 엔진 (2026-12-23 · 같은 84판 비교)
+| | 옛 엔진 | 첫 판 | 지금 |
+|---|---|---|---|
+| 막힘 | 8.0% | 1.4% | 2.2% (대부분 길이 없어 차분히 기다림) |
+| 헤맴 (2초 동안 걸은 길의 40% 도 못 나아감) | 1.3% (막혀 서 있어 적음) | 3.4% | 1.7% |
+| 50기 계산 | 3.2ms | | 4.1ms (1.28배 · 기준 1.2배를 못 넘음 → 3단계에서) |
