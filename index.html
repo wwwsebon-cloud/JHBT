@@ -9034,6 +9034,8 @@ html body.u5-on.u4-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field
 html body.u5-on.u4-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt::before { left:-1% !important; right:auto !important; background:#e6f0ff !important; box-shadow:inset 0 -16px 0 #cfe0fb !important; }
 html body.u5-on.u4-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt::after { right:-1% !important; left:auto !important; background:#ffeceb !important; box-shadow:inset 0 -16px 0 #f9d4d0 !important; }
 html body.u5-on.u4-on:not(.u8-on) #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt::before, html body.u5-on.u4-on:not(.u8-on) #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt::after { transition:opacity .35s ease-out; } html body.u5-on.u4-on:not(.u8-on) #screen-battle.h4.tl.combat:not(.reels):not(.cw):not(.df2) #field.tilt::before, html body.u5-on.u4-on:not(.u8-on) #screen-battle.h4.tl.combat:not(.reels):not(.cw):not(.df2) #field.tilt::after { opacity:0 !important; } /* 2026-12-23 (사용자): 전투 중에는 진영 판 (파랑 · 빨강) 을 숨긴다 · 배치 단계에만 */
+/* 엔진 2 전장 바닥: 체크 (사용자 · 2026-12-23 · 가로 14칸 × 세로 7칸) · 지후배틀1 테마는 자기 바닥 그대로 */
+html body.u5-on.u4-on:not(.u8-on) #screen-battle.e2.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt { background:conic-gradient(#e9edf2 0 25%, #f7f8fa 0 50%, #e9edf2 0 75%, #f7f8fa 0) 0 0 / calc(100% / 7) calc(200% / 7) !important; border-radius:64px !important; box-shadow:0 0 0 12px #dfe4ea, 0 30px 0 12px #cbd2da !important; }
 /* 칸: 우리 진영 = 흰 슬롯 + 파란 두께 · 상대 진영 = 옅은 슬롯 (지난 라운드 배치를 보는 곳) */
 html body.u5-on.u4-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt .tile { z-index:1; }
 html body.u5-on.u4-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt .tile::before, html body.u5-on.u4-on #screen-battle.h4.tl:not(.reels):not(.cw):not(.df2) #field.tilt .tile.ally:empty::before { left:9% !important; right:9% !important; top:36% !important; bottom:9% !important; border-radius:22px !important; background:#fff !important; box-shadow:inset 0 -9px 0 #c3d7f7 !important; }
@@ -29305,12 +29307,12 @@ function loopBody(ts) {
 
 // ═════════ 전투 엔진 2 · 타격감 — 그리기만 (전투 계산 · rng 는 건드리지 않는다)
 // HF.t = 연출 시계 (ms): 순간 멈춤 · 마지막 순간에는 느리게 간다. 저전력 모드 · 움직임 줄이기 · 릴스에서는 꺼진다
-const HF = { t: 0, fx: [], dead: [], sh: null, stopAt: -1e9, holdTo: 0, thT: 0, fin: null, rm: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })() };
+const HF = { t: 0, fx: [], dead: [], sh: null, shAt: -1e9, stopAt: -1e9, holdTo: 0, thT: 0, fin: null, rm: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })() };
 const hfK = () => (ENG.v === 2 && !S.fast && CV.on && !BSET.low && !(HF.rm && HF.rm.matches) && !reelsOn() ? 1 : 0);
 function hfStop(ms, gap) { // 순간 멈춤: 친선전 · 관전 · 디펜스는 시계가 밀리면 안 되니 쓰지 않는다
   const now = performance.now(); if (S.net || S.cw || (S.replay && S.replay.live) || S.phase !== 'combat' || now - HF.stopAt < gap) return;
   HF.stopAt = now; HF.holdTo = now + ms; S.fxHold = Math.max(S.fxHold || 0, now + ms); }
-function hfShake(a, dx, dy) { const now = performance.now(), o = HF.sh; if (o && o.a * Math.exp(-(now - o.t0) / 90) > a) return; HF.sh = { t0: now, a, dx, dy }; }
+function hfShake(a, dx, dy) { const now = performance.now(); if (now - HF.shAt < 450) return; HF.shAt = now; HF.sh = { t0: now, a, dx, dy }; } // 아주 살짝 · 0.45초에 한 번 (사용자: 흔들림이 과하다 · 2026-12-23)
 function hfThump(p) { // 묵직한 저음 (효과음 크기를 따른다)
   if (sfxState.vol <= 0 || !inBattle()) return; const now = performance.now(); if (now - HF.thT < 80) return; HF.thT = now; const x = sfxCtx(); if (!x || x.state !== 'running') return;
   const t = x.currentTime, o = x.createOscillator(), g = x.createGain(), D = 0.1 + 0.12 * p; o.type = 'sine'; o.frequency.setValueAtTime(130 + 50 * p, t); o.frequency.exponentialRampToValueAtTime(42, t + D);
@@ -29321,12 +29323,12 @@ function hfHit(src, t, d, crit) { // dealDamage 가 부른다 (지속 피해 제
   const p = clamp(Math.max(0.12, d / (t.baseMaxHp || t.maxHp || 1) / 0.25, crit ? 0.65 : 0), 0, 1), o = t._hf;
   if (!o || p >= o.p * Math.exp(-(HF.t - o.t0) / 110)) t._hf = { t0: HF.t, dx, dy, p };
   if (HF.fx.length < 40) { const n = 4 + Math.round(p * 6); HF.fx.push({ u: t, t0: HF.t, ms: 190 + 150 * p, dx, dy, p, col: crit ? '#ff8a00' : (src && src.def.color) || '#333', a: Array.from({ length: n }, () => [(Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 0.7]) }); }
-  if (crit || p >= 0.6) { hfStop((35 + 45 * p) * k, 380); hfShake((3 + 5 * p) * k, dx, dy); hfThump(p); } }
+  if (crit || p >= 0.6) { hfStop((35 + 45 * p) * k, 380); if (p >= 0.85) hfShake(1.6, dx, dy); hfThump(p); } }
 function hfSweep(u, a, half, R) { if (hfK()) HF.fx.push({ sw: 1, u, t0: HF.t, ms: 230, a, half, R, col: u.def.color || '#333' }); } // 범위 근접: 부채꼴을 가르는 자국
 function hfKill(u) { // 쓰러짐: 맞은 쪽으로 튕겨 나가며 돈다
   const k = hfK(); if (!k || !u._cv) return; const h = u._hf && HF.t - u._hf.t0 < 260 ? u._hf : { dx: u.side === 'a' ? -1 : 1, dy: 0, p: 0.3 };
   HF.dead.push({ u, t0: HF.t, x: u._rx != null ? u._rx : u.x, y: u._ry != null ? u._ry : u.y, dx: h.dx, dy: h.dy, d: (80 + 120 * h.p) * k, spin: (h.dx < 0 ? -1 : 1) * (1.6 + 1.6 * h.p), land: false }); if (HF.dead.length > 16) HF.dead.shift();
-  hfStop(80 * k, 240); hfShake(6 * k, h.dx, h.dy); hfThump(0.8); }
+  hfStop(80 * k, 240); hfShake(2, h.dx, h.dy); hfThump(0.8); }
 function hfFinal() { // 마지막 한 방: 느리게 + 확대
   if (!hfK() || !isEW() || S.cw || !S.lastDeath) return; const f = S.lastDeath; let b = null, bd = 1e9; for (const u of S.units) if (u.alive) { const d = Math.hypot(u.x - f.x, u.y - f.y); if (d < bd) { bd = d; b = u; } }
   const w = b ? Math.min(0.5, 130 / Math.max(1, bd)) : 0; HF.fin = { t0: performance.now(), x: f.x + (b ? (b.x - f.x) * w : 0), y: f.y + (b ? (b.y - f.y) * w : 0), cam: { x: CAM.x, y: CAM.y, z: CAM.z } };
@@ -29335,7 +29337,7 @@ function hfFinEnd() { const f = HF.fin; if (!f) return; HF.fin = null; $('fieldW
 function hfTick(real) { // loopBody 가 프레임마다
   const now = performance.now(), hold = now < HF.holdTo, f = HF.fin, slow = f && now - f.t0 < 950; HF.t += real * 1000 * (hold ? 0.12 : slow ? 0.3 : 1);
   if (f && S.phase === 'final') { const zt = Math.min(1.4, Math.max(fitZoom() * 1.5, f.cam.z * 1.25)), q = 1 - Math.exp(-real * 5.5), { t, b } = viewInsets(); CAM.z += (zt - CAM.z) * q; const [cx, cy] = camV(f.x, f.y); CAM.x += (cx - CAM.x) * q; CAM.y += (cy - (t - b) / 2 / CAM.z - CAM.y) * q; applyCamera(true); }
-  const s = HF.sh, w = $('fieldWrap'); if (s) { const e = now - s.t0, a = s.a * Math.exp(-e / 90); if (a < 0.25) { HF.sh = null; w.style.translate = ''; } else { const c = Math.cos(e / 15) * a; w.style.translate = (s.dx * c).toFixed(1) + 'px ' + (s.dy * c + Math.sin(e / 11) * a * 0.35).toFixed(1) + 'px'; } }
+  const s = HF.sh, w = $('fieldWrap'); if (s) { const e = now - s.t0, a = s.a * Math.exp(-e / 60); if (a < 0.25) { HF.sh = null; w.style.translate = ''; } else { const c = Math.cos(e / 15) * a; w.style.translate = (s.dx * c).toFixed(1) + 'px ' + (s.dy * c + Math.sin(e / 11) * a * 0.35).toFixed(1) + 'px'; } }
   if (HF.fx.length) HF.fx = HF.fx.filter(e => HF.t - e.t0 < e.ms); if (HF.dead.length) HF.dead = HF.dead.filter(e => HF.t - e.t0 < 760 && !e.u.alive); }
 function hfPose(u, k, o) { // 몸통 자리 · 찌그러짐 · 번쩍: o = { x, y, qx, qy, f }
   o.x = o.y = o.f = 0; o.qx = o.qy = 1; if (!k) return o;
@@ -30277,7 +30279,7 @@ function setZoom(z, cx, cy) {
   applyCamera();
 }
 function fitField() {
-  const f = $('field'), T = TILT(); f.style.width = FW() + 'px'; f.style.height = FH() + 'px'; f.classList.toggle('ns', !isEW());
+  const f = $('field'), T = TILT(); f.style.width = FW() + 'px'; f.style.height = FH() + 'px'; f.classList.toggle('ns', !isEW()); $('screen-battle').classList.toggle('e2', ENG.v === 2);
   if (isEW()) try { const o = screen.orientation; if (o && o.lock) { const p = o.lock('landscape'); if (p && p.catch) p.catch(() => {}); } } catch (e) {} /* R3.0: 가로 고정 (되는 기기만 · 안 되면 #rotOv 안내) */
   f.classList.toggle('tilt', isEW()); f.classList.toggle('flat', isEW() && T === 1); /* R3.9 build 3: 평면도 모양 (.tilt) 은 그대로 */ f.style.setProperty('--ut', '1'); f.style.setProperty('--lk', '0'); f.style.setProperty('--rx', (T !== 1 ? -CFG.TILT_DEG : 0) + 'deg'); { const a = CFG.TILT_DEG * Math.PI / 180, on = T !== 1; f.style.setProperty('--rs', on ? Math.sin(a).toFixed(3) : '0'); f.style.setProperty('--rk', on ? ((Math.sin(a) ** 2 - CFG.LIFT) / Math.cos(a)).toFixed(3) : '0'); } /* R3.9 build 5: 서 있는 지후를 바닥 위로 (--rs) · 화면 위치 맞춤 (--rk) */ /* R3.0 3D: 눌림 보정 대신 일으켜 세운다 */ $('fieldWrap').classList.toggle('ew', isEW()); /* R3.0 2.5D: 서 있는 요소가 쓰는 값 (CSS .tilt) */
   fitCamera();
@@ -36228,10 +36230,10 @@ function hitFx(src, t, big) {
   if (CV.on) CVF.over.push({ k: 'spark', t0: performance.now(), ms: 240, x: t.x + Math.cos(a) * r, y: t.y + Math.sin(a) * r, big, col: src.def.color || '#111' }); /* R2.29 캔버스 */
   else { const el = fxAt('fx-spark' + (big ? ' big' : ''), t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, 260); el.style.setProperty('--c', src.def.color || '#111'); }
   sfxHit(big);
-  if (big) shake(true);
+  if (big && !hfK()) shake(true); /* 엔진 2: 스킬이 맞을 때마다 흔들지 않는다 (폭발 · 쓰러짐만) */
 }
 function muzzleFx(u, t) { const a = Math.atan2(t.y - u.y, t.x - u.x), r = unitRadius(u) + 6; if (CV.on) { CVF.over.push({ k: 'muzzle', t0: performance.now(), ms: 160, x: u.x + Math.cos(a) * r, y: u.y + Math.sin(a) * r, col: u.def.color || '#111' }); return; } /* R2.29 캔버스 */ const el = fxAt('fx-muzzle', u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 180); el.style.setProperty('--c', u.def.color || '#111'); }
-function shake(strong) { if (hfK()) { if (strong) hfShake(4, 0.7, 0.7); return; } /* 엔진 2: 지후까지 함께 흔들린다 */ // R2.12.1 build 3: 약하게 · 부드럽게 · 자주 겹치지 않게 (약한 흔들림은 0.25초에 한 번 · 저전력은 큰 것만) · 강제 레이아웃 없음
+function shake(strong) { if (hfK()) { if (strong) hfShake(1.8, 0.7, 0.7); return; } /* 엔진 2: 지후까지 함께 흔들린다 */ // R2.12.1 build 3: 약하게 · 부드럽게 · 자주 겹치지 않게 (약한 흔들림은 0.25초에 한 번 · 저전력은 큰 것만) · 강제 레이아웃 없음
   const f = $('field'), now = performance.now(); if (!f || (!strong && (BSET.low || now - (shake.t || 0) < 250)) || (strong && now - (shake.t || 0) < 120)) return; shake.t = now;
   f.classList.remove('shk', 'big'); requestAnimationFrame(() => { f.classList.add('shk'); if (strong) f.classList.add('big'); clearTimeout(shake.h); shake.h = setTimeout(() => f.classList.remove('shk', 'big'), strong ? 520 : 400); });
 }
