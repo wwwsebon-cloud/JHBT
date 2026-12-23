@@ -28069,22 +28069,21 @@ function spawnDeathEffect(u) {
 // 한 스텝: 상태 · 능력 (stepUnit) → 모두 같은 순간을 보고 생각 (beThink) → 움직임 (beMove) → 행동 (beAct) → 투사체 · 지대 (stepWorld) → 판정 (stepJudge)
 // 난수 · 시계 · 화면 크기를 읽지 않는다 (온라인 두 화면 · 다시보기가 같아야 한다). 재기 · 시험: tools/engine
 const ENG = { v: DEV_HOST && /[?&]eng=2(&|$)/.test(location.search) ? 2 : 1 };
-const BE = { STK: 0.6, STV: 0.35, AVD: 1.5, SWK: 1.7, SWC: 1, FULL: 2.5, KEEP: 0.8, PEN: 1.7, HOLD: 0.3, JAM: 2, LOOK: 190, EV: 3, ALLY: 0.35, YLD: 0.6, YCD: 1, KCH: 0.4, IT: 8 }; // 막힘 초 · 막힘 속도 비율 · 피하기 초 · 대상 바꾸기 배수 · 칸 · 둘레 찬 적 (칸) · 대상 유지 비율 · 부딪힘 무게 · 방향 유지 · 바로 앞이 막힘 · 앞을 보는 거리 · 방향 다시 정하기 (스텝) · 함께 걷는 아군 · 비켜 주기 칸 · 초 · 이어지는 넉백 · 충돌 풀기 횟수
-const BE_D = [0]; for (let i = 1; i <= 11; i++) BE_D.push(i * Math.PI / 12, -i * Math.PI / 12);
-const BE_C = BE_D.map(a => [Math.cos(a), Math.sin(a)]), BE_N = [];
-const beNo = () => Math.round(S.time * 60), beAir = u => !!(u.def.air || u.agAir);
+const BE = { STK: 0.6, STV: 0.35, AVD: 1.5, SWK: 1.7, SWC: 1, FULL: 2.5, KEEP: 0.8, PEN: 1.7, HOLD: 0.3, JAM: 2, SIDE: 0.7, SDT: 0.9, LOOK: 190, EV: 3, ALLY: 0.35, YLD: 0.6, YCD: 1, KCH: 0.4, IT: 8 }; // 막힘 초 · 막힘 속도 비율 · 피하기 초 · 대상 바꾸기 배수 · 칸 · 둘레 찬 적 (칸) · 대상 유지 비율 · 부딪힘 무게 · 방향 유지 · 바로 앞이 막힘 · 도는 쪽 유지 (무게 · 초) · 앞을 보는 거리 · 방향 다시 정하기 (스텝) · 함께 걷는 아군 · 비켜 주기 칸 · 초 · 이어지는 넉백 · 충돌 풀기 횟수
+const BE_D = [0]; for (let i = 1; i <= 8; i++) BE_D.push(i * Math.PI / 12, -i * Math.PI / 12);
+const BE_C = BE_D.map(a => [Math.cos(a), Math.sin(a)]), BE_N = [], BE_P = [];
+const beNo = () => Math.round(S.time * 60), beFlip = k => Math.imul(beNo() * 4 + k + 1, 0x9E3779B1) >>> 31, /* 이번 스텝은 뒤에서부터? (섞인 순서 · 공격 간격이 모두 짝수 스텝이라 번갈아로는 늘 같은 쪽이 먼저였다) */ beList = k => { const L = S.units.slice(); if (beFlip(k)) L.reverse(); return L; }, beAir = u => !!(u.def.air || u.agAir);
 const beHit = (a, b) => !(beAir(a) !== beAir(b) || a.ghost || b.ghost || a.aud || b.aud || a.st.dive > 0 || b.st.dive > 0 || (a.realm || 0) !== (b.realm || 0)); // 서로 몸이 부딪히는 사이인가
 const beOff = u => !u.alive || u.aud || u.yeetT > 0;
 function beStep(dt) {
   const t0 = stepHead(dt); let i = 0;
   for (const u of S.units) { u._bi = i++; u._act = null; if (u.alive) { u.xPrev = u.x; u.yPrev = u.y; } }
   gridBuild();
-  S.units.slice().forEach(u => { artCur = u; try { stepUnit(u, dt); } catch (e) { stepErr(u, e); } });
+  beList(0).forEach(u => { artCur = u; try { stepUnit(u, dt); } catch (e) { stepErr(u, e); } });
   beSlots(); gridBuild();
-  S.units.slice().forEach(u => { artCur = u; try { beThink(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
+  beList(1).forEach(u => { artCur = u; try { beThink(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
   beMove(dt);
-  const L = S.units.slice(); if (beNo() & 1) L.reverse(); /* 앞뒤를 번갈아: 한쪽 진영이 늘 먼저 때리지 않게 */
-  L.forEach(u => { artCur = u; try { beAct(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
+  beList(2).forEach(u => { artCur = u; try { beAct(u, dt); } catch (e) { stepErr(u, e); } }); artCur = null;
   stepWorld(dt); stepJudge(t0, dt);
 }
 // ── 생각: 누구를 칠지 · 어디로 갈지 (위치는 바꾸지 않는다) ──
@@ -28103,7 +28102,7 @@ function beAim(u, dt) { // 앞부분의 순서는 엔진 1 (aiSteerAndAttack) �
   if (t !== u.tgt) { u.tgt = t; u._engaged = false; u._ba = null; u._ys = null; }
   const d = dist(u, t), reach = attackDist(u);
   if (d <= reach || u._engaged && d <= reach + ENGAGE_HYST) { u._engaged = true; u._act = t; if (u.melee) u._ba = Math.atan2(u.y - t.y, u.x - t.x); else beYield(u, t, reach); return; }
-  clearTelegraph(u); u._engaged = false; u._ys = null; u.cd = Math.max(0, u.cd - dt * aspdRate(u)); u._go = true;
+  clearTelegraph(u); u._engaged = false; u._ys = null; u._wq = false; u.cd = Math.max(0, u.cd - dt * aspdRate(u)); u._go = true;
   const g = u.melee ? beSlot(u, t) : t; beGo(u, g.x, g.y, 1, t);
 }
 function beTarget(u) { // 가장 가까운 적 · 근접은 둘레가 찬 적을 멀게 · 못 가고 있는 적은 잠깐 피한다
@@ -28126,15 +28125,18 @@ function beHead(u, gx, gy, gd, tgt) {
   gridNear(u.x, u.y, BE.LOOK, o => {
     if (o === u || !o.alive || (o === tgt && !u.melee) || !beHit(u, o)) return; const dx = o.x - u.x, dy = o.y - u.y, d = Math.hypot(dx, dy), need = ru + unitRadius(o) + (o === tgt ? 2 : PHYS.SKIN + 1); if (d > BE.LOOK + need) return;
     N.push(dx, dy, need, o.side === u.side && !o._engaged && Math.hypot(o.vx, o.vy) > 40 ? BE.ALLY : 1, o); });
-  let best = -1e9, bx = gx, by = gy, bh = 1e9;
+  const sg = gx < 0 ? -1 : 1, sd = u._sdT > S.time && u._hg === tgt ? u._sd : 0; let best = -1e9, bx = gx, by = gy, bh = 1e9;
   for (let i = 0; i < BE_C.length; i++) {
-    const c = BE_C[i][0], s = BE_C[i][1]; let x = gx * c - gy * s, y = gx * s + gy * c, pen = 0, near = 1e9, w = 0;
+    const c = BE_C[i][0], s = BE_C[i][1] * sg /* 왼쪽 · 오른쪽 진영이 거울처럼 같은 쪽으로 돌게 */; let x = gx * c - gy * s, y = gx * s + gy * c, pen = 0, near = 1e9, w = 0;
     if (x < 0 && u.x + x * 40 < pad || x > 0 && u.x + x * 40 > W - pad) { x = 0; w = 1; } if (y < 0 && u.y + y * 40 < pad || y > 0 && u.y + y * 40 > H - pad) { y = 0; w = 1; } if (w) { const l = Math.hypot(x, y); if (l < 0.2) continue; x /= l; y /= l; } // 벽에 닿는 방향은 벽을 따라
     for (let j = 0; j < N.length; j += 5) { const dx = N[j], dy = N[j + 1], need = N[j + 2], t = dx * x + dy * y; if (t <= 0) continue; const p = Math.abs(dx * y - dy * x); if (p >= need) continue;
       const hit = Math.max(0, t - Math.sqrt(need * need - p * p)); if (hit >= look) continue; const v = N[j + 3] * (1 - hit / look); if (v > pen) pen = v; if (hit < near) { near = hit; if (i === 0 && hit < 60) beAsk(u, N[j + 4], gx, gy); } }
     let k = x * gx + y * gy - BE.PEN * pen - (near < 14 ? BE.JAM : 0); if (u._hx != null && u._hg === tgt) k += BE.HOLD * (x * u._hx + y * u._hy);
+    const cr = gx * y - gy * x; if (sd && Math.abs(cr) > 0.1 && (cr > 0 ? 1 : -1) !== sd) k -= BE.SIDE; /* 왼쪽 · 오른쪽을 번갈아 고르며 왔다 갔다 하지 않게 */
+    if (i === 0 && !pen) { bx = x; by = y; bh = 1e9; break; } /* 앞이 비었으면 곧장 */
     if (k > best + 1e-9) { best = k; bx = x; by = y; bh = near; }
   }
+  const cr = gx * by - gy * bx; if (Math.abs(cr) > 0.1) { u._sd = cr > 0 ? 1 : -1; u._sdT = S.time + BE.SDT; }
   u._hs = bh < 3; u._hx = bx; u._hy = by; u._hg = tgt; // 가장 나은 쪽도 바로 막혔으면 기다린다 (밀치며 떨지 않게)
 }
 // ── 자리: 근접은 적 둘레에 나눠 서고 · 원거리는 길을 막으면 비켜 준다 ──
@@ -28145,7 +28147,7 @@ function beFull(u, e) { const L = e._bm; if (!L) return false; const m = beCap(u
 function beSlot(u, e) {
   const want = Math.atan2(u.y - e.y, u.x - e.x), g = beGap(u, e) * 0.94, L = (e._bm || []).filter(o => beFirst(o, u, e) && (o._engaged || o._ba != null)).map(o => (o._engaged ? Math.atan2(o.y - e.y, o.x - e.x) : o._ba)), free = a => L.every(b => angGap(a, b) >= g);
   let a = u._ba != null && free(u._ba) ? u._ba : null; if (a == null) for (let i = 0; i <= 18 && a == null; i++) for (const s of [1, -1]) { const b = want + s * i * Math.PI / 18; if (free(b)) { a = b; break; } }
-  u._ba = a; const R = attackDist(u) - 4 + (a == null ? unitRadius(u) * 2.4 : 0), k = a == null ? want : a; return { x: e.x + Math.cos(k) * R, y: e.y + Math.sin(k) * R }; // 자리가 없으면 한 줄 바깥에서 기다린다
+  u._ba = a; u._wq = a == null; const R = attackDist(u) - 4 + (a == null ? unitRadius(u) * 2.4 : 0), k = a == null ? want : a; return { x: e.x + Math.cos(k) * R, y: e.y + Math.sin(k) * R }; // 자리가 없으면 한 줄 바깥에서 기다린다
 }
 function beAsk(u, o, gx, gy) { if (o.side !== u.side || o.melee || !o._engaged) return; o._yl = S.time; o._yx = gx; o._yy = gy; o._yox = u.x; o._yoy = u.y; } // 「비켜 줘」
 function beYield(u, t, reach) { // 때리면서 옆으로 0.6칸까지 (1초에 한 번 · 적이 사거리 안에 남는 자리만)
@@ -28160,17 +28162,20 @@ function beYield(u, t, reach) { // 때리면서 옆으로 0.6칸까지 (1초에 
 function beMove(dt) {
   for (const u of S.units) physIntegrate(u, dt); beSolve();
   for (const u of S.units) { if (!u.alive) continue; physWalls(u); if (!u._go || u.kb) { u._bt = 0; continue; }
-    const v = Math.hypot(u.desVx, u.desVy), m = Math.hypot(u.x - u.xPrev, u.y - u.yPrev) / dt; u._bt = u._hs || v > 20 && m < v * BE.STV ? (u._bt || 0) + dt : Math.max(0, (u._bt || 0) - dt * 2);
+    const v = Math.hypot(u.desVx, u.desVy), m = Math.hypot(u.x - u.xPrev, u.y - u.yPrev) / dt; u._bt = u._hs || u._wq && m < 20 || v > 20 && m < v * BE.STV ? (u._bt || 0) + dt : Math.max(0, (u._bt || 0) - dt * 2);
     if (u._bt > BE.STK) { u._avU = u.tgt; u._avE = S.time + BE.AVD; u._bt = 0; } }
 }
-function beSolve() { gridBuild(); const L = GRID.list, r = GRID.cs; for (let i = 0; i < BE.IT; i++) for (const a of L) gridNear(a.x, a.y, r, b => { if (b._gi > a._gi) bePair(a, b, i === 0); }); }
+function beSolve() { gridBuild(); const L = GRID.list, r = GRID.cs; const P = BE_P; P.length = 0;
+  for (const a of L) gridNear(a.x, a.y, r, b => { if (b._gi > a._gi && beHit(a, b) && Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < r) P.push(a, b); }); // 가까운 쌍은 한 번만 찾는다
+  for (let i = 0; i < BE.IT; i++) { let hit = false; if (i & 1) { for (let j = P.length - 2; j >= 0; j -= 2) if (bePair(P[j], P[j + 1], false)) hit = true; } else for (let j = 0; j < P.length; j += 2) if (bePair(P[j], P[j + 1], !i)) hit = true; if (!hit) break; } }
 function bePair(a, b, first) { // 위치만 푼다 (튕김 없음) · 무거운 쪽이 덜 밀린다 · 때리는 중이면 잘 안 밀린다
-  if (!beHit(a, b)) return; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); const min = unitRadius(a) + unitRadius(b) + (a._engaged && b._engaged && a.side !== b.side ? 1.2 : PHYS.SKIN); if (d >= min) return;
+  let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); const min = unitRadius(a) + unitRadius(b) + (a._engaged && b._engaged && a.side !== b.side ? 1.2 : PHYS.SKIN); if (d >= min) return false;
   if (d < 0.01) { const k = ((a._bi | 0) * 7 + (b._bi | 0) * 13) % 16 * Math.PI / 8; dx = Math.cos(k); dy = Math.sin(k); d = 1; } const nx = dx / d, ny = dy / d;
   if (first && (a.kb || b.kb)) { beChain(a, b, nx, ny); beChain(b, a, -nx, -ny); }
-  const w = u => u.invMass * (u.st.freeze > 0 ? 0.4 : 1) * (u._engaged ? 0.2 : 1), wa = w(a), wb = w(b), W = wa + wb; if (W <= 1e-8) return;
+  const w = u => u.invMass * (u.st.freeze > 0 ? 0.4 : 1) * (u._engaged ? 0.2 : 1), wa = w(a), wb = w(b), W = wa + wb; if (W <= 1e-8) return false;
   const pen = min - Math.hypot(b.x - a.x, b.y - a.y) - 0.3; if (pen > 0) { const c = pen * 0.85 / W; a.x -= nx * c * wa; a.y -= ny * c * wa; b.x += nx * c * wb; b.y += ny * c * wb; }
   const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel > 0) { const j = rel / W; a.vx -= j * nx * wa; a.vy -= j * ny * wa; b.vx += j * nx * wb; b.vy += j * ny * wb; }
+  return pen > 0.5;
 }
 function beChain(a, b, nx, ny) { // 날아가다 부딪히면 상대도 남은 거리의 40% (한 번만 이어진다)
   const k = a.kb; if (!k || k.ch || b.kb || !canKnock(b) || b.def.castle || k.dx * nx + k.dy * ny < 0.2) return; const rem = k.v * k.left * k.left / (2 * k.T); if (rem < 8) return;

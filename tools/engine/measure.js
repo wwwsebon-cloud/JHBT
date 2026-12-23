@@ -24,7 +24,7 @@ const IN = eng => `(() => { if (typeof ENG !== 'undefined') ENG.v = ${eng}; S.li
   X.mirror = (seed, N) => { X.solo(); const r = X.rnd(seed); let a = 0, e = 0, d = 0; for (let i = 0; i < N; i++) { const A = X.pick(r, 5), w = tlgFight(A, A.slice(), seed * 1000 + i, 1).w; if (w === 'a') a++; else if (w === 'e') e++; else d++; } X.full(); return { a, e, d }; };
   X.same = (seed, N) => { X.solo(); const r = X.rnd(seed); let ok = 0, left = 0, bad = 0; const w0 = innerWidth, y0 = CAM.yaw; for (let i = 0; i < N; i++) { const A = X.pick(r, 5), E = X.pick(r, 5), go = () => { tlgFight(A, E, seed * 1000 + i, 1); return X.snap(); }; go(); const p = go(); innerWidth = 412; CAM.yaw = -90; const q = go(); innerWidth = w0; CAM.yaw = y0; const z = go(); if (p === q) ok++; else if (p !== z) left++; else bad++; } X.full(); return { ok, left, bad }; }; /* left = 앞 판이 남긴 것 때문에 원래도 다름 */
   X.hash = (seed, N) => { X.solo(); const r = X.rnd(seed), o = []; for (let i = 0; i < N; i++) { const A = X.pick(r, 6), E = X.pick(r, 6); try { tlgFight(A, E, seed * 1000 + i, 1 + i % 3); o.push(X.snap()); } catch (e) { o.push('x' + e.message); } } X.full(); return o.join('\\n'); };
-  X.perf = () => { X.solo(); const r = X.rnd(77), pool = X.ids.filter(i => !CHARS[i].steer && !CHARS[i].tick); let n = 0, t = 0; for (let k = 0; k < 4; k++) { tlgFight(['fire'], ['fire'], 1, 1); S.phase = 'combat'; S.time = 0; S.started = false; S.units = []; TLG.fin = null; rng = mulberry32(k + 5); for (const side of ['a', 'e']) for (let i = 0; i < 25; i++) { const c = i % 5, w = Math.floor(i / 5), u = makeUnit(side, pool[Math.floor(r() * pool.length)], 3, side === 'a' ? 120 + c * 130 : FW() - 120 - c * 130, 120 + w * 150); S.units.push(u); } const t0 = performance.now(); let i = 0; for (; i < 600 && !TLG.fin; i++) { stepCombat(1 / 60); S.phase = 'combat'; } t += performance.now() - t0; n += i; } X.full(); return { ms: t / n, n }; };
+  X.perf = () => { X.solo(); const r = X.rnd(77), pool = X.ids.filter(i => !CHARS[i].steer && !CHARS[i].tick); let n = 0, t = 0, al = 0; for (let k = 0; k < 6; k++) { tlgFight(['fire'], ['fire'], 1, 1); S.phase = 'combat'; S.time = 0; S.started = false; S.units = []; TLG.fin = null; rng = mulberry32(k + 5); for (const side of ['a', 'e']) for (let i = 0; i < 25; i++) { const c = i % 5, w = Math.floor(i / 5), u = makeUnit(side, pool[Math.floor(r() * pool.length)], 3, side === 'a' ? 120 + c * 130 : FW() - 120 - c * 130, 120 + w * 150); S.units.push(u); } const t0 = performance.now(); let i = 0; for (; i < 600 && !TLG.fin; i++) { stepCombat(1 / 60); S.phase = 'combat'; al += S.units.length - S.deaths; } t += performance.now() - t0; n += i; } X.full(); return { ms: t / al * 50, n }; };
   return 1; })()`;
 
 if (process.argv[2] === '--child') {
@@ -34,7 +34,7 @@ if (process.argv[2] === '--child') {
 } else (async () => {
   const eng = +arg('eng', 1), only = arg('only', 'move,rounds,mirror,same,perf').split(','), t0 = Date.now(), J = [];
   const add = (k, n, f) => { if (only.includes(k)) for (let i = 0; i < n; i++) J.push({ k, code: f(i) }); };
-  add('move', 6, i => `move(${9091 + i * 17}, 7, 8)`); add('rounds', 8, i => `rounds(${501 + i * 13}, 8)`); add('mirror', 8, i => `mirror(${301 + i * 7}, 50)`); add('same', 3, i => `same(${41 + i}, 8)`); add('hash', 4, i => `hash(${61 + i}, 15)`);
+  add('move', 6, i => `move(${9091 + i * 17}, 7, 8)`); add('rounds', 8, i => `rounds(${501 + i * 13}, 8)`); add('mirror', 16, i => `mirror(${301 + i * 7}, 50)`); add('same', 3, i => `same(${41 + i}, 8)`); add('hash', 4, i => `hash(${61 + i}, 15)`);
   const run = async (jobs, W) => { const q = jobs.map((j, i) => ({ ...j, i })), out = []; await Promise.all(Array.from({ length: Math.min(W, q.length) }, () => new Promise(res => { const ch = fork(__filename, ['--child', String(eng)], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
     const next = () => { const j = q.shift(); if (!j) { ch.send({ exit: 1 }); return; } ch.send({ i: j.i, code: j.code }); }; ch.on('message', m => { if ('ready' in m) { if (!m.ready) console.log('게임을 못 켬', m.fatal); return next(); } out[m.i] = { ...jobs[m.i], v: m.v, err: m.err }; next(); }); ch.on('exit', () => res()); }))); return out; };
   const R = await run(J, 5); if (only.includes('perf')) R.push(...await run([{ k: 'perf', code: 'perf()' }], 1));
@@ -46,6 +46,6 @@ if (process.argv[2] === '--child') {
   L = by('mirror'); if (L.length) { const a = sum(L, 'a'), e = sum(L, 'e'), w = a / (a + e); line(w >= 0.45 && w <= 0.55, '왼쪽 승률', p(w) + ' · ' + a + ' : ' + e + ' (무 ' + sum(L, 'd') + ')', '45~55%'); }
   L = by('same'); if (L.length) line(!sum(L, 'bad'), '화면과 무관', `같음 ${sum(L, 'ok')} · 다름 ${sum(L, 'bad')} · 원래 흔들림 ${sum(L, 'left')}`, '다름 0');
   L = by('hash'); if (L.length) console.log('지문 ' + require('crypto').createHash('sha1').update(L.join('\n')).digest('hex'));
-  L = by('perf'); if (L.length) console.log(`      50기 계산 ${L[0].ms.toFixed(3)}ms / 스텝`);
+  L = by('perf'); if (L.length) console.log(`      50기 계산 ${L[0].ms.toFixed(3)}ms / 스텝 (살아 있는 수로 맞춤)`);
   console.log(`엔진 ${eng} · ${((Date.now() - t0) / 1000).toFixed(0)}초`); process.exit(bad ? 1 : 0);
 })();
