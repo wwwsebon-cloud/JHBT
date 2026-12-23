@@ -43,6 +43,7 @@ const T = {
     await size(g, 412, 915); ok((await rot()).length === 0, '다시 세로면 사라짐');
     await g.js(`u2Set({ menuOpen: true })`); await size(g, 915, 412); await size(g, 412, 915);
     ok((await g.tap('.pt-mn > button.i:nth-of-type(1)')).ok === true, '메뉴를 연 채 돌려도 버튼이 눌림'); await g.sleep(150); ok(await g.js('!UI2.st.menuOpen') === true, '메뉴가 닫힘');
+    ok(await g.js(`(() => { const v = sessionStorage.getItem('rejhbt-pt'); sessionStorage.removeItem('rejhbt-pt'); ptOn(); const again = sessionStorage.getItem('rejhbt-pt'); sessionStorage.setItem('rejhbt-pt', v); return again === null; })()`), '주소의 pt 는 처음 한 번만 읽는다 (타이머가 되살리지 않음)');
     ok(await load(g, '?ai=1'), 'pt 없이 다시'); await is(false, '주소에 pt 가 없으면 꺼짐'); ok((await rot()).some(x => /가로로 돌려/.test(x)), '그때는 지금처럼 가로 안내');
   },
   async cast(g) { // 덱 지후 자동 배치
