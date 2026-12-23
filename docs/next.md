@@ -2,7 +2,8 @@
 
 ## 새 전투 엔진 (2026-12-23~ · 브랜치 `battle-engine` · 설계 `docs/superpowers/specs/2026-12-23-battle-engine-design.md`)
 - ✅ 1 · 2단계 (재는 도구 · 뼈대): 개발 주소 `?eng=2` · 도구 `tools/engine/README.md` · 유저는 옛 엔진.
-- ⏸ 사용자가 시험판 (브랜치 `feel-spike` · 미리보기 `jhbt-feel` · 타격감 / 엔진 버튼) 을 해 보고 「재미있다」면 3단계 (능력 46종 옮기기) 계획을 쓴다. 아니면 뼈대를 고친다.
+- ✅ 뼈대 합격 (사용자 · 2026-12-23) → 3단계: 168종 비교 (기본 · SSS) 오류 0 · 움직이지 않는 지후 넉백 · 범위 근접 6종 전용 로직.
+- ⏸ 다음 = 4단계 (타격감 정식 · 전장 바닥 시안 · 좌표 변환 하나로). 예전 메모: 사용자가 시험판 (브랜치 `feel-spike` · 미리보기 `jhbt-feel` · 타격감 / 엔진 버튼) 을 해 보고 「재미있다」면 3단계 (능력 46종 옮기기) 계획을 쓴다. 아니면 뼈대를 고친다.
 
 ## 세로 클라이언트 진행 (2026-12-23~ · 설계 `docs/superpowers/specs/2026-12-23-portrait-client-design.md` · 확정 값 `docs/portrait/README.md`)
 - 보는 법: 개발 주소에서 `?ai=1&pt=1` (폰 크기 · 손가락 흉내) · 시험 `node tools/aitest/pt-test.js <switch|cast|home|match|menu|quest|units|shop|wins|modes|rune|relic|skin|friend|outer|all> [사진 폴더]`

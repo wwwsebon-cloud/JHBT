@@ -27800,8 +27800,8 @@ function performAttack(u, t) {
   if (u.melee && single) { spawnSlash(u, t); afterHit(u, hitOne(t)); } // 대상 하나만 (암살 첫 공격 등)
   else if (u.melee && !u.def.cleave) { spawnSlash(u, t); afterHit(u, hitOne(t)); } // R2.12: 근접은 대상 하나
   else if (u.melee) { // 낫 지후 (cleave): 120° 부채꼴 광역 타격
-    const a0 = Math.atan2(t.y - u.y, t.x - u.x), half = typeof u.def.cleave === 'number' ? u.def.cleave * Math.PI / 360 : Math.PI / 3 /* R3.17 build 7: cleave 숫자 = 부채꼴 각도 */, reach = Math.max(u.range + 8, bodySeparation(u, t) + 8);
-    spawnSlash(u, t);
+    const at = beAimPt(u, t) /* 엔진 2: 여럿이 걸리게 튼 쪽 (엔진 1 은 t 그대로) */, a0 = Math.atan2(at.y - u.y, at.x - u.x), half = typeof u.def.cleave === 'number' ? u.def.cleave * Math.PI / 360 : Math.PI / 3 /* R3.17 build 7: cleave 숫자 = 부채꼴 각도 */, reach = Math.max(u.range + 8, bodySeparation(u, t) + 8);
+    spawnSlash(u, at);
     let any = 0; foes(u).forEach(e => { if (inFan(u, e, a0, half, reach)) any += hitOne(e); });
     afterHit(u, any);
   } else if (u.def.multiTarget) { // 독 지후 [패시브]: 한 번에 최대 3기 (대상 + 사거리 안의 다른 적 · [중독]되지 않은 적 먼저 → 가까운 순) · R2.10.4
@@ -28108,7 +28108,7 @@ function beAim(u, dt) { // 앞부분의 순서는 엔진 1 (aiSteerAndAttack) �
   if (!t) { clearTelegraph(u); u._engaged = false; u.tgt = null; if (u.dfE) dfMarch(u); return; }
   if (t !== u.tgt) { u.tgt = t; u._engaged = false; u._ba = null; u._ys = null; }
   const d = beD(u, t), reach = attackDist(u);
-  if (d <= reach || u._engaged && d <= reach + ENGAGE_HYST) { u._engaged = true; u._act = t; if (u.melee) u._ba = Math.atan2(u.y - t.y, u.x - t.x); else beYield(u, t, reach); return; }
+  if (d <= reach || u._engaged && d <= reach + ENGAGE_HYST) { u._engaged = true; u._act = t; if (u.melee) { u._ba = Math.atan2(u.y - t.y, u.x - t.x); if (beHalf(u) && !u.def.immobile && u.def.speed !== 0) { if (u._ys) beStep2(u); else if (beTurn(u)) beFanFix(u, t); } } else beYield(u, t, reach); return; }
   clearTelegraph(u); u._engaged = false; u._ys = null; u._wq = false; u.cd = Math.max(0, u.cd - dt * aspdRate(u)); u._go = true;
   const g = u.melee ? beSlot(u, t) : t; beGo(u, g.x, g.y, 1, t);
 }
@@ -28116,9 +28116,10 @@ function beTarget(u) { // 가장 가까운 적 · 근접은 둘레가 찬 적을
   const c = u.tgt && canTarget(u, u.tgt) ? u.tgt : null, av = u._avE > S.time ? u._avU : null;
   if (c && u._engaged && beD(u, c) <= attackDist(u) + ENGAGE_HYST) return c;
   if (c && !u._engaged && u._tt !== undefined && !beTurn(u)) return c; u._tt = 0; // 걷는 동안은 몇 스텝에 한 번만 다시 견준다
-  const cost = e => beD(u, e) + (u.melee && beFull(u, e, e === c) ? BE.FULL * CFG.CELL : 0);
+  const cost = e => beD(u, e) + (u.melee && beFull(u, e, e === c) ? BE.FULL * CFG.CELL : 0), fan = u.melee && beHalf(u);
   let n = null, nc = Infinity, b = null, bc = Infinity; for (const e of foeList(u)) { if (!canTarget(u, e)) continue; const k = cost(e); if (k < nc) { nc = k; n = e; } if (e !== av && k < bc) { bc = k; b = e; } }
   if (!n) return null;
+  if (fan) { let k0 = Infinity, m = null; for (const e of foeList(u)) { if (e === av || !canTarget(u, e)) continue; const k = cost(e); if (k > nc + BE_F.NEAR * CFG.CELL) continue; const v = k - beMob(u, e) * BE_F.GAIN * CFG.CELL - (e === c ? 0.5 * CFG.CELL : 0); if (v < k0) { k0 = v; m = e; } } if (m) return m; } // 범위 근접: 비슷한 거리면 뭉친 쪽
   const back = av && b && (b.x - u.x) * (av.x - u.x) + (b.y - u.y) * (av.y - u.y) < 0; // 반대편 적은 확실히 가까울 때만 (등을 돌려 오가지 않게)
   if (av && b && bc <= (back ? beD(u, av) * BE.KEEP : beD(u, av) * BE.SWK + BE.SWC * CFG.CELL)) { n = b; nc = bc; if (c === av) return b; }
   return c && c !== n && nc >= cost(c) * BE.KEEP ? c : n;
@@ -28173,12 +28174,14 @@ function beSlot(u, e) { // 자리는 방향을 다시 정하는 스텝에만 고
   beNear(e.x, e.y, R0 + ru * 2, o => { if (o !== u && o !== e && o.alive && !(o.melee && o.tgt === e && !o._engaged) && beStay(o) && beHit(u, o)) O.push(o); }); // 이미 누가 서 있는 자리는 자리가 아니다
   const pad = Math.max(PHYS.WALL_PAD, ru) - 4, free = a => { if (!L.every(b => angGap(a, b) >= g)) return false; const x = e.x + Math.cos(a) * R0, y = e.y + Math.sin(a) * R0; return x > pad && y > pad && x < FW() - pad && y < FH() - pad && O.every(o => beLen(o.x - x, o.y - y) >= ru + unitRadius(o) - 6); };
   let a = u._ba != null && free(u._ba) ? u._ba : null; if (a == null) for (let i = 0; i <= 18 && a == null; i++) for (const s of [1, -1]) { const b = want + s * i * Math.PI / 18; if (free(b)) { a = b; break; } }
+  const hf = beHalf(u); if (hf && a != null && e._bi != null) { let bs = -1e9, ba = a; const sw = beSwing(u); for (let i = 0; i <= 5; i++) for (const s of [1, -1]) { const b = want + s * i * BE_F.ARC / 5 * Math.PI / 180; if (!free(b)) continue; const k = beAimAt(u, e.x + Math.cos(b) * R0, e.y + Math.sin(b) * R0, e, hf, sw).n - i * 0.17 + (u._ba != null && angGap(b, u._ba) < 0.18 ? 0.4 : 0); if (k > bs + 1e-9) { bs = k; ba = b; } } a = ba; } // 범위 근접: 여럿이 걸리는 자리
   u._ba = a; u._wq = a == null; const R = attackDist(u) - 4 + (a == null ? unitRadius(u) * 2.4 : 0), k = a == null ? want : a, x = Math.cos(k) * R, y = Math.sin(k) * R; u._sc = { e, x, y }; return { x: e.x + x, y: e.y + y }; // 자리가 없으면 한 줄 바깥에서 기다린다
 }
 function beAsk(u, o, gx, gy) { if (o.side !== u.side || o.melee || !o._engaged) return; o._yl = S.time; o._yx = gx; o._yy = gy; o._yox = u.x; o._yoy = u.y; } // 「비켜 줘」
+function beStep2(u) { const gx = u._ys.x - u.x, gy = u._ys.y - u.y, d = beLen(gx, gy); if (d < 4 || S.time >= u._ys.t) { u._ys = null; return; } const sp = Math.min(unitSpeed(u, 1), d * 9); u.desVx = gx / d * sp; u.desVy = gy / d * sp; } // 정해 둔 자리로 몇 걸음
 function beYield(u, t, reach) { // 때리면서 옆으로 0.6칸까지 (1초에 한 번 · 적이 사거리 안에 남는 자리만)
   if (u.def.immobile || u.def.speed === 0) return;
-  if (u._ys) { const gx = u._ys.x - u.x, gy = u._ys.y - u.y, d = beLen(gx, gy); if (d < 4 || S.time >= u._ys.t) { u._ys = null; return; } const sp = Math.min(unitSpeed(u, 1), d * 9); u.desVx = gx / d * sp; u.desVy = gy / d * sp; return; }
+  if (u._ys) return beStep2(u);
   if (!(u._yl > S.time - 0.1) || u._yc > S.time) return; u._yc = S.time + BE.YCD;
   const nx = -u._yy, ny = u._yx, off = (u.x - u._yox) * nx + (u.y - u._yoy) * ny, m = BE.YLD * CFG.CELL, pad = Math.max(PHYS.WALL_PAD, unitRadius(u));
   for (const s of off >= 0 ? [1, -1] : [-1, 1]) { const x = u.x + nx * s * m, y = u.y + ny * s * m; if (x < pad || y < pad || x > FW() - pad || y > FH() - pad || beLen(x - t.x, y - t.y) > reach) continue; let ok = true;
@@ -28217,11 +28220,31 @@ function beChain(a, b, nx, ny) { // 날아가다 부딪히면 상대도 남은 �
   if (!k || k.ch || b.kb || !canKnock(b) || b.def.castle || k.dx * nx + k.dy * ny < 0.2) return; const rem = k.v * k.left * k.left / (2 * k.T); if (rem < 8) return;
   const T = 0.25; k.ch = true; b.kb = { dx: nx, dy: ny, v: 2 * rem * BE.KCH / T, T, left: T, bn: 0, ch: true };
 }
+// ── 범위 근접 (빠따 · 낫 · 흑기사 · 백기사 · 왕자 = 부채꼴 · 후라이팬 = 둘레): 여럿이 걸리는 적 · 자리 · 각도를 고른다 ──
+const BE_F = { NEAR: 2.5, GAIN: 0.9, ARC: 100, ROT: 0.92, MIN: 0.45, EVERY: 1.2 }; // 견주는 거리 차이 (칸) · 옆의 적 하나의 값어치 (칸) · 자리를 찾는 각도 · 노린 적을 남기는 여유 · 자리를 고칠 최소 남은 초 · 다시 고치기까지
+const beSpin = u => u.id === 'pan', beHalf = u => (beSpin(u) ? Math.PI : u.def.cleave ? (typeof u.def.cleave === 'number' ? u.def.cleave * Math.PI / 360 : Math.PI / 3) : 0); // 반각 (0 = 범위 근접이 아님)
+const beSwing = u => (beSpin(u) ? unitRadius(u) + 0.7 * CFG.CELL : Math.max(u.range + 8, unitRadius(u) * 2 + 6 * WS + 8)); // 닿는 거리 (performAttack · 후라이팬 tick 과 같다)
+const BE_A = [];
+function beAimAt(u, x, y, t, half, R) { // (x, y) 에서 t 를 놓치지 않으며 가장 많이 걸리는 각도 → BE_AO = { n, a }
+  const A = BE_A, b = Math.atan2(t.y - y, t.x - x); A.length = 0; for (const e of foeList(u)) { if (e === t || !canTarget(u, e)) continue; const dx = e.x - x, dy = e.y - y, r = unitRadius(e), d = beLen(dx, dy); if (d - r > R) continue; let a = Math.atan2(dy, dx) - b; if (a > Math.PI) a -= Math.PI * 2; else if (a < -Math.PI) a += Math.PI * 2; A.push(a, Math.asin(Math.min(1, r / Math.max(r, d))) * 0.8); }
+  BE_AO.n = 1; BE_AO.a = b; if (!A.length) return BE_AO; if (half >= Math.PI) { BE_AO.n = 1 + A.length / 2; return BE_AO; }
+  const lim = half * BE_F.ROT, cnt = c => { let n = 1; for (let i = 0; i < A.length; i += 2) if (Math.abs(A[i] - c) <= half + A[i + 1]) n++; return n; }; let bn = cnt(0), bc = 0;
+  for (let i = 0; i < A.length; i += 2) for (const c0 of [A[i] / 2, A[i] - Math.sign(A[i]) * half]) { const c = clamp(c0, -lim, lim), n = cnt(c); if (n > bn || n === bn && Math.abs(c) < Math.abs(bc) - 1e-6) { bn = n; bc = c; } }
+  BE_AO.n = bn; BE_AO.a = b + bc; return BE_AO;
+}
+const BE_AO = { n: 0, a: 0 };
+function beAimPt(u, t) { const h = ENG.v === 2 ? beHalf(u) : 0; if (!h || h >= Math.PI) return t; const a = beAimAt(u, u.x, u.y, t, h, beSwing(u)).a; return { x: u.x + Math.cos(a) * 100, y: u.y + Math.sin(a) * 100, id: t.id }; } // 휘두르는 쪽 (예고 · 베기 · 판정이 함께 쓴다)
+function beMob(u, e) { let n = 0; const R = 1.9 * CFG.CELL; for (const o of foeList(u)) if (o !== e && canTarget(u, o) && beD(o, e) < R) n++; return Math.min(3, n); } // 그 적 옆에 붙어 있는 적
+function beFanFix(u, t) { // 다음 타격을 기다리는 동안 적 둘레를 조금 돌아 더 많이 걸리는 자리로
+  if (u.cd < BE_F.MIN || u._yc > S.time || u._ys) return; u._yc = S.time + BE_F.EVERY; const h = beHalf(u), R = beSwing(u), r = Math.min(beD(u, t), attackDist(u) - 2), a0 = Math.atan2(u.y - t.y, u.x - t.x), n0 = beAimAt(u, u.x, u.y, t, h, R).n, pad = Math.max(PHYS.WALL_PAD, unitRadius(u)); let best = n0, bp = null;
+  for (let i = 1; i <= 3; i++) for (const s of [1, -1]) { const a = a0 + s * i * Math.PI / 9, x = t.x + Math.cos(a) * r, y = t.y + Math.sin(a) * r; if (x < pad || y < pad || x > FW() - pad || y > FH() - pad) continue; const n = beAimAt(u, x, y, t, h, R).n; if (n <= best) continue; let ok = true; beNear(x, y, unitRadius(u) * 2 + 12, o => { if (ok && o !== u && o !== t && o.alive && beHit(u, o) && beLen(o.x - x, o.y - y) < unitRadius(u) + unitRadius(o)) ok = false; }); if (ok) { best = n; bp = { x, y }; } }
+  if (bp) u._ys = { x: bp.x, y: bp.y, t: S.time + Math.min(0.8, u.cd) };
+}
 // ── 행동: 생각할 때 고른 대상을 친다 (그사이 사라졌으면 다음 스텝에 다시 고른다) ──
 function beAct(u, dt) {
   const t = u._act; if (!t || beOff(u) || blocked(u) || u.locked) return;
   if (!t.alive || t.st.dive > 0 || t.yeetT > 0 || t.aud || (t.realm || 0) !== (u.realm || 0) || t.st.stealth > 0 && t.side !== u.side || beD(u, t) > attackDist(u) + ENGAGE_HYST) { clearTelegraph(u); u.cd = Math.max(0, u.cd - dt * aspdRate(u)); return; }
-  u.cd -= dt * aspdRate(u); tickTelegraph(u, t); let n = 0;
+  u.cd -= dt * aspdRate(u); tickTelegraph(u, beAimPt(u, t)); let n = 0;
   while (u.cd <= 0 && t.alive && u.alive && n++ < 20) { performAttack(u, t); if (t.alive && u.alive && dfHas(u, 'multi') && rng() < 0.08) performAttack(u, t); u.cd += baseInterval(u); }
 }
 // be-end
