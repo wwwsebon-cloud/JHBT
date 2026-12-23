@@ -28244,10 +28244,12 @@ function beFanFix(u, t) { // 다음 타격을 기다리는 동안 적 둘레를 
 function beAct(u, dt) {
   const t = u._act; if (!t || beOff(u) || blocked(u) || u.locked) return;
   if (!t.alive || t.st.dive > 0 || t.yeetT > 0 || t.aud || (t.realm || 0) !== (u.realm || 0) || t.st.stealth > 0 && t.side !== u.side || beD(u, t) > attackDist(u) + ENGAGE_HYST) { clearTelegraph(u); u.cd = Math.max(0, u.cd - dt * aspdRate(u)); return; }
-  u.cd -= dt * aspdRate(u); tickTelegraph(u, beAimPt(u, t)); let n = 0;
+  u.cd -= dt * aspdRate(u); if (!u.melee || !beHalf(u)) tickTelegraph(u, t); else { if (!u._fp || beTurn(u)) u._fp = beAimPt(u, t); tickTelegraph(u, u._fp); } let n = 0; // 예고 방향은 몇 스텝에 한 번 · 타격 순간에는 다시 정확히
   while (u.cd <= 0 && t.alive && u.alive && n++ < 20) { performAttack(u, t); if (t.alive && u.alive && dfHas(u, 'multi') && rng() < 0.08) performAttack(u, t); u.cd += baseInterval(u); }
 }
 // be-end
+
+
 
 // ── 전투 한 스텝 (전작 physicsStep 순서: 상태 → 조향 · 공격 → 투사체 → 적분 → 충돌 해소 → 벽) ──
 const STEP_ERR = new Set(); function stepErr(u, e) { const k = (u && u.id) + ':' + (e && e.message); if (STEP_ERR.has(k)) return; STEP_ERR.add(k); console.error('[step]', u && u.id, e); } // R2.29: 같은 오류는 한 번만 알린다
