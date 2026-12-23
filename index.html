@@ -1939,6 +1939,7 @@ html body .comic .cm-dots i { border-radius:0; }
 .unit-range-ring.moon-ring.enemy, .unit-range-ring.enemy { border-color:rgba(229,50,45,.7); background:rgba(229,50,45,.05); }
 .final-moment-overlay { position:absolute; inset:0; z-index:35; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:clamp(28px,9vh,80px); gap:9px; pointer-events:none; opacity:0; visibility:hidden; color:var(--ink); text-align:center; background:rgba(228,229,232,.35); transition:opacity .2s; }
 .final-moment-overlay.show { opacity:1; visibility:visible; }
+.fieldwrap::after { content:''; position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0; background:radial-gradient(circle at 50% 50%, rgba(20,22,34,0) 26%, rgba(20,22,34,.62) 100%); transition:opacity .25s; } .fieldwrap.hf-fin::after { opacity:1; } /* 엔진 2: 마지막 한 방에 둘레를 어둡게 */
 .final-moment-overlay::before { content:""; position:absolute; left:50%; top:50%; translate:-50% -50%; width:min(60vw,380px); aspect-ratio:1; border:1px solid rgba(17,19,24,.25); border-radius:50%; animation:final-ring 2s ease-out both; }
 .final-moment-kicker { z-index:1; font-size:11px; font-weight:800; letter-spacing:.32em; color:var(--mute); }
 .final-moment-overlay strong { z-index:1; font-size:clamp(26px,5vw,52px); font-weight:900; letter-spacing:-.06em; animation:final-title 2s ease-out both; }
@@ -27530,7 +27531,7 @@ function dealDamage(src, t, amount, opts = {}) {
   if (t.st.sleep > 0 && d > 0) { t.sleepDmg = (t.sleepDmg || 0) + d; if (t.sleepDmg >= 200) t.st.sleep = 0; } // [수면]: 200 이상 맞으면 깬다 (R2.19: 150 → 200)
   if (d > 0) { S.lastDmgAt = S.time; t.dmgTaken = (t.dmgTaken || 0) + d; if (src) src.dmgDealt = (src.dmgDealt || 0) + d; }
   dmgNum(t, d, { critHit: (opts.skill && !opts.lite) || crit, stamp: crit, dot: opts.dot }); // lite: 자주 들어가는 범위 피해 (EMP 자기장 · 드래곤 불길) 는 숫자 한도 FX_CAP 안에서만 (R2.18 build 5)
-  if (!opts.dot) { hitFlash(t, opts.skill); if (t.def.skill && t.def.skill.type === 'mana' && !t.st.silence) t.sk = Math.min(t.def.skill.need, t.sk + 6 * evSp(t)); }
+  if (!opts.dot) { hitFlash(t, opts.skill); if (!S.fast) hfHit(src, t, d, crit); /* 엔진 2 타격감 */ if (t.def.skill && t.def.skill.type === 'mana' && !t.st.silence) t.sk = Math.min(t.def.skill.need, t.sk + 6 * evSp(t)); }
   if (pxPop && t.alive) { phxBreak(t); t.hp = 0; } // R2.24 불사조 쉴드가 깨지면 쓰러진다 (버티기는 이미 썼다)
   if (t.hp <= 0) {
     if (t.guardBy && !t.guardUsed && t.guardBy.alive) { t.guardUsed = true; t.hp = 1; t.st.guard = 0; addStatus(t, 'inv', 1.6); /* R3.9 build 5: 1 → 1.6초 */ if (!S.fast) dmgNum(t, '🛡 수호!', { crit: true }); } // 수호자 지후 (R2.8)
@@ -27626,7 +27627,7 @@ function killUnit(u) {
   if (!S.net && !S.replay && !sandboxLike() && !(S.arc && S.arc.kind === 'tutorial') && u.side === OPP() && S.phase === 'combat' && !u.leak) { if (!isDf()) { profile.ach.kills++; questAdd('kills', 1); } /* 업적 · 처치 퀘스트는 디펜스 · 협동 디펜스 제외 (R3.13 build 4: 퀘스트도) */ } // 일일 퀘스트 · 업적: 봇전에서 적 처치
   u.alive = false; u.deadAt = S.time; if (u.id === 'guardian') gdDrop(u); if (u.dfF && !u.leak) df2Kill(u); if (u.df2A) df2Down(u); /* R3.6 새 디펜스 */ if (S.cw && u.cwU) { const gs = u.side === 'a' ? 'e' : 'a'; S.cw.gold[gs] += CW.KILL * (S.cw.df ? DF.KILL_K : 1) * (S.cw.df && S.cw.evs.bounty && gs === S.cw.me && Math.random() < 0.1 ? 2 : 1); /* build 5: 디펜스 처치 골드 ×0.5 */ } /* R2.33 성뿌수기: 처치 골드 */ u.vx = 0; u.vy = 0; u.desVx = 0; u.desVy = 0; u._engaged = false; S.deaths = (S.deaths || 0) + 1; // S.deaths: 진영 목록 캐시 (sideIx)
   clearTelegraph(u); r3Kill(u); /* R3.0 처치 피드 */
-  if (u.el) { u.el.classList.add('dead'); spawnDeathEffect(u); }
+  if (u.el) { u.el.classList.add('dead'); spawnDeathEffect(u); if (!S.fast) hfKill(u); }
   (u.fx || []).forEach(e => e.remove()); u.fx = []; if (u.ufxEl) { u.ufxEl.remove(); u.ufxEl = null; }
   if (S.cw && S.cw.df && u.id === 'exynos') gpuDrop(u); /* build 10 디펜스만 */ if (u.def.onDeath && S.phase === 'combat') u.def.onDeath(u, A); // 슬라임 분열 등
   if (S.rn && S.phase === 'combat' && !u.leak) rnDie(u); if (S.phase === 'combat') S.units.forEach(o => { if (o !== u && o.alive && !o.aud && o.def.onUnitDeath) o.def.onUnitDeath(o, u, A); }); // 부활 · 사신 · 포식 (R2.8)
@@ -27801,7 +27802,7 @@ function performAttack(u, t) {
   else if (u.melee && !u.def.cleave) { spawnSlash(u, t); afterHit(u, hitOne(t)); } // R2.12: 근접은 대상 하나
   else if (u.melee) { // 낫 지후 (cleave): 120° 부채꼴 광역 타격
     const at = beAimPt(u, t) /* 엔진 2: 여럿이 걸리게 튼 쪽 (엔진 1 은 t 그대로) */, a0 = Math.atan2(at.y - u.y, at.x - u.x), half = typeof u.def.cleave === 'number' ? u.def.cleave * Math.PI / 360 : Math.PI / 3 /* R3.17 build 7: cleave 숫자 = 부채꼴 각도 */, reach = Math.max(u.range + 8, bodySeparation(u, t) + 8);
-    spawnSlash(u, at);
+    if (ENG.v === 2) { if (!S.fast) hfSweep(u, a0, half, reach); } else spawnSlash(u, at);
     let any = 0; foes(u).forEach(e => { if (inFan(u, e, a0, half, reach)) any += hitOne(e); });
     afterHit(u, any);
   } else if (u.def.multiTarget) { // 독 지후 [패시브]: 한 번에 최대 3기 (대상 + 사거리 안의 다른 적 · [중독]되지 않은 적 먼저 → 가까운 순) · R2.10.4
@@ -29297,10 +29298,64 @@ function loopBody(ts) {
   const lv = S.replay && S.replay.live ? S.replay : null; /* 잠수함 관전: 유저가 지나온 시각까지만 */ acc += real * (S.paused /* R3.1 전투 설정 창 (봇전) */ || (S.replay && S.replay.pause) || (lv && S.time >= lv.tmax - 1e-6) || (S.cw && S.cw.pick) || (S.fxHold && performance.now() < S.fxHold) /* R3.0 라운드 전환 연출 동안 */ || OCV.hold /* R4.0 build 6 앙코르 컷씬 */ ? 0 : S.speed * (S.slowK || 1)) /* 디펜스 방어 실패 슬로우모션 */; /* build 2: 디펜스 정비 시간 */ const simT0 = performance.now(); // R2.14 다시보기 일시정지
   let n = 0; const maxN = S.speed >= 5 ? 10 : S.speed >= 3 ? 6 : 4; /* R3.15 5배속 (개발자) 은 10스텝 */ /* R3.9 build 3: 3배속은 30프레임에서도 나오게 6스텝 */ while (acc >= CFG.STEP && !OCV.hold && S.phase === 'combat' && !(lv && S.time >= lv.tmax - 1e-6) && n++ < maxN) { acc -= CFG.STEP; stepCombat(CFG.STEP); } if (n >= maxN) acc = Math.min(acc, CFG.STEP); // R2.12: 느린 기기에서 따라잡기가 쌓여 더 느려지지 않게 (최대 4스텝)
   const simMs = performance.now() - simT0;
-  const alpha = clamp(acc / CFG.STEP, 0, 1); S.units.forEach(u => physSyncDom(u, alpha)); flushUnits(); ubSync(); camYaw(real); camFollow(real); cvDraw(); drawShots(); monoDraw(); fmbTick(); if (reelsOn()) reelsTick(); if (S.replay) rpTick(); drawMinimap(); if (rangeRing && rangeRing.unit && (S._uiT = (S._uiT || 0) + 1) % 6 === 0) renderUInfo(); // 지후 정보 (10번에 한 번쯤)
+  const alpha = clamp(acc / CFG.STEP, 0, 1); S.units.forEach(u => physSyncDom(u, alpha)); flushUnits(); ubSync(); camYaw(real); camFollow(real); hfTick(real); cvDraw(); drawShots(); monoDraw(); fmbTick(); if (reelsOn()) reelsTick(); if (S.replay) rpTick(); drawMinimap(); if (rangeRing && rangeRing.unit && (S._uiT = (S._uiT || 0) + 1) % 6 === 0) renderUInfo(); // 지후 정보 (10번에 한 번쯤)
   if (SPVF.on) spfRing(); else if (S.cw && S.cw.v2) setRing(S.cw.wave ? Math.max(0, df2WV() - S.cw.t) : Math.max(0, df2FV() - S.cw.t), S.cw.wave ? df2WV() : df2FV()); /* R3.6 새 디펜스: 웨이브 남은 시간 */ else if (S.cw && S.cw.df) setRing(Math.max(0, DF.EWAVE - S.cw.et), DF.EWAVE); else if (S.cw) setRing(S.cw.sd ? 0 : Math.max(0, cwWv() - S.cw.t), cwWv()); else setRing(Math.max(0, CFG.ROUND_TIME - S.time), CFG.ROUND_TIME); /* R2.33: 다음 웨이브까지 */
   if (S.phase === 'combat' && S.cw) { cwHud(); benchFrame(real * 1000, simMs); } /* R2.33: 승률 대신 성 체력 */ else if (S.phase === 'combat') { if (!S._oddsC || S.time - S._oddsC.t >= 0.2 || S.time < S._oddsC.t) S._oddsC = { t: S.time, p: allyOdds() }; const p = S._oddsC.p, mine = ME() === 'a' ? p : 100 - p; botMind.oddsTick(p / 100); if (S._oddsW !== mine) { S._oddsW = mine; $('hudOdds').hidden = false; $('oddsA').textContent = mine + '%'; $('oddsE').textContent = (100 - mine) + '%'; $('oddsBar').style.width = mine + '%'; } /* R2.12.1: 바뀔 때만 */ benchFrame(real * 1000, simMs); }
 }
+
+// ═════════ 전투 엔진 2 · 타격감 — 그리기만 (전투 계산 · rng 는 건드리지 않는다)
+// HF.t = 연출 시계 (ms): 순간 멈춤 · 마지막 순간에는 느리게 간다. 저전력 모드 · 움직임 줄이기 · 릴스에서는 꺼진다
+const HF = { t: 0, fx: [], dead: [], sh: null, stopAt: -1e9, holdTo: 0, thT: 0, fin: null, rm: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })() };
+const hfK = () => (ENG.v === 2 && !S.fast && CV.on && !BSET.low && !(HF.rm && HF.rm.matches) && !reelsOn() ? 1 : 0);
+function hfStop(ms, gap) { // 순간 멈춤: 친선전 · 관전 · 디펜스는 시계가 밀리면 안 되니 쓰지 않는다
+  const now = performance.now(); if (S.net || S.cw || (S.replay && S.replay.live) || S.phase !== 'combat' || now - HF.stopAt < gap) return;
+  HF.stopAt = now; HF.holdTo = now + ms; S.fxHold = Math.max(S.fxHold || 0, now + ms); }
+function hfShake(a, dx, dy) { const now = performance.now(), o = HF.sh; if (o && o.a * Math.exp(-(now - o.t0) / 90) > a) return; HF.sh = { t0: now, a, dx, dy }; }
+function hfThump(p) { // 묵직한 저음 (효과음 크기를 따른다)
+  if (sfxState.vol <= 0 || !inBattle()) return; const now = performance.now(); if (now - HF.thT < 80) return; HF.thT = now; const x = sfxCtx(); if (!x || x.state !== 'running') return;
+  const t = x.currentTime, o = x.createOscillator(), g = x.createGain(), D = 0.1 + 0.12 * p; o.type = 'sine'; o.frequency.setValueAtTime(130 + 50 * p, t); o.frequency.exponentialRampToValueAtTime(42, t + D);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, (0.16 + 0.34 * p) * sfxState.vol / 100), t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + D); o.connect(g).connect(x.destination); o.start(t); o.stop(t + D + 0.02); }
+function hfHit(src, t, d, crit) { // dealDamage 가 부른다 (지속 피해 제외)
+  const k = hfK(); if (!k || !t._cv || d <= 0) return;
+  let dx = src && src !== t ? t.x - src.x : (t.side === 'a' ? -1 : 1), dy = src && src !== t ? t.y - src.y : 0; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  const p = clamp(Math.max(0.12, d / (t.baseMaxHp || t.maxHp || 1) / 0.25, crit ? 0.65 : 0), 0, 1), o = t._hf;
+  if (!o || p >= o.p * Math.exp(-(HF.t - o.t0) / 110)) t._hf = { t0: HF.t, dx, dy, p };
+  if (HF.fx.length < 40) { const n = 4 + Math.round(p * 6); HF.fx.push({ u: t, t0: HF.t, ms: 190 + 150 * p, dx, dy, p, col: crit ? '#ff8a00' : (src && src.def.color) || '#333', a: Array.from({ length: n }, () => [(Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 0.7]) }); }
+  if (crit || p >= 0.6) { hfStop((35 + 45 * p) * k, 380); hfShake((3 + 5 * p) * k, dx, dy); hfThump(p); } }
+function hfSweep(u, a, half, R) { if (hfK()) HF.fx.push({ sw: 1, u, t0: HF.t, ms: 230, a, half, R, col: u.def.color || '#333' }); } // 범위 근접: 부채꼴을 가르는 자국
+function hfKill(u) { // 쓰러짐: 맞은 쪽으로 튕겨 나가며 돈다
+  const k = hfK(); if (!k || !u._cv) return; const h = u._hf && HF.t - u._hf.t0 < 260 ? u._hf : { dx: u.side === 'a' ? -1 : 1, dy: 0, p: 0.3 };
+  HF.dead.push({ u, t0: HF.t, x: u._rx != null ? u._rx : u.x, y: u._ry != null ? u._ry : u.y, dx: h.dx, dy: h.dy, d: (80 + 120 * h.p) * k, spin: (h.dx < 0 ? -1 : 1) * (1.6 + 1.6 * h.p), land: false }); if (HF.dead.length > 16) HF.dead.shift();
+  hfStop(80 * k, 240); hfShake(6 * k, h.dx, h.dy); hfThump(0.8); }
+function hfFinal() { // 마지막 한 방: 느리게 + 확대
+  if (!hfK() || !isEW() || S.cw || !S.lastDeath) return; const f = S.lastDeath; let b = null, bd = 1e9; for (const u of S.units) if (u.alive) { const d = Math.hypot(u.x - f.x, u.y - f.y); if (d < bd) { bd = d; b = u; } }
+  const w = b ? Math.min(0.5, 130 / Math.max(1, bd)) : 0; HF.fin = { t0: performance.now(), x: f.x + (b ? (b.x - f.x) * w : 0), y: f.y + (b ? (b.y - f.y) * w : 0), cam: { x: CAM.x, y: CAM.y, z: CAM.z } };
+  $('fieldWrap').classList.add('hf-fin'); }
+function hfFinEnd() { const f = HF.fin; if (!f) return; HF.fin = null; $('fieldWrap').classList.remove('hf-fin'); Object.assign(CAM, f.cam); applyCamera(true); }
+function hfTick(real) { // loopBody 가 프레임마다
+  const now = performance.now(), hold = now < HF.holdTo, f = HF.fin, slow = f && now - f.t0 < 950; HF.t += real * 1000 * (hold ? 0.12 : slow ? 0.3 : 1);
+  if (f && S.phase === 'final') { const zt = Math.min(1.4, Math.max(fitZoom() * 1.5, f.cam.z * 1.25)), q = 1 - Math.exp(-real * 5.5), { t, b } = viewInsets(); CAM.z += (zt - CAM.z) * q; const [cx, cy] = camV(f.x, f.y); CAM.x += (cx - CAM.x) * q; CAM.y += (cy - (t - b) / 2 / CAM.z - CAM.y) * q; applyCamera(true); }
+  const s = HF.sh, w = $('fieldWrap'); if (s) { const e = now - s.t0, a = s.a * Math.exp(-e / 90); if (a < 0.25) { HF.sh = null; w.style.translate = ''; } else { const c = Math.cos(e / 15) * a; w.style.translate = (s.dx * c).toFixed(1) + 'px ' + (s.dy * c + Math.sin(e / 11) * a * 0.35).toFixed(1) + 'px'; } }
+  if (HF.fx.length) HF.fx = HF.fx.filter(e => HF.t - e.t0 < e.ms); if (HF.dead.length) HF.dead = HF.dead.filter(e => HF.t - e.t0 < 760 && !e.u.alive); }
+function hfPose(u, k, o) { // 몸통 자리 · 찌그러짐 · 번쩍: o = { x, y, qx, qy, f }
+  o.x = o.y = o.f = 0; o.qx = o.qy = 1; if (!k) return o;
+  const h = u._hf; if (h) { const e = HF.t - h.t0; if (e > 420) u._hf = null; else { const w = Math.exp(-e / 85) * Math.cos(e / 75), A = (6 + 26 * h.p) * k, sq = (0.06 + 0.2 * h.p) * Math.exp(-e / 80) * Math.min(1.3, k); o.x += h.dx * A * w; o.y += h.dy * A * w; o.qx -= sq; o.qy += sq * 0.7; o.f = (0.35 + 0.45 * h.p) * Math.exp(-e / 65); if (performance.now() < HF.holdTo) o.x += (Math.random() - 0.5) * 5 * h.p * k; } }
+  if (S.phase === 'combat' && u._engaged && u.tgt && u.tgt.alive && u.cd > 0 && u.cd < 0.18 && !blocked(u)) { const d = Math.hypot(u.tgt.x - u.x, u.tgt.y - u.y) || 1, w = (1 - u.cd / 0.18) * (u.melee ? 8 : 4) * k; o.x -= (u.tgt.x - u.x) / d * w; o.y -= (u.tgt.y - u.y) / d * w; } /* 때리기 직전 뒤로 당김 */
+  return o; }
+const HF_O = { x: 0, y: 0, qx: 1, qy: 1, f: 0 };
+function hfDraw(c, W, k, q, low, lift) { // 위층: 타격 불꽃 · 튕겨 나가는 몸
+  if (!HF.fx.length && !HF.dead.length) return; c.save();
+  for (const e of HF.dead) { const u = e.u, p = clamp((HF.t - e.t0) / 760, 0, 1), m = Math.min(1, p / 0.62), g = 1 - Math.pow(1 - m, 2.2), wx = clamp(e.x + e.dx * e.d * g, 30, FW() - 30), wy = clamp(e.y + e.dy * e.d * g, 30, FH() - 30), s = P3.m ? proj3(wx, wy).s : 1, D = cvD(u), hop = Math.sin(Math.PI * m) * 52 + (p > 0.62 ? Math.sin(Math.PI * Math.min(1, (p - 0.62) / 0.2)) * 9 : 0), X = W.x(wx, wy), Y = W.y(wx, wy), b = cvBody(u, q, low), a = p < 0.62 ? 1 : 1 - (p - 0.62) / 0.38;
+    if (!e.land && p >= 0.62) { e.land = true; for (let i = 0; i < 8; i++) { const r = Math.PI * 2 * i / 8; CVF.under.push({ k: 'dust', t0: performance.now(), ms: 480, x: wx, y: wy, dx: Math.cos(r) * 46, dy: Math.sin(r) * 22, gold: false }); } }
+    c.setTransform(k * s, 0, 0, k * s, k * X, k * Y); c.globalAlpha = 0.2 * a; c.fillStyle = '#1a1c28'; c.beginPath(); c.ellipse(0, 0, D * 0.42, D * 0.14, 0, 0, Math.PI * 2); c.fill();
+    if (b) { c.globalAlpha = a; c.setTransform(k * s, 0, 0, k * s, k * X, k * (Y - (D / 2 * lift + hop) * s)); c.rotate(e.spin * g * W.fx); if (isEW() && u.side === OPP()) c.scale(-1, 1); const w = (D + CV_PAD * 2) * (1 - 0.12 * p); c.drawImage(b, -w / 2, -w / 2, w, w); const fl = 0.8 * Math.exp(-(HF.t - e.t0) / 90); if (fl > 0.03) { c.globalAlpha = fl; c.fillStyle = '#ff3b1f'; c.beginPath(); c.arc(0, 0, D / 2, 0, Math.PI * 2); c.fill(); } } }
+  for (const e of HF.fx) { const u = e.u; if (u._dX == null) continue;
+    if (e.sw) { const p = clamp((HF.t - e.t0) / e.ms, 0, 1), g = 1 - Math.pow(1 - Math.min(1, p / 0.6), 3), a = W.a(e.a), dir = u.side === OPP() ? -1 : 1, a0 = a - e.half * dir, a1 = a0 + e.half * 2 * dir * g, at = a0 + e.half * 2 * dir * Math.max(0, g - 0.55 + p * 0.5); c.setTransform(k * u._dS, 0, 0, k * u._dS, k * u._dX, k * (u._dY + cvD(u) / 2 * lift * u._dS * 0.5)); c.scale(1, W.t || 1); c.globalAlpha = 0.8 * (1 - p); c.fillStyle = e.col; c.beginPath(); c.arc(0, 0, e.R, at, a1, dir < 0); c.arc(0, 0, e.R * 0.62, a1, at, dir > 0); c.closePath(); c.fill(); c.globalAlpha = 0.9 * (1 - p); c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = '#fff'; c.beginPath(); c.arc(0, 0, e.R * 0.93, at, a1, dir < 0); c.stroke(); continue; } const p = clamp((HF.t - e.t0) / e.ms, 0, 1), g = 1 - Math.pow(1 - p, 3), R = cvD(u) / 2, dx = e.dx * W.fx, dy = e.dy * W.fy, a0 = Math.atan2(dy, dx), sz = 0.6 + 0.9 * e.p; c.setTransform(k * u._dS, 0, 0, k * u._dS, k * u._dX, k * u._dY); c.translate(-dx * R * 0.7, -dy * R * 0.7); c.lineCap = 'round'; c.globalAlpha = 1 - p * p;
+    c.strokeStyle = e.col; for (const [r, l] of e.a) { const a = a0 + Math.PI + r, q0 = (10 + 42 * g * l) * sz, q1 = q0 + 22 * l * sz * (1 - g); c.lineWidth = 5 * sz * (1 - p) + 1; c.beginPath(); c.moveTo(Math.cos(a) * q0, Math.sin(a) * q0); c.lineTo(Math.cos(a) * q1, Math.sin(a) * q1); c.stroke(); }
+    if (e.p >= 0.3) { c.lineWidth = 7 * e.p * (1 - p) + 0.5; c.beginPath(); c.arc(0, 0, (10 + 40 * g) * sz, 0, Math.PI * 2); c.stroke(); }
+    if (p < 0.45) { c.globalAlpha = 1 - p / 0.45; c.fillStyle = '#fff'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 8; i++) { const a = a0 + i * Math.PI / 4, r = (i % 2 ? 6 : 19) * sz * (1 - p * 0.6); c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.stroke(); c.fill(); } }
+  c.restore(); c.globalAlpha = 1; c.setTransform(k, 0, 0, k, 0, 0); }
+// hf-end
 
 // ═════════ R2.29 전장 캔버스 — 전투 중 유닛은 캔버스 하나에 그린다 ═════════
 // 예전: 유닛마다 DOM (합성 레이어 125개 · 효과 아이콘 줄이 매 프레임 다시 그려짐) → 폰 ×4 에서 50기 15~19 FPS (렌더링 파이프라인이 JS 의 3배).
@@ -29858,16 +29913,18 @@ function cvDraw0() {
     if (u.ocA) { const sp = ocSeatSpr(q); if (sp) c.drawImage(sp, -60, 4, 120, 78); } /* 관객 의자 */ let a = 1; if (st.stealth > 0) a *= 0.4; if (st.dive > 0) a *= 0.38; if (u.realm) a *= 0.6; if (u.oc && u.oc.st === 'wait') a *= 0.4;
     if (u._cvClk) { c.globalAlpha = a; c.fillStyle = u._cvClk > 0 ? 'rgba(80,180,255,.12)' : 'rgba(229,50,45,.1)'; c.strokeStyle = u._cvClk > 0 ? 'rgba(80,180,255,.42)' : 'rgba(229,50,45,.4)'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, R + 15, 0, Math.PI * 2); c.fill(); c.stroke(); }
     if (u.realm) { c.globalAlpha = a * 0.5; c.fillStyle = '#7b3fe0'; c.beginPath(); c.arc(X, Y, R + 12, 0, Math.PI * 2); c.fill(); }
-    let ox = 0, oy = 0, s = 1; // 시전 (커졌다 돌아온다) · 찌르기 · 맞아서 흔들림 · 기절 흔들림
+    const hk = hfK(), hp = hfPose(u, hk, HF_O); u._dX = L[i + 1]; u._dY = L[i + 2]; u._dS = u._cvS; /* 엔진 2 타격감: 몸통 자리 · 찌그러짐 · 번쩍 */
+    let ox = hp.x * fx, oy = hp.y * fy, s = 1; // 시전 (커졌다 돌아온다) · 찌르기 · 맞아서 흔들림 · 기절 흔들림
     if (u._castT && now - u._castT < 450 && !low) { const p = (now - u._castT) / 450; s = 1 + 0.18 * (p < 0.4 ? p / 0.4 : 1 - (p - 0.4) / 0.6); }
-    if (u._lg && now - u._lg.t0 < 200) { const p = (now - u._lg.t0) / 200, w = p < 0.4 ? p / 0.4 : 1 - (p - 0.4) / 0.6; ox += u._lg.dx * w * fx; oy += u._lg.dy * w * fy; }
-    const hf = u._hfT > now; if (hf && !low) ox += Math.sin((1 - (u._hfT - now) / 220) * Math.PI * 4) * 3;
+    if (u._lg && now - u._lg.t0 < 200) { const p = (now - u._lg.t0) / 200, w = hk ? (p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8) * 2.7 : p < 0.4 ? p / 0.4 : 1 - (p - 0.4) / 0.6; ox += u._lg.dx * w * fx; oy += u._lg.dy * w * fy; }
+    const hf = !hk && u._hfT > now; if (hf && !low) ox += Math.sin((1 - (u._hfT - now) / 220) * Math.PI * 4) * 3;
     if (st.stun > 0 && !low) ox += Math.sin(now / 80) * 2.5;
     if (u._yf && u.yeetT > 0) { const p = clamp((now - u._yf.t0) / 850, 0, 1), e = 1 - Math.pow(1 - p, 3); ox += u._yf.dx * e * fx; oy += u._yf.dy * e * fy; s *= 1 - 0.85 * e; a *= 1 - p; } /* R3.4 build 8 스파이 날려 보냄 */
-    const b = cvBody(u, q, low), W = (D + CV_PAD * 2) * s;
+    const b = cvBody(u, q, low), W = (D + CV_PAD * 2) * s, Wx = W * hp.qx, Wy = W * hp.qy;
     c.globalAlpha = hf ? a * 0.6 : a;
-    if (b && ew && u.side === OPP()) { c.scale(-1, 1); c.drawImage(b, -(X + ox) - W / 2, Y + oy - W / 2, W, W); cvAt(c, k, L[i + 1], L[i + 2], u._cvS); } /* R3.0: 적은 오른쪽에서 왼쪽을 본다 */ else if (b) c.drawImage(b, X + ox - W / 2, Y + oy - W / 2, W, W); else { c.fillStyle = u.side === OPP() ? '#ff5d6c' : '#36c9a8'; c.beginPath(); c.arc(X, Y, R + 4, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(X, Y, R, 0, Math.PI * 2); c.fill(); }
+    if (b && ew && u.side === OPP()) { c.scale(-1, 1); c.drawImage(b, -(X + ox) - Wx / 2, Y + oy - Wy / 2, Wx, Wy); cvAt(c, k, L[i + 1], L[i + 2], u._cvS); } /* R3.0: 적은 오른쪽에서 왼쪽을 본다 */ else if (b) c.drawImage(b, X + ox - Wx / 2, Y + oy - Wy / 2, Wx, Wy); else { c.fillStyle = u.side === OPP() ? '#ff5d6c' : '#36c9a8'; c.beginPath(); c.arc(X, Y, R + 4, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(X, Y, R, 0, Math.PI * 2); c.fill(); }
     c.globalAlpha = a;
+    if (hp.f > 0.03) { c.globalAlpha = a * hp.f; c.fillStyle = '#ff4a26'; c.beginPath(); c.arc(X + ox, Y + oy, R * s, 0, Math.PI * 2); c.fill(); c.globalAlpha = a; }
     if (u._cvTgH && !low) { const r0 = R + 10, a0 = now / 320; c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = '#ff2a2a'; c.beginPath(); c.arc(X + ox, Y + oy, r0, a0, a0 + Math.PI * 0.9); c.stroke(); c.strokeStyle = '#2a7bff'; c.beginPath(); c.arc(X + ox, Y + oy, r0, a0 + Math.PI, a0 + Math.PI * 1.9); c.stroke(); } // R2.30 태극 [극의 조화]
     if (st.scope > 0) { const r0 = R + 9, X1 = X + ox, Y1 = Y + oy; c.strokeStyle = c.fillStyle = u.scU ? '#ff8a3d' : '#3d9bff'; c.lineWidth = 2.5; for (let j = 0; j < 4; j++) { const a0 = j * Math.PI / 2 + 0.3; c.beginPath(); c.arc(X1, Y1, r0, a0, a0 + Math.PI / 2 - 0.6); c.stroke(); } c.fillRect(X1 - 1.5, Y1 - r0 - 5, 3, 10); c.fillRect(X1 - 1.5, Y1 + r0 - 5, 3, 10); c.fillRect(X1 - r0 - 5, Y1 - 1.5, 10, 3); c.fillRect(X1 + r0 - 5, Y1 - 1.5, 10, 3); } /* R3.7 마탄 [스코프] 조준경 (터진 스코프는 주황) */
     if (st.freeze > 0) { c.fillStyle = 'rgba(110,210,255,.42)'; c.beginPath(); c.arc(X + ox, Y + oy, R * s, 0, Math.PI * 2); c.fill(); }
@@ -29913,7 +29970,7 @@ function cvDraw0() {
   }
   c.setTransform(k, 0, 0, k, 0, 0); if (gu) cO.setTransform(k, 0, 0, k, 0, 0);
   for (const p of S.shots) if (p.el === CV_STUB) cvShot(gu && GL_SHOT.has(p.cls || '') ? GLC : cO, p, W.x(p.x, p.y), W.y(p.x, p.y), flip, ew); // 5) 위층: 투사체 · 불꽃 · 베기 · 피해 숫자
-  if (S.njH && S.njH.length) njHoloDraw(cO, W, now, q); /* R3.6 build 3 홀로그램 */ if (S.rprU) rprDraw(cO, W, now); /* R3.7 사신 낫 · 망령 */ cvFxDraw(cO, 'over', now, W, gu ? GLC : null); if (S.ocM) ocOver(cO, W, now); /* 오케스트라 */ if (gu) GLC.end();
+  if (S.njH && S.njH.length) njHoloDraw(cO, W, now, q); /* R3.6 build 3 홀로그램 */ if (S.rprU) rprDraw(cO, W, now); /* R3.7 사신 낫 · 망령 */ cvFxDraw(cO, 'over', now, W, gu ? GLC : null); if (S.ocM) ocOver(cO, W, now); /* 오케스트라 */ hfDraw(cO, W, k, q, low, lift); if (gu) GLC.end();
 }
 // ── R2.29 전장 캔버스 이펙트: 자주 생기는 이펙트 (피해 숫자 · 불꽃 · 총구 · 투사체 · 베기 · 고리 · 먼지 · 공격 예고) 를 DOM 대신 캔버스에 ──
 // 50기 벤치 8초에 DOM 이 520개 붙었다 떨어졌다 (피해 숫자 129 · 불꽃 103 · 예고 63 + 매 프레임 clip-path) — 이것이 남은 렉의 절반. 드문 스킬 이펙트는 DOM 그대로.
@@ -31703,7 +31760,7 @@ function rpTick() { const R = S.replay; if (!R) return; const f = $('rpcFill'); 
 function rpJump(i) { const R = S.replay; if (!R) return; S.phase = 'roundEnd'; clearTimeout(S.later); S.shots.forEach(s => s.el && s.el.remove()); S.shots = []; clearFieldFx(); S.units.forEach(clearTelegraph); S.units.forEach(u => { (u.fx || []).forEach(e => e.remove()); u.fx = []; });
   R.i = clamp(i, 0, R.rec.rounds.length - 1); R.done = false; R.pause = false; replayRound(); }
 
-function endRound(w, timedOut) {
+function endRound(w, timedOut) { hfFinEnd();
   if (S.replay) { botMind.roundEnd(w); hideRangeRing(); S.phase = 'roundEnd'; S.shots.forEach(s => s.el && s.el.remove()); S.shots = []; clearFieldFx(); S.units.forEach(clearTelegraph); S.units.forEach(u => { (u.fx || []).forEach(e => e.remove()); u.fx = []; }); $('hudOdds').hidden = true;
     const R = S.replay, last = R.i >= R.rec.rounds.length - 1, who = w !== 'draw' && R.rec.shared ? esc((S.nick && S.nick[w]) || '') + ' ' : ''; R.lastW = w; setPhase(w === 'draw' ? '무승부' : who ? who + '라운드 승리' : w === ME() ? '라운드 승리' : '라운드 패배'); banner(w === 'draw' ? '무승부' : who ? '🏆 ' + who + '라운드 승리' : w === ME() ? '🏆 라운드 승리' : '라운드 패배');
     S.later = setTimeout(() => { if (S.replay !== R) return; if (R.live) { R.lend = true; return; } /* 잠수함 관전: 다음 소식을 기다린다 */ if (last) { R.done = true; rpCtlRender(); } else { R.i++; replayRound(); } }, 1800); return; } // R2.12.2 리플레이: 결과 · 보상 없이 다음 라운드 · R2.14 끝나면 컨트롤에 ↻ 처음부터 · 나가기
@@ -36174,7 +36231,7 @@ function hitFx(src, t, big) {
   if (big) shake(true);
 }
 function muzzleFx(u, t) { const a = Math.atan2(t.y - u.y, t.x - u.x), r = unitRadius(u) + 6; if (CV.on) { CVF.over.push({ k: 'muzzle', t0: performance.now(), ms: 160, x: u.x + Math.cos(a) * r, y: u.y + Math.sin(a) * r, col: u.def.color || '#111' }); return; } /* R2.29 캔버스 */ const el = fxAt('fx-muzzle', u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 180); el.style.setProperty('--c', u.def.color || '#111'); }
-function shake(strong) { // R2.12.1 build 3: 약하게 · 부드럽게 · 자주 겹치지 않게 (약한 흔들림은 0.25초에 한 번 · 저전력은 큰 것만) · 강제 레이아웃 없음
+function shake(strong) { if (hfK()) { if (strong) hfShake(4, 0.7, 0.7); return; } /* 엔진 2: 지후까지 함께 흔들린다 */ // R2.12.1 build 3: 약하게 · 부드럽게 · 자주 겹치지 않게 (약한 흔들림은 0.25초에 한 번 · 저전력은 큰 것만) · 강제 레이아웃 없음
   const f = $('field'), now = performance.now(); if (!f || (!strong && (BSET.low || now - (shake.t || 0) < 250)) || (strong && now - (shake.t || 0) < 120)) return; shake.t = now;
   f.classList.remove('shk', 'big'); requestAnimationFrame(() => { f.classList.add('shk'); if (strong) f.classList.add('big'); clearTimeout(shake.h); shake.h = setTimeout(() => f.classList.remove('shk', 'big'), strong ? 520 : 400); });
 }
@@ -37587,7 +37644,7 @@ $('statsModal').addEventListener('click', e => { if (e.target.id === 'statsModal
 // ═════════ 마지막 순간 (전작 beginFinalMoment): 마지막으로 쓰러진 자리로 확대 · 살아남은 지후가 미끄러지며 멈춘다 · 2초 뒤 결과 ═════════
 function beginFinalMoment(w) {
   if (S.phase !== 'combat') return;
-  S.phase = 'final'; /* R3.0 build 4: cvEnd 하지 않는다 (캔버스로 계속) */
+  hfFinal(); S.phase = 'final'; /* R3.0 build 4: cvEnd 하지 않는다 (캔버스로 계속) */
   S.shots.forEach(p => p.el.remove()); S.shots = []; S.units.forEach(clearTelegraph);
   const f = $('field'), focus = S.lastDeath;
   if (focus && !isEW()) { f.classList.add('cinematic'); /* R3.0 build 4: 가로 3D 전장은 카메라를 옮기지 않는다 (확대 위치가 어긋나 살아남은 지후가 모두 화면 밖으로 나갔다) */ f.getBoundingClientRect(); [CAM.x, CAM.y] = camV(focus.x, focus.y); CAM.z = Math.min(ZOOM_MAX, Math.max(CAM.z * 1.6, 1.05)); applyCamera(); }
