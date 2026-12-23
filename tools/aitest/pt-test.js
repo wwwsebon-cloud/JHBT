@@ -53,6 +53,31 @@ const T = {
       } finally { roleRow = keep; } return { n, bad: bad.slice(0, 6), k: bad.length }; })()`);
     ok(bad.n === 55 * 12 && bad.k === 0, `모든 줄 조합 (${bad.n}가지) 에서 겹치거나 나가지 않음 (${JSON.stringify(bad)})`);
   },
+  async home(g) { // 홈 (시안 docs/portrait/board/OkHome.dc.html)
+    const scan = () => g.js(`(() => { const R = document.querySelector('#ui2 > .pt'); if (!R) return { n: 0, bad: ['세로 판 없음'], sw: 0 }; const B = [...R.querySelectorAll('button')].filter(b => b.getClientRects().length), bad = [], k = innerWidth / 412;
+      for (const b of B) { const r = b.getBoundingClientRect(), nm = b.getAttribute('aria-label') || b.textContent.trim().slice(0, 12), cx = r.x + r.width / 2, cy = r.y + r.height / 2, at = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === b || b.contains(t)); };
+        if (r.x < -.5 || r.right > innerWidth + .5 || r.y < -.5 || r.bottom > innerHeight + .5) bad.push('밖 ' + nm); if (!at(cx, cy)) bad.push('덮임 ' + nm); if (!at(cx, cy - 21 * k) || !at(cx, cy + 21 * k) || !at(cx - 21 * k, cy) || !at(cx + 21 * k, cy)) bad.push('작음 ' + nm); }
+      for (const e of R.querySelectorAll('.fit')) { const r = e.getBoundingClientRect(), p = e.closest('button').getBoundingClientRect(); if (r.x < p.x || r.right > p.right + .5) bad.push('글자 넘침 ' + e.textContent); }
+      return { n: B.length, bad, sw: document.documentElement.scrollWidth }; })()`);
+    const cast = () => g.js(`(() => { const L = [...document.querySelectorAll('#ui2 .pt-cast img')].map(i => i.getBoundingClientRect()), c = document.querySelector('#ui2 .pt-cast'), r = c && c.getBoundingClientRect(); return { n: L.length, inn: L.every(b => b.width > 20 && b.x >= r.x - 1 && b.right <= r.right + 1 && b.y >= r.y - 1 && b.bottom <= r.bottom + 1), line: (document.querySelector('#ui2 .pt-cast path') || { getAttribute: () => '' }).getAttribute('d') }; })()`);
+    for (const [w, h] of SIZES) { await size(g, w, h); await g.sleep(500); const r = await scan(); ok(r.n === 21 && !r.bad.length && r.sw === w, `${w}×${h} 버튼 21개 · 모두 눌리고 44 이상 (${r.n} · ${r.bad})`);
+      const c = await cast(); ok(c.n === 5 && c.inn && c.line.split('L').length === 5, `${w}×${h} 지후 다섯이 칸 안에 · 점선 (${JSON.stringify(c)})`); await shot(g, `home-${w}`); }
+    await size(g, 412, 915);
+    ok(await g.js(`[...document.querySelectorAll('#ui2 .pt-cast img')].map(i => i.alt).join()`) === '검 지후,쉴드 지후,얼음 지후,화염 지후,암살 지후', '전열부터 후열까지 차례');
+    await g.js(`(() => { window.__d = profile.deck.slice(); profile.deck = profile.deck.slice(0, 3); u2Render(); })()`); await g.sleep(200); { const c = await cast(), r = await scan(); ok(c.n === 3 && c.inn && !r.bad.length && await g.js(`document.querySelectorAll('#ui2 .pt-dk .ph').length`) === 2, `덱 3기 (${c.n})`); }
+    await g.js(`(() => { profile.deck = []; u2Render(); })()`); ok((await cast()).n === 0 && !(await scan()).bad.length, '덱 0기'); await g.js(`(() => { profile.deck = window.__d; u2Render(); })()`);
+    await g.js(`(() => { window.__k = [profile.nick, profile.gold, profile.dia]; profile.nick = '가나다라마바사아자차카타'; profile.gold = profile.dia = 123456789; u2Render(); })()`); await g.sleep(900); await g.js('u2Render()');
+    for (const [w, h] of SIZES) { await size(g, w, h); const r = await scan(); ok(!r.bad.length && r.sw === w, `${w} 긴 닉네임 · 1억 (${r.bad})`); } await shot(g, 'home-long');
+    await g.js(`(() => { [profile.nick, profile.gold, profile.dia] = window.__k; u2Render(); })()`); await size(g, 412, 915);
+    // 누르면 가는 곳
+    const go = async (sel, code, m) => { await g.js(`(() => { UI2.st.tab = 'battle'; u2Set({ menuOpen: false, profile: false, qs: false, u3kb: false, u3buy: null, ptm: false, page: null }); })()`); await g.sleep(120); const t = await g.tap(sel); await g.sleep(200); const v = await g.js(code); ok(t.ok && v === true, `${m} (${JSON.stringify(t)} ${v})`); };
+    await go('.pt-top .nm', 'UI2.st.profile === true', '이름 판 → 프로필'); await go('.pt-top .tr', 'UI2.st.profile === true', '트로피 → 프로필'); await go('.pt-top .mn', 'UI2.st.menuOpen === true', '메뉴');
+    await go('.pt-dk', "UI2.st.tab === 'units'", '덱 줄 → 지후'); await go('.pt-cast', "UI2.st.tab === 'units'", '가운데 → 지후'); await go('.pt-nm button:nth-child(2)', 'profile.preset === 2', '덱 2'); await go('.pt-nm button:nth-child(1)', 'profile.preset === 1', '덱 1');
+    await go('.pt-nav button:nth-child(1)', "UI2.st.tab === 'shop'", '상점 탭'); await go('.pt-nav button:nth-child(2)', "UI2.st.tab === 'units'", '지후 탭'); await go('.pt-nav button:nth-child(4)', "UI2.st.qs === 'quest'", '퀘스트 탭');
+    await g.js(`(() => { window.__lv = profile.level; profile.level = 1; UI2.st.toast = null; })()`); await go('.pt-nav button:nth-child(5)', "UI2.st.tab === 'battle' && /랭크 3 부터/.test([...document.querySelectorAll('#twStack, #twBand')].map(e => e.textContent).join())", '랭크가 낮으면 모드 탭은 잠금 안내');
+    await g.js(`(() => { profile.level = 30; })()`); await go('.pt-nav button:nth-child(5)', "UI2.st.tab === 'arcade'", '랭크가 되면 모드 탭'); await g.js('profile.level = window.__lv');
+    await g.js(`(() => { window.__co = 0; window.__cf = coOpen; coOpen = () => { window.__co++; }; })()`); await go('.pt-go .co', 'window.__co === 1', '협동'); await g.js('coOpen = window.__cf'); await g.js(`(() => { UI2.st.tab = 'battle'; u2Set({ qs: false }); })()`);
+  },
 };
 
 (async () => {
