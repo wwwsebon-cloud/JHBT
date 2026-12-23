@@ -230,6 +230,7 @@
 - 세로인지는 **`ptOn()` 하나로만** 본다 (폭 · 방향을 따로 재지 않는다) · `PT_OPEN` 은 모든 화면과 새 APK (`PT_APK`) 가 끝난 뒤에만 true · 확인은 `?ai=1&pt=1`.
 - 화면을 옮기면 `uiPTpl` 에 `data-pt` 칸 (ui5 맨 위 `sc-if` 의 value) + `PT_DONE` 에 열쇠 + 값은 `ptExtra` · 안 옮긴 화면은 ui5 가 줄어든 모습이 정상 · CSS 머리 `body.pt-on #ui2 .u4.u5.pt` · 자리는 `pt-css` · `pt-begin` · `pt-js` 표시 사이.
 - 화면마다 **브리프 → 사용자가 `/design` → 확정 → 구현** · 시험 `node tools/aitest/pt-test.js all` (360×640 · 412×915 · 430×932).
+- **전장 카메라 (PC 도)**: 전장은 화면 비율에 맞춰 눕힌 각도를 정한다 (`fsSolve` · `CFG.TILT_DEG` 는 더는 고정값이 아니다) · 세로는 90도 돌려 그리니 화면에서 위로 띄우는 이펙트는 `fxAt(…, ...fxUp(u, 거리))` · 세로 전투 HUD 는 `#ptH` (`docs/portrait/README.md` 「전장 맞춤」).
 - 지금 PC · 가로 폰 화면의 ui5 칸 (value 이름 · `u5Qs` · `u5Att` · `u4.gm` · `u3.menu` 의 이름) 을 바꾸면 세로 시험도 돌린다.
 
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
