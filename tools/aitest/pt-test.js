@@ -1,4 +1,4 @@
-// 세로 클라이언트 시험 (1단계) · node tools/aitest/pt-test.js <switch|cast|home|match|menu|quest|all> [스크린샷 폴더]
+// 세로 클라이언트 시험 (1단계) · node tools/aitest/pt-test.js <switch|cast|home|match|menu|quest|units|shop|wins|all> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음 · 확정 값은 docs/portrait/README.md
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -13,6 +13,11 @@ async function load(g, q) { await g.page(`(() => { window.__old = 1; sessionStor
   return g.until("!window.__old && document.readyState === 'complete' && window.__aiReady === true && !!$('ui2').firstElementChild", 20000); }
 const shot = async (g, n) => { if (shotDir) await g.shot(`${shotDir}/${n}.png`); };
 
+// 화면 안에 다 들어가는지: 가로로 넘치는 것 · 화면 밖 버튼 · 잘린 글
+const fits = (g, sel) => g.js(`(() => { const R = document.querySelector('#ui2 > .pt'); if (!R) return { pt: false, bad: ['세로 판 없음'] }; const Q = ${sel ? `R.querySelector('${sel}')` : 'R'}; if (!Q) return { pt: true, bad: ['${sel || ''} 없음'] }; const bad = [], B = [...Q.querySelectorAll('button, input')].filter(b => b.getClientRects().length); if (document.documentElement.scrollWidth > innerWidth) bad.push('옆 스크롤');
+  for (const b of B) { const r = b.getBoundingClientRect(); let p = b.parentElement, sc = false; while (p && p !== R) { const o = getComputedStyle(p); if (/auto|scroll/.test(o.overflowX) && p.scrollWidth > p.clientWidth + 1) sc = true; p = p.parentElement; } if (!sc && (r.x < -.5 || r.right > innerWidth + .5)) bad.push('밖 ' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 14)); }
+  if (Q !== R) { const r = Q.getBoundingClientRect(); if (r.x < -.5 || r.right > innerWidth + .5 || r.y < -.5 || r.bottom > innerHeight + .5) bad.push('창이 화면 밖 ' + [r.x, r.y, r.right, r.bottom].map(Math.round)); }
+  return { pt: true, n: B.length, bad: bad.slice(0, 6) }; })()`);
 const T = {
   async switch(g) {
     const on = () => g.js(`[typeof ptOn === 'function' && ptOn(), document.body.classList.contains('pt-on')]`), is = async (v, m) => { const r = await on(); ok(r[0] === v && r[1] === v, `${m} (${r})`); };
@@ -30,7 +35,7 @@ const T = {
     await size(g, 412, 915);
     const f = await g.js(`(() => { const k = ptExtra; ptExtra = () => { throw new Error('세로 시험 오류'); }; u2Render(); const r = { pt: !!document.querySelector('#ui2 > .pt'), u5: $('ui2').classList.contains('u5m'), n: document.querySelectorAll('#ui2 [data-u2click]').length }; ptExtra = k; u2Render(); return r; })()`);
     ok(!f.pt && f.u5 && f.n > 5, `값이 틀리면 그 차례는 ui5 (${JSON.stringify(f)})`); g.errors.length = 0;
-    ok(await g.js(`(() => { u2Set({ u3mail: true }); const r = !document.querySelector('#ui2 > .pt') && $('ui2').classList.contains('u5m'); u2Set({ u3mail: false }); return r && !!document.querySelector('#ui2 > .pt'); })()`) === true, '아직 안 옮긴 창 (우편) 은 ui5 판에서 열리고, 닫으면 세로 판');
+    ok(await g.js(`(() => { u2Set({ comm: true }); const r = !document.querySelector('#ui2 > .pt') && $('ui2').classList.contains('u5m'); u2Set({ comm: false }); return r && !!document.querySelector('#ui2 > .pt'); })()`) === true, '아직 안 옮긴 창 (우편) 은 ui5 판에서 열리고, 닫으면 세로 판');
     // 돌리기 안내
     const rot = () => g.js(`[...document.querySelectorAll('#rotAll, #rotPt, #rotOv, .u3-rot')].filter(e => getComputedStyle(e).display !== 'none' && e.getClientRects().length).map(e => (e.id || 'u3-rot') + ':' + e.textContent.replace(/\\s+/g, ' ').trim())`);
     ok((await rot()).length === 0, `세로에서는 안내 없음 (${await rot()})`);
@@ -53,6 +58,40 @@ const T = {
           for (let i = 0; i < P.length; i++) for (let j = 0; j < i; j++) { const ox = (s.w - Math.abs(P[i].x - P[j].x)) / s.w, oy = (s.h - Math.abs(P[i].y - P[j].y)) / s.h; if (ox > .08 && oy > .08) bad.push([a, b, t - a - b, W, H, ratio, +Math.min(ox, oy).toFixed(2)]); } } }
       } finally { roleRow = keep; } return { n, bad: bad.slice(0, 6), k: bad.length }; })()`);
     ok(bad.n === 55 * 12 && bad.k === 0, `모든 줄 조합 (${bad.n}가지) 에서 겹치거나 나가지 않음 (${JSON.stringify(bad)})`);
+  },
+  async units(g) { // 2단계: 지후 탭 · 지후 정보 · 필터 (시안 docs/portrait/board/T2*.dc.html)
+    await g.js(`(() => { profile.level = 30; profile.gold = 24500; profile.shards.magic = 12; localStorage.removeItem('rejhbt-u5-sort'); u2Go('units'); })()`); await g.sleep(400);
+    for (const [w, h] of SIZES) { await size(g, w, h); await g.sleep(250); const r = await fits(g); ok(r.pt && !r.bad.length, `지후 탭 ${w} 넘침 없음 (${JSON.stringify(r)})`); await shot(g, `units-${w}`); }
+    await size(g, 412, 915); const n = await g.js(`document.querySelectorAll('.pt-un .cl').length`); ok(n >= 160, `지후 칸 (${n})`);
+    const cl = nm => g.js(`(() => { const b = [...document.querySelectorAll('.pt-un .cl .cb')].find(e => e.getAttribute('aria-label') === '${nm}'); if (!b) return 0; b.scrollIntoView({ block: 'center' }); b.click(); return 1; })()`);
+    ok(await cl('마탄') === 1, '마탄 칸'); await g.sleep(250); ok(await g.js(`document.querySelectorAll('.pt-un .pt-pop button').length`) === 3, '누르면 그 자리에서 펼침 (그림 · 정보 · 사용)'); await shot(g, 'units-pop');
+    ok((await g.tap('.pt-pop .inf')).ok === true, '정보 버튼이 눌림'); await g.sleep(300);
+    for (const [w, h] of SIZES) { await size(g, w, h); await g.sleep(200); const r = await fits(g, '.pt-if'); ok(r.pt && !r.bad.length, `지후 정보 ${w} (${JSON.stringify(r)})`); await shot(g, `info-${w}`); }
+    await size(g, 412, 915); ok(await g.js(`document.querySelectorAll('.pt-if .st').length`) === 6 && await g.js(`document.querySelectorAll('.pt-if .st.g').length`) >= 2, '능력치 여섯 · 오르는 것은 초록');
+    await g.js('window.__e = enhLv("magic")'); ok((await g.tap('.pt-if .rkup')).ok === true, '랭크업 눌림'); await g.sleep(300); ok(await g.js('enhLv("magic") === window.__e + 1'), '랭크가 오름'); await g.js(`document.querySelectorAll('.u2-rkup').forEach(e => e.click())`); await g.sleep(450);
+    ok((await g.tap('.pt-if .pt-x')).ok === true, '정보 닫기'); await g.sleep(200); await cl('마탄'); await g.sleep(150); if (!await g.js(`!!document.querySelector('.pt-pop .use')`)) { await cl('마탄'); await g.sleep(150); }
+    ok((await g.tap('.pt-pop .use')).ok === true, '사용 눌림'); await g.sleep(250); ok(await g.js('!!UI2.st.equipId') === true, '바꿀 자리 고르기'); await shot(g, 'units-eq');
+    ok((await g.tap('.pt-un .dks button:nth-child(5)')).ok === true, '덱 다섯째 칸 (스크롤해도 보임)'); await g.sleep(250); ok(await g.js("profile.deck[4] === 'magic'"), '덱에 들어감');
+    ok((await g.tap('.pt-un .fo')).ok === true, '필터'); await g.sleep(250); { const r = await fits(g, '.pt-fo'); ok(r.pt && !r.bad.length, `필터 창 (${JSON.stringify(r)})`); } await shot(g, 'filter'); await g.js(`u2Set({ u5fo: false })`);
+    for (const k of ['col', 'emo']) { await g.js(`u2Set({ uSub: '${k}' })`); await g.sleep(250); const r = await fits(g); ok(r.pt && !r.bad.length, `${k} (${JSON.stringify(r)})`); await shot(g, 'units-' + k); } await g.js(`u2Set({ uSub: 'list' })`);
+  },
+  async shop(g) { // 2단계: 상점 · 납치
+    await g.js(`(() => { profile.level = 30; profile.gold = 99999; profile.dia = 9999; profile.pz = 4000; UI2.st.u3store = 'shop'; openTab('shop'); })()`); await g.sleep(500);
+    for (const [w, h] of SIZES) { await size(g, w, h); await g.sleep(250); const r = await fits(g); ok(r.pt && !r.bad.length, `상점 ${w} (${JSON.stringify(r)})`); await shot(g, `shop-${w}`); }
+    await size(g, 412, 915); const T = await g.js(`[...document.querySelectorAll('.pt-sh .rib b')].map(e => e.textContent).join()`); ok(T.startsWith('지후 납치,재화처분위원회,끼워팔기,이모티콘,스킨,훈장 상점'), `묶음 순서 (${T})`);
+    for (const [i, n] of [[1, '무료 보상'], [2, '지후 패키지'], [3, '이모티콘'], [4, '상자'], [5, '']]) { const t = await g.js(`(() => { const s = document.querySelectorAll('.pt-sh .sec')[${i}], b = s && [...s.querySelectorAll('.it')].find(e => e.textContent.includes('${n}') || !'${n}') || s && s.querySelector('.it'); if (!b) return 0; b.scrollIntoView({ block: 'center' }); return b.textContent.trim().length; })()`); ok(t > 0, `묶음 ${i} 상품`); await shot(g, 'shop-sec' + i); }
+    await g.js(`document.querySelector('.pt-sh').scrollTop = 0; document.querySelectorAll('.pt-sh .sec')[1].querySelectorAll('.it')[1].click()`); await g.sleep(400); { const r = await fits(g, '.u5x-pp'); ok(r.pt && !r.bad.length, `구매 확인 창 (${JSON.stringify(r)})`); } await shot(g, 'buy'); await g.js('u2Set({ u3buy: null })'); await g.sleep(200);
+    ok((await g.tap('.pt-sh .ban')).ok === true, '납치 배너'); await g.sleep(500); ok(await g.js(`!!document.querySelector('.pt-rc')`), '납치 화면');
+    for (const [w, h] of SIZES) { await size(g, w, h); await g.sleep(250); const r = await fits(g); ok(r.pt && !r.bad.length, `납치 ${w} (${JSON.stringify(r)})`); await shot(g, `recruit-${w}`); }
+    await size(g, 412, 915); ok(await g.js(`!/천장/.test(document.querySelector('.pt-rc').textContent)`), '픽업에는 천장이 없다'); await g.js(`[...document.querySelectorAll('.pt-rc .pt-tb button')].find(b => /상시/.test(b.textContent)).click()`); await g.sleep(350); ok(await g.js(`/천장/.test(document.querySelector('.pt-rc').textContent)`), '상시에는 천장'); await shot(g, 'recruit-std');
+    ok((await g.tap('.pt-rc .bk')).ok === true, '뒤로'); await g.sleep(300); ok(await g.js(`!!document.querySelector('.pt-sh')`), '상점으로');
+  },
+  async wins(g) { // 3단계: 창 (랭킹 · 전투기록 · 우편 · 시즌 패스 · 프로필은 가로 디자인 그대로 칸만 쌓음) · 소식 · 설정
+    await g.js(`(() => { profile.level = 30; u2Go('battle'); })()`);
+    const W = [['mail', "u2Set({ u3mail: true })", "u2Set({ u3mail: null })", '.u5q-pop'], ['profile', "u2Set({ profile: true })", "u2Set({ profile: false })", '.u5q-pop'], ['pass', 'u4Extra && UI2 && u3Vals && (() => { const v = u3Vals(); u4Extra(v).bn.sp.go(); })()', "document.querySelector('.u5w-sp .u5q-x').click()", '.u5w-sp'],
+      ['record', "u3Vals().u3.menu.find(m => m.t === '전투기록').go({ stopPropagation() {}, preventDefault() {} })", "document.querySelector('.u5q-x').click()", '.u5q-pop'], ['patch', "u3Vals().u3.notice({ stopPropagation() {}, preventDefault() {} })", "document.querySelector('.pt-nw .pt-x').click()", '.pt-nw'], ['news', "u3Vals().u3.notice({ stopPropagation() {}, preventDefault() {} }); [...document.querySelectorAll('.pt-nw .sg button')][1].click()", "document.querySelector('.pt-nw .pt-x').click()", '.pt-nw'], ['magazine', "u3Vals().u3.menu.find(m => m.t === '지후 매거진').go({ stopPropagation() {}, preventDefault() {} })", "document.querySelector('.u5q-x').click()", '.u5q-pop'], ['rank', "u2Go('rank')", "u2Go('battle')", '.u5r']];
+    for (const [k, open, close, sel] of W) { await g.js(`(() => { ${open}; })()`); await g.sleep(450); for (const [w, h] of SIZES) { await size(g, w, h); await g.sleep(200); const r = await fits(g, sel); ok(r.pt && !r.bad.length, `${k} ${w} (${JSON.stringify(r)})`); if (w !== 430) await shot(g, `${k}-${w}`); } await size(g, 412, 915); await g.js(`(() => { ${close}; })()`); await g.sleep(250); ok(await g.js(`!!document.querySelector('#ui2 > .pt .pt-home')`), k + ' 닫으면 홈'); }
+    await g.js('renderSettingsX(); openModal && openModal("setModal")'); await g.sleep(400); { const r = await g.js(`(() => { const p = document.querySelector('#setModal .u5s-pop'); if (!p) return { bad: ['없음'] }; const b = p.getBoundingClientRect(), k = innerWidth / 412; return { bad: [...p.querySelectorAll('button, a, input')].filter(e => e.getClientRects().length).filter(e => { const r = e.getBoundingClientRect(); return r.x < b.x - 1 || r.right > b.right + 1; }).map(e => e.id || e.textContent.trim().slice(0, 12)), w: Math.round(b.width) }; })()`); ok(!r.bad.length && r.w > 340, `설정 (${JSON.stringify(r)})`); } await shot(g, 'settings');
   },
   async home(g) { // 홈 (시안 docs/portrait/board/OkHome.dc.html)
     const scan = () => g.js(`(() => { const R = document.querySelector('#ui2 > .pt'); if (!R) return { n: 0, bad: ['세로 판 없음'], sw: 0 }; const B = [...R.querySelectorAll('button')].filter(b => b.getClientRects().length), bad = [], k = innerWidth / 412;
@@ -103,7 +142,7 @@ const T = {
     const shutOv = () => g.js(`(() => { ['helpModal', 'patchModal', 'updateOverlay'].forEach(i => $(i) && $(i).classList.remove('show')); [...document.querySelectorAll('#ui2 [aria-label="닫기"]')].filter(b => b.getClientRects().length).forEach(b => b.click()); u2Render(); })()`);
     await go(2, "u5Key(u3Vals()) === 'ov:patch-notes' || u5Key(u3Vals()) === 'ov:news'", '소식'); await shutOv(); await go(7, "u5Key(u3Vals()) === 'ov:magazine'", '도감 (지후 매거진)'); await shutOv();
     await g.js(`(() => { window.__s = 0; window.__sf = openSocial; openSocial = () => { window.__s++; }; })()`); await go(4, 'window.__s === 1', '친구'); await g.js('openSocial = window.__sf');
-    await open(); await g.tap('.pt-mn .mo'); await g.sleep(120); const all = await g.js(`[...document.querySelectorAll('.pt-mn .al button')].map(b => b.textContent.trim()).join()`); ok(['LIVE', '적 도감', '고객지원', 'JHBT 계정', '앱 다운로드', '크레딧'].every(x => all.includes(x)), `더 보기 (${all})`);
+    await open(); await g.tap('.pt-mn .mo'); await g.sleep(120); const all = await g.js(`[...document.querySelectorAll('.pt-mn .al button')].map(b => b.textContent.trim()).join()`); ok(['LIVE', '적 도감', '크레딧'].every(x => all.includes(x)) && !/고객지원|JHBT 계정|앱 다운로드/.test(all), `더 보기 (${all})`);
     await size(g, 360, 640); await open(); await shot(g, 'menu-360'); await g.js(`document.querySelector('.pt-mn > button.i:nth-of-type(8)').scrollIntoView({ block: 'nearest' })`); ok((await g.tap('.pt-mn > button.i:nth-of-type(8)')).ok, '작은 폰에서도 설정이 눌림'); await g.js(`closeModal('setModal')`); await size(g, 412, 915); await open(); await shot(g, 'menu-412');
     await g.js(`document.querySelector('.pt-dim').click()`); ok(await g.js('!UI2.st.menuOpen'), '바탕을 누르면 닫힘');
   },
@@ -117,7 +156,7 @@ const T = {
     const d0 = await g.js('profile.dia'); ok(await g.js(`document.querySelectorAll('.pt-q .tr button.on').length`) === 2, '200점이면 받을 보상 둘'); await g.tap('.pt-q .tr button:nth-child(1)'); await g.sleep(150); const d1 = await g.js('profile.dia'); await g.tap('.pt-q .tr button:nth-child(1)'); await g.sleep(150); const d2 = await g.js('profile.dia'); ok(d1 > d0 && d2 === d1, `보상은 한 번만 (${d0} → ${d1} → ${d2})`);
     await g.js(`(() => { document.querySelectorAll('#u5Gain').forEach(e => e.click()); })()`); await g.sleep(700);
     ok((await g.js(`(() => { document.querySelectorAll('#u5Gain').forEach(e => e.remove()); document.querySelector('.pt-q .pt-x').click(); return !UI2.st.qs && !document.querySelector('.pt-q') && !!document.querySelector('.pt-home'); })()`)) === true, 'X → 홈');
-    await g.js(`(() => { UI2.st.tab = 'units'; u2Set({ qs: 'quest' }); })()`); ok(await g.js(`!document.querySelector('#ui2 > .pt') && !!document.querySelector('.u5q')`), '안 옮긴 탭 위에서 열면 그 탭의 판 그대로'); await home();
+    await g.js(`(() => { UI2.st.tab = 'arcade'; u2Set({ qs: 'quest' }); })()`); ok(await g.js(`!document.querySelector('#ui2 > .pt') && !!document.querySelector('.u5q')`), '안 옮긴 탭 위에서 열면 그 탭의 판 그대로'); await home();
   },
 };
 
