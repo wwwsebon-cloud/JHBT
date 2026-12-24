@@ -58,7 +58,7 @@ async function aiOpen(o = {}) { if (process.env.JHBT_ENG) o = Object.assign({}, 
   const ch = spawn(CHROME, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--window-size=' + W + ',' + H, '--remote-debugging-port=' + dbg, '--user-data-dir=' + dir,
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1' + (o.fonts ? ', EXCLUDE fonts.googleapis.com, EXCLUDE fonts.gstatic.com' : '') /* fonts: 글꼴만 받는다 (모양을 볼 때) */].concat(o.lite ? ['--disable-gpu', '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--blink-settings=imagesEnabled=false'] : [], ['about:blank']), { stdio: 'ignore', windowsHide: true }); /* lite: 시뮬 일꾼 (그림 · GPU 없음) */
   LIVE.add(ch); if (o.low) try { os.setPriority(ch.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) {} /* low: 다른 프로그램이 먼저 (자식은 우선순위를 물려받는다) */
-  let tabs; for (let i = 0; i < 80 && !tabs; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${dbg}/json`)).json(); } catch (e) { await sleep(250); } }
+  let tabs; for (let i = 0; i < 200 && !tabs; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${dbg}/json`)).json(); } catch (e) { await sleep(250); } }
   if (!tabs) { killTree(ch); srv.close(); throw new Error('크롬을 열지 못했어요 (CHROME 경로: ' + CHROME + ')'); }
   const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   let id = 0; const pend = {}, errors = [];
