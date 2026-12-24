@@ -1,4 +1,4 @@
-// 세로 클라이언트 시험 (1단계) · node tools/aitest/pt-test.js <switch|cast|home|match|menu|quest|units|shop|wins|modes|rune|relic|skin|friend|vs|result|gacha|reveal|star|missed|battle|defense|team|watch|outer|all> [스크린샷 폴더]
+// 세로 클라이언트 시험 (1단계) · node tools/aitest/pt-test.js <switch|cast|home|match|menu|quest|units|shop|wins|modes|rune|relic|skin|friend|vs|result|gacha|reveal|star|missed|battle|defense|team|watch|lock|outer|all> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음 · 확정 값은 docs/portrait/README.md
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -21,7 +21,7 @@ const fits = (g, sel) => g.js(`(() => { const R = document.querySelector('#ui2 >
 const T = {
   async switch(g) {
     const on = () => g.js(`[typeof ptOn === 'function' && ptOn(), document.body.classList.contains('pt-on')]`), is = async (v, m) => { const r = await on(); ok(r[0] === v && r[1] === v, `${m} (${r})`); };
-    ok(await g.js(`typeof PT_OPEN !== 'undefined' && PT_OPEN === false`) === true, '공개 스위치는 꺼짐');
+    ok(await g.js(`typeof PT_OPEN !== 'undefined' && PT_OPEN === !!window.PT_GO`) === true, '공개 스위치는 pt0 칸 하나'); const OPENED = await g.js(`PT_OPEN`);
     await size(g, 412, 915); await is(true, '세로 폰 + pt=1 이면 켜짐');
     await size(g, 1280, 720, false); await is(false, 'PC 는 꺼짐');
     await size(g, 768, 1024); await is(false, '태블릿은 꺼짐');
@@ -399,6 +399,14 @@ const T = {
     await g.tap('#ptH .go'); ok(await g.until(`S.phase === 'combat'`, 45000), '완료 → 전투'); await g.sleep(2500); r = await all(['#ptH .p3', '#ptH .uc', '#ptH .lo']); ok(!r.length, `3:3 전투 (${r})`); await shot(g, 't3-combat');
     await g.js(`(() => { S.hist = ['A', 'E', 'A', 'A']; t3dResult(true, '', { after: { name: '골드', tp: 1240, next: 1500, index: 2, progress: .48 }, before: { tp: 1210, index: 2, progress: .42 }, tp: 30, gd: 40, xp: 300 }); })()`); await g.sleep(3200); await sizes('t3-res', ['#t3d .ttl', '#t3d .rds span', '#t3d .mvp', '#t3d table', '#t3d .scb', '#t3d .t3d-bar button']); await g.tap('#t3d .t3d-bar button'); ok(await g.until(`!$('t3d')`, 3000), '로비로');
   },
+  async lock(g) { // 8단계: 화면 방향 고정 (전체 화면 · 전투 · 옛 홈 화면 앱) · 폰은 늘 세로 · 태블릿과 가로 고정 옛 앱은 가로
+    const run = (w, h, c) => g.js(`(async () => { const L = []; const o = { lock: v => { L.push(v); return Promise.resolve(); }, type: '${w < h ? 'portrait-primary' : 'landscape-primary'}', angle: 0, addEventListener() {} }; Object.defineProperty(screen, 'orientation', { configurable: true, value: o }); ${c}; await new Promise(r => setTimeout(r, 250)); return L; })()`), fs = `document.documentElement.requestFullscreen = () => Promise.resolve(); BSET.fs = true; fsGo()`;
+    for (const [w, h, m, want] of [[412, 915, '세운 폰', 'portrait'], [915, 412, '눕힌 폰', 'portrait'], [1180, 820, '태블릿', 'landscape']]) { await size(g, w, h); await g.sleep(250); const a = await run(w, h, fs); ok(a.length && a.every(v => v === want), `${m}: 전체 화면이 되면 ${want} (${a})`); }
+    await size(g, 412, 915); const b = await run(412, 915, `const k = ptLocked; ptLocked = () => true; ${fs}; await new Promise(r => setTimeout(r, 100)); ptLocked = k`); ok(b.length && b.every(v => v === 'landscape'), `가로로 고정된 옛 앱은 가로 (${b})`);
+    await size(g, 915, 412); const c = await run(915, 412, `u3Fit(); oriLock && oriLock()`).catch(e => [String(e.message).slice(0, 60)]); ok(c.length && c.every(v => v === 'portrait'), `가로로 열린 홈 화면 앱도 세로로 돌린다 (${c})`); await size(g, 412, 915);
+    // 화면 방향으로 적힌 글 (전장이 90도 돌아가 있다): 세로 폰에서만 바뀐다 · PC 글은 그대로
+    const W = () => g.js(`(() => { const J = x => JSON.stringify(x), s = CHARS.sixsev; return [s.passive + s.skill.desc + J(CHAR_INFO.sixsev) + J(REX.sixsev), J(CHAR_INFO.taegeuk), J(CHAR_INFO.spider), BOOT_TIPS.join() + TIPS_MORE.join()]; })()`), p = await W(); ok(!/위쪽|아래쪽/.test(p[0]) && /왼쪽/.test(p[0]) && /오른쪽/.test(p[0]), '식스세븐: 왼쪽 · 오른쪽 벽'); ok(/가로 3칸 한 줄 또는 세로 5칸 한 줄/.test(p[1]), '태극: 가로 3칸 · 세로 5칸'); ok(/전장 세로 길이/.test(p[2]) && !/전장 가로 길이/.test(p[2]), '거미: 전장 세로 길이'); ok(!/로비 오른쪽/.test(p[3]) && /공격력이 25%씩/.test(p[3]) && !/공격속도가 25%씩/.test(p[3]), '팁: 출석 자리 · 레벨 수치');
+    ok(await g.js(`(() => { const x = proj3(FW() / 2, 0).x, y = proj3(FW() / 2, FH()).x; return CAM.yaw !== -90 || x < y; })()`), '전장의 위쪽 벽은 세로에서 왼쪽'); await load(g, '?ai=1&pt=0'); await size(g, 1280, 720, false); const q = await W(); ok(/위쪽 벽/.test(q[0]) && /세로 3칸 한 줄 또는 가로 5칸 한 줄/.test(q[1]) && /전장 가로 길이/.test(q[2]), 'PC 글은 그대로'); },
   async watch(g) { // 8단계 검토: 리플레이 · 관전 칩 · 글자 끊김 · 경쟁전 글씨
     const R = s => g.js(`(() => { const e = document.querySelector('${s}'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(v => Math.round(v)); })()`), hit = (a, b) => a && b && a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1, inn = async s => { const r = await R(s), [w, h] = await g.js(`[innerWidth, innerHeight]`); return r && r[0] >= 0 && r[1] >= 0 && r[2] <= w && r[3] <= h; };
     ok(await g.js(`getComputedStyle(document.body).wordBreak`) === 'keep-all', '세로에서는 단어 중간에서 줄을 안 바꾼다');
