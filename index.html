@@ -27264,7 +27264,7 @@ const EV_GRADES = [{ name: '브론즈', icon: '🥉', color: '#d08a4e' }, { name
 const VETB = { S: 100, A: 50 }; /* 할렐야루: 최대 체력 · 공격력 · 공격속도 % (R4.8 build 7: 200 → 100 · 100 → 50) */
 const EVENTS = { /* R2.36 build 2: 이벤트 개편 (이름 · 수치 · 신규 4종 · 평준화 · 공격속도 강화 삭제) */
   hardcore: { name: '케인인님 한판해요', icon: '💀', v: [0, 20, 40, 60], desc: v => `하트가 가득 차 있으면 모든 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
-  deckA: { name: '강화', icon: '💪', deck: 1, v: [0, 10, 20, 30], desc: (v, nm) => `<b>${nm}</b> 최대 체력 · 공격력 <b>+${v}%</b>` },
+  deckA: { name: '강화', icon: '💪', deck: 1, v: [0, 20, 40, 60], /* R4.8 build 7: 10 · 20 · 30 → 20 · 40 · 60 */ desc: (v, nm) => `<b>${nm}</b> 최대 체력 · 공격력 <b>+${v}%</b>` },
   rear: { name: '후방주의', icon: '🏹', v: [0, 10, 20, 30], desc: v => `후열 지후 공격속도 <b>+${v}%</b>` },
   synth: { name: '합성마스터', icon: '🧪', v: [0, 20, 25, 30], desc: v => `레벨업 · 합체할 때 <b>${v}%</b> 확률로 덱의 Lv1 지후 소환` },
   even: { name: '짝수마스터', icon: '✌️', v: [0, 10, 20, 30], desc: v => `레벨이 짝수인 지후 최대 체력 · 공격력 · 공격속도 <b>+${v}%</b>` },
@@ -27302,7 +27302,7 @@ const EVENTS = { /* R2.36 build 2: 이벤트 개편 (이름 · 수치 · 신규 
   scape: { name: '희생양', icon: '🐑', ins: 1, v: [0, 0, 1, 0], desc: () => `레벨이 가장 높은 아군 하나가 영구 소멸하고 그 레벨만큼 무작위 아군 레벨 <b>+1</b>` },
   insure: { name: '상해보험 가입', icon: '🩹', ins: 1, nt: 1, v: [0, 0, 1, 0], desc: () => `이번 라운드에 져도 라이프가 깎이지 않는다` },
   nou: { name: 'NO U', icon: '🔄', ins: 1, nt: 1, v: [0, 0, 0, 1], desc: () => `이번 라운드에 지면 상대 라이프가 대신 깎인다` },
-  saving: { name: '적금', icon: '🐷', ins: 1, nt: 1, tk: 1, v: [0, 0, 10, 0], desc: v => `다음 라운드에 이번 라운드 남은 토큰의 <b>${v}%</b>를 이자로 지급` },
+  saving: { name: '적금', icon: '🐷', tk: 1, v: [0, 0, 10, 0], desc: v => `라운드가 시작될 때마다 지난 라운드에 남은 토큰의 <b>${v}%</b>를 이자로 지급` }, /* R4.8 build 7: 한 번 → 경기 내내 (evTokRound 가 evN 으로) */
   rage: { name: '분노조절잘해', icon: '😡', v: [0, 0, 15, 0], desc: v => `체력 66% 이하 아군 공격력 · 공격속도 <b>+${v}%</b> · 33% 이하 <b>+${v * 2}%</b>` },
   aura: { name: 'AURA', icon: '✨', v: [0, 0, 100, 0], desc: v => `<b>12초</b>마다 모든 적을 맵 끝까지 밀어내고 <b>${v}</b> 피해` },
   afarm: { name: '아우라 파밍', icon: '🧘', v: [0, 0, 0, 1], desc: () => `모든 아군 넉백 면역` },
@@ -32272,8 +32272,8 @@ function evDeal(side, g, r) { // 같은 등급 카드 3장 (서로 다른 이벤
 function evBotPick(side, cards, r) { // 봇: 상황에 맞는 카드에 점수 (+ 무작위 0 ~ 1.5) · R2.36 build 3: 새 밸런스 기준으로 다시
   const L = S.place[side], P = L.filter(Boolean), lv = n => P.filter(p => p.lv === n).length, full = S.lives[side] >= S.maxLives, row = k => L.filter((p, t) => p && tileKind(t) === k).length;
   const nl = P.filter(p => CHARS[p.id] && CHARS[p.id].rarity !== 'legend').length, even = lv(2) + lv(4), odd = lv(1) + lv(3) + lv(5);
-  const W = { hardcore: full ? 3.4 : 0.2, rear: 0.6 + 0.35 * row(2), synth: 1.5, even: 0.6 + 0.5 * even, odd: 0.6 + 0.5 * odd, leech: 1.8, peasant: 0.5 + 0.3 * nl, horde: 0.5 + 0.3 * lv(1), invest: 0.5 + 0.5 * lv(3), frenzy: 2.4, elite: P.length <= 4 ? 3 : 0.3, mana: 1.8, fuse: 1.6, fast: 1.2, blitz: 1.8, lvup: 2.2, combo: 1.4, mid: 0.5 + 0.4 * row(1), front: 0.5 + 0.3 * row(0), star: 2, allup: 3.2, allin: 0.7, backup: 0.6 + 0.3 * (CFG.MAX_UNITS - P.length) / 3, veteran: 2.2, regen: 1.6, weak: 0.8, phys: 1.5, tough: 1.2 + 0.15 * P.length, diaper: 1.5, getout: 2.5, cult: 2.2, nou: 1.5, insure: 1.4, payback: 1.3, rage: 1.5, aura: 1.8, afarm: 0.8, usurp: 1.2, ring: 1.4, gpu: 1.6, spot: 1.5, statue: 1.2, magic: 0.6, bw: 0.8, scape: 0.9, frogs: 1.2, flip: 1.3, saving: 0.8, monkey: 0.9 };
-  const sc = c => (c.id === 'deckA' ? 1.2 + 0.5 * P.filter(p => p.id === c.c).length : W[c.id] || 1); /* 지후 강화: 그 지후가 전장에 많을수록 */
+  const W = { hardcore: full ? 3.4 : 0.2, rear: 0.6 + 0.35 * row(2), synth: 1.5, even: 0.6 + 0.5 * even, odd: 0.6 + 0.5 * odd, leech: 1.8, peasant: 0.5 + 0.3 * nl, horde: 0.5 + 0.3 * lv(1), invest: 0.5 + 0.5 * lv(3), frenzy: 2.4, elite: P.length <= 4 ? 3 : 0.3, mana: 1.8, fuse: 1.6, fast: 1.2, blitz: 1.8, lvup: 2.2, combo: 1.4, mid: 0.5 + 0.4 * row(1), front: 0.5 + 0.3 * row(0), star: 2, allup: 3.2, allin: 0.7, backup: 0.6 + 0.3 * (CFG.MAX_UNITS - P.length) / 3, veteran: 2.2, regen: 1.6, weak: 0.8, phys: 1.5, tough: 1.2 + 0.15 * P.length, diaper: 1.5, getout: 2.5, cult: 2.2, nou: 1.5, insure: 1.4, payback: 1.3, rage: 1.5, aura: 1.8, afarm: 0.8, usurp: 1.2, ring: 1.4, gpu: 1.6, spot: 1.5, statue: 1.2, magic: 0.6, bw: 0.8, scape: 0.9, frogs: 1.2, flip: 1.3, saving: 1.1, monkey: 0.9 };
+  const sc = c => (c.id === 'deckA' ? 1.5 + 0.8 * P.filter(p => p.id === c.c).length : W[c.id] || 1); /* 지후 강화: 그 지후가 전장에 많을수록 */
   let best = 0, bv = -1; cards.forEach((c, i) => { const v = sc(c) * (1 + c.g * 0.2) + r() * 1.5; if (v > bv) { bv = v; best = i; } }); return best;
 }
 function evTake(side, c) { if (!c) return; S.ev[side].push({ id: c.id, g: c.g, c: c.c }); evRecount(); evInstant(side, c); evInstant2(side, c); const o = evO(side); if (S.evf[o] && S.evf[o].copy > 0 && c.id !== 'copycat') { S.evf[o].copy--; if (o === ME() && !S.fast) banner(`🐱 카피캣 · ${evName(c)}`); evTake(o, { id: c.id, g: c.g, c: c.c }); } renderLives(); } /* R4.2 build 20 카피캣 */
@@ -32286,10 +32286,10 @@ function evInstant(side, c) { // 고르는 순간: 단체 월반 · 모 아니�
 }
 function evSnap() { if (S.roundStart) S.roundStart = { a: S.place.a.map(p => p && { ...p }), e: S.place.e.map(p => p && { ...p }) }; } // 카드를 고른 뒤 (배치 전): 50:50 재경기 · 상대 화면 기준 배치를 다시
 // ── R4.2 build 20 신규 이벤트 카드 (토큰 · 라이프 · 전장 바꾸기 · 전투 효과) ──
-const evO = s => (s === 'a' ? 'e' : 'a'), evNx = (s, rd) => { const F = S.evf[s], n = F.nx && F.nx.r === rd ? F.nx : (F.nx = { r: rd, tok: 0, sv: 0, zero: false }); return n; };
+const evO = s => (s === 'a' ? 'e' : 'a'), evNx = (s, rd) => { const F = S.evf[s], n = F.nx && F.nx.r === rd ? F.nx : (F.nx = { r: rd, tok: 0, zero: false }); return n; };
 const tokSpent = (s, v) => { if (v > 0 && S.tokSp) S.tokSp[s] = r1((S.tokSp[s] || 0) + v); };
-function evTokRound() { if (!S.evOn || !tokOn()) return; ['a', 'e'].forEach(s => { const F = S.evf[s], n = F && F.nx; if (!n || n.r !== (S.round | 0)) return; F.nx = null; /* 다음 라운드 토큰: 지후코인 0 → 조삼모사 · 토큰 보험 · 적금 */
-  if (n.zero) S.tok[s] = 0; S.tok[s] = Math.max(0, r1(S.tok[s] + n.tok + (n.sv ? (S.tokPrev ? S.tokPrev[s] : 0) * n.sv / 100 : 0))); }); }
+function evTokRound() { if (!S.evOn || !tokOn()) return; ['a', 'e'].forEach(s => { const F = S.evf[s], x = F && F.nx, n = x && x.r === (S.round | 0) ? x : null, sv = evN(s, 'saving'); /* 적금: 뽑은 뒤 매 라운드 (카드는 토큰을 준 다음에 고르니 첫 이자는 다음 라운드) */ if (!n && !sv) return; if (n) F.nx = null; /* 다음 라운드 토큰: 지후코인 0 → 조삼모사 · 토큰 보험 */
+  if (n && n.zero) S.tok[s] = 0; S.tok[s] = Math.max(0, r1(S.tok[s] + (n ? n.tok : 0) + (sv ? (S.tokPrev ? S.tokPrev[s] : 0) * sv / 100 : 0))); }); }
 function evLife(w) { // roundResult: 라이프를 잃는 쪽 (없으면 null) · 상해보험 · NO U · 묻고 더블로 가 · 토큰 보험
   if (w !== 'a' && w !== 'e') return null; const L = evO(w), R = S.round | 0; let n = 1, hit = L;
   if (S.evOn && S.evf) { const F = S.evf, say = t => { if (!S.fast) setTimeout(() => banner(t), 400); };
@@ -32307,7 +32307,6 @@ function evInstant2(side, c) { // 고르는 순간 (신규 카드 · 전투 난�
   const tk = n => { if (tokOn()) S.tok[side] = Math.max(0, r1(S.tok[side] + n)); };
   if (c.id === 'monkey') { tk(v); evNx(side, R + 1).tok -= 4; }
   else if (c.id === 'jcoin') { tk(v); evNx(side, R + 1).zero = true; }
-  else if (c.id === 'saving') evNx(side, R + 1).sv += v;
   else if (c.id === 'payback') tk((S.tokSp ? S.tokSp[side] || 0 : 0) * v / 100);
   else if (c.id === 'tokins') { F.tins = R; F.tinsV = v; }
   else if (c.id === 'insure') F.ins = R;
@@ -39567,6 +39566,8 @@ const PATCH_NOTES = [
       { tag: 'new', t: '화면 전환 · 버튼 효과', s: '휴대폰' },
       { tag: 'chg', t: '전장이 화면 크기에 맞게', s: 'PC · 태블릿도' },
       { tag: 'dn', t: '할렐야루 카드', s: '체력 · 공격력 +200 → 100%' },
+      { tag: 'up', t: '지후 강화 카드', s: '10 · 20 · 30 → 20 · 40 · 60%' },
+      { tag: 'up', t: '적금 카드', s: '한 번 → 매 라운드 이자' },
       { tag: 'chg', t: '전투 중 진영 색 제거' },
       { tag: 'chg', t: '화면 넘김이 빨라짐' },
       { tag: 'new', t: '로비 새 단장', s: '떠다니는 지후 · 소식 · 이벤트' },
