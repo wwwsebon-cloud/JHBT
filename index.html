@@ -2452,6 +2452,7 @@ body.u2-theme .ms-mvp { background:#3b466b; color:#f2f4fa; border:1px solid #465
 #evBook .evb-s.a { animation:evbL .36s .05s cubic-bezier(.2,.9,.3,1) both; } #evBook .evb-s.e { animation:evbR .36s .05s cubic-bezier(.2,.9,.3,1) both; }
 @keyframes evbL { from { transform:translateX(-28px); opacity:0; } } @keyframes evbR { from { transform:translateX(28px); opacity:0; } }
 #evBook .evb-list > .ev5-mc { animation:evbC .32s cubic-bezier(.2,1.2,.4,1) both; animation-delay:calc(var(--i, 0) * 40ms + 140ms); } @keyframes evbC { from { transform:translateY(12px) scale(.96); opacity:0; } }
+@media (max-width:559px) { #evBook .evb { width:calc(100vw - 20px); padding:8px 10px 10px; } #evBook .evb-cols { grid-template-columns:minmax(0, 1fr); } #evBook .evb-s { max-height:calc(50vh - 62px); } #evBook .evb-list { padding:9px; } #evBook .evb-list > .ev5-mc { flex:none; } #evBook .ev5-mc .hd { min-width:0; } #evBook .ev5-mc .nm { height:auto; min-height:28px; max-width:100%; box-sizing:border-box; padding:4px 18px 4px 10px; white-space:normal; overflow-wrap:anywhere; font-size:17px !important; line-height:1.15 !important; } } /* 폰: 나 · 상대를 위아래로 (두 칸이면 카드 이름이 잘렸다) */
 #evBook.out { animation:evbBgOut .17s ease forwards; } #evBook.out .evb { animation:evbOut .17s cubic-bezier(.5,0,.8,.4) forwards; } @keyframes evbBgOut { to { opacity:0; } } @keyframes evbOut { to { transform:scale(.94); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { #evBook, #evBook *, .ev5-fly, .fev i.ev5t { animation-duration:.01ms !important; animation-delay:0s !important; } .ev5 > *, .ev5-top > * { transition-duration:.01ms !important; } }
 .ev5.picked .ev5-pk { opacity:0; pointer-events:none; }
@@ -27260,6 +27261,7 @@ const EV_CAT = { pos: '긍정', neg: '부정' };
 // 등급 (브론즈 · 실버 · 골드) 은 양쪽이 같다 · 카드 3장은 따로 받고 따로 하나를 고른다 (15초) · 고른 이벤트는 경기 내내 · 같은 이벤트를 또 고르면 수치가 더해진다
 // v: 등급별 수치 [브론즈 (R4.2 build 17 삭제 = 0), 실버, 골드, 플래티넘] (% · 레벨업 · 단체 월반 · 모 아니면 도 · 할렐야루 · 기저귀는 1 · 크고 단단한은 쉴드) · 0 이면 그 등급에는 안 나온다 · deck: 덱의 지후 하나를 정해서 나온다 (c) · ins: 고르는 순간 한 번 (evInstant)
 const EV_GRADES = [{ name: '브론즈', icon: '🥉', color: '#d08a4e' }, { name: '실버', icon: '🥈', color: '#c3ccd8' }, { name: '골드', icon: '🥇', color: '#ffc83d' }, { name: '플래티넘', icon: '💠', color: '#a98bff' }]; /* R4.2 build 18: 브론즈 (0) 는 안 뽑힘 · 플래티넘 (3) 은 v 의 네 번째 칸 */
+const VETB = { S: 100, A: 50 }; /* 할렐야루: 최대 체력 · 공격력 · 공격속도 % (R4.8 build 7: 200 → 100 · 100 → 50) */
 const EVENTS = { /* R2.36 build 2: 이벤트 개편 (이름 · 수치 · 신규 4종 · 평준화 · 공격속도 강화 삭제) */
   hardcore: { name: '케인인님 한판해요', icon: '💀', v: [0, 20, 40, 60], desc: v => `하트가 가득 차 있으면 모든 지후 최대 체력 · 공격력 <b>+${v}%</b>` },
   deckA: { name: '강화', icon: '💪', deck: 1, v: [0, 10, 20, 30], desc: (v, nm) => `<b>${nm}</b> 최대 체력 · 공격력 <b>+${v}%</b>` },
@@ -27285,7 +27287,7 @@ const EVENTS = { /* R2.36 build 2: 이벤트 개편 (이름 · 수치 · 신규 
   allup: { name: '단체 월반', icon: '⏫', ins: 1, v: [0, 0, 0, 1], desc: () => `지금 전장의 모든 지후 레벨 <b>+1</b>` },
   allin: { name: '모 아니면 도', icon: '🎲', ins: 1, v: [0, 0, 0, 0], desc: () => `모든 지후가 50% 확률로 레벨 <b>+1</b> 또는 <b>−1</b> (Lv1 이 내려가면 사라진다)` },
   backup: { name: '지원요청', icon: '📞', ins: 1, v: [0, 0, 0, 2], desc: v => `무작위 지후 <b>${v}기</b>를 빈 칸에 소환 (Lv1)` },
-  veteran: { name: '할렐야루', icon: '😇', v: [0, 0, 0, 1], desc: () => `무작위 칸 하나에 할렐야루 버프 · 거기 놓인 지후 최대 체력 · 공격력 <b>+200%</b> · 공격속도 <b>+100%</b>` },
+  veteran: { name: '할렐야루', icon: '😇', v: [0, 0, 0, 1], desc: () => `무작위 칸 하나에 할렐야루 버프 · 거기 놓인 지후 최대 체력 · 공격력 <b>+${VETB.S}%</b> · 공격속도 <b>+${VETB.A}%</b>` },
   regen: { name: '자힐', icon: '💚', v: [0, 4, 6, 8], desc: v => `모든 지후 초당 최대 체력의 <b>${v}%</b> 회복` },
   weak: { name: '약점공략', icon: '🎯', v: [0, 25, 50, 75], desc: v => `치명타 피해 <b>+${v}%</b>` },
   phys: { name: '개쩌는 피지컬', icon: '🏋️', v: [0, 0, 0, 0], desc: v => `치명타 확률 · 회피율 <b>+${v}%</b>` },
@@ -32270,7 +32272,7 @@ function evDeal(side, g, r) { // 같은 등급 카드 3장 (서로 다른 이벤
 function evBotPick(side, cards, r) { // 봇: 상황에 맞는 카드에 점수 (+ 무작위 0 ~ 1.5) · R2.36 build 3: 새 밸런스 기준으로 다시
   const L = S.place[side], P = L.filter(Boolean), lv = n => P.filter(p => p.lv === n).length, full = S.lives[side] >= S.maxLives, row = k => L.filter((p, t) => p && tileKind(t) === k).length;
   const nl = P.filter(p => CHARS[p.id] && CHARS[p.id].rarity !== 'legend').length, even = lv(2) + lv(4), odd = lv(1) + lv(3) + lv(5);
-  const W = { hardcore: full ? 3.4 : 0.2, rear: 0.6 + 0.35 * row(2), synth: 1.5, even: 0.6 + 0.5 * even, odd: 0.6 + 0.5 * odd, leech: 1.8, peasant: 0.5 + 0.3 * nl, horde: 0.5 + 0.3 * lv(1), invest: 0.5 + 0.5 * lv(3), frenzy: 2.4, elite: P.length <= 4 ? 3 : 0.3, mana: 1.8, fuse: 1.6, fast: 1.2, blitz: 1.8, lvup: 2.2, combo: 1.4, mid: 0.5 + 0.4 * row(1), front: 0.5 + 0.3 * row(0), star: 2, allup: 3.2, allin: 0.7, backup: 0.6 + 0.3 * (CFG.MAX_UNITS - P.length) / 3, veteran: 3.2, regen: 1.6, weak: 0.8, phys: 1.5, tough: 1.2 + 0.15 * P.length, diaper: 1.5, getout: 2.5, cult: 2.2, nou: 1.5, insure: 1.4, payback: 1.3, rage: 1.5, aura: 1.8, afarm: 0.8, usurp: 1.2, ring: 1.4, gpu: 1.6, spot: 1.5, statue: 1.2, magic: 0.6, bw: 0.8, scape: 0.9, frogs: 1.2, flip: 1.3, saving: 0.8, monkey: 0.9 };
+  const W = { hardcore: full ? 3.4 : 0.2, rear: 0.6 + 0.35 * row(2), synth: 1.5, even: 0.6 + 0.5 * even, odd: 0.6 + 0.5 * odd, leech: 1.8, peasant: 0.5 + 0.3 * nl, horde: 0.5 + 0.3 * lv(1), invest: 0.5 + 0.5 * lv(3), frenzy: 2.4, elite: P.length <= 4 ? 3 : 0.3, mana: 1.8, fuse: 1.6, fast: 1.2, blitz: 1.8, lvup: 2.2, combo: 1.4, mid: 0.5 + 0.4 * row(1), front: 0.5 + 0.3 * row(0), star: 2, allup: 3.2, allin: 0.7, backup: 0.6 + 0.3 * (CFG.MAX_UNITS - P.length) / 3, veteran: 2.2, regen: 1.6, weak: 0.8, phys: 1.5, tough: 1.2 + 0.15 * P.length, diaper: 1.5, getout: 2.5, cult: 2.2, nou: 1.5, insure: 1.4, payback: 1.3, rage: 1.5, aura: 1.8, afarm: 0.8, usurp: 1.2, ring: 1.4, gpu: 1.6, spot: 1.5, statue: 1.2, magic: 0.6, bw: 0.8, scape: 0.9, frogs: 1.2, flip: 1.3, saving: 0.8, monkey: 0.9 };
   const sc = c => (c.id === 'deckA' ? 1.2 + 0.5 * P.filter(p => p.id === c.c).length : W[c.id] || 1); /* 지후 강화: 그 지후가 전장에 많을수록 */
   let best = 0, bv = -1; cards.forEach((c, i) => { const v = sc(c) * (1 + c.g * 0.2) + r() * 1.5; if (v > bv) { bv = v; best = i; } }); return best;
 }
@@ -32456,10 +32458,10 @@ document.addEventListener('click', e => { if (e.target.closest('.fev[data-ev]') 
 function evUnit(u, p) { // 전투 시작: 최대 체력 · 공격력 · 이동속도 (공격속도는 evCombat 에서 버프로)
   if (!S.evOn) return;
   const s = u.side, n = id => evN(s, id), row = tileKind(u.tile), /* R3.0: 줄 종류 (전열 · 중열 · 후열) */ cnt = S.place[s].filter(Boolean).length, lv = p.lv, par = lv % 2 ? n('odd') : n('even');
-  const vet = ((S.evf[s] && S.evf[s].vet) || []).filter(t => t === u.tile).length, stars = S.ev[s].filter(x => x.id === 'star').length, rar = CHARS[p.id] && CHARS[p.id].rarity; /* R2.36 build 2: 할렐야루 칸마다 +200% · 공격속도 +100% */
-  const both = (S.lives[s] >= S.maxLives ? n('hardcore') : 0) + n('deckA:' + p.id) + par + (rar !== 'legend' ? n('peasant') : 0) + (lv === 1 ? n('horde') : 0) + (lv === 3 ? n('invest') : 0) /* R4.2 build 18: 집중투자 Lv2 → Lv3 */ + (cnt <= 4 ? n('elite') : 0) + (row === 1 ? n('mid') : 0) + vet * 200;
+  const vet = ((S.evf[s] && S.evf[s].vet) || []).filter(t => t === u.tile).length, stars = S.ev[s].filter(x => x.id === 'star').length, rar = CHARS[p.id] && CHARS[p.id].rarity; /* 할렐야루 칸마다 VETB */
+  const both = (S.lives[s] >= S.maxLives ? n('hardcore') : 0) + n('deckA:' + p.id) + par + (rar !== 'legend' ? n('peasant') : 0) + (lv === 1 ? n('horde') : 0) + (lv === 3 ? n('invest') : 0) /* R4.2 build 18: 집중투자 Lv2 → Lv3 */ + (cnt <= 4 ? n('elite') : 0) + (row === 1 ? n('mid') : 0) + vet * VETB.S;
   const hp = both + (row === 0 ? n('front') : 0), atk = both + 50 * stars; /* R4.2 build 18: 개싸움 80 → 50 */ /* 선봉대는 최대 체력만 */
-  u.evAspd = ((row === 2 ? n('rear') : 0) + par + n('frenzy') + n('gpu') * ((CHARS[p.id] && CHARS[p.id].speed) || 0) /* R4.2 build 20 GPU */ + vet * 100 + ((S.evf[s] && S.evf[s].combo) || 0) * n('combo')) / 100;
+  u.evAspd = ((row === 2 ? n('rear') : 0) + par + n('frenzy') + n('gpu') * ((CHARS[p.id] && CHARS[p.id].speed) || 0) /* R4.2 build 20 GPU */ + vet * VETB.A + ((S.evf[s] && S.evf[s].combo) || 0) * n('combo')) / 100;
   if (hp && !u.def.metal) u.baseMaxHp = u.maxHp = u.hp = Math.max(1, Math.round(u.maxHp * (1 + hp / 100))); /* R3.10 build 2: 메탈 지후 제외 */
   if (atk) u.atk = Math.round(u.atk * (1 + atk / 100));
   if (n('fast')) u.speed *= 1 + n('fast') / 100;
@@ -39564,6 +39566,7 @@ const PATCH_NOTES = [
       { tag: 'new', t: '지후 탭 정렬 버튼', s: '일반 → 전설 · 나온 순서' },
       { tag: 'new', t: '화면 전환 · 버튼 효과', s: '휴대폰' },
       { tag: 'chg', t: '전장이 화면 크기에 맞게', s: 'PC · 태블릿도' },
+      { tag: 'dn', t: '할렐야루 카드', s: '체력 · 공격력 +200 → 100%' },
       { tag: 'chg', t: '전투 중 진영 색 제거' },
       { tag: 'chg', t: '화면 넘김이 빨라짐' },
       { tag: 'new', t: '로비 새 단장', s: '떠다니는 지후 · 소식 · 이벤트' },
@@ -39577,6 +39580,7 @@ const PATCH_NOTES = [
       { t: '휴대폰에서 글씨와 버튼이 겹치던 문제', s: '친구 · 지후 탭 · 겨울 이벤트 외' },
       { t: '상점 남은 시간이 멈추던 문제' },
       { t: '배치와 전투의 체력바가 다르던 문제' },
+      { t: '휴대폰에서 이벤트 카드 이름이 잘리던 문제' },
     ] },
   ] },
   { v: 'R4.7', date: '2026.12.22', title: '버그 수정의 날 · 지후 능력 충돌 · 디펜스 기록 · 온라인 규칙', build: [1, 3], hl: [{ t: '지후 능력 충돌 수정', s: 'C4 · 정화 · 흡혈 · 변신 외' }, { t: '디펜스 기록 보호', s: '도중에 꺼져도 저장' }, { t: '온라인 대전 중 앱을 끄면 패배' }, { t: '겹쳐 뜨던 창 정리', s: '구매 · 랭크업 · 매칭' }], sections: [
