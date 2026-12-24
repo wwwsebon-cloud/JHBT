@@ -5,7 +5,7 @@
 
 ## 공개 순서
 1. **웹 공개**: `portrait-open` 브랜치를 main 에 합치고 푸시 (`window.PT_GO = 1` · manifest `orientation: any` · 버전 · 패치노트 · `apk/jihoobattle-8.apk` 파일까지).
-2. **새 앱 확인**: 사용자 폰에 `https://jihoobattle.kr/apk/jihoobattle-8.apk` 를 설치해 세로로 켜지는지 본다 (PC 에는 안드로이드 에뮬레이터가 없어 앱은 돌려 보지 못했다).
+2. **새 앱 확인**: 사용자 폰에 `https://jihoobattle.kr/apk/jihoobattle-8.apk?vc=8` 를 설치해 세로로 켜지는지 본다 (PC 에는 안드로이드 에뮬레이터가 없어 앱은 돌려 보지 못했다).
 3. **앱 안내 켜기**: 괜찮으면 `APK.V` 8 · `URL` 8 로 바꾸고 build +1 → 푸시. 옛 앱 (7 까지) 유저에게 「새 앱」 창이 한 번 뜬다. 그 전까지 옛 앱은 예전 가로 화면 그대로 (`ptLocked`).
 - 되돌리기: `window.PT_GO = 0` 하나와 manifest 를 되돌려 푸시하면 폰도 예전 가로 화면.
 
