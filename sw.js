@@ -2,7 +2,7 @@
 // 항상 네트워크를 먼저 쓰고, 연결이 없을 때만 받아 둔 사본을 보여준다 (새 버전 배포가 늦게 보이는 일이 없다).
 // R3.11 build 13 느린 인터넷: 설치할 때는 아무것도 받지 않는다 · 로비에 들어온 뒤 페이지가 'fill' 을 보내면 게임에 필요한 파일(CORE)을 천천히 받고 (끊기면 다음에 이어서), 배경음악 · 큰 이모티콘 · 글꼴처럼 큰 것은 한 번 쓸 때 받아 둔다 (RT).
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
-const CACHE = 'rejhbt-r2-core-36'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
+const CACHE = 'rejhbt-r2-core-37'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
 const G = 'rejhbt-r2-g'; /* 2026-12-21 배포 때 index.html 에서 뺀 큰 CSS · JS (g-<해시>.css / .js · tools/site/split.py) · 이름에 해시라 받아 둔 것부터 · 최근 G_KEEP 개만 */
 const G_KEEP = 6;
@@ -217,9 +217,12 @@ const CORE = [
   'icons/pt/charge-6eb6c055.webp',
   'icons/pt/chick-0a175174.webp',
   'icons/pt/chicken-6fc3b454.webp',
+  'icons/pt/chihua-71a226c1.webp',
+  'icons/pt/chihua_rg-1fc228d2.webp',
   'icons/pt/clock-698b4227.webp',
   'icons/pt/coin-f946f5eb.webp',
   'icons/pt/combo-78c6f21a.webp',
+  'icons/pt/courier-b878fc6f.webp',
   'icons/pt/cowboy-ee6102db.webp',
   'icons/pt/cupid-6a2f5749.webp',
   'icons/pt/curse-02ef5177.webp',
@@ -269,6 +272,7 @@ const CORE = [
   'icons/pt/forge_5-d3e3c1c0.webp',
   'icons/pt/frog-032372d6.webp',
   'icons/pt/frostj-67ed32bb.webp',
+  'icons/pt/funcj-3d562e9c.webp',
   'icons/pt/gift-50558a40.webp',
   'icons/pt/god-303c4cfb.webp',
   'icons/pt/god_true-b4d29325.webp',
@@ -373,6 +377,7 @@ const CORE = [
   'icons/pt/prophecy-06188219.webp',
   'icons/pt/prophecy_on-7bd4eb71.webp',
   'icons/pt/pumpkin-382b0ddb.webp',
+  'icons/pt/queuej-6c23865a.webp',
   'icons/pt/radar-105063ca.webp',
   'icons/pt/radiation-d78f7060.webp',
   'icons/pt/rain-6517cf17.webp',
