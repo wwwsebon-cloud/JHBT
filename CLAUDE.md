@@ -32,7 +32,7 @@
 14. **⚠️ 브라우저 테스팅 등의 검증 작업을 절대로 오랫동안 하지 말 것** (사용자 · 2026-11-26). 불가피하게 하는 게 좋다고 판단되면 **아주 간편하게, 최대한 압축해서 초고속으로** 테스트한다. 다만 작업 범위가 매우 방대하고 코드 자체에서 문제가 생겼을 때는 제대로 해도 된다. **브라우저 테스트가 어떤 이유로든 실패하면 재시도는 최대 1번만** — 2번 실패하면 검증하지 말고 생략한다 (「확인 못 한 것」에 적는다). (아래 「브라우저 시험」·「작업별 가이드」의 검사 목록보다 이 규칙이 먼저.)
 
 ## 이름 · 버전 · 구조
-- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.8** (build 2 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
+- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.8** (build 3 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
 - **버전은 하루에 한 번만** 둘째 자리 +1 (R3.6 → R3.7). 「하루」는 달력이 아니라 **사용자가 잠들기 전까지** (밤샘은 같은 버전 · 애매하면 묻는다). 같은 날 이어지는 패치는 `<meta name="jihoo-build">` +1 · 패치노트는 그날 항목 하나에 `추가 패치 (build N)` 칸을 맨 위에 더하고 title 을 그날 내용으로 고친다 (셋째 자리 R3.5.1 은 특별한 경우만).
 - 버전 메타 `<meta name="jihoo-version">` (이름은 R1 과 같아야 한다 · 예전 화면이 새로고침 안내를 띄움).
 - **같은 build 번호로 두 번 올리면 열려 있던 앱은 업데이트를 모른다** → 이미 푸시한 것을 고쳐 다시 올릴 때는 build 를 올린다.
@@ -170,8 +170,8 @@
 - **첫 로딩 (느린 인터넷 · R3.11 build 13)**: `index.html` 을 다 받아야 게임이 켜진다 (gzip 1.2MB = 400kbps 에서 약 30초 · 예전 7.7MB 는 3분) → **큰 그림 · 소리를 페이지 안에 base64 로 두지 않는다** (스킨 · 적 그림도 `pic-split.py` · `icons/pt` 파일은 내용이 바뀌지 않으니 덮어쓰지 않고 새 파일로 · `index.html` 과 **같이 커밋**) · 시작할 때 막는 바깥 CSS · 스크립트 금지 (글꼴은 맨 위 스크립트가 뒤에서 · 느리면 `window.__slow` 부팅 뒤에) · 받는 동안의 진행률은 `#boot` 바로 뒤 스크립트 (`__b4pre` · `K` = 남은 크기 / 여기까지 크기) → `runBoot` 가 이어 감 · 서비스 워커는 부팅이 끝난 뒤 등록하고 로비에서 `fill` 로 천천히 (페이지 응답이 10초 없으면 받아 둔 게임) · 그림이 늦게 올 수 있다 (캔버스는 `cvImg` 가 알아서 다시) · 재기: `node tools/aitest/slow.js 400 --again` · 오프라인: `node tools/offline-test.js`.
 
 ## 전투 엔진 핵심
-- **⚠️ 새 전투 엔진 (엔진 2) 은 코드만 들어 있고 꺼져 있다** (2026-12-23 · `ENG.v` 기본 1 · 개발 주소 `?eng=2` · 도구는 `JHBT_ENG=2` · 켜는 것은 사용자가 R5.0 으로 정할 때): 구간 `// ═════════ 전투 엔진 2` ~ `// be-end` (생각 `beThink` → 움직임 `beMove` → 행동 `beAct`) · 타격감 `HF` ~ `// hf-end` (그리기만) · 바닥 `#screen-battle.e2`. 설계 `docs/superpowers/specs/2026-12-23-battle-engine-design.md` · 재기와 시험 `tools/engine/README.md`.
-- **켜기 전까지 전투 코드를 바꾸면 두 엔진을 다 본다**: 이동 · 충돌 · 대상 고르기는 엔진마다 따로 · 능력 (`CHARS` · `dealDamage` · `A.*`) 은 함께 쓴다 · 새 지후는 `node tools/engine/ability.js --ids <id>` 로 비교 · 옛 엔진의 지문 (`measure.js --only hash`) 은 전투 수치를 바꾸면 달라지는 것이 맞다.
+- **전투 엔진은 둘이다** (R4.8 build 3 · 사용자 「넣어줘」): 기본 = **엔진 2** (`// ═════════ 전투 엔진 2` ~ `// be-end` · 생각 `beThink` → 움직임 `beMove` → 행동 `beAct` · 타격감 `HF` ~ `// hf-end` · 바닥 `#screen-battle.e2`) · **옛 엔진 (1) 은 예전 다시보기와 업데이트 안 한 상대와의 온라인에서만** (경기마다 `S.eng` · 온라인은 `lv` 메시지의 `en` 이 둘 다 2 일 때만 새 엔진 · `ENG.use(x)` = 이 경기만 · `ENG.b` = 기본값) · 개발 주소 `?eng=1` · 도구 `JHBT_ENG=1` 이면 옛 엔진 · 시험 `node tools/engine/switch-test.js` · 설계 `docs/superpowers/specs/2026-12-23-battle-engine-design.md` · 재기 `tools/engine/README.md`.
+- **옛 엔진을 지우기 전까지 전투 코드를 바꾸면 두 엔진을 다 본다 (전투 계산을 바꾼 버전끼리는 온라인 · 다시보기가 어긋난다)**: 이동 · 충돌 · 대상 고르기는 엔진마다 따로 · 능력 (`CHARS` · `dealDamage` · `A.*`) 은 함께 쓴다 · 새 지후는 `node tools/engine/ability.js --ids <id>` 로 비교 · 옛 엔진의 지문 (`measure.js --only hash`) 은 전투 수치를 바꾸면 달라지는 것이 맞다.
 - 전투 난수는 `rng` 하나만 (친선전 두 화면 · 리플레이가 같아야 한다) · **전투 코드에 `Math.random` · `Date.now` 금지** (연출은 `Math.random` · 재화 · 지후 추첨은 `er('갈래')` (「계정 · 서버」)). 배치 때 정하는 무작위 (변이 성공작 등) 는 결과를 배치 기록에 저장한다.
 - 스킬 도우미 `A` (`A.dmg` · `A.status` · `A.buff` · `A.line` · `A.zone` · `A.boom` · `A.knock` · `A.later` (전투 시간 예약) · `A.transform` · `A.spawnChild` · `A.portrait`) · 훅: `onStart` · `tick` · `customAttack` · `preHit` (일반 공격이 닿기 직전 · true 면 그 타격은 끝) · `onHit` · `onKill` · `onUnitDeath` · `onLethal` · `onDamaged` · `onCrit` · `steer` · `takenMult` · `atkMult` · `ivOf` · `pickTarget` · `gauge` (**스킬 있는 지후에 gauge 를 달면 SP 막대 대신 그게 보인다**).
 - 즉사 `instaKill(src, t, label)` · 피해 `dealDamage` (받는 피해 감소 최대 90% · 최소 1) · 체력 비례 피해는 `pctD(t, v)` 로 (성 5% 한도) · 받는 피해 버프 키 `tk` · SP 는 `skNeed(u)` · `buffSum` 은 스테인리스의 음수 `tk` 를 뒤집지 않는다.
@@ -429,10 +429,11 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R4.8 · 2026-12-24 · build 1~2) · 휴대폰 세로 화면 공개
+## 최근 변경 (R4.8 · 2026-12-24 · build 1~3) · 휴대폰 세로 화면 공개
 - **폰은 세로 전용** (`window.PT_GO = 1` · 맨 위 `pt0` 칸 · 되돌리려면 0 과 manifest `orientation`) · 태블릿 · PC 는 가로 그대로 · 앱 7 까지는 예전 가로 (`ptLocked`) · 공개 순서와 앱 안내 켜기 `docs/portrait/08-open.md`.
 - **화면을 새로 만들거나 고치면 세로도 같이 본다**: `node tools/aitest/pt-test.js <묶음>` · 처음 켜는 화면 `first-test.js 412x915` · 튜토리얼 `tut-test.js 412x915` · 노치는 CDP `Emulation.setSafeAreaInsetsOverride` 로 흉내 낼 수 있다.
 - **⚠️ 화면은 채운 계정으로 본다**: `node tools/aitest/rich-test.js <menu|prof|unit|rune|shop|arc|pop|wn1|wn2> [390x810] [사진 폴더]` (긴 이름 · 큰 재화 · 가득 찬 목록 · 이벤트 진행 · 글이 찌그러지거나 가려지거나 겹치면 실패 · 공개 직후 실제 계정에서만 깨진 곳이 스무 군데 넘게 나왔다) · 새 화면은 그 목록 `S` 에 한 줄 · 시험이 통과해도 사진을 크게 본다.
+- **로비 빠르기** (build 3): 버튼 하나 = 그리기 한 번 (`bindUi2` 의 `act` · 처리기가 이미 그렸으면 화면이 나온 뒤 `u2Render(true)` 로 확인만) · 세로는 목록을 나눠 그린다 (`ptCut` · `ptGrow` · 긴 목록을 새로 만들면 `ptCutL`) · 아래 탭은 누르는 순간 · 전환 `ptSwPre` / `ptSwPost` · 손맛 `ptTapFx` · 상단바 색 `ptBar` · 시험 `pt-test.js feel` · **배치 때 체력바 (DOM `.unit-hpbar`) 는 전투 (캔버스 `hbDraw`) 와 같은 모양** → 한쪽을 바꾸면 둘 다.
 - **화면 방향은 `oriLock()` 하나로만 고정** (안드로이드는 첫 터치 때 전체 화면이 되며 방향을 잠근다 → 다른 곳에서 `orientation.lock('landscape')` 를 부르면 폰이 가로로 돌아간다) · 설명에 위 · 아래 · 가로 · 세로를 쓰면 `ptWords()` 에 한 줄.
 - 긴 알림 (`banner`) · 새 창은 세로에서 단어 단위로 줄이 바뀐다 (`body.pt-on { word-break:keep-all }`) · `white-space:nowrap` 을 쓰면 화면 밖으로 잘린다.
 - 실제 폰으로 볼 때는 `node tools/phone.js` (같은 와이파이 · 실서버와 끊긴 시험 주소).
