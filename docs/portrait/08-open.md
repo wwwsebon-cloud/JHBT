@@ -4,13 +4,13 @@
 `node tools/phone.js` → 화면에 나온 주소를 **같은 와이파이의 폰**에서 연다. 세로 스위치는 내보내는 글자에서만 켜고, 바깥 주소는 모두 막는다 (실서버 · 내 계정과 상관없음 · 기록은 그 폰 브라우저 안에만). 「처음부터」 = 언어 선택 ~ 첫 대전 · 「로비부터」 = 재화를 넣어 둔 시험 프로필 (소리 없음).
 
 ## 공개 순서
-1. **웹 공개**: `portrait-open` 브랜치를 main 에 합치고 푸시 (`window.PT_GO = 1` · manifest `orientation: any` · 버전 · 패치노트 · `apk/jihoobattle-8.apk` 파일까지).
-2. **새 앱 확인**: 사용자 폰에 `https://jihoobattle.kr/apk/jihoobattle-8.apk?vc=8` 를 설치해 세로로 켜지는지 본다 (PC 에는 안드로이드 에뮬레이터가 없어 앱은 돌려 보지 못했다).
-3. **앱 안내 켜기**: 괜찮으면 `APK.V` 8 · `URL` 8 로 바꾸고 build +1 → 푸시. 옛 앱 (7 까지) 유저에게 「새 앱」 창이 한 번 뜬다. 그 전까지 옛 앱은 예전 가로 화면 그대로 (`ptLocked`).
+1. **웹 공개**: `portrait-open` 브랜치를 main 에 합치고 푸시 (`window.PT_GO = 1` · manifest `orientation: any` · 버전 · 패치노트 · `apk/jihoobattle-9.apk` 파일까지).
+2. **새 앱 확인**: 사용자 폰에 `https://jihoobattle.kr/apk/jihoobattle-9.apk?vc=9` 를 설치해 세로로 켜지는지 본다 (PC 에는 안드로이드 에뮬레이터가 없어 앱은 돌려 보지 못했다).
+3. **앱 안내 켜기**: 괜찮으면 `APK.V` 9 · `URL` 9 로 바꾸고 build +1 → 푸시. 옛 앱 (7 까지) 유저에게 「새 앱」 창이 한 번 뜬다. 그 전까지 옛 앱은 예전 가로 화면 그대로 (`ptLocked`).
 - 되돌리기: `window.PT_GO = 0` 하나와 manifest 를 되돌려 푸시하면 폰도 예전 가로 화면.
 
-## 앱 (`twa/` · 번호 8)
-- 폰 (짧은 변 560dp 미만 = 게임의 `u3Mob`) 은 세로 · 태블릿은 가로 — `GameActivity` 가 시작 화면과 크롬 (TWA) 에 함께 알려 준다. manifest 에는 방향을 적지 않는다.
+## 앱 (`twa/` · 번호 9)
+- 폰도 태블릿도 늘 세로 (번호 8 은 태블릿만 가로였다 → 게임의 `PT_APKT` 9) — `GameActivity` 가 시작 화면과 크롬 (TWA) 에 함께 알려 준다. manifest 에는 방향을 적지 않는다.
 - 작업 폴더 (worktree) 에서 만들 때는 서명 키 자리를 `JHBT_KS` 로 알려 준다.
 
 ## 화면 방향 고정
