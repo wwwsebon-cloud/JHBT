@@ -27,7 +27,7 @@ const T = {
     await size(g, 768, 1024); await is(false, '태블릿은 꺼짐');
     await size(g, 412, 915);
     ok(await g.js(`(() => { const k = ptLocked; ptLocked = () => true; const r = ptOn(); ptLocked = k; return r; })()`) === false, '가로로 고정된 옛 앱은 꺼짐');
-    ok(await g.js(`(() => { TUT.on = true; const r = ptOn(); TUT.on = false; return r; })()`) === false, '튜토리얼 중에는 꺼짐');
+    ok(await g.js(`(() => { TUT.on = true; const r = ptOn(); TUT.on = false; return r; })()`) === true, '튜토리얼도 세로 (끝까지는 tut-test.js)');
     // 판 크기 · 되돌리기
     for (const [w, h] of SIZES) { await size(g, w, h);
       const r = await g.js(`(() => { const e = document.querySelector('#ui2 > .u4'), b = e.getBoundingClientRect(); return { ow: e.offsetWidth, w: b.width, h: b.height, x: b.x, sw: document.documentElement.scrollWidth, pt: e.classList.contains('pt') }; })()`);
