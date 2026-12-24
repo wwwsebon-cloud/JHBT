@@ -42,7 +42,7 @@ function renderChar(c, all) {
   const i = all.findIndex(x => x.id === c.id), prev = all[(i - 1 + all.length) % all.length], next = all[(i + 1) % all.length];
   const s = c.stats || {};
   const stats = [['체력', num(s.hp)], ['공격', c.atkShow ? esc(c.atkShow) : num(s.atk)], ['공격 간격', c.noAttack || !s.atkSpeed ? '—' : num(s.atkSpeed) + '초'],
-    ['사거리', typeof s.range === 'number' ? num(s.range) + '칸' : '근접'], ['이동속도', num(s.speed == null ? 1.6 : s.speed)]];
+    ['사거리', typeof s.range === 'number' ? (s.range >= 99 ? '맵 전체' : num(s.range) + '칸') : '근접'], ['이동속도', num(s.speed == null ? 1.6 : s.speed)]];
   const desc = c.story ? firstSentence(c.story) : `${c.rarityKo} ${c.role}`;
   return `${head({ title: `${c.name} | 지후배틀 도감`, desc, url: `${SITE}/about/dex/${c.id}/`, image: c.pic ? SITE + c.pic : null })}
 <body class="dexd" style="--jc:${esc(c.color)}">
