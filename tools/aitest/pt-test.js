@@ -1,4 +1,4 @@
-// 세로 클라이언트 시험 (1단계) · node tools/aitest/pt-test.js <feel|switch|cast|home|match|menu|quest|units|shop|wins|modes|rune|relic|skin|friend|vs|result|gacha|reveal|star|missed|battle|defense|team|watch|lock|outer|all> [스크린샷 폴더]
+// 세로 클라이언트 시험 (1단계) · node tools/aitest/pt-test.js <feel|tab|switch|cast|home|match|menu|quest|units|shop|wins|modes|rune|relic|skin|friend|vs|result|gacha|reveal|star|missed|battle|defense|team|watch|lock|outer|all> [스크린샷 폴더]
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음 · 확정 값은 docs/portrait/README.md
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'switch', shotDir = process.argv[3] || '';
@@ -14,11 +14,18 @@ async function load(g, q) { await g.page(`(() => { window.__old = 1; sessionStor
 const shot = async (g, n) => { if (shotDir) await g.shot(`${shotDir}/${n}.png`); };
 
 // 화면 안에 다 들어가는지: 가로로 넘치는 것 · 화면 밖 버튼 · 잘린 글
-const fits = async (g, sel) => (g.fin && await g.fin(), g.js(`(() => { const R = document.querySelector('#ui2 > .pt'); if (!R) return { pt: false, bad: ['세로 판 없음'] }; const Q = ${sel ? `R.querySelector('${sel}')` : 'R'}; if (!Q) return { pt: true, bad: ['${sel || ''} 없음'] }; const bad = [], B = [...Q.querySelectorAll('button, input')].filter(b => b.getClientRects().length); if (document.documentElement.scrollWidth > innerWidth) bad.push('옆 스크롤');
+const fits = async (g, sel) => (g.fin && (await g.fin(), await g.sleep(40)), g.js(`(() => { const R = document.querySelector('#ui2 > .pt'); if (!R) return { pt: false, bad: ['세로 판 없음'] }; const Q = ${sel ? `R.querySelector('${sel}')` : 'R'}; if (!Q) return { pt: true, bad: ['${sel || ''} 없음'] }; const bad = [], B = [...Q.querySelectorAll('button, input')].filter(b => b.getClientRects().length); if (document.documentElement.scrollWidth > innerWidth) bad.push('옆 스크롤');
   for (const b of B) { const r = b.getBoundingClientRect(); let p = b.parentElement, sc = false; while (p && p !== R) { const o = getComputedStyle(p); if (/auto|scroll/.test(o.overflowX) && p.scrollWidth > p.clientWidth + 1) sc = true; p = p.parentElement; } if (!sc && (r.x < -.5 || r.right > innerWidth + .5)) bad.push('밖 ' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 14)); }
   if (Q !== R) { const r = Q.getBoundingClientRect(); if (r.x < -.5 || r.right > innerWidth + .5 || r.y < -.5 || r.bottom > innerHeight + .5) bad.push('창이 화면 밖 ' + [r.x, r.y, r.right, r.bottom].map(Math.round)); }
   return { pt: true, n: B.length, bad: bad.slice(0, 6) }; })()`));
 const T = {
+  async tab(g) { // R4.8 build 4: 세워 든 태블릿 = 세로 판이 옆으로 넓어진다 (눕히면 가로)
+    for (const [w, h] of [[744, 1133], [820, 1180], [1024, 1366], [800, 1280]]) { await size(g, w, h); await g.sleep(500); const m = await g.js(`(() => { const r = document.querySelector('#ui2 > .pt').getBoundingClientRect(); return [ptOn(), ptW(), Math.round(r.width), Math.round(r.height), Math.round(innerHeight / ptK())]; })()`); ok(m[0] && m[1] > 430 && m[2] === w && m[3] === h && m[4] >= 731, `${w}x${h} 세로 · 판이 화면 가득 (${m})`);
+      for (const [n, c] of [['홈', `u2Go('battle')`], ['지후', `u2Go('units')`], ['상점', `u2Go('shop')`], ['이벤트', `u2Go('arcade')`], ['랭킹', `u2Go('rank')`]]) { await g.js(c); await g.sleep(450); const r = await fits(g); ok(r.pt && !r.bad.length, `${n} ${w} (${r.bad})`); } }
+    await size(g, 412, 915); ok(await g.js(`ptW() === 412 && getComputedStyle(document.documentElement).getPropertyValue('--pw').trim() === '412px'`), '폰은 폭 412 그대로'); await size(g, 360, 640); ok(await g.js(`ptW() === 412`), '작은 폰도 412');
+    await size(g, 820, 1180); await g.js(`u2Go('battle'); u2Set({ ptm: true })`); await g.sleep(400); await g.tap('.pt-mt .qk'); await g.until(`S.phase === 'deploy' && !$('intro').classList.contains('show') && document.querySelector('.ptx .tp')`, 30000); await g.sleep(600); ok(await g.js(`S.phase === 'deploy' && document.body.classList.contains('pt-hud')`), '태블릿 세로 전투'); const f = await g.js(`(() => { const r = $('fieldWrap').getBoundingClientRect(), t = document.querySelector('.ptx .tp').getBoundingClientRect(); return [Math.round(r.width), Math.round(t.width)]; })()`); ok(f[0] === 820 && f[1] === 820, `전장과 위 줄이 화면 가득 (${f})`);
+    await size(g, 1180, 820); await g.sleep(700); ok(await g.js(`!ptOn() && S.phase === 'deploy' && !document.body.classList.contains('pt-hud')`), '눕히면 이어서 가로 전투'); await size(g, 820, 1180); await g.sleep(700); ok(await g.js(`ptOn() && document.body.classList.contains('pt-hud')`), '다시 세우면 세로');
+  },
   async feel(g) { // R4.8 build 3: 누르기 · 전환 · 정렬 · 상단바 · 패스 · 체력바
     await size(g, 412, 915); await g.js(`(() => { twShow = () => {}; Object.keys(CHARS).forEach(id => { profile.owned[id] = profile.owned[id] || 1; }); localStorage.removeItem('rejhbt-u5-sort'); localStorage.removeItem('rejhbt-u5-dir'); u2Go('battle'); })()`); await g.sleep(500);
     const one = await g.js(`(() => { const o = u2RenderGo; let n = 0; u2RenderGo = t => { if (!t) n++; return o(t); }; document.querySelector('.pt-dk').click(); u2RenderGo = o; return n; })()`); ok(one === 1, `한 번 누르면 한 번만 그린다 (${one})`); await g.sleep(400); await g.js(`u2Go('battle')`); await g.sleep(500);
@@ -34,7 +41,7 @@ const T = {
     ok(await g.js(`typeof PT_OPEN !== 'undefined' && PT_OPEN === !!window.PT_GO`) === true, '공개 스위치는 pt0 칸 하나'); const OPENED = await g.js(`PT_OPEN`);
     await size(g, 412, 915); await is(true, '세로 폰 + pt=1 이면 켜짐');
     await size(g, 1280, 720, false); await is(false, 'PC 는 꺼짐');
-    await size(g, 768, 1024); await is(false, '태블릿은 꺼짐');
+    await size(g, 1024, 768); await is(false, '눕힌 태블릿은 꺼짐'); /* 세운 태블릿은 tab */
     await size(g, 412, 915);
     ok(await g.js(`(() => { const k = ptLocked; ptLocked = () => true; const r = ptOn(); ptLocked = k; return r; })()`) === false, '가로로 고정된 옛 앱은 꺼짐');
     ok(await g.js(`(() => { TUT.on = true; const r = ptOn(); TUT.on = false; return r; })()`) === true, '튜토리얼도 세로 (끝까지는 tut-test.js)');
