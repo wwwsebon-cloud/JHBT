@@ -32,7 +32,7 @@
 14. **⚠️ 브라우저 테스팅 등의 검증 작업을 절대로 오랫동안 하지 말 것** (사용자 · 2026-11-26). 불가피하게 하는 게 좋다고 판단되면 **아주 간편하게, 최대한 압축해서 초고속으로** 테스트한다. 다만 작업 범위가 매우 방대하고 코드 자체에서 문제가 생겼을 때는 제대로 해도 된다. **브라우저 테스트가 어떤 이유로든 실패하면 재시도는 최대 1번만** — 2번 실패하면 검증하지 말고 생략한다 (「확인 못 한 것」에 적는다). (아래 「브라우저 시험」·「작업별 가이드」의 검사 목록보다 이 규칙이 먼저.)
 
 ## 이름 · 버전 · 구조
-- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.9** (build 4 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
+- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.9** (build 7 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
 - **버전은 하루에 한 번만** 둘째 자리 +1 (R3.6 → R3.7). 「하루」는 달력이 아니라 **사용자가 잠들기 전까지** (밤샘은 같은 버전 · 애매하면 묻는다). 같은 날 이어지는 패치는 `<meta name="jihoo-build">` +1 · 패치노트는 그날 항목 하나에 `추가 패치 (build N)` 칸을 맨 위에 더하고 title 을 그날 내용으로 고친다 (셋째 자리 R3.5.1 은 특별한 경우만).
 - 버전 메타 `<meta name="jihoo-version">` (이름은 R1 과 같아야 한다 · 예전 화면이 새로고침 안내를 띄움).
 - **같은 build 번호로 두 번 올리면 열려 있던 앱은 업데이트를 모른다** → 이미 푸시한 것을 고쳐 다시 올릴 때는 build 를 올린다.
@@ -253,11 +253,13 @@
 - 시험: `node tools/aitest/rune-test.js <engine|battle|ui|net|reward> [스크린샷 폴더]`.
 
 ## 지후 대여소 (R4.9 build 4 · `// ═════════ 지후 대여소` · 설계 `docs/superpowers/specs/2026-12-25-jihoo-rental-design.md`)
-- 지금은 속 (규칙 · 전적 · 픽업 · 앨범) 만 있고 화면이 없다 → 유저는 빌릴 수 없다. 화면을 열 때 칭호 `regular` 의 `hid` 와 `BOT_NO` 의 `'regular'` 를 뺀다.
+- 화면은 창 하나 `#rentO` (`RENTU` · `rentShow(보기)` · 보기마다 함수 하나 `rnIn` 가게 안 · `rnDesk` 계약서 · `rnAlbum` · `rnRc` 영수증 · `rnScoop` 특종 · `rnShut` 닫힘) · 상점에서는 `rentEnter(누른 요소)` 로 들어간다 (가게 그림이 커짐 → 문 → 안 · 누르면 건너뜀) · 무대는 폰 412 폭 (`ptK`) · PC 1280 × 720 (`rnFit`) · 폰 높이 800 미만은 계약서 `.sm`.
+- 배경 그림 `icons/rent/*.webp` 는 `python3 tools/rent-art/art.py` → `node tools/rent-art/render.js` 가 그린다 (바깥 여백까지 그려 비율이 달라도 안 잘린다) · 상점 카드의 가게 그림 자리 (CSS `.ban.rn` · `.rnr`) 와 `rentEnter` 의 `A0` 은 그 그림 좌표라 같이 고친다.
+- 로비 덱의 「대여 4:12」 는 `rentLb()` · 남은 시간 글자는 `.rnt-l` · `.rnt-e` · `.rnt-t.k` 를 0.5초마다 바꾼다 (로비 그리기에 맡기지 않는다) · 영수증은 `rentIdle()` 인 로비에서 저절로.
 - **빌린 지후를 `profile.deck` · `owned` · `enh` 에 넣지 않는다**: 일반전을 시작할 때 `rentDeck()` 이 `S.deck` 에 끼우고, 그 판이 대여 판인지는 **`S.rent` { id, rk, own } 하나로만** 본다 (5분이 지나도 하던 판은 그대로라 `rentNow()` 로 판단하지 않는다).
 - 온라인 일반전의 준비물은 `fmX({ deck: S.deck.a, rent: S.rent })` (인자가 없으면 친선전 = 내 덱) · 두 화면의 랭크가 다르면 판이 어긋난다.
 - 특종 픽업 열쇠 `rt` 는 **마일리지 샵 `MILE` 에 넣지 않는다** (빌려서 띄우고 반값에 바꾸는 길이 된다).
-- 시험 `node tools/aitest/rent-test.js <ult|rule|match|pickup>`.
+- 시험 `node tools/aitest/rent-test.js <ult|rule|match|pickup>` · 화면 `rent-test.js ui <412x915|360x640|820x1180|1280x720> [사진 폴더]`.
 
 ## 공중 유닛 (R3.9 build 4 · `// ── R3.9 build 4 신규 지후 도우미`)
 - 정의에 `air: true` → `makeUnit` 이 `u.dfFly = true` (디펜스 플라잉한철과 같은 표시) · `S.airN`. 역할군 글자는 `roleTxt(c)` (「딜러 / 공중」 · 로직의 `c.role` 은 그대로 · **역할군을 보여 주는 새 화면은 `roleTxt`**).
@@ -443,7 +445,10 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R4.9 · 2026-12-25 · build 1~3)
+## 최근 변경 (R4.9 · 2026-12-25 · build 1~7)
+- **페이지는 밝은 화면 전용** (build 7 · 맨 위 `color-scheme: only light`): 빼면 폰이 다크 모드일 때 크롬이 게임을 멋대로 어둡게 칠한다 · 확인은 CDP `Emulation.setAutoDarkModeOverride` · 새 HTML 페이지에도 넣는다.
+- **앱으로 켰는지는 `appStandalone()` 하나로만** (build 6 · 페이지를 켠 순간의 값 `window.__app0`): 웹도 첫 터치에 전체 화면이 되면 `display-mode: fullscreen` 이 참이라, 그때그때 재면 웹을 앱으로 착각한다 (메뉴 「APK 받기」 가 사라졌다).
+- **모집하는 아이템 (`ITEMS` 의 `use`) 을 새로 만들면 `U2_TIX` 에도 한 줄** (build 6 · 납치 화면의 「뽑기권」 목록 · 빠지면 가방에만 보여 「안 들어왔다」 는 제보가 온다).
 - **유물 레벨은 개수로 저절로 안 오른다** (build 3 · 사용자): 레벨은 `profile.artL` · 늘 `artLv(id)` 로 읽는다 · 모은 개수는 갈 수 있는 한도 (`artCap(id)`) 일 뿐이고 올리기는 `artUp(id)` = 골드 `ART_G[다음 레벨]` · `artL` 이 없는 기록은 `artLvs()` 가 그때 레벨로 한 번 만든다 (쓰던 사람의 레벨은 그대로) → 시험에서 `profile.art` 를 직접 넣으면 `delete profile.artL`.
 - **이벤트 창은 `e5Draw`** (build 3 · ui5 의 폰 · PC 공용 · `#evHub.e5 .e5w` · 값과 누르는 일은 예전 `data-wn` · `data-evt` 그대로): 새 이벤트 화면은 `e5…` 함수 하나 (`[몸통, 바닥 버튼]` 을 돌려줌) + `E5_T` 제목 + `e5Bg` 언덕 높이 · 예전 `wnHub` · `WN_V` 는 `?ui5=0` 에서만 · 폰 로비 자리 `ptSpots` · 납치 `ptRecruit` · 소식 `ptNw` 는 `docs/portrait/README.md` 「새 화면」.
 - **소식 · 동접 맞추기** (build 3): 소식 구독 `newsWatch(true)` 는 끊기면 3초 → 60초로 늘려 가며 다시 붙고 화면을 내렸다 오면 바로 다시 붙는다 · 접속자 수는 `nowc/all` 하나를 모두가 지켜보며 나눠 센다 (`nowShare` · `nowPut` · 사람이 많을수록 한 사람은 드물게 = 읽기는 그대로) · **규칙 게시 필요** (`nowc` · 게시 전이면 예전처럼 각자 60초).
