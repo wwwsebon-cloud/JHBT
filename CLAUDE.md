@@ -237,9 +237,9 @@
 - 지금 PC · 가로 폰 화면의 ui5 칸 (value 이름 · `u5Qs` · `u5Att` · `u4.gm` · `u3.menu` 의 이름) 을 바꾸면 세로 시험도 돌린다.
 
 ## PC 새 화면 (2026-12-25~ · 세로 디자인을 PC 가로로 · 만드는 중 · 확정 값 `docs/pc/README.md` · 진행 `docs/next.md`)
-- 스위치 `window.PCW_GO` (0 = 유저에게 안 보임) · 확인 `?ai=1&pcw=1` · 판정은 `pcwOn()` 하나로 · 옮긴 탭은 `pcwBg` · 템플릿 `uiCTpl` (`data-pc`) · 값 `pcwExtra` · CSS `body.pcw-on #ui2 .u4.u5.pcw` · 시험 `node tools/aitest/pcw-test.js <home|win|over|play|off>` (갈래마다 나눠 동시에).
+- 스위치 `window.PCW_GO` (0 = 유저에게 안 보임) · 확인 `?ai=1&pcw=1` · 판정은 `pcwOn()` 하나로 · 옮긴 탭은 `pcwBg` · 템플릿 `uiCTpl` (`data-pc`) · 값 `pcwExtra` · CSS `body.pcw-on #ui2 .u4.u5.pcw` · 시험 `node tools/aitest/pcw-test.js <home|win|over|play|units|rune|art|shop|rec|off>` (갈래마다 나눠 동시에).
 - 방향 (사용자): 모바일 게임을 PC 클라이언트로 낸 느낌 · 넓은 창에서는 메뉴 속 버튼을 밖으로 · **위 줄은 단순하게** (색 판은 이름 · 시즌 패스 · 재화만 · 나머지 버튼은 판 없이 몇 개만).
-- **창 부품 CSS (`.pt-win` · `.pt-q` · `.pt-mn` · `.ol` …) 는 세로와 PC 가 함께 쓴다** → 고치면 `pt-test.js` 와 `pcw-test.js` 를 둘 다.
+- **창 부품과 카드 · 버튼 · 상점 · 룬 · 유물 조각의 CSS (`.pt-win` · `.ol` · `.di` · `.yb` · `.it` · `.tl` …) 는 세로와 PC 가 함께 쓴다** → 고치면 `pt-test.js` 와 `pcw-test.js` 를 둘 다.
 
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
 - 데이터 표 `RSUBJ` (과목 15) · `RSJ` (지후 → 과목) · `REX` (지후 → 전용 줄 `{ k: c0 · c1 공용 / s0… 특수, t, v, st, ok }`) 는 **`python tools/rune-gen.py --write`** 가 `docs/rune-attr-draft.md` · `docs/rune-exclusive.md` 에서 만든다 (`RUNE-DATA-BEGIN` ~ `END` 손으로 고치지 말 것) · `ok: false` 는 아직 구현 안 된 특수전용 = 뽑기에 안 나온다 · 구현된 기능 줄은 `rune-gen.py` 의 `FN` 표 (R3.17 build 7 · 세무 `taxP` · `taxD`) → `runeUnit` 이 `u.rnF` 에 값.
