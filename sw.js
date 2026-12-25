@@ -370,6 +370,8 @@ const CORE = [
   'icons/pt/orchestra_fin-a5f3f13d.webp',
   'icons/pt/paladin-7c9db884.webp',
   'icons/pt/pan-9338177c.webp',
+  'icons/pt/papar-8cdb454c.webp',
+  'icons/pt/papar_cam-95274060.webp',
   'icons/pt/phase-ed8b36aa.webp',
   'icons/pt/phase_heart-4d11d0a1.webp',
   'icons/pt/phase_rm-2ddf7a2c.webp',

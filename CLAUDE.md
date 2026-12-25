@@ -433,6 +433,7 @@
 ## 최근 변경 (R4.9 · 2026-12-25 · build 1~2)
 - **신규 지후 체스마스터** (build 2 · `chessm` · 도우미 `// ── R4.9 build 2 체스마스터 지후 도우미` · 상수 `CMJ` · 상태 `u.cm`): 걷지 않고 (`speed: 0` · `steer` 가 늘 true) `tick` 이 한 수씩 직접 옮긴다 (움직이는 동안 `u.ghost`) · 오프닝은 배치 기록 `p.bm` (솔렘라멘트와 같은 칸 · 바뀌면 `p.bmC`) · [체크메이트] 는 `p.qn` · 사거리를 글로 보여 줄 때는 정의에 `rngT` · 이름이 `cm…` 인 새 함수를 만들 때는 겹치지 않는지 먼저 grep.
 - **신규 지후 터미널** (build 2 · `termj` · 예전 이름 콘솔 · F12 · 도우미 `// ── R4.9 build 2 터미널 지후 도우미` · 상수 `TMJ` · 고쳐진 적 `t.tmE`): 남의 필요 SP 를 늘릴 때는 `t.need` 를 고치지 말고 배율 `t.tmN` (`skNeed` 와 초당 SP 가 곱한다 · 스스로 `u.need` 를 바꾸는 지후가 있다) · 사거리는 되돌릴 때 내가 넣은 값 그대로일 때만 되돌린다 · 스킬을 가로채는 [중단점] 은 `castSkill` 의 `tmTrap` · 탭은 배치 기록 `p.tab` · `p.tab2` (`tmCode` 로 숫자 하나).
+- **신규 지후 파파라치** (build 2 · `papar` · 도우미 `// ── R4.9 build 2 파파라치 지후 도우미` · 상수 `PAPA`): 날아다니는 카메라 `u.pc` 는 유닛이 아니라 주인의 `tick` 이 움직인다 (튕기는 물체를 또 만들면 이것을 본다) · 사진 `u.phL` (전투 · 찍힌 uid) 와 `u.phP` (화면 · 찍은 장면 `papSnap` → `papPic`) 는 따로 · **머리 위 그림 (`HD_ART`) 은 폰에서 WebGL 층에 그려져 `rotate` · `clip` · `save` 가 없다** (쓰면 지후가 통째로 안 보인다 · PC 시험만으로는 모른다) → 따로 만든 캔버스를 `drawImage` 로.
 - **두 손가락 확대 막기**: viewport `user-scalable=no` + `html, body { touch-action:pan-x pan-y }` + 맨 위 스크립트의 `gesturestart` · 두 손가락 `touchmove` 막기 (아이폰은 viewport 를 무시한다) · 시험 `pt-test.js zoom` (헤드리스에서 벌리기는 `synthesizePinchGesture` 가 안 먹혀 `dispatchTouchEvent` 두 점으로).
 - **폰 상단바 색**: `ptBarGo(ms)` 가 화면이 바뀐 순간부터 잠깐 매 프레임 `ptBar` · 새 전체 화면 창은 `body` 바로 아래에서 클래스로 켜고 끄면 저절로 따라간다.
 - **앱 받기**: 세로 메뉴 「APK 받기」 (아이폰은 「앱 설치」 · 최신 앱이면 없음) · `APK.V` 9.
