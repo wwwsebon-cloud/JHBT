@@ -61,7 +61,7 @@ const T = {
     const shut = async () => { await g.js(`(() => { document.querySelectorAll('#dlg.show button').forEach(b => /취소|닫기|그만|확인/.test(b.textContent) && b.click()); return 1; })()`); await g.sleep(300); };
     await g.js(`(() => { const d = document.getElementById('dlg'); if (d) { const b = [...d.querySelectorAll('button')].find(x => /그만|닫기|확인/.test(x.textContent)); if (b) b.click(); } return 1; })()`); await g.sleep(400);
     await g.js(`openTab('gacha')`); await g.sleep(700);
-    ok(await n('#ui2 .u5-rcb') === 1, '지후 납치 판'); ok(await n('#ui2 .u5-rail.pk > button') === 5, '왼쪽: 상점으로 + 픽업 4칸'); ok(await n('#ui2 .u5-rcb .pb') >= 1, '납치 버튼');
+    ok(await n('#ui2 .u5-rcb') === 1, '지후 납치 판'); { const T = await g.js(`[...document.querySelectorAll('#ui2 .u5-rail.pk > button')].map(b => b.textContent.trim()).join()`); ok(/^상점,/.test(T) && /오늘의 픽업/.test(T) && /상시 납치/.test(T) && /신규 지후 픽업/.test(T) === await g.js('!!puNew()'), `왼쪽: 상점으로 + 픽업 칸 (${T})`); }; ok(await n('#ui2 .u5-rcb .pb') >= 1, '납치 버튼');
     ok(await g.js(`document.querySelector('#ui2 .u5-nav button.on').innerText.includes('상점')`) === true, '아래 탭 이름');
     if (dir) await g.shot(require('path').join(dir, 'ui5-shop-rc.png'));
     await shut(); { const t = await g.tap('#ui2 .u5-rail.pk > button.bk'); ok(t.ok, '상점으로 돌아가기' + (t.ok ? '' : ' · ' + JSON.stringify(t))); } await g.sleep(600);
