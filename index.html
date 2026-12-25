@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.9"><meta name="jihoo-build" content="3"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.9"><meta name="jihoo-build" content="4"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -23852,7 +23852,7 @@ function ultStep(dt) {
     if (u.ult.t > 0) { u.ult.t = Math.max(0, u.ult.t - dt); const p = ultPlace(u); if (p) p.ut = u.ult.t; }
     else if (ultAuto(u) && ultOk(u) && (!ULT[u.id].auto || ULT[u.id].auto(u)) && foes(u).some(e => e.alive)) ultCast(u); } /* auto: 자동으로 쓸 때만 보는 조건 (탄환) */
 }
-function ultTap(u) { if (S.replay || S.phase !== 'combat' || !u.ult || !u.alive) return; if (S.net) { banner('친선전 필살기는 자동이에요'); return; } if (u.ult.t > 0) { banner(`⏳ ${ULT[u.id].name} · ${Math.ceil(u.ult.t)}초`); return; } if (blocked(u)) { banner('지금은 쓸 수 없어요'); return; } if (!ultOk(u)) { banner(u.id === 'magic' ? '🔵 마탄이 5발 필요해요' : '지금은 쓸 수 없어요'); return; } ultCast(u); }
+function ultTap(u) { if (S.replay || S.phase !== 'combat' || !u.ult || !u.alive) return; if (S.net) { banner(S.net.ranked ? '온라인 필살기는 자동이에요' : '친선전 필살기는 자동이에요'); return; } if (u.ult.t > 0) { banner(`⏳ ${ULT[u.id].name} · ${Math.ceil(u.ult.t)}초`); return; } if (blocked(u)) { banner('지금은 쓸 수 없어요'); return; } if (!ultOk(u)) { banner(u.id === 'magic' ? '🔵 마탄이 5발 필요해요' : '지금은 쓸 수 없어요'); return; } ultCast(u); }
 function ultCast(u, rep) { const U = ULT[u.id]; if (!U || !u.ult || !u.alive) return false; if (!rep && (u.ult.t > 0 || blocked(u) || S.phase !== 'combat' || !ultOk(u))) return false;
   u.ult.t = u.ult.cd; const p = ultPlace(u); if (p) p.ut = u.ult.t;
   if (!rep && !S.replay && !S.fast && u.side === ME() && RP.rounds.length) { const rr = RP.rounds[RP.rounds.length - 1]; /* R3.11 build 11: RPR (사신 상수) 로 바뀌어 있어 필살기가 오류로 멈췄다 */ (rr.u || (rr.u = [])).push([S.time, u.side, u.tile]); }
@@ -36214,11 +36214,14 @@ const fmDeck = () => profile.deck.filter(id => owned(id) && CID_RE.test(id)).sli
 const matchRef = id => FB.sdk.doc(FB.db, 'matches', id);
 function fmRule(m) { let r = null; try { r = m && typeof m.rule === 'string' && m.rule ? netClean(JSON.parse(m.rule)) : null; } catch (e) {} if (!r || typeof r !== 'object') return { ...FM_OLD };
   return { rk: FM_RK.some(x => x[0] === r.rk) ? r.rk : 'own', art: r.art ? 1 : 0, ult: r.ult ? 1 : 0, hp: FM_HP.includes(+r.hp) ? +r.hp : FM_DEF.hp, rn: r.rn === 0 ? 0 : 1 }; }
-function fmX() { // 내 준비물: 버전 · 덱 랭크 · 유물 · 스킨
-  const deck = fmDeck(), sm = skinMap(), r = {}, s = {}, a = {};
-  deck.forEach(id => { r[id] = clamp(enhLv(id) | 0, 1, ENH_MAX); if (sm[id]) s[id] = sm[id]; }); if (deck.includes('minifire')) r.fire = clamp(enhLv('fire') | 0, 1, ENH_MAX); /* R3.19 미니 화염은 화염 랭크를 쓴다 */
+/* 온라인 일반전 (omatch) 의 규칙: 준비물이 둘 다 있으면 랭크 · 유물 · 룬 · 둘 다 필살기를 아는 버전 (u) 이면 필살기도 · 두 화면이 같은 방 문서를 읽으니 판단이 같다 */
+const omU = x => { try { const o = JSON.parse(x); return !!o && o.u === 1; } catch (e) { return false; } };
+const omRule = (hostX, guestX) => (hostX && guestX ? { ...FM_OLD, rk: 'own', art: 1, rn: 1, ult: omU(hostX) && omU(guestX) ? 1 : 0 } : { ...FM_OLD });
+function fmX(m) { // 내 준비물: 버전 · 덱 랭크 · 유물 · 스킨 · m { deck, rent } = 지금 판의 덱과 빌린 지후 (온라인 일반전)
+  const deck = m ? m.deck : fmDeck(), sm = skinMap(), r = {}, s = {}, a = {};
+  deck.forEach(id => { r[id] = clamp(enhLv(id) | 0, 1, ENH_MAX); if (sm[id]) s[id] = sm[id]; }); if (deck.includes('minifire')) r.fire = clamp(enhLv('fire') | 0, 1, ENH_MAX); /* R3.19 미니 화염은 화염 랭크를 쓴다 */ if (m && m.rent && deck.includes(m.rent.id)) r[m.rent.id] = m.rent.rk;
   for (const id in artMap()) { const lv = artLv(id); if (lv > 0 && hasKey(ART_BY, id) && !ART_OUT.has(id)) a[id] = lv; }
-  return JSON.stringify({ b: rpBuild(), r, a, s, n: runePack(runeBoard()) /* R3.17 룬 */ }).slice(0, 3000);
+  return JSON.stringify({ b: rpBuild(), r, a, s, n: runePack(runeBoard()) /* R3.17 룬 */, u: 1 /* 온라인 일반전 필살기를 아는 버전 */ }).slice(0, 3000);
 }
 function fmXRead(str, deck) { let o = null; try { o = typeof str === 'string' && str ? netClean(JSON.parse(str)) : null; } catch (e) {} if (!o || typeof o !== 'object') return null;
   const r = {}, a = {}, s = {};
@@ -36449,7 +36452,7 @@ function mmBot(asked) { // 대기열 봇: 상대가 없으면 (또는 물어보�
 function startFriendly(m, role, opt) { // opt: { col, ranked } — R3.4 build 7 온라인 일반전 (omatch · 보상 있음)
   const mRaw = m; /* R3.14 build 6: 규칙 · 준비물 JSON 은 netClean 전에 (따옴표가 지워진다 · 읽은 뒤 따로 거른다) */ m = netClean({ ...m, at: 0, createdAt: 0, updatedAt: 0 }); /* R3.8 build 4: 상대가 쓴 방 문서 */
   const spec = role === 'spec', deck = d => (Array.isArray(d) ? d : []).filter(id => hasKey(CHARS, id)).slice(0, 5);
-  const R = opt && opt.col === 'omatch' ? (mRaw.hostX && mRaw.guestX ? { ...FM_OLD, rk: 'own', art: 1, rn: 1 } : { ...FM_OLD }) : fmRule(mRaw); /* R3.17 build 10: 일반전에서 만난 사람끼리는 가상 유저 판과 같게 (랭크 · 유물 · 룬) */ /* R3.14 build 6 방장 규칙 (규칙이 없는 예전 방 · 온라인 일반전은 예전 그대로) */
+  const R = opt && opt.col === 'omatch' ? omRule(mRaw.hostX, mRaw.guestX) : fmRule(mRaw); /* R3.17 build 10: 일반전에서 만난 사람끼리는 가상 유저 판과 같게 (랭크 · 유물 · 룬) */ /* R3.14 build 6 방장 규칙 (규칙이 없는 예전 방 · 온라인 일반전은 예전 그대로) */
   matchBase({ deck: { a: deck(m.hostDeck), e: deck(m.guestDeck) }, maxLives: R.hp, lives: { a: R.hp, e: R.hp } });
   if (!S.deck.a.length || !S.deck.e.length) { S.phase = 'idle'; /* R4.7: 로비인데 게임 중으로 남아 아무것도 시작되지 않던 것 */ banner('덱 정보가 올바르지 않아요'); return; }
   S.slowK = 0; document.body.classList.remove('reels-on'); $('screen-battle').classList.remove('reels'); cwUi(false); /* R3.14 build 6: 디펜스를 한 뒤 친선전 화면이 디펜스처럼 남던 것 (newMatch 와 같게) */
@@ -39984,7 +39987,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.9', date: '2026.12.25', title: '신규 지후 3종 · 파파라치 · 터미널 · 체스마스터', build: [1, 3], hl: [{ t: '신규 지후 3종', s: '파파라치 · 터미널 외' }, { t: '신규 지후 픽업', s: '12월 28일까지' }, { t: '유물 업그레이드', s: '이제 골드로 올려요' }, { t: '세로 안드로이드 앱', s: '메뉴에서 APK 받기' }], sections: [
+  { v: 'R4.9', date: '2026.12.25', title: '신규 지후 3종 · 파파라치 · 터미널 · 체스마스터', build: [1, 4], hl: [{ t: '신규 지후 3종', s: '파파라치 · 터미널 외' }, { t: '신규 지후 픽업', s: '12월 28일까지' }, { t: '유물 업그레이드', s: '이제 골드로 올려요' }, { t: '세로 안드로이드 앱', s: '메뉴에서 APK 받기' }], sections: [
     { k: 'char', items: [
       { id: 'papar', t: '파파라치 지후', s: '전설 · 하이브리드' },
       { id: 'termj', t: '터미널 지후', s: '전설 · 컨트롤러' },
@@ -39995,6 +39998,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '수학 시간 컬렉션 삭제', s: '지후함수는 과거 시험으로' },
       { tag: 'new', t: '세로 안드로이드 앱', s: '메뉴에서 APK 받기' },
       { tag: 'chg', t: '두 손가락 확대 방지', s: '휴대폰 · 태블릿' },
+      { tag: 'new', t: '온라인 일반전 필살기', s: '자동 발동' },
       { tag: 'chg', t: '유물 업그레이드에 골드', s: '2,000골드부터' },
       { tag: 'new', t: '룬 받는 지후 보기', s: '전용 룬은 그 지후 색' },
       { tag: 'new', t: '랭킹에 프로필 사진 · 테두리' },
