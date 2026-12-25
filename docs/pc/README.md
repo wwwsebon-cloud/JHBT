@@ -19,14 +19,25 @@
 - 훈장 상점: 상점 맨 아래에 같은 문법으로 (퀘스트 3칸 한 줄 · 배너는 넓은 그림). 상시 납치: 지후 무리가 전체 폭 · 왼쪽 아래 이름과 천장 막대.
 
 ## 코드 (로비 · 대전 · 디펜스 · 퀘스트 · 메뉴 · 지후 · 상점 넣음 · 유저에게는 안 보임)
-- 스위치: 맨 위 `pt0` 칸의 `window.PCW_GO` (0) · 확인은 개발 주소 `?ai=1&pcw=1` (끄기 `pcw=0`) · 튜토리얼 중에는 예전 화면 (`pcwOn`).
+- 스위치: 맨 위 `pt0` 칸의 `window.PCW_GO` (0) · 확인은 개발 주소 `?ai=1&pcw=1` (끄기 `pcw=0`) · 튜토리얼도 새 화면.
 - 세로와 같은 방식: 템플릿 `uiCTpl` 의 `data-pc` 칸을 `pcwTpl()` 이 ui5 틀에 끼운다 · 값 `pcwExtra` (= `ptExtra` + PC 것 · 템플릿에서는 `pt.…`) · 다섯 지후 자리 `pcwPlace` · 판 폭 `pcwW()` (1400 · 1600 에서 버튼과 옆 판이 늘어남) · CSS `pcw-css-begin` ~ `end` (머리 `body.pcw-on #ui2 .u4.u5.pcw`).
-- 옮긴 탭은 `pcwBg` 가 정한다 (지금은 전투 · 지후 · 상점 · 납치) · 안 옮긴 탭은 지금 PC 화면 · 로비 위에 뜨는 나머지 창 (우편 · 프로필 …) 은 ui5 것 그대로.
+- 옮긴 탭은 `pcwBg` 가 정한다 (다섯 탭 + 경쟁전 · 탑 · 친구 · 샌드박스 모두) · 로비 위에 뜨는 나머지 창 (우편 · 프로필 …) 은 ui5 것 그대로.
 - **창 부품 CSS (`.pt-win` · `.pt-q` · `.pt-mt` · `.pt-dw` · `.pt-mn` · `.pt-dim` · `.ol` · `.pt-dot`) 는 세로와 함께 쓴다** (`:is(body.pt-on, body.pcw-on) … :is(.pt, .pcw)`) → 고치면 폰과 PC 둘 다 바뀐다. PC 에서만 다를 자리는 pcw CSS 에.
 - 지후 탭 값 `pcwUnits` · 상점과 납치 `pcwShop` · 상점 가르기 `pcwShGo` / `pcwSpy`. 지후 정보는 창이 아니라 늘 떠 있다 (`u5Units` 가 `pcwOn()` 이면 `inf` 를 늘 만든다).
 - **룬 · 유물 · 스킨 판 (`#runePg` · `#artPg` · `#skinModal`) 은 새 지후 탭의 칸 `.pcw-hs` 안에 끼운다** (`pcwHost` · 클래스 `pcr`) · 그 칸이 바뀌거나 사라지기 전에 `pcwDock` 이 body 로 되돌리고 닫는다 (안 그러면 `u2Morph` 가 지운다) · 그리기 `pcwRune` · `pcwRelic` · `pcwSkin` 은 `pcwPut` 으로 바뀐 곳만 고친다 · 누르는 일은 예전 `rpClick` · `artClick` · `skinDraw` 그대로 · `--k` 는 새 화면에서 색이라 `#runePg` 에 배율을 쓰지 않는다.
-- 폰의 카드 · 버튼 CSS 는 머리를 `:is(body.pt-on #ui2 .u4.u5.pt, body.pcw-on #ui2 .u4.u5.pcw :where(.pcw-un, .pcw-sh, .pcw-rc))` 로, 룬 · 유물 조각은 `:is(… .ptr, body.pcw-on .pcr)` 로 넓혀 함께 쓴다 → 고치면 `pt-test.js` 의 units · shop · gacha · rune · relic · skin 도.
-- 시험 `node tools/aitest/pcw-test.js <home|win|over|play|units|rune|art|shop|rec|off|all> [사진 폴더]` (채운 계정 · 1280×720 · 1920×950 · 1366×650 · 1280×800 · 2560×1080).
+- 폰의 카드 · 버튼 CSS 는 머리를 `:is(body.pt-on #ui2 .u4.u5.pt, body.pcw-on #ui2 .u4.u5.pcw :where(.pcp))` 로 (`.pcp` = 폰 부품을 쓰는 새 PC 칸 · 새 칸에는 이 클래스를 붙인다), 룬 · 유물 조각은 `:is(… .ptr, body.pcw-on .pcr)` 로 넓혀 함께 쓴다 → 고치면 `pt-test.js` 의 units · shop · gacha · rune · relic · skin 도.
+- 시험 `node tools/aitest/pcw-test.js <home|win|over|play|units|rune|art|shop|rec|event|rank|wins|battle|defense|off|all> [사진 폴더]` (채운 계정 · 1280×720 · 1920×950 · 1366×650 · 1280×800 · 2560×1080).
+
+## 이벤트 · 랭킹 · 창 · 전투 (넣음 · 2026-12-26 · 시안 `board/next.py` · 게임 화면 `step4.webp` · 사용자 확인 전)
+- **이벤트 탭**: 폰 칸 (`uiPTpl` 의 `.pt-md`) 을 그대로 가져와 `.pcw-ev` 로 두 줄 배치 (왼쪽 이벤트 · 오른쪽 아케이드) → 폰 이벤트 탭을 고치면 PC 도 바뀐다. 지후 이벤트는 `ptev` 창.
+- **랭킹 탭** `.pcw-rk`: 줄은 `u5Rank` 그대로 · 오른쪽 「내 순위」 만 `pcwRank`.
+- **경쟁전 · 탑 · 친구 · 샌드박스**: 예전 화면을 새 위 줄과 아래 탭 사이에 (`.u5g` · `.u3-pgfull`).
+- **창**: `#ui2` 안은 `body.pcw-on`, 밖 (설정 · 계정 · 확인 창 · 매칭 …) 과 전투 화면은 **`body.pcw-w`** (`phTick` 이 맞춘다) 로 모양만 바꾼다. 새 바깥 창을 만들면 pcw CSS 의 `:is(#dlg .box, …)` 묶음에 한 줄.
+- **전투 HUD**: DOM 은 예전 것 그대로 · 모양과 자리만 (배치 규칙은 `.deploy` 에만 · `:not(.df2):not(.t3)` · 높이 521px 이상) → 전투 HUD 의 버튼을 바꾸면 `pcw-test.js battle` 도. 카드의 역할군은 `.tlro`.
+- **결과**: 폰의 `ptRes` · `ptDfRes` 를 같이 쓴다 (배율 `resK` · 폭 `--w`) → 고치면 `pt-test.js result` 와 `pcw-test.js battle` 둘 다.
+- **디펜스 · 협동**: `#df2Hud` 를 아래 판으로 · 전장은 전체를 고정 (`camFollow`) · 바닥은 옅은 체크.
+- **튜토리얼**: 안내는 그대로 · `node tools/aitest/tut-test.js 1280x720 drag --q=pcw=1 --from=<장> --to=<장>` (장마다 나눠 동시에).
+- **대여소**: 상점 안 간판 (`.pcw-sh .rnt`) 과 가르기 맨 끝 단추.
 
 ## 자리 (1280 × 720 판 · 폭은 지금 `u3Fit` 의 `--u3w` 처럼 창에 따라 늘어난다)
 | 줄 | y | 들어가는 것 |
