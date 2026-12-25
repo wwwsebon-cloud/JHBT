@@ -3,7 +3,7 @@
 ```
 node tools/tierlist/tier.js quick   <작업폴더>                 # 간이 · 3,200판 · 일꾼 5 · 약 4분
 node tools/tierlist/tier.js precise <작업폴더>                 # 정밀 · 2,700경기 · 일꾼 5 · 약 6분
-python tools/tierlist/apply.py <작업폴더> <버전> <날짜>          # 반영 (TIER_SC · tier-<버전>.json · history) → make.py · shot.py
+python tools/tierlist/apply.py <작업폴더> <버전> <날짜>          # 반영 (TIER_SC · tier-<버전>.json · history) → node tools/tier-shot.js <버전>
 ```
 
 서버를 따로 켜지 않는다 (`tools/aitest/ai.js` 가 저장소를 직접 띄운 헤드리스 크롬 · 소리 끔 · 바깥 주소 차단) · 일꾼은 5개까지 (`--workers`) · 끝나면 `agg.js` 까지 돈다 · 끊겨도 같은 폴더로 다시 실행하면 이어서.
@@ -39,7 +39,7 @@ python tools/tierlist/apply.py <작업폴더> <버전> <날짜>          # 반�
 tools/tierlist/run.sh <버전> [판수=1600] [병렬=4] [부트스트랩=100]
 ```
 
-로컬 서버(8766)를 켜고 → 헤드리스 크롬 일꾼 여러 개가 판을 나눠 돌리고 (`run.js` + `harness.js`) → 집계 (`agg.js`) → 반영 (`apply.py`) → 티어표 인포그래픽 (`make.py` · `shot.py`) 까지 한 번에 한다.
+로컬 서버(8766)를 켜고 → 헤드리스 크롬 일꾼 여러 개가 판을 나눠 돌리고 (`run.js` + `harness.js`) → 집계 (`agg.js`) → 반영 (`apply.py`) → 티어표 인포그래픽 (`tools/tier-shot.js`) 까지 한 번에 한다.
 Firebase 등 바깥 주소는 막는다. 1,600판 · 병렬 4개는 클라우드 4코어에서 몇 분.
 
 ## 계산 (R1 과 같음)
@@ -57,7 +57,7 @@ Firebase 등 바깥 주소는 막는다. 1,600판 · 병렬 4개는 클라우드
 | 뽑기 | 완전 무작위 (지후마다 판 수가 들쭉날쭉) | **고르게 뽑기** — 섞은 주머니에서 순서대로 꺼내 지후마다 판 수가 거의 같다 |
 | 이어서 | R2 는 콘솔 한 번 · 끊기면 처음부터 | 판 번호 = 시드 · 판마다 `t5_<일꾼>.jsonl` 에 저장 · 판 수를 늘리면 **뒤에만 더** |
 | 기록 | 승패 · 남은 체력 | + 지후별 입힌 피해 · 전투 시간 · 60초 판정 여부 (스파이 변장 · 성장 변신 뒤에도 원래 지후로 센다) |
-| 믿을 만한가 | 오차(±)만 | **안정도**: 판을 다시 뽑아 (부트스트랩) 맞췄을 때 같은 티어가 나온 비율 · 60% 아래는 「경계」 (티어표에 점선 테두리) |
+| 믿을 만한가 | 오차(±)만 | **안정도**: 판을 다시 뽑아 (부트스트랩) 맞췄을 때 같은 티어가 나온 비율 · 60% 아래는 「경계」 (티어표에 회색 승률) |
 | 지난 티어 | 없음 | 지금 `TIER_SC` 띠와 비교해 **▲ ▼ · NEW** (티어표에 표시) |
 | 반영 | R2 는 손으로 | `apply.py`: `index.html` 의 `TIER_SC` · `infographics/tier-<버전>.json` · `history/<버전>.json` · `.txt` |
 

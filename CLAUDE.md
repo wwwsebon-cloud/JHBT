@@ -66,8 +66,8 @@
 - 화면: 업데이트 창 왼쪽 `pnxPop` · ui4 패치노트 페이지 `pnxPage` (u3 창 `pnx`) · 본문 `pnxBody` · CSS `px-` · `.pnx` · `.pxm`.
 
 ## 인포그래픽 (`infographics/`)
-- **새 디자인 준비 중 (2026-12-25)**: 지금 그림은 옛 ui4 모양 + 글씨가 폰에서 약 5px → 브리프 `docs/infographic/brief.md` · 사용자가 `/design` 으로 시안 (내가 대신 켤 수 없는 스킬) → 확정한 뒤 `docs/next.md` 「인포그래픽 새 디자인」대로 구현 · 그전까지는 아래 방법 그대로.
-- **R3.13~ 패치노트 인포그래픽 = 게임 안 패치노트 화면 그대로**: `node tools/pn-shot.js [버전]` → `infographics/today-<날짜>.png · -2.png …` (1080 × 1350 · `pnxShot` 이 칸이 장 사이에서 잘리지 않게 밀어 둔다 · 서버 불필요 · 한 장이면 세로 가운데) → 커밋 · 푸시 → `post-patch.js --day`. 딸깍 패치기 인포그래픽 버튼도 새 형식이면 이것. 아래 덱 · 클래식 순서는 예전 형식 (R3.12 까지) · 티어표용.
+- **지금 디자인 (2026-12-25 확정 · 시안 https://claude.ai/artifact/8MjXWCLjs81UvcUx8cVnDn · 값과 이유 `docs/infographic/README.md`)**: 흰 종이 + 큰 검은 글씨 (글꼴 페이퍼로지 · `tools/info/fonts`) + 평평한 색 · 테두리 없는 손그림. **게임 테마 (광택 판 · 외곽선 글씨 · 둥근 카드 · 알약) 로 되돌리지 않는다** (사용자: AI 티가 나서 구리다) · 밸런스는 초록 · 빨강 칸을 **지후별로** 묶는다 (상향 · 하향으로 나누지 않는다) · 틀은 `tools/info/sheet.html · sheet.js` 하나 (글 높이를 재서 10장 안으로 저절로 나눈다).
+- **패치노트**: `node tools/pn-shot.js [버전]` → `infographics/today-<날짜>.png · -2.png …` (1080 × 1350 · 서버 불필요 · 「⚠ 넘친 곳」 이 나오면 고친다) → 커밋 · 푸시 → `post-patch.js --day` · 딸깍 패치기 버튼도 이것. **티어표**: `node tools/tier-shot.js <버전>` → `tier-<버전>.png · -2 · -3 · -4` + 이은 한 장 `-all.png`. 신규 지후 표지는 `지후초상화/<이름> 지후 (등급).PNG` 큰 원본을 쓴다 (없으면 게임 그림 256). 아래 덱 · 클래식 순서는 예전 형식 (R3.12 까지) 용.
 - **순서** (로컬 서버를 켠 뒤): `node infographics/extract.js` → `node infographics/notes2json.js <버전>` → (덱 JSON 손보기) → `python infographics/make.py infographics/<버전>.json` → `CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" python infographics/shot.py "infographics/<버전>*.html"`. 파이썬 출력이 cp949 오류면 `PYTHONIOENCODING=utf-8`.
 - **build 마다 만들지 않는다** — 하루의 마지막에 그날 총정리 `today-<날짜>.json` 하나로. build 덱이 없으니 공지도 `post-patch.js --day` 로 (「공지 올리기」의 build 덱 합치기는 덱이 있는 날만).
 - **덱 레이아웃 (기본)**: 흰 바탕 · 1080 × 1350 (4:5) 여러 장 (`build_deck`) · 표지 (버전 · 「오늘 바뀐 것 N가지」 · 「그 밖에」 칩 10개까지) → **큰 사건 두 개씩 한 장** (`"headlines": [{title, icon, color: orange|blue|purple|green|yellow, lead, points: [{big, small}] 4개까지, chars}]` · **ink 색은 한글이 안 읽혀 쓰지 않는다**) → 밸런스 타일 (`"tiles"` · 3열 × 11줄 · 넘치면 「(계속)」 장) → 「그 밖에」 (`"more": [{icon, title, line}]`). 큰 사건은 내가 고른다 (같은 주제를 묶는다). 예: `infographics/R3.7.json` · `today-2026-11-25.json`. 예전 남색 한 장은 JSON 에 `"layout": "classic"` · `shot.py` 는 `info-height` 가 있으면 자르지 않는다. **인스타그램 캐러셀은 10장까지.**
@@ -77,7 +77,7 @@
 - **신규 지후**: `node infographics/notes2json.js <버전> --new` → make · shot. **새 지후는 `make.py` 의 `NAMES` 와 `infographics/portraits.json` 에도 넣는다** (안 넣으면 초상화가 빈 원).
 - 🛡 · 🆕 처럼 그림 글꼴에 없는 이모지는 빈칸으로 나온다 → 다른 이모지로.
 - **하루 총정리** `today-<날짜>.json` (사용자가 오늘은 끝 · 잔다 · 총정리하라고 할 때 · 새 모드는 최종 상태 · 밸런스는 `node infographics/balance-sum.js <처음> <마지막>` 결과에서 고친 타일 · 지저분한 지후는 `balance-sum.js` 안 `OVERRIDE`).
-- **티어표**: `"type": "tierlist"` · `infographics/tier-<버전>.json`.
+- **티어표 자료**: `infographics/tier-<버전>.json` (`apply.py` 가 쓴다) → `node tools/tier-shot.js <버전>`.
 - **게임 스크린샷을 넣지 않는다** (`"shots"` 안 씀). 리눅스에서는 `CHROME` 에 `--no-sandbox` 래퍼.
 
 ## 공지 올리기 (디스코드 · Threads · 인스타그램)
@@ -94,7 +94,7 @@
 - **「딸깍 패치」 탭**: 지후 검색 → 기본 스탯 · 토큰 · 상수 · 도우미 함수 · 필살기의 숫자와 설명 글 (passive · skill.desc · CHAR_INFO · 랭크 S) → 고치면 글자 위치 그대로 넣고 (`core.js` `apply`) → 주석 · 문법 검사 (실패하면 되돌림) → 잠수함 / build +1 (그날 패치노트에 「추가 패치 (build N)」) / 새 버전 → main 커밋 → (푸시).
   - 숫자 이름은 앞뒤 코드로 짐작 (`guess` · 줄임말 `ABBR`) · 사용자가 이름을 누르면 바꿔 `tools/patcher/labels.json` 에 저장 (커밋한다).
   - 지후의 도우미는 「이 지후 근처에서만 쓰는 이름」 (함수 10번 · 상수 45번 이하 · 두 단계) → 공용 함수 숫자는 안 나온다 (일부러).
-- **「배포 · 공지」 탭** (`jobs.js` · 한 번에 하나 · 기록을 0.7초마다 가져감): 지금 상태 (버전 · 안 올린 커밋 · 커밋 안 된 파일 · 인포그래픽 미리보기) · 한 번에 (인포그래픽 → 커밋 → 푸시 → 규칙) · 인포그래픽 (**자동판 = notes2json 남색 클래식** · 이미 있으면 「덮어쓰기」를 켜야 다시 · 내가 만든 덱이면 끈 채로) · 푸시 · 규칙 (차이 보기 / 게시) · 공지 (디스코드 · Threads · 인스타 · 하루 총정리 → **미리보기를 본 뒤에만 「이대로 올리기」**) · 티어리스트 (**정밀 · 간이** 고르기 · 「바뀐 지후만」 (기본 켬 · 지난 정밀 폴더 `tools/patcher/tier-last.json` (git 밖) 로 `--reuse`) · 일꾼 5개까지 · `tools/tierlist/tier.js` · apply · make · shot · 커밋 · 예상 시간과 완성 시각 · 속도 기록 `tools/patcher/tier-rate.json` (git 밖) · 없으면 `TIER_DEF`).
+- **「배포 · 공지」 탭** (`jobs.js` · 한 번에 하나 · 기록을 0.7초마다 가져감): 지금 상태 (버전 · 안 올린 커밋 · 커밋 안 된 파일 · 인포그래픽 미리보기) · 한 번에 (인포그래픽 → 커밋 → 푸시 → 규칙) · 인포그래픽 (**자동판 = notes2json 남색 클래식** · 이미 있으면 「덮어쓰기」를 켜야 다시 · 내가 만든 덱이면 끈 채로) · 푸시 · 규칙 (차이 보기 / 게시) · 공지 (디스코드 · Threads · 인스타 · 하루 총정리 → **미리보기를 본 뒤에만 「이대로 올리기」**) · 티어리스트 (**정밀 · 간이** 고르기 · 「바뀐 지후만」 (기본 켬 · 지난 정밀 폴더 `tools/patcher/tier-last.json` (git 밖) 로 `--reuse`) · 일꾼 5개까지 · `tools/tierlist/tier.js` · apply · tier-shot · 커밋 · 예상 시간과 완성 시각 · 속도 기록 `tools/patcher/tier-rate.json` (git 밖) · 없으면 `TIER_DEF`).
 - 시험은 다른 포트로: `PORT=8798 NO_OPEN=1 node tools/patcher/server.js` · 적용 시험은 worktree 에서 `JHBT_BRANCH=<브랜치>` (main 이 아닌 브랜치 허용) · 진짜 게시 · 공지 버튼은 시험에서 누르지 않는다 (미리보기 · `--dry` 만).
 
 ## 큰 작업 나누기 (세션 · 브랜치)
@@ -121,7 +121,7 @@
 - 스크린샷 · 시험 PNG 는 **scratchpad 에** 저장 (저장소에 떨어지면 커밋에 섞인다 · `git status` 확인).
 
 ## 시뮬 · 티어
-- **간이 · 정밀 두 가지** (R3.10 · `tools/tierlist/README.md` 맨 위): `node tools/tierlist/tier.js quick <폴더>` (한 판 5:5 · 약 4분) · `node tools/tierlist/tier.js precise <폴더>` (**한 경기** · 토큰 · 라운드를 넘어 쌓이는 능력 반영 · 적응형 표본 · 2,700경기 약 6분) → 끝나면 agg 까지 → `python tools/tierlist/apply.py <폴더> <버전> <날짜>` → make · shot. 서버를 안 켠다 · **일꾼 5개까지** (사용자 허용 · 12개는 PC 가 멈췄다) · 이어하기 됨. 공개 티어표는 정밀.
+- **간이 · 정밀 두 가지** (R3.10 · `tools/tierlist/README.md` 맨 위): `node tools/tierlist/tier.js quick <폴더>` (한 판 5:5 · 약 4분) · `node tools/tierlist/tier.js precise <폴더>` (**한 경기** · 토큰 · 라운드를 넘어 쌓이는 능력 반영 · 적응형 표본 · 2,700경기 약 6분) → 끝나면 agg 까지 → `python tools/tierlist/apply.py <폴더> <버전> <날짜>` → `node tools/tier-shot.js <버전>`. 서버를 안 켠다 · **일꾼 5개까지** (사용자 허용 · 12개는 PC 가 멈췄다) · 이어하기 됨. 공개 티어표는 정밀.
 - **Node 엔진 (2026-12-07 · 기본)**: 일꾼은 크롬이 아니라 Node 프로세스 (`sim-worker.js` · `sim-pool.js` `simWorker` · 게임 스크립트를 가짜 DOM (`sim-node.js` · 모든 것을 삼키는 Proxy · 타이머 없음) 위에서 `vm.runInThisContext` · 일꾼 약 120MB · 0.2초에 켜짐 · 결과는 크롬과 같다 · 크롬보다 약 2배 빠름) · 우선순위 「낮음」 · 일꾼 수 `autoWorkers` (요청 · CPU−2 · 남은 메모리 −1.5GB) · 예전 크롬은 `--engine chrome`. **sim 프로세스 안에서는 `console.log` 가 게임 것으로 바뀐다** → `process.stdout.write`. 가짜 DOM 에서 새 오류가 나면 `makeStub` 에 그 모양을 더한다.
 - **바뀐 지후만 다시 재기** (`--reuse <지난 폴더>` · ⑤): 지후 지문 `tools/tierlist/fp.js` (정의 · 랭크 S · 토큰 · 그 지후만 쓰는 도우미 · 모든 정밀 실행이 `fp.json` 을 남긴다) 가 같은 지후 10기로만 된 지난 경기를 가져온다 · 그중 60경기를 지금 코드로 다시 돌려 95% 이상 같아야 쓴다 (엔진 · 봇이 바뀌면 전체) · 새 경기는 `--max-new` (바뀐 지후 × 100 · 400 이상).
 - **결정성**: 경기 결과가 같은 일꾼의 앞 경기에 따라 달라지면 안 된다 → 라운드 열쇠 (`rk:round`) 로 지우는 상태 (화산재 `vAsh` · 태극 `tgQ` · 세금 `tax` …) 는 `matchBase` · `tlgFight` · `harness.js` 에서 비운다 · 시각에 따라 바뀌는 값 (동전 시세 `S.coinSlot`) 은 시드로 · 확인은 일꾼 수를 바꿔 같은 300경기가 모두 같은지.

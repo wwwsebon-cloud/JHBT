@@ -286,7 +286,7 @@ def build(d):  # → [html, ...] (장마다 하나)
     if d.get('type') == 'newchars':
         return build_new(d)
     if d.get('type') == 'tierlist':
-        return build_tier(d)
+        sys.exit('티어표는 새 디자인으로 찍는다: node tools/tier-shot.js <버전>')
     if d.get('layout', 'deck') == 'deck':  # 2026-11-24 리디자인: 흰 바탕 · 4:5 카드 여러 장 (예전 한 장 레이아웃은 "layout": "classic")
         return build_deck(d)
     w, cols = int(d.get('width', 1080)), int(d.get('cols', 1))
@@ -550,24 +550,6 @@ def build_new(d):
 def short(n):
     if n in ('트리아지후',): return n  # 이름 자체에 지후가 붙은 지후 (R3.2)
     return re.sub(r' ?지후$', '', n or '') or n
-
-
-def tier_card(c):  # 초상화 · 이름 · 표시 승률
-    wr = f'<small>{c["wr"]:.1f}%</small>' if c.get('wr') is not None else ''
-    mv = {'up': '<i class="mv up">▲</i>', 'up2': '<i class="mv up up2">▲▲</i>', 'down': '<i class="mv down">▼</i>', 'down2': '<i class="mv down down2">▼▼</i>', 'new': '<i class="mv new">NEW</i>'}.get(c.get('mv'), '')
-    tk = f'<i class="tk">{int(c["tok"])}</i>' if (c.get('tok') or 0) >= 5 else ''  # 2026-11-17: 토큰 5 이상 딱지 (세도 괜찮다)  # R2.22.2: 지난 티어보다 오름 · 내림 · 처음
-    un = ' unsure' if c.get('unsure') else ''  # 판을 다시 뽑으면 티어가 자주 바뀌는 경계 지후
-    return f'<div class="tc r-{c.get("rarity", "")}{un}"><span class="pp">{pic(c["id"])}{tk}{mv}</span><b>{e(short(c.get("name") or NAMES.get(c["id"], c["id"])))}</b>{wr}</div>'
-
-
-def build_tier(d):
-    rows = []
-    for t in d['tiers']:
-        cards = ''.join(tier_card(c) for c in t['ids'])
-        rows.append(f'<div class="tr {({"A+": "Ap", "?": "Q", "1": "t1", "2": "t2", "3": "t3", "4": "t4", "5": "t5", "6": "t6"}).get(t["t"], e(t["t"]))}"><div class="tl2"><b>{e(t["t"])}</b><small>{len(t["ids"])}기</small></div><div class="ps">{cards}</div></div>')
-    note = f'<p class="tnote">{e(d["note"])}</p>' if d.get('note') else ''
-    top = [c['id'] for c in d['tiers'][0]['ids'][:5]] if d['tiers'] else None
-    return [doc(d, int(d.get('width', 1920)), head(d, '', top) + ''.join(rows) + note, '', 'dark')]
 
 
 def main():
