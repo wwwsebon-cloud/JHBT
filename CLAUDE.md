@@ -442,6 +442,7 @@
 
 ## 최근 변경 (R4.9 · 2026-12-25 · build 1~6)
 - **앱으로 켰는지는 `appStandalone()` 하나로만** (build 6 · 페이지를 켠 순간의 값 `window.__app0`): 웹도 첫 터치에 전체 화면이 되면 `display-mode: fullscreen` 이 참이라, 그때그때 재면 웹을 앱으로 착각한다 (메뉴 「APK 받기」 가 사라졌다).
+- **모집하는 아이템 (`ITEMS` 의 `use`) 을 새로 만들면 `U2_TIX` 에도 한 줄** (build 6 · 납치 화면의 「뽑기권」 목록 · 빠지면 가방에만 보여 「안 들어왔다」 는 제보가 온다).
 - **유물 레벨은 개수로 저절로 안 오른다** (build 3 · 사용자): 레벨은 `profile.artL` · 늘 `artLv(id)` 로 읽는다 · 모은 개수는 갈 수 있는 한도 (`artCap(id)`) 일 뿐이고 올리기는 `artUp(id)` = 골드 `ART_G[다음 레벨]` · `artL` 이 없는 기록은 `artLvs()` 가 그때 레벨로 한 번 만든다 (쓰던 사람의 레벨은 그대로) → 시험에서 `profile.art` 를 직접 넣으면 `delete profile.artL`.
 - **이벤트 창은 `e5Draw`** (build 3 · ui5 의 폰 · PC 공용 · `#evHub.e5 .e5w` · 값과 누르는 일은 예전 `data-wn` · `data-evt` 그대로): 새 이벤트 화면은 `e5…` 함수 하나 (`[몸통, 바닥 버튼]` 을 돌려줌) + `E5_T` 제목 + `e5Bg` 언덕 높이 · 예전 `wnHub` · `WN_V` 는 `?ui5=0` 에서만 · 폰 로비 자리 `ptSpots` · 납치 `ptRecruit` · 소식 `ptNw` 는 `docs/portrait/README.md` 「새 화면」.
 - **소식 · 동접 맞추기** (build 3): 소식 구독 `newsWatch(true)` 는 끊기면 3초 → 60초로 늘려 가며 다시 붙고 화면을 내렸다 오면 바로 다시 붙는다 · 접속자 수는 `nowc/all` 하나를 모두가 지켜보며 나눠 센다 (`nowShare` · `nowPut` · 사람이 많을수록 한 사람은 드물게 = 읽기는 그대로) · **규칙 게시 필요** (`nowc` · 게시 전이면 예전처럼 각자 60초).

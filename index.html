@@ -8502,6 +8502,7 @@ html body.u5-on #intro.tli .tli-bn.e { bottom: 0; -webkit-mask-image: linear-gra
 .u4.u5 .u5-bans .u5-btn .p { border-color: var(--u5-yo); }
 .u4.u5 .u5-bans .p img { width: 100%; height: 100%; object-fit: contain; }
 .u4.u5 .u5-rcb { flex: 1; min-height: 0; overflow: hidden; color: #fff; }
+.u4.u5 .u5-rcb .ft .tks { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 8px; } .u4.u5 .u5-rcb .ft .u5-btn { flex: none; white-space: nowrap; } /* R4.9 build 6: 모집권이 많으면 버튼이 찌그러졌다 → 위로 줄바꿈 */
 .u4.u5 .u5-rcb .st { position: absolute; inset: 0; border-radius: 9px; background: repeating-linear-gradient(-35deg, rgba(255, 255, 255, .07) 0 18px, transparent 18px 46px); }
 .u4.u5 .u5-rcb .hero { position: absolute; right: 105px; top: 50%; width: 300px; height: 300px; margin-top: -170px; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 8px rgba(255, 255, 255, .25); }
 #ui2.u3mob .u4.u5 .u5-rcb .hero { right: 85px; width: 220px; height: 220px; margin-top: -132px; }
@@ -19603,10 +19604,9 @@ body.pt-on #ui2 .u4.u5.pt .ban.nw { border-color:#a30f33; background:repeating-l
               <sc-if value="{{ u5.sh.rc.cu }}"><button type="button" onClick="{{ u5.sh.rc.cuGo }}" class="u5-btn g cug">{{ u5.sh.rc.cuT }}</button></sc-if>
             </div>
             <div class="ft">
-              <button type="button" onClick="{{ u5.sh.rc.mileGo }}" class="u5-btn g mile">마일리지 샵<b>M {{ u5.sh.rc.mileN }}</b></button>
+              <div class="tks"><button type="button" onClick="{{ u5.sh.rc.mileGo }}" class="u5-btn g mile">마일리지 샵<b>M {{ u5.sh.rc.mileN }}</b></button>
               <sc-for list="{{ u5.sh.rc.tix }}" as="t"><button type="button" onClick="{{ t.go }}" class="u5-btn g mile">{{ t.t }}<b>×{{ t.n }}</b></button></sc-for>
-              <span class="u5-wt nt">중복은 조각이 돼요</span>
-              <span class="u5-grow"></span>
+              <span class="u5-wt nt">중복은 조각이 돼요</span></div>
               <sc-for list="{{ u5.sh.rc.btns }}" as="p">
                 <button type="button" onClick="{{ p.go }}" class="{{ p.cls }}"><span class="u5-ttl">{{ p.t }}</span><span class="c"><span>{{ u5.ic.gemS }}</span><b class="u5-wt">{{ p.c }}</b></span></button>
               </sc-for>
@@ -40105,6 +40105,7 @@ const PATCH_NOTES = [
       { t: '받는 룬 효과 창이 잘리던 문제' },
       { t: '휴대폰 납치에서 전투 미리보기가 안 나오던 문제' },
       { t: '메뉴에서 앱 받기 버튼이 사라지던 문제' },
+      { t: '납치 화면에 랜덤 전설 모집권이 안 보이던 문제' },
     ] },
   ] },
   { v: 'R4.8', date: '2026.12.24', title: '신규 지후 4종 · 휴대폰은 이제 세로 화면', build: [1, 7], hl: [{ t: '신규 지후 4종', s: '지후함수 · 지와와 백작 외' }, { t: '새 전투 엔진', s: '덜 막히고 더 묵직하게' }, { t: '휴대폰 세로 화면', s: '로비부터 전투까지' }, { t: '튜토리얼 새 안내', s: '손가락과 그림으로' }], sections: [
@@ -46233,7 +46234,7 @@ function ptRecruit(R) { /* 납치 (R4.9 build 3 새 디자인): 광고하는 지
   const tix = R.tix || [], tn = tix.reduce((a, t) => a + (parseInt(String(t.n).replace(/\D/g, ''), 10) || 0), 0); if (!tix.length) s.ptrx = false;
   return { bans: (R.bans || []).map(b => ({ t: b.t, go: () => { s.ptpv = ''; s.ptrc = ''; s.ptrt = ''; b.go(); }, pr: String(!!b.on), c: b.on ? 'on' : '' })), h, old: !h, src: std || R.cu ? '' : R.hero || on.src || '', cr: std || R.cu ? ptCrowd(4, 9) : null, su: h ? R.sub : '', sb: m ? '' : R.sub,
     pk: L.length > 1 ? L.map(x => ({ n: shortName(x), src: u2Img(skinKey(x)), st: ptSig(x), pr: String(x === id), c: x === id ? 'on' : '', go: () => u2Set({ ptrc: x, ptrt: '' }) })) : null, bar: m ? `${Math.max(1, m[2] - m[1])}회 안에 전설 확정` : '', bw: m ? Math.min(100, m[1] / m[2] * 100).toFixed(1) + '%' : '0%',
-    odds: (R.odds || []).slice().reverse().map(d => { const t = String(d.t), i = t.lastIndexOf(' '); return { n: i > 0 ? t.slice(0, i) : t, v: i > 0 ? t.slice(i + 1) : '', cls: d.cls }; }), cuGo: R.cu ? R.cuGo : null, tixN: String(tn), tixGo: tix.length && !R.cu ? () => u2Set({ ptrx: true }) : null, twX: () => u2Set({ ptrx: false }), tw: s.ptrx ? tix.map(t => ({ t: t.t, n: t.n, ic: { html: u5Ic((({ 영웅: 'tke', 전설: 'tklr', 하급: 'bxl', 중급: 'bxm', 상급: 'bxh' })[t.t]) || '', 34) || u5It(t.t, 34) || u5Ic('p10', 34) }, go: () => { s.ptrx = false; t.go(); } })) : null,
+    odds: (R.odds || []).slice().reverse().map(d => { const t = String(d.t), i = t.lastIndexOf(' '); return { n: i > 0 ? t.slice(0, i) : t, v: i > 0 ? t.slice(i + 1) : '', cls: d.cls }; }), cuGo: R.cu ? R.cuGo : null, tixN: String(tn), tixGo: tix.length && !R.cu ? () => u2Set({ ptrx: true }) : null, twX: () => u2Set({ ptrx: false }), tw: s.ptrx ? tix.map(t => ({ t: t.t, n: t.n, ic: { html: u5Ic((({ 영웅: 'tke', 하급: 'bxl', 중급: 'bxm', 상급: 'bxh' })[t.t]) || '', 34) || u5It(t.t, 34) || u5Ic('p10', 34) }, go: () => { s.ptrx = false; t.go(); } })) : null,
     btns: (R.btns || []).map(b => ({ t: String(b.t).replace(/ 납치$/, ''), c: b.c, gem: !/무료/.test(b.c), go: b.go, x: (/ big/.test(b.cls) ? ' big' : '') + (/tut-hot/.test(b.cls) ? ' hot tut-hot' : '') })) }; }
 function ptPatch() { /* 패치노트: 버전 하나를 문서처럼 (자료는 pnxNorm 그대로) */
   const s = UI2.st, n0 = PATCH_NOTES.find(x => x.v === s.u3pv) || PATCH_NOTES[0], n = pnxNorm(n0), open = !!s.ptpn, pic = id => `<img src="${u2Img(id)}" alt="" loading="lazy">`, li = (t, d) => `<li><span>${esc(t)}${d ? ` <small>${esc(d)}</small>` : ''}</span></li>`, sm = (t, x) => `<h4>${esc(t)}</h4>${x}`, ul = x => `<ul>${x}</ul>`;
@@ -48696,7 +48697,7 @@ function u2Preset(n) { // 덱 프리셋 1 · 2 · 3 (R2.12): profile.deck 은 �
   u2Decks(); if (n === profile.preset) return; profile.decks[profile.preset] = profile.deck; profile.preset = n; profile.deck = profile.decks[n] || (profile.decks[n] = []); save(); mqCheck(); u2Toast(`덱 ${n} · ${profile.deck.length} / 5`);
 }
 const u2Btn = kind => ({ gold: ['#ffc94a', '#3b2600', '#c98a1c'], mint: ['#53d3c0', '#08342e', '#2a9483'], dia: ['#7cc8ff', '#0b2a45', '#3f8fcf'], off: ['#3b466b', '#9aa3bf', '#252d48'] })[kind];
-const U2_TIX = { pull10: ['#ffc94a', '10회'], epicTicket: ['#b26bff', '영웅'], legendPick: ['#ffc21a', '전설'], testKit: ['#9aa3bf', '임테기'], boxLow: ['#4f9dff', '하급'], boxMid: ['#b26bff', '중급'], boxHigh: ['#ffc21a', '상급'] };
+const U2_TIX = { pull10: ['#ffc94a', '10회'], epicTicket: ['#b26bff', '영웅'], legendRand: ['#ffc21a', '랜덤 전설'], legendPick: ['#ffc21a', '선택 전설'], testKit: ['#9aa3bf', '임테기'], kitPro: ['#9aa3bf', '고급 임테기'], /* R4.9 build 6: 랜덤 전설 모집권 · 고급 임테기가 빠져 있어 납치 화면에 안 보였다 · 모집하는 새 아이템은 여기에도 */ boxLow: ['#4f9dff', '하급'], boxMid: ['#b26bff', '중급'], boxHigh: ['#ffc21a', '상급'] };
 const u2Svg = (c, t) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="rotate(-12 32 32)"><path d="M6 18h52v9a5 5 0 0 0 0 10v9H6v-9a5 5 0 0 0 0-10z" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="3" stroke-linejoin="round"/><text x="34" y="38" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="900" fill="#141826">${t}</text></g></svg>`);
 async function u2After(fn) { await fn(); const m = ($('shopMsg') || {}).textContent; if (m) { u2Toast(m); shopMsg(''); } else u2Render(); } // 상점 동작 뒤 메시지는 토스트로
 
