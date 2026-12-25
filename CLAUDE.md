@@ -236,6 +236,11 @@
 - **전장 카메라 (PC 도)**: 전장은 화면 비율에 맞춰 눕힌 각도를 정한다 (`fsSolve` · `CFG.TILT_DEG` 는 더는 고정값이 아니다) · 세로는 90도 돌려 그리니 화면에서 위로 띄우는 이펙트는 `fxAt(…, ...fxUp(u, 거리))` · 세로 전투 HUD 는 `#ptH` (`docs/portrait/README.md` 「전장 맞춤」).
 - 지금 PC · 가로 폰 화면의 ui5 칸 (value 이름 · `u5Qs` · `u5Att` · `u4.gm` · `u3.menu` 의 이름) 을 바꾸면 세로 시험도 돌린다.
 
+## PC 새 화면 (2026-12-25~ · 세로 디자인을 PC 가로로 · 만드는 중 · 확정 값 `docs/pc/README.md` · 진행 `docs/next.md`)
+- 스위치 `window.PCW_GO` (0 = 유저에게 안 보임) · 확인 `?ai=1&pcw=1` · 판정은 `pcwOn()` 하나로 · 옮긴 탭은 `pcwBg` · 템플릿 `uiCTpl` (`data-pc`) · 값 `pcwExtra` · CSS `body.pcw-on #ui2 .u4.u5.pcw` · 시험 `node tools/aitest/pcw-test.js <home|win|over|play|off>` (갈래마다 나눠 동시에).
+- 방향 (사용자): 모바일 게임을 PC 클라이언트로 낸 느낌 · 넓은 창에서는 메뉴 속 버튼을 밖으로 · **위 줄은 단순하게** (색 판은 이름 · 시즌 패스 · 재화만 · 나머지 버튼은 판 없이 몇 개만).
+- **창 부품 CSS (`.pt-win` · `.pt-q` · `.pt-mn` · `.ol` …) 는 세로와 PC 가 함께 쓴다** → 고치면 `pt-test.js` 와 `pcw-test.js` 를 둘 다.
+
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
 - 데이터 표 `RSUBJ` (과목 15) · `RSJ` (지후 → 과목) · `REX` (지후 → 전용 줄 `{ k: c0 · c1 공용 / s0… 특수, t, v, st, ok }`) 는 **`python tools/rune-gen.py --write`** 가 `docs/rune-attr-draft.md` · `docs/rune-exclusive.md` 에서 만든다 (`RUNE-DATA-BEGIN` ~ `END` 손으로 고치지 말 것) · `ok: false` 는 아직 구현 안 된 특수전용 = 뽑기에 안 나온다 · 구현된 기능 줄은 `rune-gen.py` 의 `FN` 표 (R3.17 build 7 · 세무 `taxP` · `taxD`) → `runeUnit` 이 `u.rnF` 에 값.
 - **일반 줄 17종** (R3.19 · `RUNE.U` 일반 등급 값 · `STK` 열쇠 · `STN` 이름 · 새 줄은 세 배열 끝에 · 번호를 바꾸지 않는다 = 저장된 룬): 0~4 예전 · 5 · 6 치명타 · 7~16 희귀 줄 (`RARE` 7 · 나올 무게 `RW` 0.5 · 와일드만 `WW` 0.2 · 한 룬에 같은 것 하나) · 값 = `PP[등급]` × 0.7~1.3 × `U` (12 사망 토큰은 확률 20% 안팎 · 토큰이 등급으로 `TKV`) · 13 와일드 = 모든 과목 · 전투 `u.rnL` (cp · cd · sh · ls · la · ld · hl) · 쓰러질 때 `rnDie` · 설치 할인 `rnDisc` (한도 `DCM` 50% · `tokCost(…, true)` · `df2SumCost`) · 환급 `rnRefund` (`placeAt` · `df2Summon` · 한도 `RFM` 30%) · 레벨업 `rnLvUp` / `rnDfLv` · 글 `runeLnTxt(l, r)` · 뽑기 `runeLines`.
