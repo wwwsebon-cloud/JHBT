@@ -39,6 +39,9 @@ FX = {
     'chihua:s1': ('대형견 확률 +{v}%p', 'chihua1', 10),
     'funcj:s0': ('[잉크] 피해 +{v}%', 'funcj0', 20),
     'funcj:s1': ('[불연속] SP 증가 −1', 'funcj1F', 1),
+    # R4.9 build 2
+    'chessm:s0': ('[포크] 피해 +{v}%p', 'chessm0', 25),
+    'chessm:s1': ('[희생] 횟수 +1', 'chessm1F', 1),
     # R3.19 신규 9종
     'gravj:s0': ('[과중력] +{v}초', 'gravj0', 1.5),
     'gravj:s1': ('추가 공격 +{v}%p', 'gravj1', 25),

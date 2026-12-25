@@ -431,6 +431,7 @@
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
 ## 최근 변경 (R4.9 · 2026-12-25 · build 1~2)
+- **신규 지후 체스마스터** (build 2 · `chessm` · 도우미 `// ── R4.9 build 2 체스마스터 지후 도우미` · 상수 `CMJ` · 상태 `u.cm`): 걷지 않고 (`speed: 0` · `steer` 가 늘 true) `tick` 이 한 수씩 직접 옮긴다 (움직이는 동안 `u.ghost`) · 오프닝은 배치 기록 `p.bm` (솔렘라멘트와 같은 칸 · 바뀌면 `p.bmC`) · [체크메이트] 는 `p.qn` · 사거리를 글로 보여 줄 때는 정의에 `rngT` · 이름이 `cm…` 인 새 함수를 만들 때는 겹치지 않는지 먼저 grep.
 - **두 손가락 확대 막기**: viewport `user-scalable=no` + `html, body { touch-action:pan-x pan-y }` + 맨 위 스크립트의 `gesturestart` · 두 손가락 `touchmove` 막기 (아이폰은 viewport 를 무시한다) · 시험 `pt-test.js zoom` (헤드리스에서 벌리기는 `synthesizePinchGesture` 가 안 먹혀 `dispatchTouchEvent` 두 점으로).
 - **폰 상단바 색**: `ptBarGo(ms)` 가 화면이 바뀐 순간부터 잠깐 매 프레임 `ptBar` · 새 전체 화면 창은 `body` 바로 아래에서 클래스로 켜고 끄면 저절로 따라간다.
 - **앱 받기**: 세로 메뉴 「APK 받기」 (아이폰은 「앱 설치」 · 최신 앱이면 없음) · `APK.V` 9.
