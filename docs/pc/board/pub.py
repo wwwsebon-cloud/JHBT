@@ -15,13 +15,14 @@ def f(m):
 os.makedirs('out/project',exist_ok=True)
 for p in glob.glob('out/project/*'): os.remove(p)
 for p in glob.glob('project/*'): open('out/'+p.replace('\\','/'),'w',encoding='utf-8',newline='\n').write(re.sub(r'@@([\w.-]+)@@',f,open(p,encoding='utf-8').read()))
-R=[(0,['Main','Home-Menu','Home-B']),(1140,['Home-Wide','Home-Ultra']),(2280,['Units','Shop','Shop-2','Recruit'])]; T={}
-for p in glob.glob('project/*.dc.html'): s=open(p,encoding='utf-8').read(); T[os.path.basename(p)[:-8]]=(re.search('<title>(.*?)</title>',s)[1],*map(int,re.search(r'"width":(\d+),"height":(\d+)',s).groups()))
-B={};O=[]
-for y,L in R:
-    x=0
-    for n in L: t,w,h=T[n]; B[n+'.dc.html']={'x':x,'y':y,'w':w,'h':h,'title':t,'locked':True,'is_interactive':True}; O.append(n+'.dc.html'); x+=w+80
-N={'t1':{'x':0,'y':-300,'text':'홈','kind':'title1','maxW':4000,'locked':True},'t2':{'x':0,'y':840,'text':'홈 · 창이 넓을 때','kind':'title1','maxW':3216,'locked':True},'t3':{'x':0,'y':1980,'text':'지후 · 상점','kind':'title1','maxW':5360,'locked':True},
- 'n1':{'x':3296,'y':1140,'w':460,'text':'창이 넓을수록 메뉴 속 버튼이 밖으로 나온다\n\n16 대 9: 우편 · 패치노트 · 친구 · 전투기록 · 설정\n브라우저 창: 아홉 개 모두 (메뉴 버튼은 사라짐)\n21 대 9: 퀘스트 목록 · 친구 목록 · 친구와 대전 · 경쟁전까지','fill':'gray','size':'l','locked':True}}
-json.dump({'v':3,'createdOnFiles':{'v':1,'at':datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')},'title':'지후배틀 PC 새 화면 시안','launch':{'view':'canvas'},'pages':[],'boards':B,'order':O,'notes':N,'designSystems':[]},open('out/project/canvas.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
+C=json.load(open('live-canvas.json',encoding='utf-8')) # 올리기 전에 살아 있는 canvas.json 을 읽어 여기 둔다
+T={}
+for p in glob.glob('project/*.dc.html'): h=open(p,encoding='utf-8').read(); T[os.path.basename(p)[:-8]]=(re.search('<title>(.*?)</title>',h)[1],*map(int,re.search(r'"width":(\d+),"height":(\d+)',h).groups()))
+x=0; NEW=['Lobby-1','Lobby-2','Lobby-3']
+for n in NEW:
+    t,w,h=T[n]; C['boards'][n+'.dc.html']={'x':x,'y':-1140,'w':w,'h':h,'title':t,'locked':True,'is_interactive':True}; x+=w+80
+    if n+'.dc.html' not in C['order']: C['order'].append(n+'.dc.html')
+C['notes']['t0']={'x':0,'y':-1440,'text':'로비 다른 구성안','kind':'title1','maxW':4000,'locked':True}; C['notes']['t1']['text']='홈 · 1차안'; C['notes']['t2']['text']='홈 · 1차안 · 창이 넓을 때'
+B=C['boards']; O=[n+'.dc.html' for n in NEW]
+json.dump(C,open('out/project/canvas.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 left=[p for p in glob.glob('out/project/*') if '@@' in open(p,encoding='utf-8').read()]; print('없는 그림',bad,'· 안 바뀐 자리',left,'· 보드',len(B),'· 그림',len(M)); W=os.getcwd().replace('\\','/')+'/out/project/'; print(json.dumps([{'as':'project/'+n,'path':W+n} for n in ['canvas.json','ui.css']+O]))
