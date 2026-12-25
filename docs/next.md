@@ -1,5 +1,10 @@
 # 다음에 할 일
 
+## PC 새 화면 (2026-12-25 · 시안 1차 · 사용자 확정 기다림)
+- 세로 클라이언트 디자인을 PC 가로로 다시 배치한다 (B안) · 캔버스 https://claude.ai/artifact/VmssxSauEmznb6je2gvrQT · 자리와 규칙 `docs/pc/README.md` · 원본 `docs/pc/board/`.
+- 그린 것: 홈 (16 대 9 · 메뉴 연 모습 · 덱 가운데 안 · 브라우저 창 · 21 대 9) · 지후 · 상점 두 장 · 납치. 안 그린 것: 훈장 상점 · 대전 창 · 퀘스트 · 이벤트 탭 · 전투 HUD · 결과.
+- 다음: 확정되면 홈 · 대전 창 · 메뉴 · 퀘스트부터 게임에 (스위치로 숨긴 채) → 지후 · 상점 → 나머지 창 → 전투 HUD.
+
 ## 새 화면 (2026-12-25 · 시안 확정 · 게임에 넣음 · R4.9 build 3)
 - 캔버스 https://claude.ai/artifact/1Bz2or5eXa9xuPBHvSRZqS (slug 0188959b-99b8-4f95-adcc-3f59fb9d5ae9) · 원본 `docs/portrait/board2/` · 로비 · 지후 납치 · 소식 · 겨울 이벤트 (폰 + PC) 모두 옮겼다 (`docs/portrait/README.md` 「새 화면」).
 - 남은 것: 지후 이벤트 (`cq_*`) 와 복귀 퀘스트는 머리만 새것이고 안쪽은 예전 모양 (`.e5w .old`).
