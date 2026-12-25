@@ -27741,7 +27741,7 @@ const MQ = [
   { label: '리더보드 구경하기', ev: 'lb', need: 1, rw: { gold: 2000 } },
   { label: '내일도 접속하기', state: () => !!profile.mq.day && profile.mq.day !== todayKey(), rw: { char: 'gift' } },
   { label: '게임 5연승하기', ev: 'win', need: 1, ok: () => (profile.streak || 0) >= 5, rw: { item: 'legendPick' } },
-  { label: '전설 지후 5개가 포함된 덱으로 승리하기', ev: 'win', need: 1, ok: () => !!(S.deck && S.deck.a && S.deck.a.filter(id => CHARS[id] && CHARS[id].rarity === 'legend').length >= 5), rw: { dia: 1000 } },
+  { label: '전설 지후 5개가 포함된 덱으로 승리하기', ev: 'win', need: 1, ok: () => !!(S.deck && S.deck.a && S.deck.a.filter(id => CHARS[id] && CHARS[id].rarity === 'legend' && !rentGhost(id)).length >= 5), rw: { dia: 1000 } },
   { label: '부스트 사용하기', ev: 'boost', need: 1, rw: { gold: 5000 } },
   /* R3.11 14 ~ 30 · cur / goal = 지금 상태로 판정하는 것의 진행 표시 */
   { label: '게임 10회 승리', ev: 'win', need: 10, rw: { dia: 300 } },
@@ -32556,7 +32556,7 @@ function pickTile(side, preferRow, r = rng) { // 전작 v42PickTile
   return null;
 }
 function placeAt(side, t, id) { const pc = tokOn() ? tokCost(id, side, true) : 0; S.place[side][t] = pc > 0 ? { id, lv: 1, pc } : { id, lv: 1 }; if (t3On() && side === 'a') S.place[side][t].ow = t3Cur(); /* 3:3 주인 */ /* R3.17 build 7 pc = 놓을 때 낸 토큰 (세무 지후 · 물량 비용 포함 · 놓기 전에 센다) */ if (TOK_ONCE.includes(id) && S.placedOnce) S.placedOnce[side][id] = 1; placeExtra(side, t, id); /* R3.4 build 8 */ if (rnRefund(side, t, id, pc)) { S.tok[side] = r1(S.tok[side] + pc); if (side === ME() && !S.fast) banner(`✦ 룬 · 토큰 +${tokF(pc)} 환급`); } /* R3.19 */
-  if (side === ME() && !(S.net && S.net.spec) && !(S.rent && S.rent.id === id && !S.rent.own) /* 안 가진 지후를 대표로 고르지 않게 */) { const c = profile.useCount || (profile.useCount = {}); c[id] = (c[id] || 0) + 1; } (S.fx || (S.fx = [])).push({ side, t, kind: 'drop' }); if (side === ME()) sfx('place'); if (id === 'loan') loanLend(side); }
+  if (side === ME() && !(S.net && S.net.spec) && !rentGhost(id) /* 안 가진 지후를 대표로 고르지 않게 */) { const c = profile.useCount || (profile.useCount = {}); c[id] = (c[id] || 0) + 1; } (S.fx || (S.fx = [])).push({ side, t, kind: 'drop' }); if (side === ME()) sfx('place'); if (id === 'loan') loanLend(side); }
 function placeExtra(side, t, id) { const p = S.place[side][t]; if (!p) return; // R3.4 build 8: 놓는 즉시 정하는 것들
   if (id === 'chessm' && side !== ME() && !S.net) p.bm = Math.floor(Math.random() * 3); /* 봇 체스마스터 오프닝 */ if (id === 'termj' && side !== ME() && !S.net) { p.tab = Math.floor(Math.random() * 4); p.tab2 = (p.tab + 1 + Math.floor(Math.random() * 3)) % 4; } /* 봇 터미널 탭 */ if (id === 'lament' && side !== ME() && !S.net) p.bm = slBotMode(); /* 봇 솔렘라멘트 모드 */
   if (id === 'growth' && maxLv(id) > 1) { const k = rnS(side, id, 'growth0'); if (k) { const R = S.net ? mulberry32(hashSeed(S.net.seed, 'rngrow', actKey(), side, String(t))) : Math.random; if (R() * 100 < k) { p.lv = 2; if (side === ME() && !S.fast) banner('🌱 Lv2 성장 지후!'); } } } /* R3.19 특수전용 */
@@ -33827,7 +33827,7 @@ function pull10Go(pu) { if (pu && !puOk(pu)) return; if (stWait()) { stSync(); r
 function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라인 연결이 필요해요')) return; if (pu === 'rt' && n > rentPuLeft()) return void u2Toast(rentPuLeft() ? `이 픽업은 ${rentPuLeft()}회 남았어요` : '끝난 모집이에요'); /* 서명 뒤에도 여기로 다시 들어온다 */ if (pu && !puOk(pu)) return; if (!signed && gpWant(n)) { if (nb && (free || n !== 10 || nbLeft() < n)) return; if (!free && profile.dia < pCost(n, nb, pu)) return; if (GP.on) return; return gpOpen({ n, free: free || false, nb: !!nb, pu: pu || false }); } /* R3.13 모집 공고: 5 · 10회는 서명이 끝난 뒤 (signed) 다이아를 쓴다 */ alWhy('모집 ' + n + '회' + (nb ? ' · 초보자' : '') + (free ? ' · 무료' : '') + (pu ? ' · ' + ({ rt: '단독 특종 픽업', sp: '특별 픽업', td: '오늘의 픽업', cu: '커스텀 픽업' }[pu] || (String(pu).startsWith('nw') ? '신규 픽업' : pu)) : '')); // R3.2 build 15 pu: 픽업 배너 키 // free: 10회 뽑기권 · nb: 초보자 뽑기 (10회만 · R2.20 build 5)
   if (nb && (free || n !== 10 || nbLeft() < n)) return;
   const cost = free ? 0 : pCost(n, nb, pu); /* R3.4 build 7: 5회 (커스텀 픽업) */ if (profile.dia < cost) return; if (free === 'day') { if (p10Free() <= 0) return; profile.p10f.n = (profile.p10f.n | 0) + 1; }
-  if (pu === 'rt') profile.rent.pu.n += n; profile.dia -= cost; profile.pulls += n; questAdd('gacha', n); profile.mile = (profile.mile | 0) + n; /* R3.1 build 2 마일리지 */
+  profile.dia -= cost; profile.pulls += n; questAdd('gacha', n); profile.mile = (profile.mile | 0) + n; /* R3.1 build 2 마일리지 */
   const res = [];
   for (let i = 0; i < n; i++) {
     const rnd = () => er('g:' + (nb ? 'nb' : pu || 'n')); /* R3.8 build 4 고정 시드 */
@@ -33836,6 +33836,7 @@ function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라�
     else { id = profile.pity >= CFG.PITY ? rollLegend(rnd) : rollOne(rtbGacha(artGacha()), rnd); /* R3.4 build 6 주사위 */ profile.pity = CHARS[id].rarity === 'legend' ? 0 : profile.pity + 1; }
     const isNew = grantChar(id); res.push({ id, isNew, seenBefore: !isNew });
   } // 같은 판에서 두 번째부터는 중복 (조각) · 천장
+  if (pu === 'rt') profile.rent.pu.n += n; /* 다 뽑은 뒤에 센다 (먼저 세면 마지막 횟수에서 픽업이 꺼진 채로 굴린다) */
   mqEvent('newChar', res.filter(r => r.isNew).length); { const na = res.filter(r => r.id === 'assassin').length; if (na) cqAdd('assassin', 'pull', na); } /* R4.4 암살해라! */
   { const lg = res.filter(r => CHARS[r.id].rarity === 'legend').length; if (lg) mqEvent('legPull', lg); } /* R3.11 메인 퀘스트: 전설 지후 뽑기 */
   if (!res.some(x => CHARS[x.id].rarity === 'legend')) { const top = res.filter(x => x.isNew || CHARS[x.id].rarity === 'epic').sort((a, b) => RARITY_ORDER[CHARS[b.id].rarity] - RARITY_ORDER[CHARS[a.id].rarity])[0]; if (top) postEvent('gacha', top.id, CHARS[top.id].rarity); } /* 소식: 전설이 없는 판은 하나만 (영웅 · 처음 얻은 지후) */
@@ -39491,12 +39492,12 @@ function pstMatch(win, kind, me, hist) { // endMatch: 한 판 기록
   const on = String((S.nick && S.nick[op]) || '').slice(0, 12); if (on) { s.op[on] = (s.op[on] || 0) + 1; const ks = Object.keys(s.op); if (ks.length > 40) delete s.op[ks.sort((x, y) => s.op[x] - s.op[y])[0]]; }
   const per = new Map(), lv5 = new Set(); let tot = 0;
   (S.stats || []).forEach(r => { s.rn++; s.sec += r.seconds | 0; s.longR = Math.max(s.longR, r.seconds | 0); if (r.winner === me && r.seconds > 0) s.fastR = s.fastR ? Math.min(s.fastR, r.seconds) : r.seconds;
-    r.rows.forEach(x => { if (x.side !== me || !CHARS[x.id]) return; const v = per.get(x.id) || { dmg: 0, k: 0, d: 0, n: 0 }; v.dmg += x.dealt; v.k += x.kills; v.n++; if (!x.alive) v.d++; per.set(x.id, v);
+    r.rows.forEach(x => { if (x.side !== me || !CHARS[x.id]) return; const v = per.get(x.id) || { dmg: 0, k: 0, d: 0, n: 0 }; v.dmg += x.dealt; v.k += x.kills; v.n++; if (!x.alive) v.d++; if (!rentGhost(x.id)) per.set(x.id, v); /* 빌린 지후는 팀 합계에만 */
       s.dmg += Math.round(x.dealt); s.tk += Math.round(x.taken); s.k += x.kills; if (!x.alive) s.d++; tot += x.dealt; if (x.lv >= 5) lv5.add(x.id);
-      if (x.kills > 0 && (!s.kr || x.kills > s.kr.v)) s.kr = { id: x.id, v: x.kills, at }; }); });
+      if (x.kills > 0 && !rentGhost(x.id) && (!s.kr || x.kills > s.kr.v)) s.kr = { id: x.id, v: x.kills, at }; }); });
   s.maxRn = Math.max(s.maxRn, (S.stats || []).length); s.bigM = Math.max(s.bigM, Math.round(tot)); s.lv5 += lv5.size;
   let mvp = null; per.forEach((v, id) => { if (!mvp || v.dmg > per.get(mvp).dmg) mvp = id; if (!s.hit || v.dmg > s.hit.v) s.hit = { id, v: Math.round(v.dmg), at }; });
-  (S.deck[me] || []).forEach(id => { if (!CHARS[id]) return; const c = s.c[id] || (s.c[id] = [0, 0, 0, 0, 0, 0, 0, 0]), v = per.get(id); c[0]++; c[7]++; if (W) c[1]++; if (v) { c[2] += Math.round(v.dmg); c[3] += v.k; c[5] += v.n; c[6] += v.d; } if (id === mvp) c[4]++; });
+  (S.deck[me] || []).forEach(id => { if (!CHARS[id] || rentGhost(id)) return; const c = s.c[id] || (s.c[id] = [0, 0, 0, 0, 0, 0, 0, 0]), v = per.get(id); c[0]++; c[7]++; if (W) c[1]++; if (v) { c[2] += Math.round(v.dmg); c[3] += v.k; c[5] += v.n; c[6] += v.d; } if (id === mvp) c[4]++; });
   (S.deck[op] || []).forEach(id => { if (!CHARS[id]) return; const v = s.vs[id] || (s.vs[id] = [0, 0]); v[W ? 0 : 1]++; });
 }
 const COMM_LINKS = [ // R2.16 햄버거 → 커뮤니티 (제작자 링크 홍보)
@@ -47614,7 +47615,7 @@ $('cuOk').onclick = () => { if (CU_SEL.length !== 5) return; profile.cuPick = CU
 function rentOpen() { /* 금 · 토 · 일 저녁과 신규 지후 픽업 기간 (한국 시간 · 서버 시각) */
   const now = tNow(), day = stDay(), wd = d => (d + 4) % 7, t0 = d => d * ST_DAY - ST_KST, ev = PU_NEW.ids.concat(PU_NEW.ep).some(id => CHARS[id]);
   let next = ev && PU_NEW.t0 > now ? PU_NEW.t0 : Infinity; for (let d = day; d <= day + 7; d++) { const t = t0(d) + RENT.H0 * 3600000; if (RENT.DAYS.includes(wd(d)) && t > now) { next = Math.min(next, t); break; } }
-  if (!dayReady()) return { on: false, key: '', end: 0, next };
+  if (!dayReady() || !ST.ok) return { on: false, key: '', end: 0, next }; /* 서버 시각을 모르면 닫힘 (오프라인에서는 dayReady 가 참이다) */
   if (ev && puLive(PU_NEW)) return { on: true, key: 'n' + PU_NEW.t0, end: PU_NEW.t0 + PU_NEW.ms, next };
   const k = RENT.DAYS.indexOf(wd(day)); if (k < 0 || now < t0(day) + RENT.H0 * 3600000) return { on: false, key: '', end: 0, next };
   return { on: true, key: 'w' + (day - k), end: t0(day + 1), next }; }
@@ -47622,7 +47623,8 @@ const rentHas = id => (profile.owned[id] | 0) > 0; /* owned() 는 개발자 · �
 function rentRk(id) { /* 빌리는 랭크 (0 = 못 빌림): 안 가짐 A · 가졌으면 다음 능력이 열리는 랭크 · 열릴 능력이 없으면 능력치가 오르는 랭크 */
   if (!hasKey(CHARS, id)) return 0; if (!rentHas(id)) return 1; const v = enhLv(id); if (v >= ENH_MAX) return 0;
   if (v < 3) return ENH_SKILL[id] && ENH_SKILL[id][6] ? 3 : v === 1 ? 2 : 4; return ULT[id] ? 5 : v === 3 ? 4 : 0; }
-function rentNow() { const c = profile.rent.cur, t = tNow(); return c && c.t0 <= t && t - c.t0 < RENT.MIN * 60000 ? c : null; }
+function rentNow() { const c = profile.rent.cur, t = tNow(); return c && c.t0 - t < 60000 /* 서버 시각이 조금 뒤로 고쳐질 수 있다 */ && t - c.t0 < RENT.MIN * 60000 ? c : null; }
+const rentGhost = id => !!(S && S.rent && S.rent.id === id && !S.rent.own); /* 이 판에 빌려 온, 안 가진 지후 (내 기록에 남기지 않는다) */
 function rentCan(id) { /* '' = 빌릴 수 있음 · 아니면 까닭 */
   const R = profile.rent, o = rentOpen(); if (!o.on) return 'shut'; if (!pubIds().includes(id)) return 'lim'; if (R.cur) return 'busy'; if (R.d === stDay()) return 'day'; if (R.k === o.key && R.ids.includes(id)) return 'dup'; if (!rentRk(id)) return 'rank';
   return profile.deck.filter(rentHas).length < 5 ? 'deck' : ''; }
