@@ -695,6 +695,14 @@ service cloud.firestore {
       allow update: if fnBase(day) && request.resource.data.diff(resource.data).affectedKeys().size() == 1 && fnAll(request.resource.data, resource.data);
     }
 
+    // R4.9 build 3 동접 나눠 세기: 누군가 센 접속자 수를 nowc/all 한 곳에 두고 모두가 지켜본다 (한 사람마다 1분에 한 번 세던 것을 나눠 세서 빨리 보인다) · 4초 안에는 다시 못 쓴다
+    match /nowc/{id} {
+      allow get: if id == 'all' && request.auth != null;
+      allow create, update: if id == 'all' && request.auth != null && !banned()
+        && request.resource.data.keys().hasOnly(['n', 'at']) && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 5000 && request.resource.data.at == request.time
+        && (resource == null || request.time > resource.data.at + duration.value(4, 's'));
+    }
+
     match /pulse/{userId} {
       allow list: if request.auth != null;
       allow delete: if owner(userId);   // R3.11

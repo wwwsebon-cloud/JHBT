@@ -9,7 +9,8 @@ const { loadKey, accessToken, call } = require('./sa');
 const src = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8')
   .replace(/request\.resource\.data\.(updatedAt|at|created) is timestamp/g, 'true')
   .replace(/request\.resource\.data\.(updatedAt|at|created) == request\.time/g, 'true')
-  .replace(/(^|[^.w])d.at == request.time/g, '$1true'); /* mmDoc (대기열) */
+  .replace(/(^|[^.w])d.at == request.time/g, '$1true')
+  .replace(/request\.time > resource\.data\.at \+ duration\.value\(4, 's'\)/g, 'true'); /* nowc 의 4초 간격 */ /* mmDoc (대기열) */
 
 const DB = '/databases/(default)/documents', NOW = '2026-12-01T03:00:00Z';
 const SEASON = Math.floor((Date.parse(NOW) - 1792767600000) / 1209600000) + 1;
@@ -126,6 +127,9 @@ test('주인이 새 판에 0 으로', 'ALLOW', { method: 'update', p: '/tv/u1_7'
 test('남이 0 으로 지우기', 'DENY', { method: 'update', p: '/tv/u1_7', uid: 'u2', data: { v: 0, l: 0 }, old: { v: 9, l: 3 }, mocks: opM('u2') });
 test('내 좋아요 목록', 'ALLOW', { method: 'list', p: '/tvlike/u2_u1_7', uid: 'u2', old: { u: 'u2' }, mocks: opM('u2') });
 test('남의 좋아요 목록', 'DENY', { method: 'list', p: '/tvlike/u2_u1_7', uid: 'u3', old: { u: 'u2' }, mocks: opM('u3') });
+{ const m = [mock('exists', '/bans/u1', false), mock('exists', '/admins/u1', false)], p = '/nowc/all'; /* 동접 나눠 세기 */
+  test('접속자 수 처음 쓰기', 'ALLOW', { method: 'create', p, data: { n: 12, at: 0 }, mocks: m }); test('접속자 수 고치기', 'ALLOW', { p, data: { n: 13, at: 0 }, old: { n: 12, at: 0 }, mocks: m }); test('접속자 수 읽기', 'ALLOW', { method: 'get', p, old: { n: 12, at: 0 }, mocks: m });
+  test('접속자 수 5,000 넘게', 'DENY', { p, data: { n: 5001, at: 0 }, old: { n: 12, at: 0 }, mocks: m }); test('접속자 수에 다른 칸', 'DENY', { p, data: { n: 5, at: 0, x: 1 }, old: { n: 12, at: 0 }, mocks: m }); test('접속자 수 다른 문서', 'DENY', { method: 'create', p: '/nowc/x', data: { n: 5, at: 0 }, mocks: m }); test('접속자 수 지우기', 'DENY', { method: 'delete', p, old: { n: 12, at: 0 }, mocks: m }); }
 test('LIVE 목록 읽기', 'ALLOW', { method: 'list', p: '/onair/u1', uid: 'u2', old: { n: 't', k: 'normal', pf: 'fire' }, mocks: opM('u2') });
 test('운영자가 전투기록 목록', 'ALLOW', { method: 'list', p: '/mrp/u1_7', uid: 'op', old: mr(), mocks: opM('op') });
 test('운영자가 관전 신청', 'ALLOW', { method: 'create', p: '/watch/u1', uid: 'op', data: { until: 1, at: 'x' }, mocks: opM('op') });
