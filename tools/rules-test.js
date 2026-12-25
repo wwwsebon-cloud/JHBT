@@ -191,10 +191,10 @@ test('닉네임 검열 (운영자)', 'ALLOW', { method: 'create', p: '/config/ba
 test('닉네임 검열 (일반 유저)', 'DENY', { method: 'create', p: '/config/badnick', data: { L: [], by: 'u1', at: 'x' }, mocks: opM('u1') });
 test('검열 목록 읽기', 'ALLOW', { method: 'get', p: '/config/badnick', uid: 'u2', old: { L: [], by: 'op', at: 'x' }, mocks: opM('u2') });
 test('남의 유저 방에 관전자로', 'DENY', { method: 'create', p: '/sroom/u_u1/v/u2', uid: 'u2', data: sv(), mocks: opM('u2') });
-test('내 방 채팅 (선수)', 'ALLOW', { method: 'create', p: '/sroom/u_u1/m/a', data: sm(), mocks: opM('u1') });
+test('내 방 채팅 (선수 · 채팅은 R3.14 에서 없앰)', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm(), mocks: opM('u1') });
 test('운영자 딱지 사칭', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm({ op: true }), mocks: opM('u1') });
 test('채팅 61자', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm({ x: 'ㅋ'.repeat(61) }), mocks: opM('u1') });
-test('친선전 선수 채팅', 'ALLOW', { method: 'create', p: '/sroom/m_M1/m/a', data: sm(), mocks: mM('u1') });
+test('친선전 선수 채팅 (없앰)', 'DENY', { method: 'create', p: '/sroom/m_M1/m/a', data: sm(), mocks: mM('u1') });
 test('친선전 방 관전자 목록 읽기 (선수)', 'ALLOW', { method: 'list', p: '/sroom/m_M1/v/u3', uid: 'u2', old: sv(), mocks: mM('u2') });
 
 /* R3.12 build 3 서버 점검 (config/maintenance) */
