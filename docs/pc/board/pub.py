@@ -18,11 +18,12 @@ for p in glob.glob('project/*'): open('out/'+p.replace('\\','/'),'w',encoding='u
 C=json.load(open('live-canvas.json',encoding='utf-8')) # 올리기 전에 살아 있는 canvas.json 을 읽어 여기 둔다
 T={}
 for p in glob.glob('project/*.dc.html'): h=open(p,encoding='utf-8').read(); T[os.path.basename(p)[:-8]]=(re.search('<title>(.*?)</title>',h)[1],*map(int,re.search(r'"width":(\d+),"height":(\d+)',h).groups()))
-x=0; NEW=['Lobby-1','Lobby-2','Lobby-3']
-for n in NEW:
-    t,w,h=T[n]; C['boards'][n+'.dc.html']={'x':x,'y':-1140,'w':w,'h':h,'title':t,'locked':True,'is_interactive':True}; x+=w+80
-    if n+'.dc.html' not in C['order']: C['order'].append(n+'.dc.html')
-C['notes']['t0']={'x':0,'y':-1440,'text':'로비 다른 구성안','kind':'title1','maxW':4000,'locked':True}; C['notes']['t1']['text']='홈 · 1차안'; C['notes']['t2']['text']='홈 · 1차안 · 창이 넓을 때'
-B=C['boards']; O=[n+'.dc.html' for n in NEW]
+C['pages']=[{'id':'now','name':'지금 시안'},{'id':'old','name':'안 쓰는 안'}]
+for n in ['Lobby-1','Lobby-2','Lobby-3','Home-B']: C['boards'][n+'.dc.html']['page']='old'
+C['notes']['t0'].update(page='old',maxW=5360); C['boards']['Home-B.dc.html'].update(x=4080,y=-1140)
+t,w,h=T['Home-Top']; C['boards']['Home-Top.dc.html']={'x':2720,'y':0,'w':w,'h':h,'title':t,'locked':True,'is_interactive':True}
+if 'Home-Top.dc.html' not in C['order']: C['order'].append('Home-Top.dc.html')
+C['notes']['t1']['text']='홈'; C['notes']['t2']['text']='홈 · 창이 넓을 때'; C['notes']['n1']['text']='위 줄은 모든 탭과 창에서 같은 모양\n\n16 대 9: 우편 · 패치노트 · 메뉴\n브라우저 창: 친구 · 전투기록까지\n21 대 9: 옆에 퀘스트 목록과 친구 목록'
+B=C['boards']; O=[n+'.dc.html' for n in ['Main','Home-Menu','Home-Top','Home-Wide','Home-Ultra','Units','Shop','Shop-2','Recruit']]
 json.dump(C,open('out/project/canvas.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 left=[p for p in glob.glob('out/project/*') if '@@' in open(p,encoding='utf-8').read()]; print('없는 그림',bad,'· 안 바뀐 자리',left,'· 보드',len(B),'· 그림',len(M)); W=os.getcwd().replace('\\','/')+'/out/project/'; print(json.dumps([{'as':'project/'+n,'path':W+n} for n in ['canvas.json','ui.css']+O]))

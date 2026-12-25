@@ -21,13 +21,23 @@ def friends(x,y,w,h):
     F=[('chessm','민트초코봉봉','온라인','친선전'),('bat','낭만닥터','온라인','친선전'),('fire','김밥천국','게임 중','관전'),('cactus','붕어빵장수','게임 중','관전')]; O=[('jaws','새벽세시','오프라인'),('soju','퇴근시켜줘','오프라인')]
     f=''.join(f'<div class="fr">{tile(p,42)}<span style="flex:1">{n}<small style="color:#1d7a3a">{s}</small></span><button type="button" class="ys" style="{"background:#66b5fe;box-shadow:inset 0 -3px 0 #2f6fbf;color:#0f2a52" if b=="관전" else ""}">{b}</button></div>' for p,n,s,b in F)+''.join(f'<div class="fr" style="background:#f7f8f9">{tile(p,42)}<span style="flex:1;color:#5a6068">{n}<small>{s}</small></span></div>' for p,n,s in O)
     return f'<section class="ab pn c" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;padding:14px 13px;gap:7px"><div class="r" style="justify-content:space-between;padding:0 3px 2px"><b style="font-size:18px">친구 4명 접속 중</b><span style="font-size:13px;color:#5a6068">6 / 30</span></div>{f}</section>'
-def menu(x,y,L): return f'<div class="ab mu" style="left:{x}px;top:{y}px;width:200px">'+''.join(f'<button type="button"><span style="width:38px;display:flex;justify-content:center">{ic(n,33)}</span>{ol(n)}</button>' for n in L)+'</div>'
-def home(f,t,W,btn,var='a',more=''):
+def menu(x,y,L): return f'<div class="ab mu" style="left:{x}px;top:{y}px;width:200px">'+''.join(f'<button type="button" style="position:relative">{dot("2","right:-7px;top:-9px") if n=="친구" else ""}<span style="width:38px;display:flex;justify-content:center">{ic(n,33)}</span>{ol(n)}</button>' for n in L)+'</div>'
+BUR='<svg viewBox="0 0 24 24" width="31" height="31" fill="none" stroke="#1f2227" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+def fi(n,d='',go=''): return f'<button type="button"{f" data-go={chr(34)}{go}{chr(34)}" if go else ""} class="fi">{BUR if n=="메뉴" else ic(n,31)}<span>{n}</span>{(dot(d,"right:2px;top:-7px") if d!="1" else dot("","right:7px;top:-4px")) if d else ""}</button>'
+def hdB(btn): # 판 없이 그림과 글만
+    v=lambda p,t,s=30:f'<button type="button" class="v">{im(p,s)}{t}</button>'
+    return f'''<header class="h3"><button type="button" class="me" style="margin-left:7px">{rke(44)}<span><b>세본</b><small>랭크 21</small></span></button><span style="width:26px"></span>{v('i-trophy','1,044')}<span style="width:24px"></span>{v('i-p10','시즌 패스 14',34)}<span style="flex:1"></span>{v('i-gem','207,191')}<span style="width:22px"></span>{v('i-gold','12,493,468')}<span style="width:22px"></span><span class="sep"></span><span style="width:14px"></span><span class="r" style="gap:14px">{''.join(fi(*b) for b in btn)}</span></header>'''
+def hdA(btn): # 판은 폰 그대로 · 개수만 줄임
+    cap=lambda k,p,v:f'<span class="cap {k}" style="width:146px;height:32px;margin-left:16px">{im(p,38,st="left:-16px;top:-5px;width:38px;height:38px")}{ol(v,18,4)}</span>'
+    return f'''<header class="hd"><button type="button" class="pl" style="width:290px">{rke(40)}<span class="c" style="align-items:flex-start;gap:5px">{ol('세본',19,4.4)}{ol('랭크 21',14,3.4,'color:#ffe27a')}</span><span class="tp">{im('i-trophy',38)}1,044</span></button><button type="button" class="sp" style="width:186px">{im('i-p10',44,st='transform:rotate(-8deg)')}{ol('시즌 패스',18,4.2)}<span style="flex:1"></span>{ol('14',22,4.4)}</button><span style="flex:1"></span><span class="r" style="gap:2px;margin-right:12px">{cap('d','i-gem','207,191')}{cap('g','i-gold','12,493,468')}</span><span class="r" style="gap:14px">{''.join(fi(*b) for b in btn)}</span></header>'''
+def line(y,W,t,a): return f'<button type="button" class="ab" style="left:{W/2-330:g}px;top:{y}px;width:660px;height:30px;font-size:14.5px;color:#5a6068;text-align:center;white-space:nowrap">{t} <span style="color:#6b7178;margin-left:4px">{a}</span></button>'
+T3=[('우편','1'),('패치노트',''),('메뉴','1','Home-Menu')]
+def home(f,t,W,btn,var='a',more='',top=None,nw=False):
     X=W>=1600; g=456 if X else 136
-    b=hd(btn,X)+news(g,80,W-2*g,NW[:1] if X else NW if W<1400 else NW+[('민트초코봉봉 님이 5연승을 달리고 있습니다.','12분 전')])
+    b=top(btn)+(line(74,W,*NW[0]) if nw else '') if top else hd(btn,X)+news(g,80,W-2*g,NW[:1] if X else NW if W<1400 else NW+[('민트초코봉봉 님이 5연승을 달리고 있습니다.','12분 전')])
     L=[('i-quest','퀘스트','2',''),('i-att','출석부','1',''),('i-ach','업적','',''),('i-keybox','열쇠 상자','',KB)]; R=[('bat','오늘의 픽업','',''),('snowball','겨울','1',''),('assassin','암살해라!','1',''),('lament','애도해라!','','')]
     b+=''.join(cell(p,l,20,78+i*103,d,c) for i,(p,l,d,c) in enumerate(L))+''.join(cell(p,l,W-120,78+i*103,d,c) for i,(p,l,d,c) in enumerate(R))
-    b+=cast(W/2,319,{1280:278,1456:318}.get(W,262),102,258,196)
+    b+=cast(W/2,306 if top else 319,{1280:278,1456:318}.get(W,262),108 if top else 102,266 if top else 258,202 if top else 196)
     if X: b+=quests(134,80,302,434)+friends(W-436,80,302,434)
     if var=='a':
         bw=(W-40-546-2*16)/2 if not X else 372
@@ -37,5 +47,7 @@ def home(f,t,W,btn,var='a',more=''):
     board(f,t,b+tabs('전투')+more,W)
 B5=[('우편','1'),('패치노트',''),('친구','2'),('전투기록',''),('설정',''),('메뉴','','Home-Menu')]
 B9=[('우편','1'),('소식',''),('패치노트',''),('친구','2'),('전투기록',''),('지후 TV',''),('커뮤니티',''),('도감',''),('설정','')]
+T5=[('우편','1'),('패치노트',''),('친구','2'),('전투기록',''),('메뉴','')]; T4=[t for t in T5 if t[0]!='친구']
 if __name__=='__main__':
-    home('Main','홈',1280,B5); home('Home-Menu','홈 · 메뉴를 연 모습',1280,B5[:-1]+[('메뉴','','Main')],more=menu(1060,74,['소식','지후 TV','커뮤니티','도감'])); home('Home-Wide','홈 · 브라우저 창',1456,B9); home('Home-Ultra','홈 · 넓은 모니터 (21 대 9)',1680,B9); home('Home-B','홈 · 덱을 가운데에 둔 안',1280,B5,'b')
+    home('Main','홈',1280,T3,top=hdB); home('Home-Menu','홈 · 메뉴를 연 모습',1280,T3[:-1]+[('메뉴','1','Main')],top=hdB,more=menu(1060,74,['소식','지후 TV','친구','전투기록','커뮤니티','도감','설정']))
+    home('Home-Top','홈 · 위쪽 색 판을 남긴 안',1280,T3,top=hdA); home('Home-Wide','홈 · 브라우저 창',1456,T5,top=hdB); home('Home-Ultra','홈 · 넓은 모니터 (21 대 9)',1680,T4,top=hdB); home('Home-B','홈 · 덱을 가운데에 둔 안',1280,B5,'b')

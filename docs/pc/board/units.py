@@ -1,5 +1,5 @@
 from lib import *
-from home import DECK,B5,B9
+from home import DECK,T3,hdB
 UP='<svg viewBox="0 0 20 28" width="22" height="30" aria-hidden="true"><path d="M10 1.500L19 12h-5v14.500H6V12H1z" fill="{c}" stroke="#1f2227" stroke-width="2" stroke-linejoin="round"/></svg>'
 RK={'fire':'S','ice':'A','sword':'S','assassin':'SS','shield':'A+','lightning':'SS','orchestra':'S','lament':'A+','magic':'A'}
 def card(i,rk,sh,sel=False,dk=False):
@@ -43,7 +43,7 @@ def info(x,y,w,h,i):
 <div style="flex:1;min-height:0;display:grid;grid-template-columns:66px minmax(0,1fr);align-content:start;gap:11px 11px;font-size:15px;line-height:1.42;color:#33383d">{bl('패시브','#656565','#fff','','','일반 공격에 맞은 적은 <b>5초</b> 동안 이동속도가 <b>70%</b> 감소하며, 느려지지 않은 적을 먼저 노립니다.')}{bl('고유능력','#ffc21a','#1f2227','한파주의보','S 랭크에 열림','느려진 적은 그동안 받는 피해가 7% 증가합니다.')}{bl('필살기','#d9170e','#fff','한파경보','SSS 랭크에 열림 · 쿨타임 38초','무작위 적 4기를 5초 동안 [둔화]시키고 그동안 받는 피해를 25% 늘립니다.')}</div>
 <div class="r" style="gap:10px"><button type="button" class="yb c" style="flex:1;height:60px;gap:4px">{ol('랭크업',19,4.2)}<span class="r" style="gap:4px">{im('i-gold',20)}{ol('2,500',16,3.6)}</span></button><button type="button" class="yb" style="flex:1;height:60px">{ol('덱에 넣기',23,5)}</button></div></div></section>'''
 def units(f,t,W,btn,cols,iw=424):
-    ix=W-20-iw; b=hd(btn)+seg(SEG,'지후').replace('class="sg"',f'class="sg" style="right:{W-ix+16}px"')+deck(20,136,240,508)+lst(276,136,ix-16-276,508,cols,'ice')+info(ix,80,iw,564,'ice')
+    ix=W-20-iw; b=hdB(btn)+seg(SEG,'지후').replace('class="sg"',f'class="sg" style="right:{W-ix+16}px"')+deck(20,136,240,508)+lst(276,136,ix-16-276,508,cols,'ice')+info(ix,80,iw,564,'ice')
     board(f,t,b+tabs('지후'),W)
 if __name__=='__main__':
-    units('Units','지후',1280,B5,6)
+    units('Units','지후',1280,T3,6)
