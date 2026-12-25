@@ -46,7 +46,7 @@ const T = {
     // PC 가 아닌 기기는 모두 세로로만 (사용자 · 2026-12-24)
     const only = () => g.js(`[ptOn(), getComputedStyle($('rotPt')).display === 'flex', document.documentElement.classList.contains('pt0ld'), [...document.querySelectorAll('#rotAll, #rotOv, .u3-rot')].filter(e => getComputedStyle(e).display !== 'none' && e.getClientRects().length).length].join()`);
     for (const [k, m] of [['pad', '아이패드'], ['tab', '안드로이드 태블릿 (데스크톱 사이트)'], ['and', '안드로이드 태블릿']]) { await as(g, k); await size(g, 1180, 820); await g.sleep(250); let r = await only(); ok(r === 'false,true,true,0', `${m} 눕힘: 세로로 돌리라는 안내만 (${r})`); await size(g, 820, 1180); await g.sleep(250); r = await only(); ok(r === 'true,false,false,0', `${m} 세움: 세로 화면 (${r})`); }
-    for (const [k, m, w, h, t] of [['pad', '맥', 1440, 900, false], ['tab', '리눅스 PC', 1280, 720, false], ['win', '손가락으로 쓰는 윈도우 PC', 1366, 768, true]]) { await as(g, k); if (!t) await g.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await size(g, w, h, t); await g.sleep(250); const r = await only(); ok(r === 'false,false,false,0', `${m} 는 가로 그대로 (${r})`); }
+    for (const [k, m, w, h, t] of [['pad', '맥', 1440, 900, false], ['tab', '리눅스 PC', 1280, 720, false], ['win', '손가락으로 쓰는 윈도우 PC', 1366, 768, true]]) { await as(g, k); if (!t) await g.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await size(g, w, h, t); await g.until(`!document.body.classList.contains('pt-w')`, 3000).catch(() => {}); await g.sleep(250); /* 태블릿이 PC 로 바뀌는 일은 시험에서만 → 다시 그릴 때까지 기다린다 */ const r = await only(); ok(r === 'false,false,false,0', `${m} 는 가로 그대로 (${r})`); }
     await size(g, 412, 915);
     ok(await g.js(`(() => { const k = ptLocked; ptLocked = () => true; const r = ptOn(); ptLocked = k; return r; })()`) === false, '가로로 고정된 옛 앱은 꺼짐');
     ok(await g.js(`(() => { TUT.on = true; const r = ptOn(); TUT.on = false; return r; })()`) === true, '튜토리얼도 세로 (끝까지는 tut-test.js)');
@@ -165,7 +165,7 @@ const T = {
   },
   async menu(g) { // 메뉴 8칸
     const open = async () => { await g.js(`(() => { UI2.st.tab = 'battle'; u2Set({ menuOpen: false, ptmore: false, u3mail: false, comm: false, hist: false, page: null }); document.querySelectorAll('.modal.show, .modal.open').forEach(m => closeModal(m.id)); })()`); await g.sleep(80); const t = await g.tap('.pt-top .mn'); await g.sleep(150); return t.ok && g.js(`!!document.querySelector('.pt-mn')`); };
-    ok(await open(), '메뉴 열림'); ok(await g.js(`[...document.querySelectorAll('.pt-mn > button.i')].map(b => b.textContent.trim()).join()`) === '우편,소식,친구,전투기록,커뮤니티,도감,설정', '일곱 칸 차례 (랭킹은 탭)');
+    ok(await open(), '메뉴 열림'); ok((await g.js(`[...document.querySelectorAll('.pt-mn > button.i')].map(b => b.textContent.trim()).join()`) ).replace(/,(APK 받기|앱 설치)$/, '') === '우편,소식,친구,전투기록,커뮤니티,도감,설정', '일곱 칸 차례 (랭킹은 탭)');
     const go = async (i, code, m) => { await open(); const t = await g.tap(`.pt-mn > button.i:nth-of-type(${i})`); await g.sleep(500); const v = await g.js(code); ok(t.ok && v === true, `${m} (${JSON.stringify(t)} ${v})`); };
     await go(1, 'UI2.st.u3mail === true && !UI2.st.menuOpen', '우편'); await go(4, 'UI2.st.hist === true', '전투기록'); await go(5, 'UI2.st.comm === true', '커뮤니티');
     await go(7, `$('setModal').getClientRects().length > 0 && getComputedStyle($('setModal')).visibility !== 'hidden'`, '설정'); await g.js(`closeModal('setModal')`);
@@ -174,6 +174,17 @@ const T = {
     await g.js(`(() => { window.__s = 0; window.__sf = openSocial; openSocial = () => { window.__s++; }; })()`); await go(3, 'window.__s === 1', '친구'); await g.js('openSocial = window.__sf');
     await open(); await g.tap('.pt-mn .mo'); await g.sleep(120); const all = await g.js(`[...document.querySelectorAll('.pt-mn .al button')].map(b => b.textContent.trim()).join()`); ok(['LIVE', '적 도감', '크레딧'].every(x => all.includes(x)) && !/고객지원|JHBT 계정|앱 다운로드/.test(all), `더 보기 (${all})`);
     await size(g, 360, 640); await open(); await shot(g, 'menu-360'); await g.js(`document.querySelector('.pt-mn > button.i:nth-of-type(7)').scrollIntoView({ block: 'nearest' })`); ok((await g.tap('.pt-mn > button.i:nth-of-type(7)')).ok, '작은 폰에서도 설정이 눌림'); await g.js(`closeModal('setModal')`); await size(g, 412, 915); await open(); await shot(g, 'menu-412');
+    /* APK 받기: 안드로이드는 새 (세로) 앱 파일을 받는 창 · 아이폰 · 아이패드는 APK 를 못 쓰니 홈 화면 안내 · 새 앱으로 켰으면 없음 */
+    await size(g, 412, 915); const last = () => g.js(`(() => { const b = [...document.querySelectorAll('.pt-mn > button.i')].pop(); return b.textContent.trim(); })()`), tapLast = async () => { await g.js(`[...document.querySelectorAll('.pt-mn > button.i')].pop().scrollIntoView({ block: 'nearest' })`); const t = await g.tap('.pt-mn > button.i:nth-of-type(8)'); await g.sleep(400); return t; };
+    for (const k of ['and', 'tab']) { await as(g, k); await open(); ok(await last() === 'APK 받기', `안드로이드 (${k}): 메뉴 끝에 APK 받기 (${await last()})`); await shot(g, 'menu-apk-' + k);
+      const t = await tapLast(), d = await g.js(`(() => { const e = $('dlg'); return e.classList.contains('show') ? e.textContent : ''; })()`); ok(t.ok && /앱 받기/.test(d) && !/공유 버튼|설치 아이콘/.test(d), `안드로이드 (${k}): 누르면 받기 창 (${JSON.stringify(t)} ${d.slice(0, 60)})`); await shot(g, 'menu-apk-dlg-' + k);
+      const got = await g.js(`(async () => { const L = [], f = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { L.push(this.href); }; [...document.querySelectorAll('#dlg button')].find(b => b.textContent.trim() === '앱 받기').click(); await new Promise(r => setTimeout(r, 300)); HTMLAnchorElement.prototype.click = f; return L.join(); })()`);
+      ok(/\/apk\/jihoobattle-(\d+)\.apk\?vc=\1$/.test(got) && +got.match(/vc=(\d+)/)[1] >= 9 && require('fs').existsSync(require('path').join(__dirname, '../..', got.split('?')[0].split('.kr/')[1])), `안드로이드 (${k}): 세로 앱 (9 이상) 파일 (${got})`);
+      await g.js(`[...document.querySelectorAll('#dlg button')].forEach(b => b.getClientRects().length && b.click())`); await g.sleep(300); }
+    await as(g, 'pad'); await g.js('APP.evt = null; 1') /* 크롬의 설치 창은 아이패드에 없다 */; await open(); ok(await last() === '앱 설치', `아이패드: 앱 설치 (${await last()})`); await tapLast(); ok(await g.js(`/홈 화면에 추가/.test($('dlg').textContent)`), '아이패드: 홈 화면 안내'); await g.js(`[...document.querySelectorAll('#dlg button')].forEach(b => b.getClientRects().length && b.click())`); await g.sleep(300);
+    await as(g, 'and'); await g.js(`window.__sa = appStandalone; appStandalone = () => true; 1`); await open(); ok(await last() === '설정', `앱으로 켰으면 버튼 없음 (${await last()})`); await g.js(`appStandalone = window.__sa; 1`);
+    ok(await g.js('APK.V >= 9 && APK.ASK < 9'), '새 앱 자동 안내 창은 아직 옛 번호까지만');
+    await size(g, 360, 640); await open(); ok((await tapLast()).ok, '작은 폰에서도 눌림'); await g.js(`[...document.querySelectorAll('#dlg button')].forEach(b => b.getClientRects().length && b.click())`); await g.sleep(200); await size(g, 412, 915); await open();
     await g.js(`document.querySelector('.pt-dim').click()`); ok(await g.js('!UI2.st.menuOpen'), '바탕을 누르면 닫힘');
   },
   async quest(g) { // 퀘스트 창: 일일 · 메인 · 업적 · 출석

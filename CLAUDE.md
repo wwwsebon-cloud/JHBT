@@ -32,7 +32,7 @@
 14. **⚠️ 브라우저 테스팅 등의 검증 작업을 절대로 오랫동안 하지 말 것** (사용자 · 2026-11-26). 불가피하게 하는 게 좋다고 판단되면 **아주 간편하게, 최대한 압축해서 초고속으로** 테스트한다. 다만 작업 범위가 매우 방대하고 코드 자체에서 문제가 생겼을 때는 제대로 해도 된다. **브라우저 테스트가 어떤 이유로든 실패하면 재시도는 최대 1번만** — 2번 실패하면 검증하지 말고 생략한다 (「확인 못 한 것」에 적는다). (아래 「브라우저 시험」·「작업별 가이드」의 검사 목록보다 이 규칙이 먼저.)
 
 ## 이름 · 버전 · 구조
-- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.8** (build 7 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
+- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.8** (build 8 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
 - **버전은 하루에 한 번만** 둘째 자리 +1 (R3.6 → R3.7). 「하루」는 달력이 아니라 **사용자가 잠들기 전까지** (밤샘은 같은 버전 · 애매하면 묻는다). 같은 날 이어지는 패치는 `<meta name="jihoo-build">` +1 · 패치노트는 그날 항목 하나에 `추가 패치 (build N)` 칸을 맨 위에 더하고 title 을 그날 내용으로 고친다 (셋째 자리 R3.5.1 은 특별한 경우만).
 - 버전 메타 `<meta name="jihoo-version">` (이름은 R1 과 같아야 한다 · 예전 화면이 새로고침 안내를 띄움).
 - **같은 build 번호로 두 번 올리면 열려 있던 앱은 업데이트를 모른다** → 이미 푸시한 것을 고쳐 다시 올릴 때는 build 를 올린다.
@@ -313,7 +313,7 @@
 
 ## 안드로이드 앱 (APK)
 - **2026-12-15 부터 TWA** (`twa/` · 설명 `twa/README.md`): 크롬이 jihoobattle.kr 을 주소창 없이 앱 화면으로 띄운다 → **웹에 푸시하면 앱도 바로 새 버전** (업데이트마다 APK 를 만들지 않는다 · 아이콘 · 이름 · 주소를 바꿀 때만 `twa/app/build.gradle` 의 `versionCode` +1 → `cd twa` → `JAVA_HOME=<JDK 21> ./gradlew.bat assembleRelease` → `twa/app/build/outputs/apk/release/app-release.apk` 약 0.5MB) · 패키지 · 서명 키는 예전 Capacitor 앱과 같다 (`app/android/keystore.properties` 를 읽는다 · 예전 APK 위에 덮어 설치) · 사이트의 `/.well-known/assetlinks.json` (서명 키 SHA-256 · `_config.yml` 의 `include`) 이 없거나 틀리면 위에 주소 막대가 보인다 · 게임 안 판정 `IS_TWA` (첫 화면 referrer `android-app://kr.jihoobattle.app` · `sessionStorage rejhbt-twa`) · TWA 는 웹 그대로라 구글 로그인 · 웹 푸시 · 서비스 워커가 된다 (`IS_APP` 은 거짓).
-- **게임 안에서 APK 받기 (R4.7 build 2)**: 파일 `apk/jihoobattle-<번호>.apk` (사이트에 배포) · 상수 `APK` { V, URL } · 환경설정 아래 줄 `#sxApp` 와 메뉴 「앱 다운로드」 (안드로이드 웹 · 옛 앱) · 하루 한 번 권유 `appNag` · 옛 앱에는 `apkNag` 가 번호마다 한 번 · 앱이 첫 주소에 `?app=<versionCode>` 를 붙여 `APK_V` 로 안다 (6 까지는 0) · **새 APK 를 만들면**: `versionCode` +1 → 빌드 → `apk/` 에 새 번호 이름으로 (옛 파일은 지움) → `APK.V` · `URL` (`?vc=` 번호까지) → 푸시 · URL 의 `?vc=` 를 빼면 옛 서비스 워커가 APK 를 게임 페이지 사본으로 덮을 수 있다.
+- **게임 안에서 APK 받기 (R4.7 build 2)**: 파일 `apk/jihoobattle-<번호>.apk` (사이트에 배포) · 상수 `APK` { V, URL, ASK = 이 번호보다 옛 앱에만 「새 앱」 창이 저절로 }  · 환경설정 아래 줄 `#sxApp` 와 메뉴 「앱 다운로드」 (안드로이드 웹 · 옛 앱) · 하루 한 번 권유 `appNag` · 옛 앱에는 `apkNag` 가 번호마다 한 번 · 앱이 첫 주소에 `?app=<versionCode>` 를 붙여 `APK_V` 로 안다 (6 까지는 0) · **새 APK 를 만들면**: `versionCode` +1 → 빌드 → `apk/` 에 새 번호 이름으로 (옛 파일은 지움) → `APK.V` · `URL` (`?vc=` 번호까지) → 푸시 · URL 의 `?vc=` 를 빼면 옛 서비스 워커가 APK 를 게임 페이지 사본으로 덮을 수 있다.
 - **알림을 한 번 거절하면 다시 묻는 창은 못 띄운다** (안드로이드 · 크롬 규칙) → 앱이면 `pushAsk(true)` 가 `twaNotifSet` (「알림 설정 열기」 → `intent://notif#Intent;scheme=jhbt;package=kr.jihoobattle.app;end` → 앱의 `NotifSettingsActivity` 가 폰의 앱 알림 설정을 연다 · versionCode 5 부터) · 돌아오면 `visibilitychange` 에서 다시 확인해 `pushGranted`.
 - 시작 화면은 `twa/.../GameActivity` (LauncherActivity 를 물려받아 `getDisplayMode` 만 바꿈 · 라이브러리의 manifest `DISPLAY_MODE immersive` 는 노치 처리가 기본값이라 가로 화면 위에 빈 띠가 생겼다 → sticky + `SHORT_EDGES` · versionCode 6).
 - 아래는 예전 Capacitor 앱 (R3.0 build 2 · versionCode 3 에서 멈춤 · 다시 쓰지 않는다).
@@ -429,7 +429,7 @@
 - 딸깍 패치기 모바일 (보류 · 2026-11-26): 같은 와이파이 (0.0.0.0 + 주소 토큰 비밀번호) 또는 Tailscale · 좁은 화면 한 줄 레이아웃 · PC 가 켜져 있어야 한다.
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
-## 최근 변경 (R4.8 · 2026-12-24 · build 1~7) · 휴대폰 세로 화면 공개
+## 최근 변경 (R4.8 · 2026-12-24 · build 1~8) · 휴대폰 세로 화면 공개
 - **신규 지후 4종** (build 7 · 도우미 `// ── R4.8 build 7 신규 지후 도우미` · 스킬 막기 · 들고 던지기 · 물기 같은 능력을 만들 때 여기 것을 쓴다): `queuej` 대기열 ([번호표] = 상태 `qtk` · 스킬 막기는 `castSkill` 한 곳 + `dimReady` · 초당 SP · **일반 공격을 `performAttack` 밖에서 하는 지후를 만들면 `qjAtk(u)` 를 부른다**) · `courier` 배달 (아군을 들고 던지기 `S.dvL` · `dvStep` · [포장] = 상태 `pkg` 는 `blocked`) · `chihua` 지와와 백작 (대형견은 배치 기록 `p.bd`) · `funcj` 지후함수.
 - **지후함수**: 고른 함수는 배치 기록 `p.fx` (없으면 자동 · 디펜스는 로스터 `r.fx`) · 받은 것은 꼭 `fjNorm` 을 거친다 · 식은 `fjParse` (eval 금지) · 그래프 · 맞는 적 · 피해는 `fjMake` 하나를 전투 · 편집기 · 전장 미리보기가 같이 쓴다 · 편집기 `#fjEd` (`fjOpen` · 봇전은 열려 있는 동안 `S.paused`) · 배치 화면에서 누르면 편집기, 옮기기는 끌기나 「자리 옮기기」 · 협동 디펜스는 편집기 없음 (자동).
 - **⚠️ PC 가 아닌 기기는 모두 세로 전용 · 가로 불가** (사용자 · 2026-12-24 · build 7 · `window.PT_GO = 1` · 맨 위 `pt0` 칸 · 되돌리려면 0 과 manifest `orientation`) · 기기 판정은 맨 위 `pt0` 칸의 `__mob0()` 하나 (게임의 `u3Mob` 도 이것 · 아이패드는 맥, 큰 안드로이드 태블릿 크롬은 리눅스라고 알려서 손가락으로 가린다 · 윈도우 · 크롬북 · 맥은 PC) · 눕히면 어디서든 (언어 선택 · 로딩도) `#rotPt` 「화면을 세로로 돌려 주세요」 만 · 방향을 잠글 수 있는 기기 (안드로이드) 는 `oriLock` 이 세로로 잠근다 (아이폰 · 아이패드 웹은 잠글 수 없다) · 옛 앱은 예전 가로 (`ptLocked` = `__lock0` · 폰은 앱 7 까지 · 태블릿은 8 까지) · 시험은 `as(g, 'pad' | 'tab' | 'and')` 로 기기 이름까지 흉내 · 공개 순서와 앱 안내 켜기 `docs/portrait/08-open.md`.

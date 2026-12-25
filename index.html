@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.8"><meta name="jihoo-build" content="7"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.8"><meta name="jihoo-build" content="8"><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -22023,7 +22023,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const APP_SITE = 'https://jihoobattle.kr/';
 const IS_TWA = (() => { try { if (/^android-app:\/\/kr\.jihoobattle\.app/.test(document.referrer || '')) sessionStorage.setItem('rejhbt-twa', '1'); return sessionStorage.getItem('rejhbt-twa') === '1'; } catch (e) { return false; } })(); /* R4.2 build 12: 안드로이드 앱 (TWA · 크롬이 jihoobattle.kr 을 앱 화면으로) · 게임은 웹 그대로 (IS_APP 은 예전 Capacitor 앱) · 첫 화면의 referrer 로 알아보고 탭 안에서 기억 */
-const APK = { V: 7, URL: 'https://jihoobattle.kr/apk/jihoobattle-7.apk?vc=7', MB: '0.6' }; /* R4.7 build 2: 게임 안에서 받는 안드로이드 앱 · 새 APK 를 만들면 V · URL 을 같이 (파일 이름도 새로 · ?vc= 는 서비스 워커가 건드리지 않게) */
+const APK = { V: 9, ASK: 7, URL: 'https://jihoobattle.kr/apk/jihoobattle-9.apk?vc=9', MB: '0.6' }; /* ASK: 이 번호보다 옛 앱에만 「새 앱」 창이 저절로 뜬다 (9 를 폰에서 확인하면 9 로) */ /* R4.7 build 2: 게임 안에서 받는 안드로이드 앱 · 새 APK 를 만들면 V · URL 을 같이 (파일 이름도 새로 · ?vc= 는 서비스 워커가 건드리지 않게) */
 const APK_V = (() => { let v = 0; try { const m = /[?&]app=(\d{1,4})(?=&|$)/.exec(location.search); if (m) { if (IS_TWA) localStorage.setItem('rejhbt-appv', m[1]); const u = new URL(location.href); u.searchParams.delete('app'); history.replaceState(history.state, '', u.toString()); } if (IS_TWA) v = Number(localStorage.getItem('rejhbt-appv')) || 0; } catch (e) {} return v; })(); /* 지금 켠 앱 번호 (앱이 첫 주소에 ?app=번호 · 6 까지는 안 알려 줘서 0) */
 const apkOld = () => IS_APP || (IS_TWA && APK_V < APK.V);
 const CFG = {
@@ -28657,7 +28657,7 @@ async function pushTap(inSet) { const st = pushSt(); if (st === 'na') return;
   else if (Notification.permission === 'granted') pushGranted(false); else { if (inSet) closeModal('setModal'); return pushAsk(true); }
   if (inSet && $('setPush')) $('setPush').classList.toggle('on', pushSt() === 'on'); if (window.__u2 && UI2.on) u2Render(); }
 let apkAskOn = false; function apkNag() { /* R4.7 build 2: 옛 앱으로 들어온 유저에게 새 앱을 한 번만 (앱 번호마다) · 로비가 조용할 때 */
-  if (apkAskOn || !IS_TWA || !apkOld() || TUT.on || !profile.nick) return; try { if (localStorage.getItem('rejhbt-apkask') === String(APK.V)) return; } catch (e) { return; } apkAskOn = true;
+  if (apkAskOn || !IS_TWA || APK_V >= APK.ASK || TUT.on || !profile.nick) return; try { if (localStorage.getItem('rejhbt-apkask') === String(APK.V)) return; } catch (e) { return; } apkAskOn = true;
   setTimeout(function ask() { if (document.hidden || !skinAdIdle() || $('dlg').classList.contains('show')) return setTimeout(ask, 2000); apkAskOn = false; try { localStorage.setItem('rejhbt-apkask', String(APK.V)); } catch (e) {} apkGet(); }, 2500); }
 let appNagOn = false; function appNag() { apkNag(); if (appNagOn) return; /* R4.7 build 2: 기다리는 동안 두 번 예약되지 않게 */ // R3.1 build 2: 웹으로 들어온 유저에게 하루 한 번 앱 (안드로이드 APK · 그 밖엔 홈 화면 설치) 을 권한다
   if (AI_TEST || IS_APP || appStandalone() || TUT.on || !profile.nick || /[?&]bench=/.test(location.search)) return; const d = todayKey(); try { if (localStorage.getItem('rejhbt-appnag') === d) return; } catch (e) { return; }
@@ -39549,7 +39549,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.8', date: '2026.12.24', title: '신규 지후 4종 · 휴대폰은 이제 세로 화면', build: [1, 7], hl: [{ t: '신규 지후 4종', s: '지후함수 · 지와와 백작 외' }, { t: '새 전투 엔진', s: '덜 막히고 더 묵직하게' }, { t: '휴대폰 세로 화면', s: '로비부터 전투까지' }, { t: '튜토리얼 새 안내', s: '손가락과 그림으로' }], sections: [
+  { v: 'R4.8', date: '2026.12.24', title: '신규 지후 4종 · 휴대폰은 이제 세로 화면', build: [1, 8], hl: [{ t: '신규 지후 4종', s: '지후함수 · 지와와 백작 외' }, { t: '새 전투 엔진', s: '덜 막히고 더 묵직하게' }, { t: '휴대폰 세로 화면', s: '로비부터 전투까지' }, { t: '튜토리얼 새 안내', s: '손가락과 그림으로' }], sections: [
     { k: 'char', items: [
       { id: 'funcj', t: '지후함수', s: '전설 · 딜러' },
       { id: 'chihua', t: '지와와 백작', s: '전설 · 어쌔신' },
@@ -39559,6 +39559,7 @@ const PATCH_NOTES = [
     { k: 'system', items: [
       { tag: 'new', t: '새 전투 엔진', s: '움직임 · 타격감' },
       { tag: 'new', t: '휴대폰 세로 화면', s: '태블릿도' },
+      { tag: 'new', t: '세로 안드로이드 앱', s: '메뉴에서 APK 받기' },
       { tag: 'new', t: '튜토리얼 새 안내', s: '손가락 · 그림 설명' },
       { tag: 'new', t: '휴대폰 첫 화면 새 디자인', s: '로딩 · 만화 · 입국 신청서' },
       { tag: 'up', t: '튜토리얼 보상', s: '◆300 → 2,000' },
@@ -45626,7 +45627,7 @@ function ptTpl() { if (ptTpl.c) return ptTpl.c; const t = document.createElement
   t.content.querySelectorAll('[data-from]').forEach(d => { const q = $('ui5Tpl').content.querySelector(`sc-if[value="{{ ${d.getAttribute('data-from')} }}"]`); if (q) d.replaceWith(q.cloneNode(true)); else d.remove(); }); /* data-from = ui5 의 그 칸을 그대로 */
   return (ptTpl.c = t.content); }
 function ptFail(e) { ptFail.n = (ptFail.n | 0) + 1; if (DEV_HOST) console.warn('세로 → 이번 차례는 ui5', e); }
-const PT_MIC = { 우편: '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M3 6.500l9 7 9-7" fill="none"/></svg>', 소식: '<img src="icons/u5/news.webp" alt="">', 랭킹: '<img src="icons/u5/rank.webp" alt="">', 친구: '<img src="icons/u5/units.webp" alt="">', 전투기록: '<img src="icons/u5/battle.webp" alt="">', 커뮤니티: '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H11l-5 5v-5H3z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="3"/></svg>', 도감: '<svg viewBox="0 0 24 24" fill="#ff9a5c" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4z"/><path d="M8 3v18" fill="none"/><path d="M12 9h.01M16 9h.01M12 14q2-2 4 0" fill="none" stroke-width="2.200"/></svg>', 설정: '<svg viewBox="0 0 24 24" fill="#eceef0" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 3 2.300 1 2.700-1.600 2.800 2.800L20.900 10l.9 2-.9 2 1.600 2.800-2.800 2.800L17 18l-2.300 1-.7 3h-4l-.7-3L7 18l-2.700 1.600-2.800-2.800L3.100 14l-.9-2 .9-2-1.600-2.800 2.800-2.800L7 6l2.300-1z"/><circle cx="12" cy="12" r="3.500" fill="#8c8c8c"/></svg>' }; /* 메뉴 그림 */
+const PT_MIC = { 앱: '<svg viewBox="0 0 24 24" fill="#8fe08a" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="1.500" width="14" height="21" rx="2"/><path d="M12 6v8M8.500 11l3.500 3.500 3.500-3.500M9 18.500h6" fill="none" stroke-width="2.200"/></svg>', 우편: '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M3 6.500l9 7 9-7" fill="none"/></svg>', 소식: '<img src="icons/u5/news.webp" alt="">', 랭킹: '<img src="icons/u5/rank.webp" alt="">', 친구: '<img src="icons/u5/units.webp" alt="">', 전투기록: '<img src="icons/u5/battle.webp" alt="">', 커뮤니티: '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H11l-5 5v-5H3z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="3"/></svg>', 도감: '<svg viewBox="0 0 24 24" fill="#ff9a5c" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4z"/><path d="M8 3v18" fill="none"/><path d="M12 9h.01M16 9h.01M12 14q2-2 4 0" fill="none" stroke-width="2.200"/></svg>', 설정: '<svg viewBox="0 0 24 24" fill="#eceef0" stroke="#1f2227" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 3 2.300 1 2.700-1.600 2.800 2.800L20.900 10l.9 2-.9 2 1.600 2.800-2.800 2.800L17 18l-2.300 1-.7 3h-4l-.7-3L7 18l-2.700 1.600-2.800-2.800L3.100 14l-.9-2 .9-2-1.600-2.800 2.800-2.800L7 6l2.300-1z"/><circle cx="12" cy="12" r="3.500" fill="#8c8c8c"/></svg>' }; /* 메뉴 그림 */
 const PT_BGS = new Set(['battle', 'units', 'shop', 'recruit', 'rank', 'arcade']), PT_PGS = new Set(['comp', 'tower', 'social']); /* 창 뒤에 깔리는 탭 (옮긴 것만) · 그 밖의 탭 위에서 연 창은 ui5 */
 const ptBg = u => !!u && (u.pg2 ? PT_PGS.has(u.pg2.k) : u.isMain || PT_BGS.has(u.scr));
 const ptSig = id => (SIG_C[id] ? 'border-color:' + String(SIG_C[id]).split(',')[0] : ''); /* 지후 색 테두리 */
@@ -45949,8 +45950,8 @@ function ptExtra(v) { /* 세로 판에만 있는 값 · 나머지는 u3 · u4 ·
     if (u5.q9 && u5.q9.ac) [u5.q9.ac.rows, u5.q9.ac.frs].forEach(L => (L || []).forEach(r => { r.wait = !r.ready; })); }
   if (v.menuOpen) { /* 메뉴 일곱 칸 (랭킹은 아래 탭) · 나머지는 「더 보기」 (고객지원 · 계정 · 앱은 설정 안 · LIVE · 적 도감 · 크레딧만 남음) */
     const M = u.menu || [], F = t => M.find(m => m.t === t) || {}, shut = fn => e => { u2Set({ menuOpen: false, ptmore: false }); if (fn) fn(e); };
-    const L = [['우편', u.mail, u.mailDot], ['소식', u.notice], ['친구', F('친구').go, F('친구').dot], ['전투기록', F('전투기록').go], ['커뮤니티', F('커뮤니티').go], ['도감', F('지후 매거진').go], ['설정', F('환경설정').go]];
-    o.menu = L.map(([t, go, dot]) => ({ t, go: shut(go), dot: !!dot, ic: { html: PT_MIC[t] } }));
+    const L = [['우편', u.mail, u.mailDot], ['소식', u.notice], ['친구', F('친구').go, F('친구').dot], ['전투기록', F('전투기록').go], ['커뮤니티', F('커뮤니티').go], ['도감', F('지후 매거진').go], ['설정', F('환경설정').go]]; if (apkOld() || !appStandalone()) L.push([apkOld() || apkAnd() ? 'APK 받기' : '앱 설치', () => appInstall()]); /* 새 앱으로 켰으면 없음 · 아이폰은 홈 화면 안내 */
+    o.menu = L.map(([t, go, dot]) => ({ t, go: shut(go), dot: !!dot, ic: { html: PT_MIC[t] || PT_MIC.앱 } }));
     const R = M.filter(m => !['랭킹', '친구', '전투기록', '커뮤니티', '지후 매거진', '환경설정', '인벤토리', '고객지원', 'JHBT 계정', '앱 다운로드'].includes(m.t)), mo = !!UI2.st.ptmore;
     o.more = { on: String(mo), t: mo ? '접기' : '더 보기', dot: !mo && R.some(m => m.dot), go: () => u2Set({ ptmore: !mo }), list: mo ? R.map(m => ({ t: m.t, dot: m.dot, go: shut(m.go) })) : null }; }
   const lk = !runeOpen(), q = tiersReady().length + (mqReady() ? 1 : 0) + Math.min(1, achAllReady()) + (attReady() ? 1 : 0), unDot = (u4.nav || []).some(n => n.t === '지후' && n.dot);
@@ -48344,14 +48345,15 @@ window.addEventListener('appinstalled', () => { APP.evt = null; banner('📲 앱
 function appStandalone() { return IS_APP || IS_TWA || !!((window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone); } // function: 메뉴를 그리는 u2Vals 가 이 줄보다 먼저 돌 수 있다
 /* R4.7 build 2: 안드로이드 앱 (APK) 을 게임 안에서 바로 받기 · 마지막 「설치」 는 유저가 누른다 (안드로이드 규칙) */
 async function apkGet() { const old = apkOld();
-  const ok = await dlg({ icon: '📲', title: old ? '새 앱이 나왔어요' : '지후배틀 앱 설치', html: (old ? '<b>새 아이콘</b>으로 바뀌었어요.<br>지금 앱을 <b>지우지 말고</b> 그 위에 설치해 주세요.' : '전체 화면으로 즐기는 안드로이드 앱이에요.') + `<br><br><small>용량 ${APK.MB}MB</small>`, ok: old ? '새 앱 받기' : '앱 받기', cancel: '나중에' });
+  const ok = await dlg({ icon: '📲', title: old ? '새 앱이 나왔어요' : '지후배틀 앱 설치', html: (old ? '<b>세로 화면</b>으로 바뀌었어요.<br>지금 앱을 <b>지우지 말고</b> 그 위에 설치해 주세요.' : '전체 화면으로 즐기는 안드로이드 앱이에요.') + `<br><br><small>용량 ${APK.MB}MB</small>`, ok: old ? '새 앱 받기' : '앱 받기', cancel: '나중에' });
   if (ok) apkDown(); }
 function apkDown() { const ua = navigator.userAgent || '';
   if (!IS_TWA && /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|; wv\)/i.test(ua)) { location.href = 'intent://jihoobattle.kr/#Intent;scheme=https;package=com.android.chrome;end'; return; } /* 카톡 · 인스타 안의 창은 파일을 못 받는다 → 크롬으로 */
   const a = document.createElement('a'); a.href = APK.URL; a.download = 'jihoobattle.apk'; document.body.appendChild(a); a.click(); a.remove();
   dlg({ icon: '⬇️', title: '앱을 받고 있어요', html: '1. 다 받으면 <b>알림</b>이나 <b>다운로드</b>에서 파일을 여세요.<br>2. 물어보면 <b>이 출처 허용</b>을 켜 주세요.<br>3. <b>설치</b>를 누르면 끝이에요.', ok: '확인' }); }
+const apkAnd = () => /Android/.test(navigator.userAgent || '') || (/Linux/.test(navigator.userAgent || '') && !!window.__mob0 && window.__mob0()); /* APK 를 쓸 수 있는 기기 · 큰 안드로이드 태블릿 크롬은 리눅스라고 알린다 */
 async function appInstall() {
-  if (apkOld() || (!appStandalone() && /Android/.test(navigator.userAgent || ''))) return apkGet();
+  if (apkOld() || (!appStandalone() && apkAnd())) return apkGet();
   if (appStandalone()) return dlg({ icon: '📲', title: '이미 앱으로 실행 중이에요', html: '홈 화면의 지후배틀 앱으로 들어와 있어요.', ok: '확인' });
   if (APP.evt) { const e = APP.evt; APP.evt = null; try { e.prompt(); const c = await e.userChoice; if (c && c.outcome === 'accepted') return; } catch (err) {} return; }
   const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/.test(ua);
