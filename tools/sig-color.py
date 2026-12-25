@@ -14,7 +14,7 @@
 # 어긋나면 아래 SIG_FIX 에 손으로 적는다 (새 지후도 마찬가지 · 확인표를 보고)
 import re, base64, io, colorsys, json, sys
 
-SIG_FIX = { 'berserk_sn': '#3a3a40,#8a3fc8', 'typhoon': '#5fb8ff', 'volcano': '#e0471b,#3a2a26', 'mutant': '#7bd64a', 'raincloud': '#5b6178', 'dryice': '#8fdcff', 'dealer': '#7a1010,#e0262b', 'pknight': '#e8d36a', 'voodoo': '#5b1f8f', 'curse': '#a8703c,#e8202a', 'witch': '#ff4fe0', 'forge': '#e0b020', 'litmus': '#ff7a8c,#7f8cff', 'jason': '#3ecf6e',   # id: '#rrggbb' — 자동으로 뽑은 색이 그 지후의 색과 다를 때만
+SIG_FIX = {'termj': '#2fbf4c',  'berserk_sn': '#3a3a40,#8a3fc8', 'typhoon': '#5fb8ff', 'volcano': '#e0471b,#3a2a26', 'mutant': '#7bd64a', 'raincloud': '#5b6178', 'dryice': '#8fdcff', 'dealer': '#7a1010,#e0262b', 'pknight': '#e8d36a', 'voodoo': '#5b1f8f', 'curse': '#a8703c,#e8202a', 'witch': '#ff4fe0', 'forge': '#e0b020', 'litmus': '#ff7a8c,#7f8cff', 'jason': '#3ecf6e',   # id: '#rrggbb' — 자동으로 뽑은 색이 그 지후의 색과 다를 때만
     'gravj': '#7a5a8c',  # 보라 잉크가 흐려 자동은 회색
     'loan': '#e0a81c',  # 검은 모자 · 정장 + 금 목걸이 · 귀걸이 → 자동은 회색
     'taxj': '#5ad43a',  # 검은 베레모 · 몸 + 초록 AI 고글 → 자동은 회색

@@ -42,6 +42,8 @@ FX = {
     # R4.9 build 2
     'chessm:s0': ('[포크] 피해 +{v}%p', 'chessm0', 25),
     'chessm:s1': ('[희생] 횟수 +1', 'chessm1F', 1),
+    'termj:s0': ('[서버 검증] 피해 +{v}%p', 'termj0', 2),
+    'termj:s1': ('[서버 검증]까지 −{v}초', 'termj1', 1.5),
     # R3.19 신규 9종
     'gravj:s0': ('[과중력] +{v}초', 'gravj0', 1.5),
     'gravj:s1': ('추가 공격 +{v}%p', 'gravj1', 25),

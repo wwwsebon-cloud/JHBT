@@ -452,6 +452,7 @@ const CORE = [
   'icons/pt/teemo-4f018eda.webp',
   'icons/pt/tentacle-b2ca7e78.webp',
   'icons/pt/tentacle_atk-10524953.webp',
+  'icons/pt/termj-739d7670.webp',
   'icons/pt/thief-177cb1da.webp',
   'icons/pt/thief_gf-54ec7f99.webp',
   'icons/pt/titanium-9862a083.webp',
