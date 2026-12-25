@@ -1,5 +1,10 @@
 # 다음에 할 일
 
+## 지후 대여소 2부 (화면 · 2026-12-25)
+- 속은 끝났다 (`rent-test.js`) → PC · 폰 시안 → 사용자 확정 → 구현. 화면: 대여소 (열림 · 셔터) · 빌리기 · 로비 덱 칸 「대여 4:12」 · 반납 영수증 (`profile.rent.rc` 를 보여 준 뒤 null) · 앨범 (`rentAlTake`) · 도움말 20% · 상점 버튼 표시.
+- 화면을 열 때: 칭호 `regular` 의 `hid` 와 `BOT_NO` 에서 빼기 · 영수증 창은 `popCur()` 와 `obNew` 규칙.
+- 실서버 미확인: 사람끼리 일반전의 필살기 (두 화면 계산은 시험에서 같음).
+
 ## 새 화면 (2026-12-25 · 시안 확정 · 게임에 넣음 · R4.9 build 3)
 - 캔버스 https://claude.ai/artifact/1Bz2or5eXa9xuPBHvSRZqS (slug 0188959b-99b8-4f95-adcc-3f59fb9d5ae9) · 원본 `docs/portrait/board2/` · 로비 · 지후 납치 · 소식 · 겨울 이벤트 (폰 + PC) 모두 옮겼다 (`docs/portrait/README.md` 「새 화면」).
 - 남은 것: 지후 이벤트 (`cq_*`) 와 복귀 퀘스트는 머리만 새것이고 안쪽은 예전 모양 (`.e5w .old`).
