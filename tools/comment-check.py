@@ -34,4 +34,10 @@ if os.path.basename(path) == 'index.html':
         new = {v: n if ('--pn-ok' in sys.argv or v == top) else max(n, old.get(v, 0)) for v, n in now.items()}
         if new != old: json.dump(new, open(snap, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
         print(f'패치노트 {len(now)}개 버전 · 줄어든 것 없음')
+    # 2026-12-25: 컬렉션 (COLS) 에는 지후 하나가 한 곳에만 (주사위 · 레벨업 · 67 을 두 컬렉션에 넣은 적이 있다)
+    i = src.find('const COLS = ['); seen = {}
+    for name, ids in re.findall(r"\['\w+', '([^']+)', \[([^\]]*)\]\]", src[i:src.find('\n];', i)] if i >= 0 else ''):
+        for x in re.findall(r"'(\w+)'", ids): seen.setdefault(x, []).append(name)
+    dup = [f'{x} ({" · ".join(n)})' for x, n in seen.items() if len(n) > 1]
+    if dup: print('⚠ 컬렉션 두 곳에 있는 지후: ' + ' / '.join(dup)); bad += 1
 sys.exit(1 if bad else 0)
