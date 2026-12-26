@@ -136,7 +136,7 @@ const T = {
 
 (async () => {
   const g = await aiOpen({ q: 'ui5=0' }); /* 화면 선택자가 ui4 기준 */
-  try { if (!T[mode]) throw new Error('모드 없음: ' + mode); await T[mode](g, shotDir); ok(g.errors.length === 0, '오류 0 ' + JSON.stringify(g.errors).slice(0, 300)); }
+  try { if (!T[mode]) throw new Error('모드 없음: ' + mode); await g.js(`profile.ul = 1; 1`); /* 하던 계정 (룬은 랭크 3 · 새 계정은 4) */ await T[mode](g, shotDir); ok(g.errors.length === 0, '오류 0 ' + JSON.stringify(g.errors).slice(0, 300)); }
   catch (e) { ok(false, String(e && e.stack || e)); }
   finally { g.close(); console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0); }
 })();
