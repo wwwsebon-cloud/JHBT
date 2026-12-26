@@ -28231,7 +28231,9 @@ const RKU = {
   START: ['gun', 'combo', 'rifle', 'laser', 'rush', 'bbgun', 'sniper', 'vampire', 'cactus', 'tank', 'water', 'dryice', 'berserk', 'atom', 'whirl', 'devour', 'bullet', 'holy', 'raincloud', 'soulsteal', 'spider', 'bat', 'star', 'lurker'], /* 처음부터 열린 영웅 · 전설 = 튜토리얼 모집에 나오는 영웅 · 전설 */
   TRARE: ['slime', 'dice', 'coin', 'berserker', 'radiation', 'bow', 'rain', 'skul'], /* 튜토리얼 모집의 희귀 */
   ROLE: { 딜러: 2, 탱커: 3, 어쌔신: 3, 컨트롤러: 4, 서포터: 5, 소환형: 6, 보조형: 6, 하이브리드: 6, 폭발형: 7 }, /* 영웅 · 전설이 열리는 랭크 (일반 · 희귀는 처음부터) */
-  LATE: ['sun', 'reaper', 'golf', 'funcj', 'chessm', 'train', 'orchestra', 'termj', 'paladin', 'papar'], /* 어렵거나 비싸서 역할군과 상관없이 마지막에 */
+  AT: { /* 역할군과 다른 랭크에 여는 지후 (사용자가 정함) */
+    2: ['scythe', 'titanium', 'pan', 'mercury', 'kickr', 'arcane'], 3: ['syringe', 'lantern', 'chicken', 'burner'], 4: ['necro', 'mafia', 'taxj', 'scale'],
+    7: ['sun', 'reaper', 'golf', 'funcj', 'chessm', 'train', 'orchestra', 'termj', 'paladin', 'papar', /* 어렵거나 비싸다 */ 'levelup', 'deathnote', 'god', 'frog', 'taegeuk', 'forge', 'cyborg'] },
   STEPS: [2, 3, 4, 5, 6, 7], ALL: 7,
   RW: (() => { /* 랭크업 보상 (평생 한 번 · 우편 보상과 같은 모양) · 표에 없는 랭크 (31 부터) 는 다이아만 */
     const D = n => ({ kind: 'diamonds', amount: n }), G = n => ({ kind: 'gold', amount: n }), S = n => ({ kind: 'runeSh', amount: n }), P = n => ({ kind: 'pz', amount: n }), I = (key, amount = 1) => ({ kind: 'item', key, amount }), F = r => ({ kind: 'frame', key: 'rk' + r, amount: 1 });
@@ -38617,7 +38619,7 @@ const newDay = prev => dayReady() && dayNum(todayKey()) > dayNum(prev); /* R3.8 
 const byRarity = r => Object.keys(CHARS).filter(id => CHARS[id].rarity === r && !isLim(id)); /* 뽑기 · 상자 · 상점 · 모집권의 추첨 목록 (한정 지후는 늘 빠진다) */
 const isLim = id => !!(CHARS[id] && CHARS[id].lim), limOn = () => wnOpen(), limTxt = id => (!ulOk(id) ? '랭크 ' + ulRank(id) : !isLim(id) ? '미보유' : limOn() ? '겨울 이벤트' : '얻을 수 없어요') /* R3.12 안 가진 지후에 보이는 글 */, pubIds = () => Object.keys(CHARS).filter(id => !isLim(id)), seeId = id => owned(id) || (ulOk(id) && (!isLim(id) || wnD() >= 0)); // R2.31 한정: 무작위 · 봇 덱에서 빼고 (pubIds) · 미보유자 목록에서 숨긴다 (seeId)
 // ═════════ 랭크 해금 (함수 · 표는 RKU) ═════════
-function ulRank(id) { /* 이 지후가 모집에 나오기 시작하는 랭크 · 0 = 처음부터 */ const c = CHARS[id]; if (!c || c.lim || c.rarity === 'common' || c.rarity === 'rare' || RKU.START.includes(id)) return 0; return RKU.LATE.includes(id) ? RKU.ALL : RKU.ROLE[c.role] || RKU.ALL; }
+function ulRank(id) { /* 이 지후가 모집에 나오기 시작하는 랭크 · 0 = 처음부터 */ const c = CHARS[id]; if (!c || c.lim || c.rarity === 'common' || c.rarity === 'rare' || RKU.START.includes(id)) return 0; const at = RKU.STEPS.find(r => RKU.AT[r] && RKU.AT[r].includes(id)); return at || RKU.ROLE[c.role] || RKU.ALL; }
 const ulOk = id => !RKU_ON() || profile.ul !== 0 || devOn() || !!DEV.ts || ulRank(id) <= rankOf(profile.level); /* 이 계정에 열렸는가 */
 const ulPool = r => byRarity(r).filter(ulOk); /* 추첨 목록: 뽑기 · 상자 · 상점 · 모집권은 byRarity 가 아니라 이것 */
 const tutDia = () => (RKU_ON() ? 1000 : 2000); /* 튜토리얼 보상 ◆ (켜면 줄인 만큼 랭크업 보상으로) */
