@@ -70,6 +70,30 @@ const T = {
     const bad = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8').split(/\r?\n/).map((l, i) => [i + 1, l]).filter(([, l]) => /grantChar\(/.test(l) && /byRarity\(|pubIds\(/.test(l) && !/ulOk/.test(l)).map(x => x[0]);
     ok(bad.length === 0, `byRarity 로 바로 뽑아 주는 줄이 남지 않음 (${bad})`);
   },
+  async gift(g) {
+    const r = await g.js(`(() => { ${PREP}; const snap = () => ({ dia: profile.dia, gold: profile.gold || 0, sh: profile.rune.sh, pz: profile.pz | 0, items: { ...profile.items } }), out = {};
+      const to = tro => { const b = snap(); addXp((tro - profile.tro) * 10); const a = snap(), I = Object.fromEntries(Object.keys(a.items).map(k => [k, a.items[k] - (b.items[k] || 0)]).filter(x => x[1])); return { dia: a.dia - b.dia, gold: a.gold - b.gold, sh: a.sh - b.sh, pz: a.pz - b.pz, ...I, rkr: profile.rkr }; };
+      rkAcc(0, 0); out.up2 = to(10); out.jump = to(60); const pj = normProfile(JSON.parse(JSON.stringify(profile))); out.saved = { rkr: pj.rkr, box: pj.items.boxHigh, ul: pj.ul };
+      addXp(-600); out.floor = rankOf(profile.level); out.again = to(rkTro(4) + 5); out.sum27 = 0; for (let k = 2; k <= 7; k++) out.sum27 += rkUpDia(k); out.dia47 = rkDia(4, 7);
+      rkAcc(0, rkTro(9)); profile.rkr = 9; out.r10 = to(rkTro(10)); rkAcc(0, rkTro(30)); profile.rkr = 30; out.r31 = to(rkTro(31)); rkAcc(0, rkTro(11)); profile.rkr = 11; out.r12 = to(rkTro(12));
+      out.bad = []; for (let k = 2; k <= 30; k++) { if (!rkGift(k).length) out.bad.push(k); rkGift(k).forEach(x => { const t = rewardText([x]); if (/undefined|NaN/.test(t) || (x.kind === 'item' && !ITEMS[x.key]) || (x.kind === 'frame' && !FRAME[x.key]) || (x.kind === 'title' && !TITLE[x.key])) out.bad.push(k + ':' + t); }); }
+      rkAcc(1, rkTro(12)); let b = snap(); rkBack(); const m = profile.mail.filter(x => x.id === 'rk-back'); out.backNow = snap().dia - b.dia; out.back = { n: m.length, dia: m[0] ? m[0].rewards.filter(x => x.kind === 'diamonds').length : -1, pick: m[0] ? (m[0].rewards.find(x => x.key === 'legendPick') || {}).amount : 0, epic: m[0] ? (m[0].rewards.find(x => x.key === 'epicTicket') || {}).amount : 0, rkr: profile.rkr }; rkBack(); out.back2 = profile.mail.filter(x => x.id === 'rk-back').length; claimMail(m[0]); out.claimed = { ...profile.items };
+      out.old13 = to(rkTro(13)); out.fr = profile.frames.includes('rk13'); rkAcc(1, rkTro(12)); out.first = to(rkTro(13)); out.firstMail = profile.mail.filter(x => x.id === 'rk-back').length; rkAcc(0, rkTro(29)); profile.rkr = 29; out.r30 = to(rkTro(30)); out.ti = hasTitle('rank30');
+      showRankUp({ from: 3, to: 5 }); out.win = $('rkuRw').textContent; $('rkUp').classList.remove('show'); return out; })()`);
+    ok(r.up2.dia === 500 && r.up2.rkr === 2, `랭크 2 (${JSON.stringify(r.up2)})`);
+    ok(r.jump.dia === 200 && r.jump.boxHigh === 1 && r.jump.sh === 3 && r.jump.rkr === 4, `2 → 4 로 한 번에: 랭크 3 · 4 선물 모두 (${JSON.stringify(r.jump)})`);
+    ok(r.floor === 4 && r.again.dia === 0, '트로피가 줄었다 다시 올라도 또 주지 않음');
+    ok(r.saved.rkr === 4 && r.saved.box === 1 && r.saved.ul === 0, '저장했다 다시 읽어도 그대로');
+    ok(r.sum27 === 1750 && r.dia47 === 1050, `랭크 2~7 다이아 합 1,750 (${r.sum27})`);
+    ok(r.r10.dia === 1000 && r.r10.legendPick === 1 && r.r31.dia === 500 && r.r12.pz === 500 && r.r12.dia === 500, `랭크 10 · 12 · 31 (${JSON.stringify([r.r10, r.r12, r.r31])})`);
+    ok(r.bad.length === 0, `표의 아이템 · 테두리 · 칭호가 모두 있음 (${r.bad})`);
+    ok(r.back.n === 1 && r.back.dia === 0 && r.back.pick === 1 && r.back.epic === undefined && r.back.rkr === 12 && r.backNow === 0, `기존 랭크 12: 우편 한 통 · 다이아 없음 (${JSON.stringify(r.back)})`);
+    ok(r.back2 === 1 && r.claimed.legendPick === 1 && r.claimed.boxHigh === 1, '다시 불러도 우편은 하나 · 받으면 들어옴');
+    ok(r.old13.dia === 500 && r.old13.r6Epic === 1 && r.fr, '기존 유저가 13 이 되면 새 표대로 · 테두리');
+    ok(r.first.dia === 500 && r.first.r6Epic === 1 && r.firstMail === 1, '우편보다 먼저 랭크가 올라도 둘 다 받음');
+    ok(r.r30.pz === 3500 && r.r30.r6Legend === 1 && r.ti, '랭크 30 스킨 조각 · 칭호');
+    ok(/별쪼가리 3/.test(r.win) && /10,000/.test(r.win) && /250/.test(r.win), `랭크업 창에 선물 (${r.win})`);
+  },
 };
 
 (async () => { const g = await aiOpen({ q: mode === 'tut' ? '' : 'rku=1' }); try { await T[mode](g); } catch (e) { ok(false, String(e && e.message || e).slice(0, 500)); }
