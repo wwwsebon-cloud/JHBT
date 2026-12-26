@@ -239,7 +239,7 @@
 
 ## PC 새 화면 (2026-12-25~ · 세로 디자인을 PC 가로로 · R4.10 build 2 공개 · 확정 값 `docs/pc/README.md` · 진행 `docs/next.md`)
 - 스위치 `window.PCW_GO` = 1 (공개) · 예전 PC 화면은 개발 주소 `?ai=1&pcw=0` · 판정은 `pcwOn()` 하나로 · 옮긴 탭은 `pcwBg` · 템플릿 `uiCTpl` (`data-pc`) · 값 `pcwExtra` · CSS `body.pcw-on #ui2 .u4.u5.pcw` · 시험 `node tools/aitest/pcw-test.js <home|win|over|play|units|rune|art|shop|rec|event|rank|wins|battle|defense|off>` (갈래마다 나눠 동시에 · 한 번에 5개까지).
-- 방향 (사용자): 모바일 게임을 PC 클라이언트로 낸 느낌 · 넓은 창에서는 메뉴 속 버튼을 밖으로 · **위 줄은 단순하게** (왼쪽에 이름 · 재화 / 트로피 · 시즌 패스 두 줄 네모 하나 = 레퍼런스 `rw_lobby` · 나머지 버튼은 판 없이 몇 개만).
+- 방향 (사용자): 모바일 게임을 PC 클라이언트로 낸 느낌 · 넓은 창에서는 메뉴 속 버튼을 밖으로 · **위 줄은 단순하게** (왼쪽 이름 · 트로피 · 시즌 패스 네모 / 오른쪽 재화와 그 아래 소식 띠 = 레퍼런스 `rw_lobby` · 나머지 버튼은 판 없이 몇 개만).
 - **정산 화면은 폰과 PC 가 같은 것** (`ptRes` → `rz…` · `#u3res.rzx` · 끝난 전장이 뒤에 비침 `body.rz-fld` · 설명 `docs/result-proto/README.md`): 정산 중에 뜨는 알림 · 창을 새로 만들면 `rzPlay()` · `rzOpen()` 을 보고 나간 뒤로 미룬다 · 전장 HUD 를 body 바로 아래에 새로 만들면 정산 뒤에 비치지 않는지 본다.
 - **라운드 결과 (라이프) 도 폰과 PC 가 같은 것** (`lfShow` · `.bfx-res.lfx` · 설명 `docs/life-proto/README.md`): 라이프를 바꾸는 카드 · 능력을 만들면 `evLife` 가 남기는 `S.lfI` 도 맞춘다.
 - **창 부품과 카드 · 버튼 · 상점 · 룬 · 유물 조각의 CSS (`.pt-win` · `.ol` · `.di` · `.yb` · `.it` · `.tl` …) 는 세로와 PC 가 함께 쓴다** → 고치면 `pt-test.js` 와 `pcw-test.js` 를 둘 다. 이벤트 탭 · 디펜스 결과 (`ptDfRes`) 도 폰과 같은 것이다.
