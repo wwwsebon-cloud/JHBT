@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-rank-unlock-design.md`
 
-**2부 (이 계획에 없음):** 랭크 보상 길 창 · 랭크업 장면과 해금 장면 (스펙 6) · 해금 픽업 배너 그림 · 테두리 4종과 칭호 그림. 폰 · PC 시안을 사용자가 확정한 뒤 따로 쓴다. 스위치는 2부 끝에 켠다.
+**2부 (이 계획에 없음):** 랭크 보상 길 창 · 랭크업 장면과 해금 장면 (스펙 6) · 테두리 4종과 칭호 그림. 폰 · PC 시안을 사용자가 확정한 뒤 따로 쓴다. 스위치는 2부 끝에 켠다.
 
 ## Global Constraints
 
@@ -37,7 +37,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` | `// ═════════ 랭크 해금` 구간 둘: 표와 스위치는 `normProfile` 앞, 함수는 `byRarity` 바로 뒤. 나머지는 부르는 곳만 고친다 |
-| `tools/aitest/rku-test.js` | 새 시험 `<tut|table|draw|gift|gate|pick>` · 틀은 `rent-test.js` 와 같게 · `tut` 말고는 `aiOpen({ q: 'rku=1' })` |
+| `tools/aitest/rku-test.js` | 새 시험 `<tut|table|draw|gift|gate>` · 틀은 `rent-test.js` 와 같게 · `tut` 말고는 `aiOpen({ q: 'rku=1' })` |
 
 ---
 
@@ -216,42 +216,13 @@ ok(r.botOld.max === 8, '기존 계정의 봇 덱은 그대로');
 
 ---
 
-### Task 6: 해금 픽업
-
-**Files:**
-- Modify: `index.html` — `puOk` · `puRoll` · `puEnd` · `u3Pu` · `u3Recruit` · `pull`
-- Test: `tools/aitest/rku-test.js` `pick`
-
-**Interfaces:**
-- Produces:
-  - 배너 열쇠 `'ul'` (이름 「해금 픽업」 · 모집 맨 앞)
-  - `ulStep() → 0 | 2 | 3 | 4 | 5 | 6 | 8` — 지금 랭크까지 가장 최근에 열린 단계. 기존 계정 · 랭크 1 · 랭크 10 이상 · 스위치 꺼짐이면 0
-  - `ulBatch(rarity) → id[]` — `ulStep()` 묶음의 그 등급 지후
-  - `profile.ulp` = `{ s: 단계, n: 이 묶음에서 뽑은 횟수, got: 0 | 1 }` — 단계가 바뀌면 새로
-
-- [ ] **Step 1: 실패하는 시험 `pick`**
-
-```js
-ok(r.on.join() === '0,2,3,4,5,6,6,8,8,0', '랭크 1~10 의 단계');
-ok(r.first === '해금 픽업' && r.hidOld, '배너 맨 앞 · 기존 계정에는 없음');
-ok(r.epLeg.every(x => x === 2), '영웅 · 전설은 모두 이번 묶음 (2,000회)');
-ok(Math.abs(r.rate.legend - 2.2) < 1.2 && Math.abs(r.rate.common - 86.5) < 3, '확정을 쓴 뒤에는 등급 확률 그대로');
-ok(r.five.every(Boolean), '새 묶음마다 5회 안에 묶음 지후 1명 이상 (300번)');
-ok(r.fiveNew, '확정으로 나오는 것은 안 가진 영웅');
-ok(r.once, '확정은 묶음마다 한 번 · 다음 단계에서 다시 생김');
-ok(r.cost5 === 500 && r.short === 0, '5회 ◆500 · 모자라면 다이아가 줄지 않음');
-```
-
-- [ ] **Step 2: 실패 확인** — `node tools/aitest/rku-test.js pick`
-- [ ] **Step 3: 구현** — `puRoll('ul')`: 등급은 지금처럼 굴리고, 영웅 · 전설이면 `ulBatch` 에서 고른다. `got` 이 0 인 채 5번째면 안 가진 영웅 (다 가졌으면 아무 영웅) 으로 바꾼다. 묶음의 지후가 나오면 `got = 1`. 두 번째 버튼은 커스텀 픽업처럼 5회. 배너 설명은 `영웅 · 전설은 모두 새 지후`, 확정이 남아 있으면 `N회 안에 새 영웅 확정`.
-- [ ] **Step 4: 통과 확인** — `pick` · `node tools/aitest/rent-test.js pickup`
-- [ ] **Step 5: 커밋** — `해금 픽업: 이번에 열린 지후만 · 5회 안에 영웅 확정`
+### Task 6: (없앰 · 사용자 · 2026-12-26) 해금 픽업 → 지금 있는 납치에 섞여 나온다
 
 ---
 
 ### Task 7: 1부 마무리
 
 - [ ] **Step 1: 꺼진 상태가 예전과 같은지** — `node tools/aitest/ai.js` (첫 로딩 오류 0) · `rank-test.js` · `rku-test.js tut` · 주석 · 문법 검사
-- [ ] **Step 2: 켠 상태로 새 유저 한 바퀴** — `?ai=1&rku=1&pt=1` 412×915 에서 튜토리얼 → 첫 승 → 랭크업 창 → 해금 픽업 5회. 스크린샷은 랭크업 창과 모집 화면 두 장.
+- [ ] **Step 2: 켠 상태로 새 유저 한 바퀴** — `?ai=1&rku=1&pt=1` 412×915 에서 튜토리얼 → 첫 승 → 랭크업 창 → 상시 납치 5회. 스크린샷은 랭크업 창과 모집 화면 두 장.
 - [ ] **Step 3: 문서** — `CLAUDE.md` 에 「랭크 해금」 칸: `ulPool` 로만 추첨한다 · 새 보상 길을 만들면 `ulPool` · 신규 지후는 역할군을 따르고 어려우면 `RKU.LATE` · 스위치 `RKU_GO` · 시험 이름. `docs/next.md` 에 2부 할 일 (보상 길 창 · 랭크업 장면 · 해금 장면 · 테두리 그림 · 확률표 · 스위치 켜기 · 스토어 확률 표시 규정 확인).
 - [ ] **Step 4: 커밋 · main 에 머지** — 2~6 은 유저에게 안 보이므로 패치노트에 쓰지 않는다.
