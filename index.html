@@ -28759,6 +28759,11 @@ function runeNorm(r) { const o = r && typeof r === 'object' ? r : {}, N = v => M
   const bd = Array.from({ length: RUNE.BD }, (_, i) => { const v = Array.isArray(o.bd) ? o.bd[i] : 0; return ids.has(v) ? v : 0; }).map((v, i, a) => a.indexOf(v) === i ? v : 0);
   const st = o.star && typeof o.star === 'object' && Number.isInteger(o.star.g) && o.star.g >= 0 && o.star.g <= 6 ? { g: o.star.g, left: Math.min(4, N(o.star.left)), pt: o.star.pt ? 1 : 0 } : null;
   return { sh: o.sh == null && !Array.isArray(o.inv) ? RUNE.START /* R4.1 build 2: 새 계정 */ : N(o.sh), du: N(o.du), inv, bd, fav: Number.isInteger(o.fav) && o.fav >= 0 && o.fav < RSUBJ.length ? o.fav : -1, d0: typeof o.d0 === 'string' ? o.d0.slice(0, 12) : '', free: typeof o.free === 'string' ? o.free.slice(0, 12) : '', auto: o.auto === 0 || !o.agF ? 0 : 1, ag: !o.agF ? -1 : Number.isInteger(o.ag) && o.ag >= -1 && o.ag <= 3 ? o.ag : -1 /* R4.1 build 2: 이 등급 이하 자동 분해 (-1 끔) · R4.2 build 9: 기본 끔 (예전 기본 일반 이하는 한 번 끔 agF) */, agF: 1, dg: Number.isInteger(o.dg) && o.dg >= 0 && o.dg <= 3 ? o.dg : 1 /* 모두 분해 등급 */, buyD: typeof o.buyD === 'string' ? o.buyD.slice(0, 12) : '', buyN: Math.min(99, N(o.buyN)), nid: Math.max(N(o.nid), 1, ...inv.map(x => x.id + 1)), star: st, l10: o.l10 ? 1 : 0, l1: o.l1 ? 1 : 0, pc: Math.min(RUNE.PITY - 1, N(o.pc)), pol: Math.min(RUNE.POL, N(o.pol)), pg: o.pg ? 1 : 0, tk: Math.min(99, N(o.tk)) /* R3.17 build 10 선택 과목 신화 룬 획득권 */ }; }
+// ═════════ 랭크 해금 (표 · normProfile 이 보므로 프로필 불러오기보다 먼저 · 함수는 byRarity 뒤 · 설계 docs/superpowers/specs/2026-12-26-rank-unlock-design.md) ═════════
+const RKU = {
+  START: ['gun', 'combo', 'rifle', 'laser', 'rush', 'bbgun', 'sniper', 'vampire', 'cactus', 'tank', 'water', 'dryice', 'berserk', 'atom', 'whirl', 'devour', 'bullet', 'holy', 'raincloud', 'soulsteal', 'spider', 'bat', 'star', 'lurker'], /* 처음부터 열린 영웅 · 전설 = 튜토리얼 모집에 나오는 영웅 · 전설 */
+  TRARE: ['slime', 'dice', 'coin', 'berserker', 'radiation', 'bow', 'rain', 'skul'], /* 튜토리얼 모집의 희귀 */
+};
 function normProfile(p) {
   p = Object.assign(freshProfile(), p && p.v === 1 ? p : {}); xkStash(p); /* R2.29: 이 버전이 모르는 지후 · 아이템 · 테두리 (새 버전에서 얻은 것) 를 맡겨 둔다 */ // R2.12.2: 새 프로필도 아래 정리 · 금고를 거친다 (예전엔 그대로 돌려줘서 tower · comp 등이 없어 새 로비가 멈췄다)
   if (!p.xp2) { const L = Math.max(1, p.level | 0), o = Math.round(100 * Math.pow(1.05, L - 1)), n = 100 + 10 * (L - 1); p.xp = Math.max(0, Math.min(n - 1, Math.round((Number(p.xp) || 0) / o * n))); p.xp2 = 1; } /* R3.13 build 11: 경험치 곡선이 등차로 바뀜 · 레벨은 그대로 · 이번 레벨 진행 비율만 옮긴다 */
@@ -40594,7 +40599,7 @@ const PATCH_NOTES = [
       { tag: 'new', t: '정산 화면 새 디자인', s: '지후별 피해와 MVP' },
       { tag: 'new', t: '라이프 깎임 새 연출', s: '피해 1등이 하트를 깸' },
       { tag: 'up', t: '라운드 결과 바로 넘기기', s: '누르면 다음 라운드' },
-      { tag: 'up', t: '튜토리얼 첫 전설 개선', s: '쓰기 쉬운 지후 위주로' },
+      { tag: 'up', t: '튜토리얼 모집 개선', s: '쓰기 쉬운 지후 위주로' },
     ] },
   ] },
   { v: 'R4.9', date: '2026.12.25', title: '신규 지후 3종 · 파파라치 · 터미널 · 체스마스터', build: [1, 7], hl: [{ t: '신규 지후 3종', s: '파파라치 · 터미널 외' }, { t: '신규 지후 픽업', s: '12월 28일까지' }, { t: '지후 대여소', s: '하루 5분 빌려 쓰기' }, { t: '유물 업그레이드', s: '이제 골드로 올려요' }], sections: [
@@ -45934,14 +45939,10 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
 // 처음 하는 사람(인트로 만화 다음) · 메뉴 08 튜토리얼에서 시작. 평소 아케이드 엔진(newMatch · arc.kind 'tutorial')을 그대로 쓰고,
 // 엔진 쪽은 TUT.on 일 때만 도는 훅(nextDeploy · choosePick · tapTile · commitAct · roundResult · arcEnd)으로 대본(아래 tutScript)에 넘긴다.
 // 전투는 진짜 시뮬 (화염 Lv1 > 물 / 화염 Lv2 < 물+쉴드 / 화염 Lv2+얼음 Lv2 < 물 Lv2+쉴드 Lv2 / +화염 Lv5 13기 > 상대 → 시뮬 100%) — 칸 자리는 대본이 고정.
-// 보상 ◆2,000 · ●5,000 은 처음 완료할 때 한 번만 바로 (profile.tutRw) · 건너뛰어도 받는다 (sendReward) · 10회 뽑기 (전설 1 · 영웅 2 · 희귀 4 · 일반 3) 도 한 번만 (profile.tutPull)
+// 보상 ◆2,000 · ●5,000 은 처음 완료할 때 한 번만 바로 (profile.tutRw) · 건너뛰어도 받는다 (sendReward) · 10회 뽑기 (전설 1 · 영웅 2 · 희귀 4 · 슬롯머신 1 · 일반 2) 도 한 번만 (profile.tutPull)
 /* tg-js-begin */
 (() => {
   const ABORT = { abort: true };
-  /* R4.10 build 3: 튜토리얼 첫 전설로 안 나오는 지후 (첫인상 · 일반 모집에는 그대로) · 첫 줄 = 고장 난 것처럼 보임 · 둘째 줄 = 도움이 안 보이는 서포터 · 셋째 줄 = 진가가 늦음 · 새 전설이 이런 쪽이면 여기에도 */
-  const TUT_NOLEG = ['growth', 'joker', 'gunq', 'reaper', 'burglar', 'biker', 'gift', 'roulette', 'nuke',
-    'charge', 'bsod', 'guardian', 'blessj', 'exynos', 'moon', 'antigrav', 'stand', 'revive', 'dj', 'matrix',
-    'god', 'cyborg', 'golf', 'phoenix', 'soulcaller', 'volcano', 'monolith', 'deathnote', 'prophecy', 'ruin'];
   const TUT_DIA = 2000 /* R4.8 build 4: 300 → 2,000 */, TUT_GOLD = 5000; // R2.13: ◆3,500 → 2,000 · R4.0 build 2: 우편 대신 바로 준다
   const chk = () => { if (TUT.dead) throw ABORT; };
   const sleep = ms => new Promise(res => { TUT.timers.push(setTimeout(res, ms)); }).then(chk);
@@ -46261,11 +46262,11 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
     // 정해진 카드 · 칸만 받는다 (틀린 곳을 누르면 안내가 흔들린다)
     okPick(i) { const w0 = this.want; if (w0 && w0.pick === i) return S.pick !== i; /* 고른 카드를 또 눌러도 풀리지 않는다 */ nudge(); return false; },
     okTile(t) { const w0 = this.want; if (!w0) return false; if (w0.seq) { if (w0.seq.includes(t) && t !== S.moveSel) return true; if (t !== S.moveSel) nudge(); return false; } if (S.pick != null && t === w0.tile) return true; nudge(); return false; },
-    pull(signed) { // 전설 1 · 영웅 2 · 희귀 4 · 일반 3 확정 (공짜 · 전설은 마지막 카드 · 영웅 · 희귀는 없는 지후 먼저 · 안 겹침)
+    pull(signed) { // 전설 1 · 영웅 2 · 희귀 4 · 슬롯머신 1 · 일반 2 확정 (공짜 · 전설은 마지막 카드 · 영웅 · 희귀는 없는 지후 먼저 · 안 겹침 · 명단은 RKU)
       if (!this.wantPull) return; if (!signed && u3On() && u4Use()) { if (GP.on) return; return gpOpen({ n: 10, free: true, nb: false, pu: false, tut: true }); } /* R3.13 build 8: 튜토리얼 모집도 서명 연출 (서명이 끝나면 gpGo 가 signed 로 다시 부른다) */ this.wantPull = false;
-      const legs = byRarity('legend').filter(id => !TUT_NOLEG.includes(id)), fresh = legs.filter(id => !owned(id)), lp = fresh.length ? fresh : legs, commons = byRarity('common');
-      const pickN = (rar, n) => { const all = byRarity(rar), out = []; for (const own of [false, true]) { const L = all.filter(id => !!owned(id) === own); while (out.length < n && L.length) out.push(L.splice(Math.floor(er('tut') * L.length), 1)[0]); } return out; };
-      const ids = [...Array.from({ length: 3 }, () => commons[Math.floor(Math.random() * commons.length)]), ...pickN('rare', 4), ...pickN('epic', 2), lp[Math.floor(Math.random() * lp.length)]];
+      const from = rar => RKU.START.filter(id => CHARS[id].rarity === rar), legs = from('legend'), fresh = legs.filter(id => !owned(id)), lp = fresh.length ? fresh : legs, commons = byRarity('common');
+      const pickN = (all, n) => { const out = []; for (const own of [false, true]) { const L = all.filter(id => !!owned(id) === own); while (out.length < n && L.length) out.push(L.splice(Math.floor(er('tut') * L.length), 1)[0]); } return out; };
+      const ids = [...Array.from({ length: 2 }, () => commons[Math.floor(Math.random() * commons.length)]), 'slot', ...pickN(RKU.TRARE, 4), ...pickN(from('epic'), 2), lp[Math.floor(Math.random() * lp.length)]];
       const res = ids.map(id => { const isNew = grantChar(id); profile.pity = CHARS[id].rarity === 'legend' ? 0 : profile.pity + 1; return { id, isNew, seenBefore: !isNew }; });
       this.legend = ids[9]; profile.pulls += 10; profile.tutPull = 1; mqEvent('newChar', res.filter(r => r.isNew).length);
       save(); renderGacha(); gachaLast = res; if (signed) gpShow(res, { n: 10, free: true, nb: false, pu: false, it: '', tut: true }); else showReveal(res, 0);
