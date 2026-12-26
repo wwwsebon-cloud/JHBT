@@ -6,3 +6,4 @@
 - 승리 약 5.9초 · 패배 약 4.9초 · 랭크 업 약 7.4초.
 - 쓰는 값은 모두 게임에 있다: `S.stats` 의 dealt · 라운드 승패 · `S.lives` · `profile.streak` · `S.resWhy` · `S.resDrops` · `rkPip`.
 - 자리는 `res.js` 의 `geo` (PC 1280 x 720 · 모바일 412 x 732 ~ 915), 시각표는 `build` 맨 위.
+- 배경에 격자를 넣지 않는다 (사용자 · 2026-12-26) · 게임에 넣을 때 예전 화면의 `.bg i::after` 격자도 뺀다.

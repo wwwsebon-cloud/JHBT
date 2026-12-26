@@ -47,7 +47,7 @@ function build(H) {
   const Lg = V ? G.W : G.H, W2 = 1500, edge = (seed, amp) => { const p = torn(Lg, amp, seed); return V ? `polygon(${p.map(([a, b]) => `${b}px ${a}px`).join(',')},100% 100%,0 100%)` : `polygon(0 0,${p.map(([a, b]) => `calc(100% - ${a}px) ${b}px`).join(',')},0 100%)`; };
   const sheet = (bg, seed, off, amp) => E('sh', '', cam, `background:${bg};${V ? `width:${G.W}px;height:${W2}px` : `width:${W2}px;height:${G.H}px`};clip-path:${edge(seed, amp)};margin:${V ? `${off}px 0 0 0` : `0 0 0 ${off}px`}`), at = p => V ? `translateY(${p}px)` : `translateX(${p - W2}px)`;
   const lite = X.win ? '#434549' : '#38393d';
-  [['#0a0b0c', 4, V ? -16 : 16, 15], [lite, 9, 0, 12]].forEach(([bg, sd, off, amp]) => { const s = sheet(bg, sd, off, amp), sm0 = G.seam[0], sm1 = G.seam[w]; if (bg === lite) E('tile', '', s, V ? 'left:31px;top:60px;width:350px;height:900px' : `right:40px;top:35px;width:1350px;height:650px`);
+  [['#0a0b0c', 4, V ? -16 : 16, 15], [lite, 9, 0, 12]].forEach(([bg, sd, off, amp]) => { const s = sheet(bg, sd, off, amp), sm0 = G.seam[0], sm1 = G.seam[w];
     A(s, [0, { transform: at(sm0) }], [t1, { transform: at(sm0) }, POP], [t1 + 360, { transform: at(sm1) }], [t2, { transform: at(sm1) }, IO], ...(V ? [[t2 + 380, { transform: at(-60) }]] : [[t2 + 420, { transform: at(G.seam[3]) }]])); });
   if (V) [['#0a0b0c', 5, -14, 13], ['#1a1b1e', 11, 0, 11]].forEach(([bg, sd, off, amp]) => A(sheet(bg, sd, off, amp), [t2 + 60, { transform: at(H + 40) }, IO], [t2 + 480, { transform: at(G.seam[3]) }]));
 
