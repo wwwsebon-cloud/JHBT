@@ -40183,7 +40183,7 @@ function pstHtml(all) { // 프로필 시트 '전적' 탭 (UI2 {html})
   const fav = cs[0], hrs = s.h.reduce((n, x) => n + x, 0), topH = s.h.indexOf(Math.max(...s.h)), topD = s.wd.indexOf(Math.max(...s.wd)), owl = hrs ? Math.round(s.h.slice(0, 6).reduce((n, x) => n + x, 0) / hrs * 100) : 0;
   const vs = Object.entries(s.vs).filter(([, v]) => v[0] + v[1] >= 3), nem = vs.slice().sort((x, y) => (y[1][1] / (y[1][0] + y[1][1])) - (x[1][1] / (x[1][0] + x[1][1])) || y[1][1] - x[1][1])[0], prey = vs.slice().sort((x, y) => (y[1][0] / (y[1][0] + y[1][1])) - (x[1][0] / (x[1][0] + x[1][1])) || y[1][0] - x[1][0])[0];
   const five = cs.filter(([, c]) => c[0] >= 5), lucky = five.slice().sort((x, y) => y[1][1] / y[1][0] - x[1][1] / x[1][0])[0], unlucky = five.slice().sort((x, y) => x[1][1] / x[1][0] - y[1][1] / y[1][0])[0];
-  const rival = Object.entries(s.op).sort((x, y) => y[1] - x[1])[0], dex = u2Sorted().length, used = cs.length, R = s.rw + s.rl + s.rd, mmss = t => t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`;
+  const rival = Object.entries(s.op).sort((x, y) => y[1] - x[1])[0], dex = u2Sorted().filter(seeId).length, used = cs.length, R = s.rw + s.rl + s.rd, mmss = t => t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`;
   const tile = (ic, label, val, sub, id) => `<div class="u2-pst-tile">${id ? im(id, 34) : `<i>${ic}</i>`}<div><small>${label}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div></div>`;
   const sec = (t, note, body) => `<div class="u2-pst-sec"><div class="u2-pst-h"><b>${t}</b>${note ? `<small>${note}</small>` : ''}</div>${body}</div>`;
   const modeRows = Object.keys(PST_KIND).concat(modes.map(([k]) => k).filter(k => !PST_KIND[k])).filter(k => s.m[k] && s.m[k][0] + s.m[k][1] > 0).map(k => { const [w, l] = s.m[k], p = pct(w, w + l);
@@ -40312,8 +40312,8 @@ const rkDropTxt = ru => (RKU_ON() ? rewardText(rkSum(ru.from, ru.to)) : `+◆ ${
 function rkGive(from, to) { /* 랭크업 보상 지급 (addXp 가 부른다 · 저장은 부른 쪽) · profile.rkr = 받은 가장 높은 랭크 → 같은 랭크를 두 번 주지 않는다 */
   if (profile.rkr == null) { if (profile.ul === 0) profile.rkr = 1; else rkBack(from); }
   rkSum(Math.max(1, profile.rkr | 0), to).forEach(g => rwGive(g, [])); profile.rkr = Math.max(profile.rkr | 0, to); }
-function rkBack(r = rankOf(profile.level)) { /* 스위치를 켜기 전부터 하던 계정: 지나온 랭크의 선물을 우편 한 통으로 (다이아는 예전 랭크업 때 받았다) */
-  if (!RKU_ON() || profile.ul !== 1 || profile.rkr != null) return false; profile.rkr = r; const rewards = rkSum(1, r).filter(g => g.kind !== 'diamonds');
+function rkBack(r = rankOf(profile.level)) { /* 스위치를 켜기 전부터 하던 계정: 지나온 랭크의 선물을 우편 한 통으로 (다이아까지 · 사용자 2026-12-26) */
+  if (!RKU_ON() || profile.ul !== 1 || profile.rkr != null) return false; profile.rkr = r; const rewards = rkSum(1, r);
   if (rewards.length) addMail({ id: 'rk-back', icon: '🏆', title: '랭크 보상', body: `랭크 2 ~ ${r} 의 선물이에요.`, rewards }); save(); return true; }
 const rankOf = lv => Math.floor(Math.max(1, Number(lv) || 1) / RK.LV) + 1;
 const rkLoss = r => clamp(Math.floor((r - 1) / 2), 1, RK.LOSS_MAX);
@@ -47886,7 +47886,9 @@ function u5Units(v, u, I) {
   const RO = ['common', 'rare', 'epic', 'legend'], OI = {}; Object.keys(CHARS).forEach((k, i) => { OI[k] = i; }); const SL = G.slice().sort((a, b) => (b.have - a.have) || RO.indexOf(a.gr) - RO.indexOf(b.gr) || OI[a.id] - OI[b.id]);
   const SO = u5Sort(), GB = { role: [DECK_ROLES.concat('그 밖'), g => DECK_ROLES.includes(g.ro) ? g.ro : '그 밖'], rar: [RO.map(k => RARITY[k]), g => RARITY[g.gr]], sj: [RSUBJ.concat('과목 없음'), g => g.sjN || '과목 없음'], tok: [[...new Set(G.map(g => +tokCost(g.id) || 0))].sort((a, b) => a - b).map(t => '토큰 ' + t), g => '토큰 ' + (+tokCost(g.id) || 0)] }[SO], DS = u5Dsc(), GL = DS ? SL.filter(g => g.have).reverse().concat(SL.filter(g => !g.have).reverse()) : SL; if (DS) GB[0] = GB[0].slice().reverse();
   o.so = [['rar', '등급'], ['role', '역할군'], ['tok', '토큰'], ['sj', '과목']].map(([k, t]) => ({ t, sel: String(k === SO), cls: k === SO ? 'on' : '', go: () => { try { localStorage.setItem('rejhbt-u5-sort', k); } catch (e) {} u2Render(); } }));
-  o.grp = GB[0].map(t => { const L = GL.filter(g => GB[1](g) === t); return { t, n: L.filter(g => g.have).length + ' / ' + L.length, cards: L.map(mk) }; }).filter(q => q.cards.length);
+  const LK = g => !g.have && !ulOk(g.id);
+  o.grp = GB[0].map(t => { const L = GL.filter(g => GB[1](g) === t && !LK(g)); return { t, n: L.filter(g => g.have).length + ' / ' + L.length, cards: L.map(mk) }; }).filter(q => q.cards.length);
+  { const L = SL.filter(LK).sort((a, b) => ulRank(a.id) - ulRank(b.id)); if (L.length) o.grp.push({ t: '잠김', n: String(L.length), cards: L.map(mk) }); } /* 랭크 해금: 열리는 랭크 순 · 아래 글은 limTxt (랭크 N) */
   o.rn = runeOpen() ? { go: () => u2Set({ u5rn: !s.u5rn }), ic: { html: u5Ic('rsh', 30) }, n: deck.filter(id => CHARS[id] && u5RnL(id).length).length + '명 적용 중' } : null;
   if (o.rn && s.u5rn) o.rnP = { close: () => u2Set({ u5rn: false }), pg: () => { u2Set({ u5rn: false }); runePgOpen(); }, L: [...new Set(deck.concat(sel && owned(sel) ? [sel] : []))].filter(id => CHARS[id]).map(id => { const L = u5RnL(id); return { src: u2Img(skinKey(id)), nm: CHARS[id].name, sj: runeSjOf(id) != null ? RSUBJ[runeSjOf(id)] : '', tl: 'u5-tl r-' + CHARS[id].rarity, L, no: !L.length, out: deck.includes(id) ? '' : '덱에 없음' }; }) };
   o.empty = !G.length; /* 2026-12-12: 순서는 역할군 하나만 · 역할군마다 칸막이 · 안에서는 가진 것 → 등급 */
@@ -49527,7 +49529,7 @@ function u2Go(tab) { const back = Object.keys(U2_TAB).find(k => U2_TAB[k] === ta
 function u2LbLoad() { UI2.st.lb = { tab: lbTab, loading: true }; const tab = lbTab; lbLoad().finally(() => { if (UI2.st.lb && UI2.st.lb.tab === tab && UI2.st.lb.loading) UI2.st.lb = { tab, msg: $('lbList').textContent.trim() || '기록을 불러오지 못했어요' }; u2Render(); }); }
 const sortDir = () => { try { return localStorage.getItem('rejhbt-deck-sort-dir') === 'up' ? -1 : 1; } catch (e) { return 1; } }; // 1 = 기본 방향 (전설 먼저 · 가나다) · -1 = 반대 (R2.12 화살표)
 function u2Sorted() { // 지후 탭 정렬: 보유 먼저 → 기본순(등급 → 출시) · 역할군순 · 이름순 (기존 덱 정렬과 같은 기억) · 화살표로 방향
-  const sort = deckSortGet(), dir = sortDir(), R = RARITY_ORDER, ids = Object.keys(CHARS).filter(seeId), idx = Object.fromEntries(ids.map((id, i) => [id, i])), own = id => (owned(id) ? 0 : 1);
+  const sort = deckSortGet(), dir = sortDir(), R = RARITY_ORDER, ids = Object.keys(CHARS).filter(id => seeId(id) || !ulOk(id)) /* 안 열린 지후는 맨 아래 「잠김」 칸 */, idx = Object.fromEntries(ids.map((id, i) => [id, i])), own = id => (owned(id) ? 0 : 1);
   return ids.sort((a, b) => own(a) - own(b) || dir * (sort === 'role' ? DECK_ROLES.indexOf(CHARS[a].role) - DECK_ROLES.indexOf(CHARS[b].role) : R[CHARS[b].rarity] - R[CHARS[a].rarity]) || (sort === 'name' ? dir * CHARS[a].name.localeCompare(CHARS[b].name, 'ko') : 0) || idx[a] - idx[b]); // R2.25 build 2: 칸 (등급 · 역할군) 안에서는 늘 출시 순 (오래된 지후 위 · 새 지후 아래 · 방향을 바꿔도 칸 순서만 · 이름순은 가나다)
 }
 // ── 티어 점수 (R2.12 티어리스트 · 덱 추천이 쓴다 · 티어리스트를 다시 매기면 같이 바꾼다) ──
