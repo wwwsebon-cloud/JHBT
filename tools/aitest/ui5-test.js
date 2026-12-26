@@ -157,7 +157,7 @@ const T = {
 };
 
 (async () => {
-  const g = await aiOpen({ q: mode === 'switch' ? 'ui5=1' : 'ui5=1', size: process.env.SIZE || '1280x720' });
+  const g = await aiOpen({ q: 'ui5=1&pcw=0' /* 예전 PC 화면 (R4.10 build 2 부터 새 화면이 기본) */, size: process.env.SIZE || '1280x720' });
   try {
     ok(g.ready, `로비 준비 (${g.loadMs}ms)`);
     await T[mode](g, shotDir);

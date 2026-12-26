@@ -32,7 +32,7 @@
 14. **⚠️ 브라우저 테스팅 등의 검증 작업을 절대로 오랫동안 하지 말 것** (사용자 · 2026-11-26). 불가피하게 하는 게 좋다고 판단되면 **아주 간편하게, 최대한 압축해서 초고속으로** 테스트한다. 다만 작업 범위가 매우 방대하고 코드 자체에서 문제가 생겼을 때는 제대로 해도 된다. **브라우저 테스트가 어떤 이유로든 실패하면 재시도는 최대 1번만** — 2번 실패하면 검증하지 말고 생략한다 (「확인 못 한 것」에 적는다). (아래 「브라우저 시험」·「작업별 가이드」의 검사 목록보다 이 규칙이 먼저.)
 
 ## 이름 · 버전 · 구조
-- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.10** (build 1 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
+- 정식 이름 **RE : 지후배틀** · 부제 **RE:JHBT** · 지금 **R4.10** (build 2 · R3.9 다음은 R3.10 · 버전 비교는 `compareVersions` 의 숫자 정렬).
 - **버전은 하루에 한 번만** 둘째 자리 +1 (R3.6 → R3.7). 「하루」는 달력이 아니라 **사용자가 잠들기 전까지** (밤샘은 같은 버전 · 애매하면 묻는다). 같은 날 이어지는 패치는 `<meta name="jihoo-build">` +1 · 패치노트는 그날 항목 하나에 `추가 패치 (build N)` 칸을 맨 위에 더하고 title 을 그날 내용으로 고친다 (셋째 자리 R3.5.1 은 특별한 경우만).
 - 버전 메타 `<meta name="jihoo-version">` (이름은 R1 과 같아야 한다 · 예전 화면이 새로고침 안내를 띄움).
 - **같은 build 번호로 두 번 올리면 열려 있던 앱은 업데이트를 모른다** → 이미 푸시한 것을 고쳐 다시 올릴 때는 build 를 올린다.
@@ -236,13 +236,14 @@
 - **전장 카메라 (PC 도)**: 전장은 화면 비율에 맞춰 눕힌 각도를 정한다 (`fsSolve` · `CFG.TILT_DEG` 는 더는 고정값이 아니다) · 세로는 90도 돌려 그리니 화면에서 위로 띄우는 이펙트는 `fxAt(…, ...fxUp(u, 거리))` · 세로 전투 HUD 는 `#ptH` (`docs/portrait/README.md` 「전장 맞춤」).
 - 지금 PC · 가로 폰 화면의 ui5 칸 (value 이름 · `u5Qs` · `u5Att` · `u4.gm` · `u3.menu` 의 이름) 을 바꾸면 세로 시험도 돌린다.
 
-## PC 새 화면 (2026-12-25~ · 세로 디자인을 PC 가로로 · 만드는 중 · 확정 값 `docs/pc/README.md` · 진행 `docs/next.md`)
-- 스위치 `window.PCW_GO` (0 = 유저에게 안 보임) · 확인 `?ai=1&pcw=1` · 판정은 `pcwOn()` 하나로 · 옮긴 탭은 `pcwBg` · 템플릿 `uiCTpl` (`data-pc`) · 값 `pcwExtra` · CSS `body.pcw-on #ui2 .u4.u5.pcw` · 시험 `node tools/aitest/pcw-test.js <home|win|over|play|units|rune|art|shop|rec|event|rank|wins|battle|defense|off>` (갈래마다 나눠 동시에 · 한 번에 5개까지).
+## PC 새 화면 (2026-12-25~ · 세로 디자인을 PC 가로로 · R4.10 build 2 공개 · 확정 값 `docs/pc/README.md` · 진행 `docs/next.md`)
+- 스위치 `window.PCW_GO` = 1 (공개) · 예전 PC 화면은 개발 주소 `?ai=1&pcw=0` · 판정은 `pcwOn()` 하나로 · 옮긴 탭은 `pcwBg` · 템플릿 `uiCTpl` (`data-pc`) · 값 `pcwExtra` · CSS `body.pcw-on #ui2 .u4.u5.pcw` · 시험 `node tools/aitest/pcw-test.js <home|win|over|play|units|rune|art|shop|rec|event|rank|wins|battle|defense|off>` (갈래마다 나눠 동시에 · 한 번에 5개까지).
 - 방향 (사용자): 모바일 게임을 PC 클라이언트로 낸 느낌 · 넓은 창에서는 메뉴 속 버튼을 밖으로 · **위 줄은 단순하게** (색 판은 이름 · 시즌 패스 · 재화만 · 나머지 버튼은 판 없이 몇 개만).
 - **정산 화면은 폰과 PC 가 같은 것** (`ptRes` → `rz…` · `#u3res.rzx` · 끝난 전장이 뒤에 비침 `body.rz-fld` · 설명 `docs/result-proto/README.md`): 정산 중에 뜨는 알림 · 창을 새로 만들면 `rzPlay()` · `rzOpen()` 을 보고 나간 뒤로 미룬다 · 전장 HUD 를 body 바로 아래에 새로 만들면 정산 뒤에 비치지 않는지 본다.
 - **라운드 결과 (라이프) 도 폰과 PC 가 같은 것** (`lfShow` · `.bfx-res.lfx` · 설명 `docs/life-proto/README.md`): 라이프를 바꾸는 카드 · 능력을 만들면 `evLife` 가 남기는 `S.lfI` 도 맞춘다.
 - **창 부품과 카드 · 버튼 · 상점 · 룬 · 유물 조각의 CSS (`.pt-win` · `.ol` · `.di` · `.yb` · `.it` · `.tl` …) 는 세로와 PC 가 함께 쓴다** → 고치면 `pt-test.js` 와 `pcw-test.js` 를 둘 다. 이벤트 탭 · 디펜스 결과 (`ptDfRes`) 도 폰과 같은 것이다.
-- 모든 탭 · 창 · 전투 HUD · 디펜스 · 튜토리얼까지 옮겼다 (2026-12-26 · 사용자 확인 전) → **공개는 사용자가 정한다** (`PCW_GO` 1). 바깥 창과 전투는 `body.pcw-w` 로 모양만 바꾼다 → 새 바깥 창은 그 묶음에 한 줄.
+- **첫 화면 (언어 선택 · 로딩) 은 폰과 PC 가 같은 그림** (`html.pt0` 세로 · `html.pc0` 가로 1280 × 720 기준 · 맨 위 `pt0` 칸): 지후 · 타일 · 로고를 바꾸면 둘 다 본다 (`first-test.js 412x915` · `1280x720`).
+- 모든 탭 · 창 · 전투 HUD · 디펜스 · 튜토리얼까지 옮겼다 (2026-12-26 · 사용자 확인 전) → 공개했다 (사용자 「스위치도 켜줘」). 바깥 창과 전투는 `body.pcw-w` 로 모양만 바꾼다 → 새 바깥 창은 그 묶음에 한 줄.
 
 ## 룬 (R3.17 build 2 · `// ═════════ R3.17 룬` · 설계 `docs/superpowers/specs/2026-12-06-rune-design.md`)
 - 데이터 표 `RSUBJ` (과목 15) · `RSJ` (지후 → 과목) · `REX` (지후 → 전용 줄 `{ k: c0 · c1 공용 / s0… 특수, t, v, st, ok }`) 는 **`python tools/rune-gen.py --write`** 가 `docs/rune-attr-draft.md` · `docs/rune-exclusive.md` 에서 만든다 (`RUNE-DATA-BEGIN` ~ `END` 손으로 고치지 말 것) · `ok: false` 는 아직 구현 안 된 특수전용 = 뽑기에 안 나온다 · 구현된 기능 줄은 `rune-gen.py` 의 `FN` 표 (R3.17 build 7 · 세무 `taxP` · `taxD`) → `runeUnit` 이 `u.rnF` 에 값.
@@ -469,7 +470,7 @@
 ## 최근 변경 (R4.8 · 2026-12-24 · build 1~7) · 휴대폰 세로 화면 공개
 - **신규 지후 4종** (build 7 · 도우미 `// ── R4.8 build 7 신규 지후 도우미` · 스킬 막기 · 들고 던지기 · 물기 같은 능력을 만들 때 여기 것을 쓴다): `queuej` 대기열 ([번호표] = 상태 `qtk` · 스킬 막기는 `castSkill` 한 곳 + `dimReady` · 초당 SP · **일반 공격을 `performAttack` 밖에서 하는 지후를 만들면 `qjAtk(u)` 를 부른다**) · `courier` 배달 (아군을 들고 던지기 `S.dvL` · `dvStep` · [포장] = 상태 `pkg` 는 `blocked`) · `chihua` 지와와 백작 (대형견은 배치 기록 `p.bd`) · `funcj` 지후함수.
 - **지후함수**: 고른 함수는 배치 기록 `p.fx` (없으면 자동 · 디펜스는 로스터 `r.fx`) · 받은 것은 꼭 `fjNorm` 을 거친다 · 식은 `fjParse` (eval 금지) · 그래프 · 맞는 적 · 피해는 `fjMake` 하나를 전투 · 편집기 · 전장 미리보기가 같이 쓴다 · 편집기 `#fjEd` (`fjOpen` · 봇전은 열려 있는 동안 `S.paused`) · 배치 화면에서 누르면 편집기, 옮기기는 끌기나 「자리 옮기기」 · 협동 디펜스는 편집기 없음 (자동).
-- **⚠️ PC 가 아닌 기기는 모두 세로 전용 · 가로 불가** (사용자 · 2026-12-24 · build 7 · `window.PT_GO = 1` · 맨 위 `pt0` 칸 · 되돌리려면 0 과 manifest `orientation`) · 기기 판정은 맨 위 `pt0` 칸의 `__mob0()` 하나 (게임의 `u3Mob` 도 이것 · 아이패드는 맥, 큰 안드로이드 태블릿 크롬은 리눅스라고 알려서 손가락으로 가린다 · 윈도우 · 크롬북 · 맥은 PC) · 눕히면 어디서든 (언어 선택 · 로딩도) `#rotPt` 「화면을 세로로 돌려 주세요」 만 · 방향을 잠글 수 있는 기기 (안드로이드) 는 `oriLock` 이 세로로 잠근다 (아이폰 · 아이패드 웹은 잠글 수 없다) · 옛 앱은 예전 가로 (`ptLocked` = `__lock0` · 폰은 앱 7 까지 · 태블릿은 8 까지) · 시험은 `as(g, 'pad' | 'tab' | 'and')` 로 기기 이름까지 흉내 · 공개 순서와 앱 안내 켜기 `docs/portrait/08-open.md`.
+- **⚠️ 폰은 세로 전용 · 가로 불가 · 태블릿은 환경설정 「화면 방향」 에서 고른다** (사용자 · R4.10 build 2 · 처음은 세로 · 가로 = PC 새 화면 · `localStorage rejhbt-ori` · 바꾸면 새로고침 · 경기 중에는 못 바꿈 · 기기인지는 `__dev0()` · 세로 판으로 볼지는 `__mob0()` · 태블릿 `__tab0()` · 가로로 쓰는 중 `__land0()` · 시험 `node tools/aitest/tablet-test.js`) (예전 규칙: 모두 세로 · 2026-12-24 · build 7 · `window.PT_GO = 1` · 맨 위 `pt0` 칸 · 되돌리려면 0 과 manifest `orientation`) · 기기 판정은 맨 위 `pt0` 칸의 `__mob0()` 하나 (게임의 `u3Mob` 도 이것 · 아이패드는 맥, 큰 안드로이드 태블릿 크롬은 리눅스라고 알려서 손가락으로 가린다 · 윈도우 · 크롬북 · 맥은 PC) · 눕히면 어디서든 (언어 선택 · 로딩도) `#rotPt` 「화면을 세로로 돌려 주세요」 만 · 방향을 잠글 수 있는 기기 (안드로이드) 는 `oriLock` 이 세로로 잠근다 (아이폰 · 아이패드 웹은 잠글 수 없다) · 옛 앱은 예전 가로 (`ptLocked` = `__lock0` · 폰은 앱 7 까지 · 태블릿은 8 까지) · 시험은 `as(g, 'pad' | 'tab' | 'and')` 로 기기 이름까지 흉내 · 공개 순서와 앱 안내 켜기 `docs/portrait/08-open.md`.
 - **태블릿 세로** (build 6 · 사용자: 남는 곳을 색으로 채우지 말고 확장): 태블릿도 세로 판이고, 배율은 `ptK()` · 판 폭은 `ptW()` = CSS `--pw` (폰 412 그대로 · 태블릿 480 ~ 550 · 높이 732 이상이 되게) → **세로 코드에 `innerWidth / 412` · `width:412px` · `left:206px` 을 새로 쓰지 않는다** · 가운데로 밀기 `--dx` (넓어진 폭의 절반) · 태블릿만의 규칙은 `.pt.wd` · `body.pt-wd` · 시험 `pt-test.js tab` · `rich-test.js <묶음> 820x1180`.
 - **화면을 새로 만들거나 고치면 세로도 같이 본다**: `node tools/aitest/pt-test.js <묶음>` · 처음 켜는 화면 `first-test.js 412x915` · 튜토리얼 `tut-test.js 412x915` · 노치는 CDP `Emulation.setSafeAreaInsetsOverride` 로 흉내 낼 수 있다.
 - **⚠️ 화면은 채운 계정으로 본다**: `node tools/aitest/rich-test.js <menu|prof|unit|rune|shop|arc|pop|wn1|wn2> [390x810] [사진 폴더]` (긴 이름 · 큰 재화 · 가득 찬 목록 · 이벤트 진행 · 글이 찌그러지거나 가려지거나 겹치면 실패 · 공개 직후 실제 계정에서만 깨진 곳이 스무 군데 넘게 나왔다) · 새 화면은 그 목록 `S` 에 한 줄 · 시험이 통과해도 사진을 크게 본다.
