@@ -135,6 +135,7 @@ const T = {
     ok(r.ban.five === '5회 모집' && r.ban.c === '500' && r.cost === 0 && r.short.join() === '499,0' && r.no === 500, `5회 ◆500 · 모자라거나 없는 배너면 다이아가 줄지 않음 (${JSON.stringify([r.cost, r.short, r.no])})`);
     for (const [sz, q] of [['412x915', 'rku=1&pt=1'], ['1280x720', 'rku=1']]) { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try {
       await o.js(`(() => { ${PREP}; rkAcc(0, rkTro(2)); profile.dia = 5000; UI2.st.u3ban = ''; openTab('gacha'); u2Render(true); })()`); await new Promise(f => setTimeout(f, 900)); const t = await o.js(`$('ui2').innerText.replace(/\\s+/g, ' ')`); ok(/해금 픽업/.test(t) && /5회 안에 새 영웅 확정/.test(t) && /5회/.test(t) && !/10회 납치/.test(t), `${sz} 모집 화면에 배너와 5회 버튼 (${t.slice(0, 160)})`);
+      const w = await o.js(`(() => { const b = [...document.querySelectorAll('#ui2 .pt-rc .pk button')].filter(e => e.offsetParent), g = [...document.querySelectorAll('#ui2 .pt-rc button')].filter(e => e.offsetParent && !e.closest('.pk')); return { n: b.length, sq: b.every(e => Math.abs(e.offsetWidth - e.offsetHeight) < 4), over: g.filter(e => e.getBoundingClientRect().right > innerWidth + 1).length }; })()`); ok(w.n === 20 && w.sq && !w.over, `${sz} 지후 줄이 찌그러지거나 밀어내지 않음 (${JSON.stringify(w)})`);
       if (process.argv[3]) await o.shot(`${process.argv[3]}/ul-${sz}.png`); ok(!o.errors.length, `${sz} 오류 0 (${JSON.stringify(o.errors.slice(0, 1))})`); } finally { o.close(); } }
   },
 };

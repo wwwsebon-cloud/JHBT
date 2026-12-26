@@ -257,6 +257,14 @@
 - 화면: 별 부르기 `#runeGa` (`runeGaOpen` · 1280×720 무대를 줄여 씀 · 연출은 성능 규칙 예외 · 별 지후 그림 `icons/rune/star-sky.webp` 는 시안 전용 그림 (투명 · 연보라 선)) · 룬 탭 `#runePg` (`runePgOpen` · 카드 `runeCard` (**`rpCard` 는 채팅 리플레이 카드 이름이라 쓰지 않는다**) · 폰에서는 고른 카드 위 `.rp-qe` 로 바로 장착 · 가로 폰 (`rpLand` · 세로 폰은 안 쓴다 · 915×412 · 844×390 · 740×360 으로 확인) 은 `rpRender` 가 `.rp-main` (판 · 보관함) / `.rp-side` (고른 룬 · 미리보기 · 함께 넘김) 로 옮긴다 · 분해는 두 번 누름) · 고른 룬 머리의 「지후 N」 → 그 과목 지후 창 `.rp-sjl` (`RP_UI.sjv`) · 전설 이상 룬 소식은 `events` 의 `gacha` 에 `b` = `rune<등급>:<과목>` · `a` = 전용 지후 (규칙 그대로 · 예전 화면은 건너뜀) · 로비 메뉴 `rune` (랭크 3 전 자물쇠 · `RK.OPEN`) · 지후 상세 과목 `runeSjIc` · 지후 탭 카드 그림 오른쪽 아래 과목 아이콘 (`.u4-cc .art .sj`) · 과목 아이콘 `icons/rune/*.svg`.
 - 시험: `node tools/aitest/rune-test.js <engine|battle|ui|net|reward> [스크린샷 폴더]`.
 
+## 랭크 해금 · 랭크업 보상 (2026-12-26 · 규칙만 있음 · 아직 꺼져 있다 · 설계 `docs/superpowers/specs/2026-12-26-rank-unlock-design.md`)
+- 공개 스위치 `RKU_GO` (0 = 꺼짐 · 보상 길 · 랭크업 장면 · 해금 장면이 끝난 뒤에만 1) · 개발 확인 `?ai=1&rku=1` · 판정은 `RKU_ON()` 하나 · 꺼져 있을 때 `profile.ul` · `rkr` 을 적지 않는다 (적으면 켜는 날 그 유저의 지후가 잠긴다).
+- **지후를 뽑아 주는 코드는 `byRarity` · `pubIds` 가 아니라 `ulPool(등급)`** (모집 · 상자 · 상점 · 우편 · 보상 전부) · 고르거나 보여 주는 목록은 `ulOk(id)` · 아케이드 · 샌드박스 · 시뮬은 거르지 않는다 · 새 보상 길을 만들면 `rku-test.js draw` 에 한 줄.
+- 신규 지후는 역할군의 랭크 (`RKU.ROLE`) 를 저절로 따른다 · 어렵거나 비싸면 `RKU.LATE` (랭크 8) 에 넣고 알린다 · 넣으면 `rku-test.js table` 의 수도 같이.
+- 계정 `profile.ul`: 1 = 하던 계정 (모두 열림) · 0 = 새 계정 · 룬 · 이벤트가 열리는 랭크는 `rkOpen()` (새 계정 4 · 하던 계정 3 · `RK.OPEN` 을 직접 읽지 않는다) · 봇 덱은 `newMatch` 의 `ulSwap` 이 바꾼다 (봇 덱 함수는 시뮬이 같이 쓰니 고치지 않는다).
+- 보상 표 `RKU.RW` (평생 한 번 · 우편 보상과 같은 모양) · 지급 `rkGive` · 하던 계정의 지난 랭크는 우편 `rk-back` · 우편과 랭크업의 보상 한 줄 지급은 `rwGive`.
+- 시험 `node tools/aitest/rku-test.js <tut|table|draw|gift|gate|pick>` (서로 독립 · 동시에 돌린다).
+
 ## 지후 대여소 (R4.9 build 4 · `// ═════════ 지후 대여소` · 설계 `docs/superpowers/specs/2026-12-25-jihoo-rental-design.md`)
 - 화면은 창 하나 `#rentO` (`RENTU` · `rentShow(보기)` · 보기마다 함수 하나 `rnIn` 가게 안 · `rnDesk` 계약서 · `rnAlbum` · `rnRc` 영수증 · `rnScoop` 특종 · `rnShut` 닫힘) · 상점에서는 `rentEnter(누른 요소)` 로 들어간다 (가게 그림이 커짐 → 문 → 안 · 누르면 건너뜀) · 무대는 폰 412 폭 (`ptK`) · PC 1280 × 720 (`rnFit`) · 폰 높이 800 미만은 계약서 `.sm`.
 - 배경 그림 `icons/rent/*.webp` 는 `python3 tools/rent-art/art.py` → `node tools/rent-art/render.js` 가 그린다 (바깥 여백까지 그려 비율이 달라도 안 잘린다) · 상점 카드의 가게 그림 자리 (CSS `.ban.rn` · `.rnr`) 와 `rentEnter` 의 `A0` 은 그 그림 좌표라 같이 고친다.
