@@ -28763,9 +28763,14 @@ function runeNorm(r) { const o = r && typeof r === 'object' ? r : {}, N = v => M
 const RKU = {
   START: ['gun', 'combo', 'rifle', 'laser', 'rush', 'bbgun', 'sniper', 'vampire', 'cactus', 'tank', 'water', 'dryice', 'berserk', 'atom', 'whirl', 'devour', 'bullet', 'holy', 'raincloud', 'soulsteal', 'spider', 'bat', 'star', 'lurker'], /* 처음부터 열린 영웅 · 전설 = 튜토리얼 모집에 나오는 영웅 · 전설 */
   TRARE: ['slime', 'dice', 'coin', 'berserker', 'radiation', 'bow', 'rain', 'skul'], /* 튜토리얼 모집의 희귀 */
+  ROLE: { 딜러: 2, 탱커: 3, 어쌔신: 3, 서포터: 4, 컨트롤러: 5, 소환형: 6, 보조형: 6, 하이브리드: 6, 폭발형: 8 }, /* 영웅 · 전설이 열리는 랭크 (일반 · 희귀는 처음부터) */
+  LATE: ['sun', 'reaper', 'golf', 'funcj', 'chessm', 'train', 'orchestra', 'termj', 'paladin', 'papar'], /* 어렵거나 비싸서 역할군과 상관없이 마지막에 */
+  STEPS: [2, 3, 4, 5, 6, 8], ALL: 8,
 };
+const RKU_GO = 0; /* 공개 스위치: 1 이면 모두에게 (보상 길 · 랭크업 장면이 끝난 뒤에만) · 개발 확인은 ?ai=1&rku=1 */
+const RKU_ON = () => RKU_GO === 1 || (AI_TEST && /[?&]rku=1(&|$)/.test(location.search));
 function normProfile(p) {
-  p = Object.assign(freshProfile(), p && p.v === 1 ? p : {}); xkStash(p); /* R2.29: 이 버전이 모르는 지후 · 아이템 · 테두리 (새 버전에서 얻은 것) 를 맡겨 둔다 */ // R2.12.2: 새 프로필도 아래 정리 · 금고를 거친다 (예전엔 그대로 돌려줘서 tower · comp 등이 없어 새 로비가 멈췄다)
+  p = Object.assign(freshProfile(), p && p.v === 1 ? p : {}); if (RKU_ON() && p.ul !== 0 && p.ul !== 1) p.ul = (p.pulls | 0) > 0 || (p.wins | 0) + (p.losses | 0) > 0 || p.tut || p.tutSkip || p.tutPull ? 1 : 0; /* 랭크 해금: 1 = 스위치를 켜기 전부터 하던 계정 (모두 열림) · 0 = 새 계정 · 꺼져 있을 때는 적지 않는다 (적으면 켜는 날 그 유저가 잠긴다) */ xkStash(p); /* R2.29: 이 버전이 모르는 지후 · 아이템 · 테두리 (새 버전에서 얻은 것) 를 맡겨 둔다 */ // R2.12.2: 새 프로필도 아래 정리 · 금고를 거친다 (예전엔 그대로 돌려줘서 tower · comp 등이 없어 새 로비가 멈췄다)
   if (!p.xp2) { const L = Math.max(1, p.level | 0), o = Math.round(100 * Math.pow(1.05, L - 1)), n = 100 + 10 * (L - 1); p.xp = Math.max(0, Math.min(n - 1, Math.round((Number(p.xp) || 0) / o * n))); p.xp2 = 1; } /* R3.13 build 11: 경험치 곡선이 등차로 바뀜 · 레벨은 그대로 · 이번 레벨 진행 비율만 옮긴다 */
   p.owned = Object.fromEntries(Object.entries(p.owned || {}).filter(([id]) => CHARS[id])); STARTERS().forEach(id => { if (!p.owned[id]) p.owned[id] = 1; }); // 기본 지급
   p.shards = Object.fromEntries(Object.entries(p.shards || {}).filter(([id]) => CHARS[id]).map(([id, v]) => [id, nat(v)]));
@@ -38594,6 +38599,10 @@ const dayReady = () => { try { return AUTH.ok && !stWait(); } catch (e) { return
 const newDay = prev => dayReady() && dayNum(todayKey()) > dayNum(prev); /* R3.8 build 4: 하루 처리는 날짜가 앞으로 갈 때만 (기기 시계를 되돌려 다시 받던 것) */
 const byRarity = r => Object.keys(CHARS).filter(id => CHARS[id].rarity === r && !isLim(id)); /* 뽑기 · 상자 · 상점 · 모집권의 추첨 목록 (한정 지후는 늘 빠진다) */
 const isLim = id => !!(CHARS[id] && CHARS[id].lim), limOn = () => wnOpen(), limTxt = id => (!isLim(id) ? '미보유' : limOn() ? '겨울 이벤트' : '얻을 수 없어요') /* R3.12 안 가진 지후에 보이는 글 */, pubIds = () => Object.keys(CHARS).filter(id => !isLim(id)), seeId = id => !isLim(id) || owned(id) || wnD() >= 0; // R2.31 한정: 무작위 · 봇 덱에서 빼고 (pubIds) · 미보유자 목록에서 숨긴다 (seeId)
+// ═════════ 랭크 해금 (함수 · 표는 RKU) ═════════
+function ulRank(id) { /* 이 지후가 모집에 나오기 시작하는 랭크 · 0 = 처음부터 */ const c = CHARS[id]; if (!c || c.lim || c.rarity === 'common' || c.rarity === 'rare' || RKU.START.includes(id)) return 0; return RKU.LATE.includes(id) ? RKU.ALL : RKU.ROLE[c.role] || RKU.ALL; }
+const ulOk = id => !RKU_ON() || profile.ul !== 0 || devOn() || !!DEV.ts || ulRank(id) <= rankOf(profile.level); /* 이 계정에 열렸는가 */
+const ulPool = r => byRarity(r).filter(ulOk); /* 추첨 목록: 뽑기 · 상자 · 상점 · 모집권은 byRarity 가 아니라 이것 */
 const rarAll = r => Object.keys(CHARS).filter(id => CHARS[id].rarity === r); /* 가진 것을 고르거나 보여 줄 때만 (한정 포함 · 추첨에는 byRarity) */
 function shopRarity(r) { while (r && !byRarity(r).length) r = ({ legend: 'epic', epic: 'rare', rare: 'common' })[r]; return r || 'common'; }
 // R2.18 build 9: 아이템 매물 · w = 한 칸에 나올 무게 (지후 매물과 같은 저울) · t = 줄 순서이자 등급 (1 희귀 · 2 영웅 · 3 전설 · 높을수록 뒤 · 1 미만은 일반 색)
