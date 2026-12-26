@@ -1,4 +1,4 @@
-// 업적 프로필 이미지 · 칭호 시험 (R4.10 build 7) · node tools/aitest/ach-test.js <fight|count|end|etc> (묶음마다 따로 · 동시에 돌려도 된다)
+// 업적 프로필 이미지 · 칭호 시험 (R4.10 build 7 · 22종) · node tools/aitest/ach-test.js <fight|count|end|etc> (묶음마다 따로 · 동시에 돌려도 된다)
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음
 const { aiOpen } = require('./ai.js');
 const mode = process.argv[2] || 'fight';
@@ -47,7 +47,10 @@ const T = {
       zero(); fz([['god', 5], ['titanium', 5]], Array.from({ length: 5 }, () => ['fire', 1]), { on: (M, E) => E.forEach(e => { e.hp = 1; }) }); r.ld2 = !has('lastdance');
       zero(); fz([['god', 5]], Array.from({ length: 4 }, () => ['fire', 1]), { on: (M, E) => E.forEach(e => { e.hp = 1; }) }); r.ld4 = !has('lastdance');
       zero(); S.phase = 'combat'; endRound('draw', false); clearTimeout(S.later); r.un = has('undef'); zero(); S.phase = 'combat'; endRound(ME(), false); clearTimeout(S.later); r.un2 = !has('undef'); S.phase = 'deploy';
+      const mu = L => { zero(); clearInterval(S.timer); S.phase = 'deploy'; S.place[ME()] = put(L.map(() => ['mutant', 1])); L.forEach((m, i) => { S.place[ME()][i].mu = m; }); S.place[OPP()] = put([['fire', 1]]); beginCombat(); clearInterval(S.timer); clearTimeout(S.later); S.phase = 'deploy'; return has('goodday') && avHas('av_goodday'); };
+      r.mu = [mu(['s', 's', 's', 's', 'f']), mu(['s', 's', 's', 'f', 'f'])];
       return r; })()`);
+    ok(r.mu[0] && !r.mu[1], '운수좋은날: 성공작 4기 · 3기는 안 됨');
     ok(r.sw[0] === r.sw[1] && r.sw[1] === 6, `지옥참마도: 검 처치 수 = 쓰러진 적 (${r.sw})`); ok(r.so[0] === r.so[1] && r.so2[0] === r.so2[1] && r.so2[1] === 6, `아이고죄송합니다: 내 사망 수 (${r.so} · ${r.so2})`); ok(r.t, '100기 · 1,000기에서 칭호');
     ok(r.w4[0] === 4 && !r.w4[1] && r.w5, '유언장: 쓰러진 지후의 처치 5기'); ok(r.ld, '라스트댄스: 혼자 5기 처치하고 승리'); ok(r.ld2 && r.ld4, '둘이 남았거나 4기면 안 됨'); ok(r.un && r.un2, '{Undefined}: 무승부에서만');
   },
@@ -76,9 +79,13 @@ const T = {
       zero(); r.thk = avHas('av_thinking'); profile.titles = ['thinking']; r.thk2 = avHas('av_thinking');
       zero(); const keep = { on: FB.on, sdk: FB.sdk, db: FB.db, sp: COLLECT.spec }; FB.on = true; FB.db = {}; FB.sdk = { doc: () => ({}), setDoc: async () => {}, serverTimestamp: () => 0, onSnapshot: () => () => {}, deleteDoc: async () => {} }; COLLECT.spec = true;
       SPX.busy = false; SPX.at = 0; SPX.until = 0; S.phase = 'deploy'; await spxTick(); r.see0 = !has('isee'); SPX.until = tNow() + 60000; SPX.at = 0; SPX.key = ''; S.phase = 'idle'; await spxTick(); r.see1 = !has('isee'); SPX.at = 0; SPX.key = ''; S.phase = 'deploy'; await spxTick(); r.see2 = has('isee'); SPX.until = 0; Object.assign(FB, { on: keep.on, sdk: keep.sdk, db: keep.db }); COLLECT.spec = keep.sp;
+      { const D0 = dlg, ad = FB.sdk, on = FB.on, db = FB.db, sent = []; let ask = 0, yes = null; dlg = async () => { ask++; return yes; }; FB.db = {}; FB.sdk = { collection: (d, n) => n, addDoc: async (c, d) => { sent.push([c, d]); }, serverTimestamp: () => 0 }; const op0 = DEV.op; /* 가짜 서버 · 실서버에는 보내지 않는다 */
+        DEV.op = false; await opOhyes('U1', '가나'); r.oh0 = ask === 0 && !sent.length; DEV.op = true; await opOhyes('U1', '가나'); r.oh1 = ask === 1 && !sent.length; yes = true; await opOhyes('U1', '가나'); r.oh2 = sent.length === 1 && sent[0][0] === 'giftMail' && sent[0][1].to === 'U1'; DEV.op = op0; dlg = D0; FB.sdk = ad; FB.on = on; FB.db = db;
+        zero(); const got = []; sent[0][1].rewards.forEach(x => rwGive(x, got)); r.oh3 = has('ohyes') && avHas('av_ohyes'); r.ohB = !Array.from({ length: 400 }, (_, i) => JSON.stringify(botLook(20, i, { deck: profile.deck }))).some(t => /ohyes|"isee"|av_isee|decade/.test(t)); }
       r.img = (await Promise.all(Object.keys(AVATARS).map(id => new Promise(z => { const i = new Image(); i.onload = () => z(i.naturalWidth === 256 && i.naturalHeight === 256 ? '' : id); i.onerror = () => z(id); i.src = AVATARS[id].portrait; })))).filter(Boolean).join();
       r.ids = Object.keys(AVATARS).filter(k => !/^[a-z_]{1,24}$/.test(k) || (AVATARS[k].title && !TITLE[AVATARS[k].title])).concat(TITLES.map(t => t.id).filter(k => !/^[a-z0-9]{1,12}$/.test(k) || TT_GONE.has(k))).join(); r.n = [Object.keys(AVATARS).length, TITLES.length, new Set(TITLES.map(t => t.id)).size]; return r; })()`);
     ok(r.d9[0] === 9 && !r.d9[1] && r.d11 && r.d10, '데케이드: 시즌마다 한 번 · 10위까지 · 10시즌'); ok(r.rune[0] > 0 && r.rune[0] === r.rune[1] && r.cap, `자본주의: 쓴 만큼 셈 (${r.rune})`); ok(!r.thk && r.thk2, '생각이 많아지셨나요: 칭호가 있으면 이미지도');
+    ok(r.oh0 && r.oh1 && r.oh2 && r.oh3, `오예스: 개발자만 · 확인 뒤에 우편 · 받으면 칭호와 이미지 (${[r.oh0, r.oh1, r.oh2, r.oh3]})`); ok(r.ohB, '봇은 오예스 · 보인다 보여 · 데케이드를 달지 않음');
     ok(r.see0 && r.see1 && r.see2, '보인다 보여: 개발자가 경기 중에 볼 때만'); ok(!r.img, '그림이 모두 256 크기로 열림 ' + r.img); ok(!r.ids && r.n[1] === r.n[2], `id 규칙 · 이미지 ${r.n[0]} · 칭호 ${r.n[1]} ${r.ids}`);
   },
 };
