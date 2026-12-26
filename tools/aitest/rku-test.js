@@ -94,6 +94,26 @@ const T = {
     ok(r.r30.pz === 3500 && r.r30.r6Legend === 1 && r.ti, '랭크 30 스킨 조각 · 칭호');
     ok(/별쪼가리 3/.test(r.win) && /10,000/.test(r.win) && /250/.test(r.win), `랭크업 창에 선물 (${r.win})`);
   },
+  async gate(g) {
+    const r = await g.js(`(() => { ${PREP}; const out = { ev: {} }, roll = () => { let n = 0, sp = false; for (let i = 0; i < 200; i++) { EV_SPIN = false; if (evRollMode()) n++; if (EV_SPIN) sp = true; } EV_SPIN = false; return [n, sp]; };
+      profile.tutGo = 0; profile.clsOn = false; EV_NEXT = false; rkAcc(0, rkTro(2)); out.ev.r2 = roll(); rkAcc(0, rkTro(3)); out.ev.r3 = roll(); rkAcc(1, 0); out.ev.old = roll();
+      rkAcc(0, rkTro(3)); out.new3 = runeOpen(); let msg = ''; const b = u2Toast; u2Toast = t => { msg = t; }; rkLockMsg(); out.txtNew = msg; rkAcc(0, rkTro(4)); out.new4 = runeOpen(); rkAcc(1, rkTro(3)); out.old3 = runeOpen(); rkAcc(1, rkTro(2)); out.old2 = runeOpen(); rkLockMsg(); out.txtOld = msg; u2Toast = b;
+      out.tut = tutDia();
+      const M = matchBase, decks = (ul, tro) => { const A = []; rkAcc(ul, tro); profile.deck = STARTERS().slice(0, 5); for (let i = 0; i < 300; i++) { profile.nbEnd = i % 3 ? 1 : 0; let c = null; matchBase = o => { c = o.deck.e.slice(); throw 'stop'; }; try { newMatch(); } catch (e) {} matchBase = M; A.push(c); } return { max: Math.max(...A.flat().map(ulRank)), len: A.every(x => x && x.length === 5), dup: A.filter(x => new Set(x).size !== 5).length, kinds: new Set(A.flat()).size }; };
+      out.bot = decks(0, rkTro(2)); out.botOld = decks(1, rkTro(2)); rkAcc(0, rkTro(2)); const x = ulSwap(['nuke', 'fire', 'gunq', 'lock', 'heal']); out.sw = { r: x.map(i => CHARS[i].rarity).join(), keep: x[1] === 'fire' && x[4] === 'heal' }; rkAcc(1, 0); const s0 = ['nuke', 'lock']; out.same = ulSwap(s0).join() === s0.join(); return out; })()`);
+    ok(r.ev.r2[0] === 0 && r.ev.r3[0] > 0 && r.ev.old[0] > 0, `이벤트 모드: 새 계정 랭크 2 에서 0 · 랭크 3 과 기존 계정은 나옴 (${JSON.stringify(r.ev)})`);
+    ok(r.ev.r2[1] === false && r.ev.r3[1] === true, '랭크 3 전에는 모드 룰렛도 없음');
+    ok(!r.new3 && r.new4 && r.old3 && !r.old2, '룬: 새 계정 4 · 기존 계정 3');
+    ok(/랭크 4 /.test(r.txtNew) && /랭크 3 /.test(r.txtOld), `잠금 글 (${r.txtNew} / ${r.txtOld})`);
+    ok(r.tut === 1000, `튜토리얼 다이아 (${r.tut})`);
+    ok(r.bot.max <= 2 && r.bot.dup === 0 && r.bot.len && r.bot.kinds > 20, `랭크 2 새 계정의 봇 덱 300판 (${JSON.stringify(r.bot)})`);
+    ok(r.botOld.max === 8 && r.botOld.len, `기존 계정의 봇 덱은 그대로 (${JSON.stringify(r.botOld)})`);
+    ok(r.sw.r === 'legend,common,legend,epic,rare' && r.sw.keep && r.same, '바꿀 때 등급은 같게 · 열린 지후는 그대로');
+    for (const [sz, q] of [['412x915', 'rku=1&pt=1'], ['1280x720', 'rku=1']]) { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try {
+      const m = await o.js(`(async () => { ${PREP}; const W = ms => new Promise(f => setTimeout(f, ms)), see = async (ul, k) => { rkAcc(ul, rkTro(k)); UI2.st.tab = 'battle'; u2Set({ ptm: true }); await W(350); const t = $('ui2').innerText.replace(/\\s+/g, ' '); u2Set({ ptm: false }); return { inc: /이벤트 포함/.test(t), lk: /이벤트 랭크 3/.test(t) }; }; return { n2: await see(0, 2), n3: await see(0, 3), o1: await see(1, 1) }; })()`);
+      ok(!m.n2.inc && m.n2.lk && m.n3.inc && !m.n3.lk && m.o1.inc, `${sz} 대전 창: 랭크 3 전에는 이벤트가 잠김 (${JSON.stringify(m)})`); ok(!o.errors.length, `${sz} 오류 0`); } finally { o.close(); } }
+    const o = await aiOpen({}); try { const x = await o.js(`(() => { ${PREP}; rkAcc(undefined, rkTro(3)); return [tutDia(), runeOpen(), ulSwap(['nuke'])[0]]; })()`); ok(x.join() === '2000,true,nuke', `스위치를 끄면 지금 그대로 (${x})`); } finally { o.close(); }
+  },
 };
 
 (async () => { const g = await aiOpen({ q: mode === 'tut' ? '' : 'rku=1' }); try { await T[mode](g); } catch (e) { ok(false, String(e && e.message || e).slice(0, 500)); }
