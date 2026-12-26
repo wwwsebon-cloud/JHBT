@@ -260,7 +260,7 @@
 ## 랭크 해금 · 랭크업 보상 (2026-12-26 · 규칙만 있음 · 아직 꺼져 있다 · 설계 `docs/superpowers/specs/2026-12-26-rank-unlock-design.md`)
 - 공개 스위치 `RKU_GO` (0 = 꺼짐 · 보상 길 · 랭크업 장면 · 해금 장면이 끝난 뒤에만 1) · 개발 확인 `?ai=1&rku=1` · 판정은 `RKU_ON()` 하나 · 꺼져 있을 때 `profile.ul` · `rkr` 을 적지 않는다 (적으면 켜는 날 그 유저의 지후가 잠긴다).
 - **지후를 뽑아 주는 코드는 `byRarity` · `pubIds` 가 아니라 `ulPool(등급)`** (모집 · 상자 · 상점 · 우편 · 보상 전부) · 고르거나 보여 주는 목록은 `ulOk(id)` · 아케이드 · 샌드박스 · 시뮬은 거르지 않는다 · 새 보상 길을 만들면 `rku-test.js draw` 에 한 줄.
-- 신규 지후는 역할군의 랭크 (`RKU.ROLE`) 를 저절로 따른다 · 어렵거나 비싸면 `RKU.LATE` (랭크 8) 에 넣고 알린다 · 넣으면 `rku-test.js table` 의 수도 같이.
+- 신규 지후는 역할군의 랭크 (`RKU.ROLE`) 를 저절로 따른다 · 어렵거나 비싸면 `RKU.LATE` (랭크 7) 에 넣고 알린다 · 넣으면 `rku-test.js table` 의 수도 같이.
 - 계정 `profile.ul`: 1 = 하던 계정 (모두 열림) · 0 = 새 계정 · 룬 · 이벤트가 열리는 랭크는 `rkOpen()` (새 계정 4 · 하던 계정 3 · `RK.OPEN` 을 직접 읽지 않는다) · 봇 덱은 `newMatch` 의 `ulSwap` 이 바꾼다 (봇 덱 함수는 시뮬이 같이 쓰니 고치지 않는다).
 - 보상 표 `RKU.RW` (평생 한 번 · 우편 보상과 같은 모양) · 지급 `rkGive` · 하던 계정의 지난 랭크는 우편 `rk-back` · 우편과 랭크업의 보상 한 줄 지급은 `rwGive`.
 - 시험 `node tools/aitest/rku-test.js <tut|table|draw|gift|gate|show>` (서로 독립 · 동시에 돌린다).

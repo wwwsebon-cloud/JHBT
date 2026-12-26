@@ -27,15 +27,15 @@ const T = {
   async table(g) {
     const r = await g.js(`(() => { ${PREP}; const ids = pubIds(), count = {}; ids.forEach(i => { const k = ulRank(i); count[k] = (count[k] || 0) + 1; });
       const N = o => { const p = normProfile(Object.assign(freshProfile(), o)); return p.ul; }, all = () => ['common', 'rare', 'epic', 'legend'].reduce((a, x) => a + ulPool(x).length, 0);
-      const out = { count, noRole: ids.filter(i => ![0, 2, 3, 4, 5, 6, 8].includes(ulRank(i))), rk: Object.fromEntries(['lament', 'nuke', 'heal', 'slot', 'funcj', 'lock', 'gun'].map(i => [i, ulRank(i)])), lim: ulRank(Object.keys(CHARS).find(isLim)),
+      const out = { count, noRole: ids.filter(i => ![0, 2, 3, 4, 5, 6, 7].includes(ulRank(i))), rk: Object.fromEntries(['lament', 'nuke', 'heal', 'slot', 'funcj', 'lock', 'moon', 'gun'].map(i => [i, ulRank(i)])), lim: ulRank(Object.keys(CHARS).find(isLim)),
         newAcc: N({}), oldPull: N({ pulls: 3 }), oldWin: N({ wins: 1 }), oldTut: N({ tut: 1 }), kept0: N({ ul: 0, pulls: 30, wins: 5 }), kept1: N({ ul: 1 }), at: [] };
       rkAcc(0, 0); out.poolNew = all(); for (let k = 2; k <= 8; k++) { rkAcc(0, rkTro(k)); out.at.push(all()); } rkAcc(1, 0); out.poolOld = all(); return out; })()`);
-    ok(JSON.stringify(r.count) === JSON.stringify({ 0: 46, 2: 20, 3: 27, 4: 18, 5: 21, 6: 27, 8: 15 }), `랭크마다 수 (${JSON.stringify(r.count)})`);
-    ok(r.rk.lament === 2 && r.rk.nuke === 8 && r.rk.heal === 0 && r.rk.slot === 0 && r.rk.funcj === 8 && r.rk.lock === 5 && r.rk.gun === 0 && r.lim === 0, '대표 지후 · 한정은 0');
+    ok(JSON.stringify(r.count) === JSON.stringify({ 0: 46, 2: 20, 3: 27, 4: 21, 5: 18, 6: 27, 7: 15 }), `랭크마다 수 (${JSON.stringify(r.count)})`);
+    ok(r.rk.lament === 2 && r.rk.nuke === 7 && r.rk.heal === 0 && r.rk.slot === 0 && r.rk.funcj === 7 && r.rk.lock === 4 && r.rk.moon === 5 && r.rk.gun === 0 && r.lim === 0, '대표 지후 · 한정은 0');
     ok(r.noRole.length === 0, '랭크가 안 정해진 지후 없음');
     ok(r.newAcc === 0 && r.oldPull === 1 && r.oldWin === 1 && r.oldTut === 1 && r.kept0 === 0 && r.kept1 === 1, 'normProfile: 새 기록 0 · 모집하거나 판을 하거나 튜토리얼을 한 기록 1 · 한 번 정한 값은 그대로');
     ok(r.poolNew === 46 && r.poolOld === 174, `랭크 1: 새 계정 46 · 기존 계정 174 (${r.poolNew} · ${r.poolOld})`);
-    ok(r.at.join() === '66,93,111,132,159,159,174', `랭크 2~8 에서 열린 수 (${r.at})`);
+    ok(r.at.join() === '66,93,114,132,159,174,174', `랭크 2~8 에서 열린 수 (${r.at})`);
     const o = await aiOpen({}); try { const x = await o.js(`(() => { ${PREP}; const p = normProfile(null), q = normProfile(Object.assign(freshProfile(), { pulls: 5 })); rkAcc(0, 0); return { key: 'ul' in p || 'ul' in q, n: ulPool('legend').length + ulPool('epic').length + ulPool('rare').length + ulPool('common').length }; })()`); ok(!x.key && x.n === 174, `스위치를 끄면 새 칸도 없고 모두 열림 (${JSON.stringify(x)})`); } finally { o.close(); }
   },
   async draw(g) {
@@ -66,7 +66,7 @@ const T = {
     ok(r.nw.every(x => x <= 2) && r.rent <= 2 && r.can === 'lim', `신규 픽업 · 대여소 (${JSON.stringify([r.nw, r.rent, r.can])})`);
     ok(r.see0.nuke === false && r.see0.lament === true && r.list <= 2 && r.listN === 66, `안 열린 지후는 목록에서 숨김 (${r.listN})`);
     ok(r.gift.rank === 6 && r.gift.see && r.gift.list && r.gift.own, '가진 잠긴 지후 (선물) 는 목록에 보임');
-    ok(r.lt === '랭크 8', `안 열린 지후 글 (${r.lt})`);
+    ok(r.lt === '랭크 7', `안 열린 지후 글 (${r.lt})`);
     const bad = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8').split(/\r?\n/).map((l, i) => [i + 1, l]).filter(([, l]) => /grantChar\(/.test(l) && /byRarity\(|pubIds\(/.test(l) && !/ulOk/.test(l)).map(x => x[0]);
     ok(bad.length === 0, `byRarity 로 바로 뽑아 주는 줄이 남지 않음 (${bad})`);
   },
@@ -107,7 +107,7 @@ const T = {
     ok(/랭크 4 /.test(r.txtNew) && /랭크 3 /.test(r.txtOld), `잠금 글 (${r.txtNew} / ${r.txtOld})`);
     ok(r.tut === 1000, `튜토리얼 다이아 (${r.tut})`);
     ok(r.bot.max <= 2 && r.bot.dup === 0 && r.bot.len && r.bot.kinds > 20, `랭크 2 새 계정의 봇 덱 300판 (${JSON.stringify(r.bot)})`);
-    ok(r.botOld.max === 8 && r.botOld.len, `기존 계정의 봇 덱은 그대로 (${JSON.stringify(r.botOld)})`);
+    ok(r.botOld.max === 7 && r.botOld.len, `기존 계정의 봇 덱은 그대로 (${JSON.stringify(r.botOld)})`);
     ok(r.sw.r === 'legend,common,legend,epic,rare' && r.sw.keep && r.same, '바꿀 때 등급은 같게 · 열린 지후는 그대로');
     for (const [sz, q] of [['412x915', 'rku=1&pt=1'], ['1280x720', 'rku=1']]) { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try {
       const m = await o.js(`(async () => { ${PREP}; const W = ms => new Promise(f => setTimeout(f, ms)), see = async (ul, k) => { rkAcc(ul, rkTro(k)); UI2.st.tab = 'battle'; u2Set({ ptm: true }); await W(350); const t = $('ui2').innerText.replace(/\\s+/g, ' '); u2Set({ ptm: false }); return { inc: /이벤트 포함/.test(t), lk: /이벤트 랭크 3/.test(t) }; }; return { n2: await see(0, 2), n3: await see(0, 3), o1: await see(1, 1) }; })()`);
@@ -119,10 +119,10 @@ const T = {
       const cr = (ul, t) => { rkAcc(ul, t); return Math.max(...inHtml(ptCrowd(4, 9)).map(ulRank)); }; out.cr = [cr(0, rkTro(2)), cr(0, rkTro(3)), cr(1, rkTro(2))];
       const co = (ul, t) => { rkAcc(ul, t); const L = colShow(); return { max: Math.max(...L.flatMap(c => c.see).map(ulRank)), empty: L.filter(c => !c.see.length).length, n: L.flatMap(c => c.see).length }; }; out.co = co(0, rkTro(2)); out.coOld = co(1, 0); rkAcc(0, rkTro(2)); const all = colList().find(c => c.ids.length > 2 && c.ids.some(i => ulRank(i) > 2) && c.ids.some(i => ulRank(i) <= 2)); all.ids.filter(i => ulRank(i) <= 2).forEach(i => { profile.owned[i] = 1; }); out.done = colState(all).ready; out.len = colShow().find(c => c.k === all.k).ids.length === all.ids.length;
       out.d4 = rkDrops({ from: 3, to: 4 }).map(x => x[0] + x[2]).join(); out.d6 = rkDrops({ from: 5, to: 6 }).map(x => x[0] + x[2]).join(); out.t4 = rkDropTxt({ from: 3, to: 4 });
-      const td = []; for (const t of [2, 3, 4, 5, 6, 8]) { if (t === 2) rkAcc(0, rkTro(2)); else { profile.tro = rkTro(t); troSync(); } td.push(puToday()); } out.td = new Set(td).size; out.tdR = ulRank(td[0]); const o0 = ST.off; ST.off += 86400000; const L = []; for (let i = 0; i < 12; i++) { L.push(puToday()); ST.off += 86400000; } ST.off = o0; out.days = new Set(L).size;
+      const td = []; for (const t of [2, 3, 4, 5, 6, 7]) { if (t === 2) rkAcc(0, rkTro(2)); else { profile.tro = rkTro(t); troSync(); } td.push(puToday()); } out.td = new Set(td).size; out.tdR = ulRank(td[0]); const o0 = ST.off; ST.off += 86400000; const L = []; for (let i = 0; i < 12; i++) { L.push(puToday()); ST.off += 86400000; } ST.off = o0; out.days = new Set(L).size;
       let ti = 0; for (let i = 0; i < 4000; i++) if (botLook(3, 's' + i).ti === 'rank30') ti++; out.ti = ti; return out; })()`);
-    ok(r.cr.join() === '2,3,8', `납치 배너에 흘러가는 지후는 열린 것만 · 랭크업하면 바로 바뀜 (${r.cr})`);
-    ok(r.co.max <= 2 && r.co.empty === 0 && r.co.n > 20 && r.coOld.max === 8, `컬렉션에 안 열린 지후가 안 보임 (${JSON.stringify([r.co, r.coOld])})`);
+    ok(r.cr.join() === '2,3,7', `납치 배너에 흘러가는 지후는 열린 것만 · 랭크업하면 바로 바뀜 (${r.cr})`);
+    ok(r.co.max <= 2 && r.co.empty === 0 && r.co.n > 20 && r.coOld.max === 7, `컬렉션에 안 열린 지후가 안 보임 (${JSON.stringify([r.co, r.coOld])})`);
     ok(r.done === false && r.len, '컬렉션 완료는 전체 기준 그대로');
     ok(r.d4 === '+1상급 지후 상자,+3별쪼가리' && r.d6 === '+300랭크업,+5곡괭이', `결과의 랭크업 칸 (${r.d4} / ${r.d6})`);
     ok(!/◆ ?0/.test(r.t4) && /상급 지후 상자/.test(r.t4), `결과 글 (${r.t4})`);
