@@ -114,6 +114,29 @@ const T = {
       ok(!m.n2.inc && m.n2.lk && m.n3.inc && !m.n3.lk && m.o1.inc, `${sz} 대전 창: 랭크 3 전에는 이벤트가 잠김 (${JSON.stringify(m)})`); ok(!o.errors.length, `${sz} 오류 0`); } finally { o.close(); } }
     const o = await aiOpen({}); try { const x = await o.js(`(() => { ${PREP}; rkAcc(undefined, rkTro(3)); return [tutDia(), runeOpen(), ulSwap(['nuke'])[0]]; })()`); ok(x.join() === '2000,true,nuke', `스위치를 끄면 지금 그대로 (${x})`); } finally { o.close(); }
   },
+  async pick(g) {
+    const r = await g.js(`(() => { ${PREP}; const out = {}; out.on = []; for (let k = 1; k <= 10; k++) { rkAcc(0, rkTro(k)); out.on.push(ulStep()); } rkAcc(1, rkTro(5)); out.old = ulStep(); out.oldOk = puOk('ul');
+      const ban = () => { UI2.st.u3ban = ''; const x = u3Recruit({}); return { first: x.banners[0].t, sub: x.sub, title: x.title, five: x.p10T, c: x.p10C, pk: x.pk.length }; }; out.oldBan = ban().first; rkAcc(0, rkTro(2)); out.ban = ban(); rkAcc(0, 0); out.r1 = ban().first;
+      const five = () => { profile.dia = 500; pull(5, false, false, 'ul', true); return gachaLast.map(x => x.id); }, g0 = CFG.GACHA, bt = id => ulRank(id) === ulStep() && ulStep() > 0;
+      rkAcc(0, rkTro(2)); CFG.GACHA = [['legend', 50], ['epic', 50]]; const A = []; for (let i = 0; i < 400; i++) A.push(...five()); CFG.GACHA = g0; out.hi = A.length === 2000 && A.every(bt);
+      const C = {}; for (let i = 0; i < 1200; i++) five().forEach(id => { C[CHARS[id].rarity] = (C[CHARS[id].rarity] || 0) + 1; }); out.rate = Object.fromEntries(Object.keys(C).map(k => [k, C[k] / 60]));
+      out.five = true; out.fresh = true; out.per = []; for (let i = 0; i < 300; i++) { const st = [2, 3, 4, 5, 6, 8][i % 6]; rkAcc(0, rkTro(st)); const L = five(), h = L.filter(bt); if (!h.length || profile.ulp.got !== 1) out.five = false; }
+      CFG.GACHA = [['common', 100]]; rkAcc(0, rkTro(2)); ulBatch('epic').slice(1).forEach(id => { profile.owned[id] = 1; }); const want = ulBatch('epic')[0], f1 = five(); out.fresh = f1[4] === want && f1.slice(0, 4).every(id => !bt(id)); out.once = !five().some(bt); profile.tro = rkTro(3); troSync(); out.next = five().filter(bt).length === 1;
+      rkAcc(0, rkTro(2)); for (let i = 0; i < 4; i++) { profile.dia = 100; pull(1, false, false, 'ul', true); } out.sub4 = ban().sub; profile.dia = 100; pull(1, false, false, 'ul', true); out.single = bt(gachaLast[0].id); out.subDone = ban().sub; CFG.GACHA = g0;
+      rkAcc(0, rkTro(2)); profile.dia = 499; pull(5, false, false, 'ul', true); out.short = [profile.dia, profile.ulp ? profile.ulp.n : 0]; profile.dia = 500; pull(5, false, false, 'ul', true); out.cost = profile.dia; rkAcc(1, rkTro(5)); profile.dia = 500; pull(5, false, false, 'ul', true); out.no = profile.dia; return out; })()`);
+    ok(r.on.join() === '0,2,3,4,5,6,6,8,8,0' && r.old === 0, `랭크 1~10 의 단계 (${r.on})`);
+    ok(r.ban.first === '해금 픽업' && r.ban.title === '해금 픽업' && r.ban.pk === 20 && r.oldBan !== '해금 픽업' && !r.oldOk && r.r1 !== '해금 픽업', `배너 맨 앞 · 기존 계정과 랭크 1 에는 없음 (${JSON.stringify(r.ban)})`);
+    ok(r.hi, '영웅 · 전설은 모두 이번 묶음 (2,000회)');
+    ok(Math.abs(r.rate.legend - 2.2) < 1 && Math.abs(r.rate.common - 86.5) < 2, `확정을 쓴 뒤에는 등급 확률 그대로 (${JSON.stringify(r.rate)})`);
+    ok(r.five, '새 묶음마다 5회 안에 묶음 지후 1명 이상 (300번)');
+    ok(r.fresh && r.single, '확정은 5번째 · 안 가진 영웅 · 1회씩 뽑아도 같음');
+    ok(r.once && r.next, '확정은 묶음마다 한 번 · 다음 단계에서 다시 생김');
+    ok(r.ban.sub === '5회 안에 새 영웅 확정' && r.sub4 === '1회 안에 새 영웅 확정' && r.subDone === '영웅 · 전설은 모두 새 지후', `배너 글 (${[r.ban.sub, r.sub4, r.subDone]})`);
+    ok(r.ban.five === '5회 모집' && r.ban.c === '500' && r.cost === 0 && r.short.join() === '499,0' && r.no === 500, `5회 ◆500 · 모자라거나 없는 배너면 다이아가 줄지 않음 (${JSON.stringify([r.cost, r.short, r.no])})`);
+    for (const [sz, q] of [['412x915', 'rku=1&pt=1'], ['1280x720', 'rku=1']]) { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try {
+      await o.js(`(() => { ${PREP}; rkAcc(0, rkTro(2)); profile.dia = 5000; UI2.st.u3ban = ''; openTab('gacha'); u2Render(true); })()`); await new Promise(f => setTimeout(f, 900)); const t = await o.js(`$('ui2').innerText.replace(/\\s+/g, ' ')`); ok(/해금 픽업/.test(t) && /5회 안에 새 영웅 확정/.test(t) && /5회/.test(t) && !/10회 납치/.test(t), `${sz} 모집 화면에 배너와 5회 버튼 (${t.slice(0, 160)})`);
+      if (process.argv[3]) await o.shot(`${process.argv[3]}/ul-${sz}.png`); ok(!o.errors.length, `${sz} 오류 0 (${JSON.stringify(o.errors.slice(0, 1))})`); } finally { o.close(); } }
+  },
 };
 
 (async () => { const g = await aiOpen({ q: mode === 'tut' ? '' : 'rku=1' }); try { await T[mode](g); } catch (e) { ok(false, String(e && e.message || e).slice(0, 500)); }

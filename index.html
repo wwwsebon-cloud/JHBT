@@ -34437,7 +34437,7 @@ const nbLeft = () => 0; /* R4.2 build 10: 초보자 모집 (초보자 납치) �
 const p10Free = () => { const f = profile.p10f && typeof profile.p10f === 'object' ? profile.p10f : (profile.p10f = { k: 0, n: 0 }), cap = vipOn() ? 1 : (stDay() + 4) % 7 === 6 ? 1 : 0; /* R3.4 build 7: VIP 매일 1회 (2 →) · 일반 유저는 매주 토요일 1회 (한국 시간) */ if (stWait()) return 0; /* 잠수함: 서버 시간을 알기 전에는 무료 없음 (오프라인은 기기 시각) */ const k = stDay();
   if (typeof f.k !== 'number') { f.k = k; if (f.day !== todayKey()) f.n = 0; delete f.day; } /* 예전 기록 { day: 날짜 글자 } */ if (k > f.k) { f.k = k; f.n = 0; } else if (k < f.k) return 0; return Math.max(0, cap - (f.n | 0)); }; // R2.37 build 3: 10회 모집 무료
 function pull10Go(pu) { if (pu && !puOk(pu)) return; if (stWait()) { stSync(); return u2Toast('서버 시간을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요'); } if (p10Free() > 0) return pull(10, 'day', false, pu); /* R4.7: 무료 횟수는 진짜로 뽑을 때 쓴다 (예전엔 누르자마자 → 오프라인 · 서명 중에 끄면 사라졌다) */ if (profile.dia < pCost(10)) return false; pull(10, false, false, pu); }
-function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라인 연결이 필요해요')) return; if (pu === 'rt' && n > rentPuLeft()) return void u2Toast(rentPuLeft() ? `이 픽업은 ${rentPuLeft()}회 남았어요` : '끝난 모집이에요'); /* 서명 뒤에도 여기로 다시 들어온다 */ if (pu && !puOk(pu)) return; if (!signed && gpWant(n)) { if (nb && (free || n !== 10 || nbLeft() < n)) return; if (!free && profile.dia < pCost(n, nb, pu)) return; if (GP.on) return; return gpOpen({ n, free: free || false, nb: !!nb, pu: pu || false }); } /* R3.13 모집 공고: 5 · 10회는 서명이 끝난 뒤 (signed) 다이아를 쓴다 */ alWhy('모집 ' + n + '회' + (nb ? ' · 초보자' : '') + (free ? ' · 무료' : '') + (pu ? ' · ' + ({ rt: '단독 특종 픽업', sp: '특별 픽업', td: '오늘의 픽업', cu: '커스텀 픽업' }[pu] || (String(pu).startsWith('nw') ? '신규 픽업' : pu)) : '')); // R3.2 build 15 pu: 픽업 배너 키 // free: 10회 뽑기권 · nb: 초보자 뽑기 (10회만 · R2.20 build 5)
+function pull(n, free, nb, pu, signed) { if (needOnline('🌐 모집은 온라인 연결이 필요해요')) return; if (pu === 'rt' && n > rentPuLeft()) return void u2Toast(rentPuLeft() ? `이 픽업은 ${rentPuLeft()}회 남았어요` : '끝난 모집이에요'); /* 서명 뒤에도 여기로 다시 들어온다 */ if (pu && !puOk(pu)) return; if (!signed && gpWant(n)) { if (nb && (free || n !== 10 || nbLeft() < n)) return; if (!free && profile.dia < pCost(n, nb, pu)) return; if (GP.on) return; return gpOpen({ n, free: free || false, nb: !!nb, pu: pu || false }); } /* R3.13 모집 공고: 5 · 10회는 서명이 끝난 뒤 (signed) 다이아를 쓴다 */ alWhy('모집 ' + n + '회' + (nb ? ' · 초보자' : '') + (free ? ' · 무료' : '') + (pu ? ' · ' + ({ ul: '해금 픽업', rt: '단독 특종 픽업', sp: '특별 픽업', td: '오늘의 픽업', cu: '커스텀 픽업' }[pu] || (String(pu).startsWith('nw') ? '신규 픽업' : pu)) : '')); // R3.2 build 15 pu: 픽업 배너 키 // free: 10회 뽑기권 · nb: 초보자 뽑기 (10회만 · R2.20 build 5)
   if (nb && (free || n !== 10 || nbLeft() < n)) return;
   const cost = free ? 0 : pCost(n, nb, pu); /* R3.4 build 7: 5회 (커스텀 픽업) */ if (profile.dia < cost) return; if (free === 'day') { if (p10Free() <= 0) return; profile.p10f.n = (profile.p10f.n | 0) + 1; }
   profile.dia -= cost; profile.pulls += n; questAdd('gacha', n); profile.mile = (profile.mile | 0) + n; /* R3.1 build 2 마일리지 */
@@ -34534,7 +34534,7 @@ addEventListener('resize', () => { if (GP.on) gpFit(); });
 const gpFmt = n => n.toLocaleString('en-US');
 const gpD = () => { const d = new Date(tNow() + ST_KST), z = v => String(v).padStart(2, '0'); return `${d.getUTCFullYear()}.${z(d.getUTCMonth() + 1)}.${z(d.getUTCDate())}`; }; /* 한국 날짜 (포스터 · 글) */
 const gpHM = () => { const d = new Date(tNow() + ST_KST), z = v => String(v).padStart(2, '0'); return `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
-const gpBan = a => a.it ? ITEMS[a.it].name : a.nb ? '초보자 모집' : !a.pu ? '상시 모집' : ({ rt: '단독 특종 픽업', sp: '특별 픽업', td: '오늘의 픽업', nw: '신규 지후 픽업', cu: '커스텀 픽업' }[a.pu] || '신규 픽업');
+const gpBan = a => a.it ? ITEMS[a.it].name : a.nb ? '초보자 모집' : !a.pu ? '상시 모집' : ({ ul: '해금 픽업', rt: '단독 특종 픽업', sp: '특별 픽업', td: '오늘의 픽업', nw: '신규 지후 픽업', cu: '커스텀 픽업' }[a.pu] || '신규 픽업');
 const gpPath = sk => sk.filter(s => s.length).map(s => 'M' + s.map(p => p[0] + ' ' + p[1]).join(' L') + (s.length === 1 ? ' l0.1 0' : '')).join(' ');
 const gpInkN = () => GP.sk.reduce((a, s) => a + s.length, 0);
 function gpPoster(cls, sign) { // 포스터 (서명 · 게시 · 썸네일 · 전설 맞서명이 같은 모양)
@@ -38619,6 +38619,10 @@ const isLim = id => !!(CHARS[id] && CHARS[id].lim), limOn = () => wnOpen(), limT
 function ulRank(id) { /* 이 지후가 모집에 나오기 시작하는 랭크 · 0 = 처음부터 */ const c = CHARS[id]; if (!c || c.lim || c.rarity === 'common' || c.rarity === 'rare' || RKU.START.includes(id)) return 0; return RKU.LATE.includes(id) ? RKU.ALL : RKU.ROLE[c.role] || RKU.ALL; }
 const ulOk = id => !RKU_ON() || profile.ul !== 0 || devOn() || !!DEV.ts || ulRank(id) <= rankOf(profile.level); /* 이 계정에 열렸는가 */
 const ulPool = r => byRarity(r).filter(ulOk); /* 추첨 목록: 뽑기 · 상자 · 상점 · 모집권은 byRarity 가 아니라 이것 */
+const ulStep = () => { if (!RKU_ON() || profile.ul !== 0) return 0; const r = rankOf(profile.level); return r >= 10 ? 0 : RKU.STEPS.filter(x => x <= r).pop() || 0; }; /* 해금 픽업: 가장 최근에 열린 묶음의 랭크 (없으면 0 · 랭크 10 이면 끝) */
+const ulBatch = (rar, st = ulStep()) => (st ? byRarity(rar).filter(id => ulRank(id) === st) : []);
+const UL_SURE = 5; /* 묶음마다 한 번, 이 횟수 안에 새 영웅 확정 */
+const ulLeft = () => { const p = profile.ulp; return !p || p.s !== ulStep() ? UL_SURE : p.got ? 0 : Math.max(1, UL_SURE - p.n); }; /* 확정까지 남은 횟수 (0 = 썼다) */
 const tutDia = () => (RKU_ON() ? 1000 : 2000); /* 튜토리얼 보상 ◆ (켜면 줄인 만큼 랭크업 보상으로) */
 function ulSwap(deck) { /* 봇 덱: 이 계정에 안 열린 지후를 같은 등급에서 세기가 가장 가까운 열린 지후로 (덱 안에서 안 겹치게) · 봇 덱 함수는 시뮬이 같이 쓰므로 고치지 않는다 */
   const out = deck.slice(); out.forEach((id, i) => { if (ulOk(id)) return; const sc = TIER_SC[id] ?? 50, L = ulPool(CHARS[id].rarity).filter(x => !out.includes(x) && !CHARS[x].special).sort((a, b) => Math.abs((TIER_SC[a] ?? 50) - sc) - Math.abs((TIER_SC[b] ?? 50) - sc)); if (L.length) out[i] = L[0]; }); return out; }
@@ -48423,13 +48427,17 @@ const puDay = () => Math.floor((tNow() + PU_KST) / PU_DAY);
 const puToday = () => { const L = puList(); if (!L.length) return 'fire'; let h = Math.imul(puDay() + 7, 2654435761) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h ^= h >>> 13; return L[(h >>> 0) % L.length]; }; /* R3.7: ^ 가 음수를 만들어 L[-n] → 화염 지후로 빠지던 버그 */
 const cuPick = () => { const c = Array.isArray(profile.cuPick) ? profile.cuPick.filter(id => CHARS[id] && CHARS[id].rarity === 'legend' && !isLim(id)) : []; return c.length === 5 ? c : null; };
 const puTarget = k => (k === 'rt' ? (hasKey(CHARS, rentPuId()) && CHARS[rentPuId()].rarity === 'legend' ? rentPuId() : null) /* 지후 대여소 특종 · 영웅이면 전설은 평소처럼 */ : k === 'sp' ? PU_SP.id : k === 'td' ? puToday() : typeof k === 'string' && k.startsWith('nw:') ? k.slice(3) : null);
-const puGrp = k => (k === 'nw' ? puNew() : null); /* R4.2 build 5 신규 지후 픽업 묶음 */
-const puGrpE = k => (k === 'rt' ? [rentPuId()].filter(id => hasKey(CHARS, id) && CHARS[id].rarity === 'epic') : k === 'nw' && puLive(PU_NEW) ? PU_NEW.ep.filter(id => CHARS[id] && CHARS[id].rarity === 'epic' && !isLim(id) && ulOk(id)) : []); /* 신규 영웅 지후 */
-const puOk = k => (k === 'rt' ? !!rentPuId() : k === 'sp' ? puSpOn() : k === 'td' ? true : k === 'nw' ? puNew().length > 0 : k === 'cu' ? !!cuPick() : typeof k === 'string' && k.startsWith('nw:') ? puNew().includes(k.slice(3)) : false);
+const puGrp = k => (k === 'nw' ? puNew() : k === 'ul' ? ulBatch('legend') : null); /* R4.2 build 5 신규 지후 픽업 묶음 */
+const puGrpE = k => (k === 'rt' ? [rentPuId()].filter(id => hasKey(CHARS, id) && CHARS[id].rarity === 'epic') : k === 'ul' ? ulBatch('epic') : k === 'nw' && puLive(PU_NEW) ? PU_NEW.ep.filter(id => CHARS[id] && CHARS[id].rarity === 'epic' && !isLim(id) && ulOk(id)) : []); /* 신규 영웅 지후 */
+const puOk = k => (k === 'ul' ? ulStep() > 0 : k === 'rt' ? !!rentPuId() : k === 'sp' ? puSpOn() : k === 'td' ? true : k === 'nw' ? puNew().length > 0 : k === 'cu' ? !!cuPick() : typeof k === 'string' && k.startsWith('nw:') ? puNew().includes(k.slice(3)) : false);
 const puEnd = k => (k === 'rt' ? (profile.rent.pu ? profile.rent.pu.t0 + RENT.PU_MS : 0) : k === 'sp' ? PU_SP.t0 + PU_SP.ms : k === 'td' ? (puDay() + 1) * PU_DAY - PU_KST : k === 'nw' || typeof k === 'string' && k.startsWith('nw:') ? PU_NEW.t0 + PU_NEW.ms : 0);
 const puLeft = k => { const ms = puEnd(k) - tNow(); return ms <= 0 ? '' : ms >= 2 * PU_DAY ? `D-${Math.ceil(ms / PU_DAY) - 1}` : fmtLeft(ms); };
 function puRoll(k, rnd = Math.random) { // 픽업 모집 한 번 (전설이면 픽업 판정 · R3.2 build 17: 천장 없음)
   let id = rollOne(rtbGacha(CFG.GACHA), rnd);
+  if (k === 'ul') { /* 해금 픽업: 등급은 그대로 · 영웅과 전설은 모두 이번 묶음 · 묶음마다 한 번 UL_SURE 회째까지 안 나오면 안 가진 영웅 */
+    const st = ulStep(), rar = CHARS[id].rarity; let p = profile.ulp; if (!p || p.s !== st) p = profile.ulp = { s: st, n: 0, got: 0 }; p.n++;
+    let L = rar === 'legend' || rar === 'epic' ? ulBatch(rar) : []; if (!L.length && !p.got && p.n >= UL_SURE) { const E = ulBatch('epic'), N = E.filter(x => !owned(x)); L = N.length ? N : E; }
+    if (L.length) { id = L[Math.floor(rnd() * L.length)]; p.got = 1; } return id; }
   if (CHARS[id].rarity === 'legend') {
     const C = k === 'cu' ? cuPick() : null, f = puTarget(k);
     const G = puGrp(k);
@@ -48441,16 +48449,16 @@ function puRoll(k, rnd = Math.random) { // 픽업 모집 한 번 (전설이면 �
   return id;
 }
 function u3Pu(banners, tix, RC, k) { // 모집 탭 픽업 배너 값 (k: sp · td · nw:<id> · cu)
-  const cu = k === 'cu', C = cuPick(), G = puGrp(k), f = cu ? (C ? C[0] : 'fire') : G && G.length ? G[0] : k === 'rt' ? rentPuId() || 'fire' : puTarget(k) || 'fire', left = puLeft(k);
-  const EN = { rt: 'EXCLUSIVE', sp: 'SPECIAL PICK UP', td: 'TODAY PICK UP', cu: 'CUSTOM PICK UP' }[k] || 'NEW PICK UP';
+  const cu = k === 'cu', ul = k === 'ul', cu5 = cu || ul /* 두 번째 버튼이 5회 */, C = cuPick(), G = puGrp(k), f = cu ? (C ? C[0] : 'fire') : G && G.length ? G[0] : k === 'rt' ? rentPuId() || 'fire' : puTarget(k) || 'fire', left = puLeft(k);
+  const EN = { ul: 'NEW UNLOCK', rt: 'EXCLUSIVE', sp: 'SPECIAL PICK UP', td: 'TODAY PICK UP', cu: 'CUSTOM PICK UP' }[k] || 'NEW PICK UP';
   const need = () => (cu && !cuPick() ? (cuOpen(), true) : false);
   return { hero: u2Img(f), heroN: cu ? '' : CHARS[f].name, ghost: 'PICK UP · '.repeat(10), banners, tix, odds: CFG.GACHA.slice().reverse().map(([r, p]) => ({ c: RC[r] || '#9b958a', t: `${RARITY[r]} ${p}%` })), std: false, nb: false, pu: true,
-    en: EN + (left ? ' · ' + left : ''), title: cu ? '커스텀 픽업' : G ? '신규 지후 픽업' : CHARS[f].name, sub: k === 'rt' ? `${CHARS[f].rarity === 'epic' ? '영웅이 나오면 33% 픽업 지후' : profile.puLost ? '다음 전설은 픽업 지후 확정' : '전설이 나오면 66.6% 픽업 지후'} · ${rentPuLeft()}회 남음` : cu ? '전설은 고른 5종 중 하나' : G ? (profile.puLost ? '다음 전설은 신규 지후 확정' : '전설 66.6% · 영웅 33% 신규 지후') : profile.puLost ? '다음 전설은 픽업 지후 확정' : '전설이 나오면 66.6% 픽업 지후',
+    en: EN + (left ? ' · ' + left : ''), title: cu ? '커스텀 픽업' : ul ? '해금 픽업' : G ? '신규 지후 픽업' : CHARS[f].name, sub: k === 'rt' ? `${CHARS[f].rarity === 'epic' ? '영웅이 나오면 33% 픽업 지후' : profile.puLost ? '다음 전설은 픽업 지후 확정' : '전설이 나오면 66.6% 픽업 지후'} · ${rentPuLeft()}회 남음` : cu ? '전설은 고른 5종 중 하나' : ul ? (ulLeft() ? `${ulLeft()}회 안에 새 영웅 확정` : '영웅 · 전설은 모두 새 지후') : G ? (profile.puLost ? '다음 전설은 신규 지후 확정' : '전설 66.6% · 영웅 33% 신규 지후') : profile.puLost ? '다음 전설은 픽업 지후 확정' : '전설이 나오면 66.6% 픽업 지후',
     pv: cu ? '' : G ? G.concat(puGrpE(k)).join(',') : f, pk: (G ? G.concat(puGrpE(k)) : cu ? [] : [f]).map(id => ({ src: u2Img(id), n: shortName(id), cls: 'pk r-' + CHARS[id].rarity + (owned(id) ? ' own' : '') })), /* R4.2 build 5 픽업 대상 지후 · build 10: 일반 픽업도 · 가진 지후는 체크 */ pvCls: cu ? '' : ' pv', pvL: cu && C ? C.join(',') : '', /* R3.14 build 16 전투 미리보기 */ cu, cuPics: cu ? (C || []).map(id => ({ src: u2Img(id), n: shortName(id) })) : [], cuT: C ? '5종 바꾸기' : '전설 5종 고르기', cuGo: () => cuOpen(),
     barOn: false, /* R3.2 build 17: 픽업은 천장 없음 */
     p1: () => (need() ? null : !puOk(k) ? u2Toast('끝난 모집이에요') : profile.dia < pCost(1, false, k) ? u2Toast('다이아가 부족해요') : (pull(1, false, false, k), u2Render())), p1C: pCost(1, false, k).toLocaleString(),
-    p10T: cu ? '5회 모집' : '10회 모집', p10C: cu ? pCost(5, false, k).toLocaleString() : p10Free() > 0 ? `무료 ${p10Free()}회` : pCost(10).toLocaleString(), /* R3.4 build 7: 커스텀 픽업은 5회 */
-    p10: () => (need() ? null : !puOk(k) ? u2Toast('끝난 모집이에요') : cu ? (profile.dia < pCost(5, false, k) ? u2Toast('다이아가 부족해요') : (pull(5, false, false, k), u2Render())) : pull10Go(k) === false ? u2Toast('다이아가 부족해요') : u2Render()) };
+    p10T: cu5 ? '5회 모집' : '10회 모집', p10C: cu5 ? pCost(5, false, k).toLocaleString() : p10Free() > 0 ? `무료 ${p10Free()}회` : pCost(10).toLocaleString(), /* R3.4 build 7: 커스텀 픽업은 5회 */
+    p10: () => (need() ? null : !puOk(k) ? u2Toast('끝난 모집이에요') : cu5 ? (profile.dia < pCost(5, false, k) ? u2Toast('다이아가 부족해요') : (pull(5, false, false, k), u2Render())) : pull10Go(k) === false ? u2Toast('다이아가 부족해요') : u2Render()) };
 }
 // 커스텀 픽업 고르기 창 (#cuModal · 전설 5종을 꼭 골라야 확인)
 let CU_SEL = [];
@@ -48618,10 +48626,10 @@ function u3MileOv() { // 마일리지 샵 전체 창
 function u3Recruit(v) { // 모집 탭: 상시 · 초보자 배너 · 천장 · 확률 · 모집권
   const s = UI2.st, nbOn = !!v.nbOn, L = ulPool('legend');
   /* R3.2 build 15 배너: 특별 픽업 (기간 중) · 오늘의 픽업 · 신규 픽업 (지후마다) · 커스텀 픽업 · 상시 · 초보자 — 기본은 특별 픽업 (끝나면 오늘의 픽업) */
-  const pk = [].concat(rentPuId() ? ['rt'] : [] /* 지후 대여소 */, puSpOn() ? ['sp'] : [], puNew().length ? ['nw'] : [], ['td']) /* R4.2 build 5: 신규 지후 픽업 배너 하나 · 커스텀 픽업 삭제 */, ban = s.u3ban === 'nb' && nbOn ? 'nb' : s.u3ban === 'std' ? 'std' : pk.includes(s.u3ban) ? s.u3ban : pk[0];
+  const pk = [].concat(ulStep() ? ['ul'] : [] /* 랭크 해금 */, rentPuId() ? ['rt'] : [] /* 지후 대여소 */, puSpOn() ? ['sp'] : [], puNew().length ? ['nw'] : [], ['td']) /* R4.2 build 5: 신규 지후 픽업 배너 하나 · 커스텀 픽업 삭제 */, ban = s.u3ban === 'nb' && nbOn ? 'nb' : s.u3ban === 'std' ? 'std' : pk.includes(s.u3ban) ? s.u3ban : pk[0];
   const hero = L.length ? L[(Math.floor(Date.now() / 86400000)) % L.length] : 'fire', RC = { legend: '#e9c46a', epic: '#b07cff', rare: '#6fa8dc', common: '#9b958a' };
   v.mileN = (profile.mile | 0).toLocaleString('en-US'); v.mileGo = () => u2Set({ u3mile: true }); /* R3.1 build 2 마일리지 샵 */
-  const banners = pk.map(k => k === 'rt' ? ['rt', '단독 특종 픽업', 'EXCLUSIVE', rentPuId()] : k === 'sp' ? ['sp', '특별 픽업', 'SPECIAL', PU_SP.id] : k === 'td' ? ['td', '오늘의 픽업', 'TODAY', puToday()] : k === 'nw' ? ['nw', '신규 지후 픽업', 'NEW', puNew()[0]] : k === 'cu' ? ['cu', '커스텀 픽업', 'CUSTOM', (cuPick() || ['fire'])[0]] : [k, shortName(k.slice(3)), 'NEW', k.slice(3)])
+  const banners = pk.map(k => k === 'ul' ? ['ul', '해금 픽업', 'NEW UNLOCK', ulBatch('legend')[0]] : k === 'rt' ? ['rt', '단독 특종 픽업', 'EXCLUSIVE', rentPuId()] : k === 'sp' ? ['sp', '특별 픽업', 'SPECIAL', PU_SP.id] : k === 'td' ? ['td', '오늘의 픽업', 'TODAY', puToday()] : k === 'nw' ? ['nw', '신규 지후 픽업', 'NEW', puNew()[0]] : k === 'cu' ? ['cu', '커스텀 픽업', 'CUSTOM', (cuPick() || ['fire'])[0]] : [k, shortName(k.slice(3)), 'NEW', k.slice(3)])
     .concat([['std', '상시 모집', 'STANDARD', hero]], nbOn ? [['nb', '초보자 모집', 'NEWCOMER', 'water']] : []).map(([k, t, en, im]) => { const on = ban === k; return { t, en, on, src: u2Img(CHARS[im] ? im : 'fire'), bg: on ? 'rgba(200,16,46,.18)' : 'rgba(13,12,14,.85)', bd: on ? '#c8102e' : '#3a3631', ec: on ? '#e9c46a' : '#9b958a', go: () => u2Set({ u3ban: k }) }; });
   const tix = Object.keys(U2_TIX).filter(k => profile.items[k] > 0 && ITEMS[k] && ITEMS[k].use).map(k => ({ t: U2_TIX[k][1], n: profile.items[k], c: U2_TIX[k][0], go: () => { useItem(k); u2Render(); } }));
   const dz = ban === 'nb' ? 0 : artPV('dice') * 100, odds = (ban === 'nb' ? CFG.NB_GACHA : artGacha()).slice().reverse().map(([r, p]) => ({ c: RC[r] || '#9b958a', t: `${RARITY[r]} ${+p.toFixed(2)}%${r === 'legend' && dz ? ` (🎲 +${+dz.toFixed(2)}%)` : ''}` })); /* R3.13 build 7: 상시 모집 확률에 주사위 유물 더한 값 */
