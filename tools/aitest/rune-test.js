@@ -8,7 +8,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++;
 const T = {
   async engine(g) {
     const r = await g.js(`(() => {
-      profile.level = Math.max(profile.level, RK.LV * 2); const R = profile.rune; R.sh = 1e6; R.d0 = '2000-1-1'; R.fav = -1; R.inv = []; R.bd = [0,0,0,0,0];
+      profile.level = Math.max(profile.level, RK.LV * 3); const R = profile.rune; R.sh = 1e6; R.d0 = '2000-1-1'; R.fav = -1; R.inv = []; R.bd = [0,0,0,0,0];
       const cnt = [0,0,0,0,0,0,0], bad = []; let exAlways = true, heroLegC = true, okOnly = true, lnOk = true, lgEx = 0, lgSp = 0;
       for (let i = 0; i < 20000; i++) { const st = runeStarNew(); runeTapAll(st); const { rune: x } = runeFinish(st); cnt[x.g]++;
         if (x.g >= 4 && !x.ex) exAlways = false;
@@ -62,7 +62,7 @@ const T = {
     ok(r.l1 === Math.round(r.l0 * 1.45), `고독 특수전용 체력 +45% (${r.l0} → ${r.l1})`);
     ok(r.l2 === r.l1, '같은 전용 줄 두 개는 한 번만');
     ok(r.tw === false, '지후의 탑은 룬 없음');
-    const s = await g.js(`(() => { profile.level = Math.max(profile.level, RK.LV * 2); const R = profile.rune; const x = { id: R.nid++, g: 2, sj: RSJ.fire, ln: [[0, 5]], ex: null }; R.inv = [x]; R.bd = [x.id, 0, 0, 0, 0]; return 1; })()`);
+    const s = await g.js(`(() => { profile.level = Math.max(profile.level, RK.LV * 3); const R = profile.rune; const x = { id: R.nid++, g: 2, sj: RSJ.fire, ln: [[0, 5]], ex: null }; R.inv = [x]; R.bd = [x.id, 0, 0, 0, 0]; return 1; })()`);
     await g.start();
     const m = await g.js(`({ on: runeOn(), n: S.rn && S.rn.a.length, cp: S.rn && S.rn.a[0] !== profile.rune.inv[0] })`);
     ok(m.on && m.n === 1 && m.cp, '일반전 시작 때 내 판이 복사됨');
@@ -70,9 +70,9 @@ const T = {
   async ui(g, dir) {
     const sh = async n => { if (dir) await g.shot(require('path').join(dir, n)); };
     const navB = `[...document.querySelectorAll('.u4-navb')].find(b => b.textContent.includes('룬'))`;
-    const a = await g.js(`(() => { profile.level = 1; u2Render(); const b = ${navB}; if (!b) return { nav: false }; const t = b.textContent; b.click(); const p = document.getElementById('runePg'); return { nav: true, lock: !runeOpen() && t.includes('RANK ' + RK.OPEN), shut: !p || p.hidden }; })()`);
+    const a = await g.js(`(() => { profile.level = 1; u2Render(); const b = ${navB}; if (!b) return { nav: false }; const t = b.textContent; b.click(); const p = document.getElementById('runePg'); return { nav: true, lock: !runeOpen() && t.includes('RANK ' + rkOpen()), shut: !p || p.hidden }; })()`);
     ok(a.nav && a.lock && a.shut, '랭크 1 은 룬 메뉴 잠김');
-    await g.js(`(() => { profile.level = RK.LV * 2; const R = profile.rune; R.sh = 3; R.free = todayKey(); /* 하루 무료가 끼어들지 않게 */ R.d0 = '2000-1-1'; R.inv = []; R.bd = [0,0,0,0,0]; u2Render(); ${navB}.click(); return 1; })()`);
+    await g.js(`(() => { profile.level = RK.LV * 3; const R = profile.rune; R.sh = 3; R.free = todayKey(); /* 하루 무료가 끼어들지 않게 */ R.d0 = '2000-1-1'; R.inv = []; R.bd = [0,0,0,0,0]; u2Render(); ${navB}.click(); return 1; })()`);
     ok(await g.js(`!document.getElementById('runePg').hidden`), '랭크 3 은 룬 탭이 열림');
     await g.tap('#runePg [data-rp="ga"]'); await g.until(`document.querySelector('#runeGa [data-rg="call"]')`);
     await sh('rune-ga-idle.png');
@@ -96,7 +96,7 @@ const T = {
     ok(await g.js(`!profile.rune.inv.some(r => r.id === ${id})`), '두 번 눌러 분해');
   },
   async net(g) {
-    const r = await g.js(`(() => { profile.level = RK.LV * 2; const R = profile.rune; R.fav = -1; R.d0 = '2000-1-1'; R.inv = [runeMake(4), runeMake(6), runeMake(2), runeMake(0)]; R.bd = R.inv.map(x => x.id).concat([0]);
+    const r = await g.js(`(() => { profile.level = RK.LV * 3; const R = profile.rune; R.fav = -1; R.d0 = '2000-1-1'; R.inv = [runeMake(4), runeMake(6), runeMake(2), runeMake(0)]; R.bd = R.inv.map(x => x.id).concat([0]);
       const bd = runeBoard(), back = runeUnpack(JSON.parse(JSON.stringify(runePack(bd))));
       const same = !!back && back.length === bd.length && back.every((x, i) => x.g === bd[i].g && x.sj === bd[i].sj && JSON.stringify(x.ln) === JSON.stringify(bd[i].ln) && JSON.stringify(x.ex) === JSON.stringify(bd[i].ex));
       const bad = [runeUnpack('x'), runeUnpack([[9, 0, [], 0]]), runeUnpack([[0, 0, [[0, 99]], 0]]), runeUnpack([[1, 0, [], ['fire', 's0']]]), runeUnpack([[4, 0, [], ['nope', 'c0']]])].every(x => x === null);
@@ -117,7 +117,7 @@ const T = {
     ok(m.e && m.a === 4 && m.en === 4, `봇전: 봇 판 ${m.en}개 (내 판 ${m.a})`);
   },
   async reward(g) {
-    const r = await g.js(`(() => { profile.level = RK.LV * 2; const R = profile.rune; R.sh = 0; R.free = '2000-1-1';
+    const r = await g.js(`(() => { profile.level = RK.LV * 3; const R = profile.rune; R.sh = 0; R.free = '2000-1-1';
       const d1 = runeDaily(), s1 = R.sh, d2 = runeDaily(), s2 = R.sh;
       profile.dia = 1e6; R.buyD = ''; R.buyN = 0; const buys = [1, 2, 3, 4, 5, 6].map(() => runeBuy()), s3 = R.sh;
       let kb = 0; for (let i = 0; i < 1000; i++) kb += runeKb(1);
@@ -136,7 +136,7 @@ const T = {
 
 (async () => {
   const g = await aiOpen({ q: 'ui5=0' }); /* 화면 선택자가 ui4 기준 */
-  try { if (!T[mode]) throw new Error('모드 없음: ' + mode); await g.js(`profile.ul = 1; 1`); /* 하던 계정 (룬은 랭크 3 · 새 계정은 4) */ await T[mode](g, shotDir); ok(g.errors.length === 0, '오류 0 ' + JSON.stringify(g.errors).slice(0, 300)); }
+  try { if (!T[mode]) throw new Error('모드 없음: ' + mode); await g.js(`profile.ul = 1; 1`); /* 하던 계정 (룬은 랭크 4) */ await T[mode](g, shotDir); ok(g.errors.length === 0, '오류 0 ' + JSON.stringify(g.errors).slice(0, 300)); }
   catch (e) { ok(false, String(e && e.stack || e)); }
   finally { g.close(); console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0); }
 })();
