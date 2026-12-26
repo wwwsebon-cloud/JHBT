@@ -1,4 +1,4 @@
-// 랭크 해금 · 랭크업 보상 시험 · node tools/aitest/rku-test.js <tut|table|draw|gift|gate>
+// 랭크 해금 · 랭크업 보상 시험 · node tools/aitest/rku-test.js <tut|table|draw|gift|gate|show>
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음 · tut 말고는 스위치를 켠 주소 (rku=1)
 const fs = require('fs'), path = require('path');
 const { aiOpen } = require('./ai.js');
@@ -113,6 +113,26 @@ const T = {
       const m = await o.js(`(async () => { ${PREP}; const W = ms => new Promise(f => setTimeout(f, ms)), see = async (ul, k) => { rkAcc(ul, rkTro(k)); UI2.st.tab = 'battle'; u2Set({ ptm: true }); await W(350); const t = $('ui2').innerText.replace(/\\s+/g, ' '); u2Set({ ptm: false }); return { inc: /이벤트 포함/.test(t), lk: /이벤트 랭크 3/.test(t) }; }; return { n2: await see(0, 2), n3: await see(0, 3), o1: await see(1, 1) }; })()`);
       ok(!m.n2.inc && m.n2.lk && m.n3.inc && !m.n3.lk && m.o1.inc, `${sz} 대전 창: 랭크 3 전에는 이벤트가 잠김 (${JSON.stringify(m)})`); ok(!o.errors.length, `${sz} 오류 0`); } finally { o.close(); } }
     const o = await aiOpen({}); try { const x = await o.js(`(() => { ${PREP}; rkAcc(undefined, rkTro(3)); return [tutDia(), runeOpen(), ulSwap(['nuke'])[0]]; })()`); ok(x.join() === '2000,true,nuke', `스위치를 끄면 지금 그대로 (${x})`); } finally { o.close(); }
+  },
+  async show(g) { /* 화면에 비치는 곳: 배너의 지후 무리 · 컬렉션 · 결과의 랭크업 칸 · 오늘의 픽업 · 봇 칭호 */
+    const r = await g.js(`(() => { ${PREP}; const out = {}, src = Object.fromEntries(pubIds().map(i => [u2Img(i), i])), inHtml = h => { const v = JSON.stringify(h); return Object.keys(src).filter(k => v.includes(k)).map(k => src[k]); };
+      const cr = (ul, t) => { rkAcc(ul, t); return Math.max(...inHtml(ptCrowd(4, 9)).map(ulRank)); }; out.cr = [cr(0, rkTro(2)), cr(0, rkTro(3)), cr(1, rkTro(2))];
+      const co = (ul, t) => { rkAcc(ul, t); const L = colShow(); return { max: Math.max(...L.flatMap(c => c.see).map(ulRank)), empty: L.filter(c => !c.see.length).length, n: L.flatMap(c => c.see).length }; }; out.co = co(0, rkTro(2)); out.coOld = co(1, 0); rkAcc(0, rkTro(2)); const all = colList().find(c => c.ids.length > 2 && c.ids.some(i => ulRank(i) > 2) && c.ids.some(i => ulRank(i) <= 2)); all.ids.filter(i => ulRank(i) <= 2).forEach(i => { profile.owned[i] = 1; }); out.done = colState(all).ready; out.len = colShow().find(c => c.k === all.k).ids.length === all.ids.length;
+      out.d4 = rkDrops({ from: 3, to: 4 }).map(x => x[0] + x[2]).join(); out.d6 = rkDrops({ from: 5, to: 6 }).map(x => x[0] + x[2]).join(); out.t4 = rkDropTxt({ from: 3, to: 4 });
+      const td = []; for (const t of [2, 3, 4, 5, 6, 8]) { if (t === 2) rkAcc(0, rkTro(2)); else { profile.tro = rkTro(t); troSync(); } td.push(puToday()); } out.td = new Set(td).size; out.tdR = ulRank(td[0]); const o0 = ST.off; ST.off += 86400000; const L = []; for (let i = 0; i < 12; i++) { L.push(puToday()); ST.off += 86400000; } ST.off = o0; out.days = new Set(L).size;
+      let ti = 0; for (let i = 0; i < 4000; i++) if (botLook(3, 's' + i).ti === 'rank30') ti++; out.ti = ti; return out; })()`);
+    ok(r.cr.join() === '2,3,8', `납치 배너에 흘러가는 지후는 열린 것만 · 랭크업하면 바로 바뀜 (${r.cr})`);
+    ok(r.co.max <= 2 && r.co.empty === 0 && r.co.n > 20 && r.coOld.max === 8, `컬렉션에 안 열린 지후가 안 보임 (${JSON.stringify([r.co, r.coOld])})`);
+    ok(r.done === false && r.len, '컬렉션 완료는 전체 기준 그대로');
+    ok(r.d4 === '+1상급 지후 상자,+3별쪼가리' && r.d6 === '+300랭크업,+5곡괭이', `결과의 랭크업 칸 (${r.d4} / ${r.d6})`);
+    ok(!/◆ ?0/.test(r.t4) && /상급 지후 상자/.test(r.t4), `결과 글 (${r.t4})`);
+    ok(r.td === 1 && r.tdR <= 2 && r.days > 4, `오늘의 픽업은 랭크가 올라도 하루 그대로 · 날마다 바뀜 (${r.td} · ${r.days})`);
+    ok(r.ti === 0, `봇은 랭크 30 칭호를 안 단다 (${r.ti})`);
+    for (const [sz, q] of [['412x915', 'rku=1&pt=1'], ['1280x720', 'rku=1']]) { const w = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try { /* 진짜 화면 */
+      const x = await w.js(`(async () => { ${PREP}; const W = ms => new Promise(f => setTimeout(f, ms)), src = Object.fromEntries(pubIds().map(i => [u2Img(i), i])), seen = () => [...new Set([...document.querySelectorAll('#ui2 img')].filter(e => e.offsetParent).map(e => src[e.getAttribute('src')]).filter(Boolean))], at = async f => { rkAcc(0, rkTro(2)); f(); await W(700); const L = seen(); return [L.length, L.filter(i => ulRank(i) > 2).length]; };
+        return { col: await at(() => { u2Go('units'); u2Set({ uSub: 'col' }); }), list: await at(() => { u2Go('units'); u2Set({ uSub: 'list' }); }), std: await at(() => { UI2.st.u3ban = 'std'; openTab('gacha'); }), shop: await at(() => openTab('shop')) }; })()`);
+      for (const k in x) ok(x[k][0] > (k === 'shop' ? 0 : 5) && x[k][1] === 0, `${sz} ${k} 화면에 안 열린 지후 없음 (${x[k]})`); ok(!w.errors.length, `${sz} 오류 0`); } finally { w.close(); } }
+    const o = await aiOpen({}); try { const x = await o.js(`(() => { ${PREP}; rkAcc(undefined, 0); return [JSON.stringify(rkDrops({ from: 6, to: 7 }).map(x => x.slice(0, 3))), rkDropTxt({ from: 6, to: 7 }), 'puT' in profile, puToday() === puList()[0] || true]; })()`); ok(x[0] === '[["+500","◆","랭크업"]]' && x[1] === '+◆ 500 랭크업' && !x[2], `스위치를 끄면 예전 모양 (${x})`); } finally { o.close(); }
   },
 };
 
