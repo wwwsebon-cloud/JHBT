@@ -239,7 +239,7 @@
 
 ## PC 새 화면 (2026-12-25~ · 세로 디자인을 PC 가로로 · R4.10 build 2 공개 · 확정 값 `docs/pc/README.md` · 진행 `docs/next.md`)
 - 스위치 `window.PCW_GO` = 1 (공개) · 예전 PC 화면은 개발 주소 `?ai=1&pcw=0` · 판정은 `pcwOn()` 하나로 · 옮긴 탭은 `pcwBg` · 템플릿 `uiCTpl` (`data-pc`) · 값 `pcwExtra` · CSS `body.pcw-on #ui2 .u4.u5.pcw` · 시험 `node tools/aitest/pcw-test.js <home|win|over|play|units|rune|art|shop|rec|event|rank|wins|battle|defense|off>` (갈래마다 나눠 동시에 · 한 번에 5개까지).
-- 방향 (사용자): 모바일 게임을 PC 클라이언트로 낸 느낌 · 넓은 창에서는 메뉴 속 버튼을 밖으로 · **위 줄은 단순하게** (색 판은 이름 · 시즌 패스 · 재화만 · 나머지 버튼은 판 없이 몇 개만).
+- 방향 (사용자): 모바일 게임을 PC 클라이언트로 낸 느낌 · 넓은 창에서는 메뉴 속 버튼을 밖으로 · **위 줄은 단순하게** (색 판은 이름 · 트로피 · 시즌 패스 · 재화만 · 나머지 버튼은 판 없이 몇 개만).
 - **정산 화면은 폰과 PC 가 같은 것** (`ptRes` → `rz…` · `#u3res.rzx` · 끝난 전장이 뒤에 비침 `body.rz-fld` · 설명 `docs/result-proto/README.md`): 정산 중에 뜨는 알림 · 창을 새로 만들면 `rzPlay()` · `rzOpen()` 을 보고 나간 뒤로 미룬다 · 전장 HUD 를 body 바로 아래에 새로 만들면 정산 뒤에 비치지 않는지 본다.
 - **라운드 결과 (라이프) 도 폰과 PC 가 같은 것** (`lfShow` · `.bfx-res.lfx` · 설명 `docs/life-proto/README.md`): 라이프를 바꾸는 카드 · 능력을 만들면 `evLife` 가 남기는 `S.lfI` 도 맞춘다.
 - **창 부품과 카드 · 버튼 · 상점 · 룬 · 유물 조각의 CSS (`.pt-win` · `.ol` · `.di` · `.yb` · `.it` · `.tl` …) 는 세로와 PC 가 함께 쓴다** → 고치면 `pt-test.js` 와 `pcw-test.js` 를 둘 다. 이벤트 탭 · 디펜스 결과 (`ptDfRes`) 도 폰과 같은 것이다.
@@ -263,7 +263,7 @@
 - 신규 지후는 역할군의 랭크 (`RKU.ROLE`) 를 저절로 따른다 · 어렵거나 비싸면 `RKU.AT[7]` 에 넣고 (사용자가 다른 랭크로 옮긴 지후도 `RKU.AT`) 알린다 · 넣으면 `rku-test.js table` 의 수도 같이.
 - 계정 `profile.ul`: 1 = 하던 계정 (모두 열림) · 0 = 새 계정 · 룬 · 이벤트가 열리는 랭크는 `rkOpen()` (새 계정 4 · 하던 계정 3 · `RK.OPEN` 을 직접 읽지 않는다) · 봇 덱은 `newMatch` 의 `ulSwap` 이 바꾼다 (봇 덱 함수는 시뮬이 같이 쓰니 고치지 않는다).
 - 보상 표 `RKU.RW` (평생 한 번 · 우편 보상과 같은 모양) · 지급 `rkGive` · 하던 계정의 지난 랭크는 우편 `rk-back` (다이아까지) · 우편과 랭크업의 보상 한 줄 지급은 `rwGive`.
-- 화면은 창 하나 `#rkO` (`// ═════════ 랭크 보상 화면` · 상태 `RKO` · 켜졌고 세로나 PC 새 화면일 때만 `rkoOn()` · 아니면 예전 `#rkUp`): 랭크업 → 해금 장면은 `showRankUp` → `rkoRun` 이 줄 세운다 · 보상 길 `rkRoad()` (홈의 트로피 판 · PC 는 이름 판의 트로피) · 대표 셋 `RKO_HERO` · 역할군 글 `RKO_ROLE` (해금 랭크를 바꾸면 같이) · 지후 그림은 `rkoCut` 이 그때 오린다 (새 지후도 저절로) · **`#rkO` 안의 클래스는 게임의 짧은 전역 클래스 (`.gt` · `.pc .nd` …) 와 겹치기 쉽다 → 새 이름은 앞에 k**.
+- 화면은 창 하나 `#rkO` (`// ═════════ 랭크 보상 화면` · 상태 `RKO` · 켜졌고 세로나 PC 새 화면일 때만 `rkoOn()` · 아니면 예전 `#rkUp`): 랭크업 → 해금 장면은 `showRankUp` → `rkoRun` 이 줄 세운다 · 보상 길 `rkRoad()` (폰 · PC 모두 위 줄의 파란 트로피 판) · 대표 셋 `RKO_HERO` · 역할군 글 `RKO_ROLE` (해금 랭크를 바꾸면 같이) · 지후 그림은 `rkoCut` 이 그때 오린다 (새 지후도 저절로) · **`#rkO` 안의 클래스는 게임의 짧은 전역 클래스 (`.gt` · `.pc .nd` …) 와 겹치기 쉽다 → 새 이름은 앞에 k**.
 - 시험 `node tools/aitest/rku-test.js <tut|table|draw|gift|gate|show>` · 화면 `rku-test.js scene <412x915|360x640|820x1180|1280x720> [사진 폴더]` (서로 독립 · 동시에 돌린다).
 
 ## 지후 대여소 (R4.9 build 4 · `// ═════════ 지후 대여소` · 설계 `docs/superpowers/specs/2026-12-25-jihoo-rental-design.md`)
