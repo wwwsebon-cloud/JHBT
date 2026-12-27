@@ -36146,8 +36146,8 @@ const ENH_MILE = [ // R3.5 build 2: A+ 체력 · 공격력 +10% · S 고유능�
   { lv: 4, hp: 0.1, atk: 0.1, aspd: 0.1, /* R3.19: 15 → 10% */ txt: '체력 · 공격력 · 공격속도가 <b>+10%</b> 증가합니다' },
   { lv: 5, skill: 12 },
 ];
-const rkAt = (id, k) => (hasKey(ULT, id) ? { 6: 4, 12: 3, 0: 5 } : { 6: 3, 12: 5, 0: 4 })[k]; /* 고유능력 6 · 필살기 12 · 능력치 0 이 열리는 랭크 */
-const ENH_MILE_U = [ENH_MILE[0], { lv: 3, skill: 12 }, { lv: 4, skill: 6 }, { ...ENH_MILE[2], lv: 5 }], enhMiles = id => (hasKey(ULT, id) ? ENH_MILE_U : ENH_MILE);
+const rkAt = (id, k) => (hasKey(ULT, id) ? { 6: 4, 12: 2, 0: 5 } : { 6: 3, 12: 5, 0: 4 })[k]; /* 고유능력 6 · 필살기 12 · 능력치 0 이 열리는 랭크 */
+const ENH_MILE_U = [{ lv: 2, skill: 12 }, { ...ENH_MILE[0], lv: 3 }, /* 시험판: A+ 필살기 · S 체력 · 공격력 · SS 고유능력 · SSS 능력치 */ { lv: 4, skill: 6 }, { ...ENH_MILE[2], lv: 5 }], enhMiles = id => (hasKey(ULT, id) ? ENH_MILE_U : ENH_MILE);
 let ENH_CID = null; const enhCid = c => { if (!ENH_CID) { ENH_CID = new Map(); Object.getOwnPropertyNames(CHARS).forEach(k => ENH_CID.set(CHARS[k], k)); } return ENH_CID.get(c) || ''; };
 function enhMod(lv, id) { let hp = 0, atk = 0, aspd = 0; ENH_MINOR.forEach(l => { if (lv >= l) { hp += 0.01; atk += 0.01; } }); enhMiles(id).forEach(m => { if (lv >= m.lv) { hp += m.hp || 0; atk += m.atk || 0; aspd += m.aspd || 0; } }); return { hp, atk, aspd }; } // 합산 (SSS: 체력 · 공격력 +25% · 공격속도 +15%)
 function enhStat(c, lv) { const m = enhMod(lv, enhCid(c)); if (c.mini) { const F = CHARS.fire, q = enhMod(enhLv('fire'), 'fire'); c = { hp: F.hp * (1 + q.hp) * MF.K, atk: F.atk * (1 + q.atk) * MF.K, atkSpeed: F.atkSpeed / (1 + q.aspd) }; } /* R3.19 미니 화염: 내 화염 기준 */ return { hp: Math.round(c.hp * (1 + m.hp)), atk: Math.round((c.atk || 0) * (c.coin ? coinMult() : 1) * (1 + (c.noEnhAtk ? 0 : m.atk))), /* R2.22.1: 코인은 지금 시세 */ iv: c.atkSpeed ? Math.round(c.atkSpeed / (1 + m.aspd) * 100) / 100 : 0 }; } // 화면: 실제 수치 (공격속도 = 공격 간격 ÷ (1 + %))
@@ -49147,7 +49147,7 @@ function rentOpen() { /* 금 · 토 · 일 저녁과 신규 지후 픽업 기간
 const rentHas = id => (profile.owned[id] | 0) > 0; /* owned() 는 개발자 · 테스터에게 늘 참이라 쓰지 않는다 */
 function rentRk(id) { /* 빌리는 랭크 (0 = 못 빌림): 안 가짐 A · 가졌으면 다음 능력이 열리는 랭크 · 열릴 능력이 없으면 능력치가 오르는 랭크 */
   if (!hasKey(CHARS, id)) return 0; if (!rentHas(id)) return 1; const v = enhLv(id); if (v >= ENH_MAX) return 0;
-  if (hasKey(ULT, id)) return v < 3 ? 3 : v === 3 && ENH_SKILL[id][6] ? 4 : 5; if (v < 3) return ENH_SKILL[id] && ENH_SKILL[id][6] ? 3 : v === 1 ? 2 : 4; return ULT[id] ? 5 : v === 3 ? 4 : 0; }
+  if (hasKey(ULT, id)) return v < 2 ? 2 : v < 4 && ENH_SKILL[id][6] ? 4 : 5; if (v < 3) return ENH_SKILL[id] && ENH_SKILL[id][6] ? 3 : v === 1 ? 2 : 4; return ULT[id] ? 5 : v === 3 ? 4 : 0; }
 function rentNow() { const c = profile.rent.cur, t = tNow(); return c && c.t0 - t < 60000 /* 서버 시각이 조금 뒤로 고쳐질 수 있다 */ && t - c.t0 < RENT.MIN * 60000 ? c : null; }
 const rentGhost = id => !!(S && S.rent && S.rent.id === id && !S.rent.own); /* 이 판에 빌려 온, 안 가진 지후 (내 기록에 남기지 않는다) */
 function rentCan(id) { /* '' = 빌릴 수 있음 · 아니면 까닭 */
