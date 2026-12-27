@@ -66,7 +66,7 @@ const T = {
     await shot('lobby.png');
     await g.js(`u2Set({ profile: true, pfTab: 'banner' })`);
     await new Promise(res => setTimeout(res, 1500));
-    const pb = await g.js(`({ n: document.querySelectorAll('#ui2 .u5p-bt').length, on: document.querySelectorAll('#ui2 .u5p-bt.on').length })`);
+    const pb = await g.js(`({ n: document.querySelectorAll('#ui2 .pfr-ls .bt').length, on: document.querySelectorAll('#ui2 .pfr-ls .bt .ck').length })`);
     ok(pb.n === 22 && pb.on === 1, '프로필 배너 탭 22칸 · 장착 1 ' + JSON.stringify(pb));
     await shot('pfbanner.png');
     const vs = await g.js(`(() => { const o = [S.pf, S.deck, S.nick, S.lvl]; S.pf = { a: { bn: 'moon' }, e: { bn: 'zz' } }; S.deck = { a: [], e: [] }; S.nick = { a: 'A', e: 'E' }; S.lvl = { a: 1, e: 1 }; let h = ''; try { h = tlIntro(false, () => ''); } finally { [S.pf, S.deck, S.nick, S.lvl] = o; } return { a: (h.match(/tlibn/g) || []).length }; })()`);
