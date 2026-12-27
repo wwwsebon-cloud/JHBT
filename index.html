@@ -29078,7 +29078,8 @@ function guardProfile(p) { // 프로필의 dia · gold 를 금고 접근자로 (
 const ST = { off: 0, ok: false, at: 0, busy: false, err: false }, ST_KST = 9 * 3600000, ST_DAY = 86400000;
 const stWait = () => { try { return !!FB.on && !ST.ok && !ST.err; } catch (e) { return false; } }; /* 서버 시간을 기다리는 중 (규칙에 막히면 기다리지 않는다) */
 const tNow = () => Date.now() + ST.off, stDay = () => Math.floor((tNow() + ST_KST) / ST_DAY);
-async function stSync() { if (ST.busy || ST.err) return; try { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked) return; } catch (e) { return; } ST.busy = true;
+async function stSync() { if (ST.busy || ST.err) return; try { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked) return; } catch (e) { return; }
+  if (RT.con && RT.offP != null) { const was = ST.ok; ST.off = RT.offP + performance.now() - Date.now(); ST.ok = true; ST.at = Date.now(); ST.pat = performance.now(); if (!was) { try { u2Render(); } catch (e) {} } return; } /* R4.11 build 11: 접속 신호의 연결이 서버 시각을 알려 준다 (쓰기 없음) */ if (rtWait(3000) || (RT.on && rtUse())) return; ST.busy = true;
   try { const sdk = FB.sdk, uid = FB.auth.currentUser.uid; let t0 = Date.now(), wr = false; if (t0 >= (ST.noW || 0)) wr = await bkWait(sdk.setDoc(sdk.doc(FB.db, 'pulse', uid), { at: sdk.serverTimestamp() }).then(() => true), 4000) === true;
     if (!wr) { /* R4.11 build 11: 서버가 쓰기를 안 받으면 (한도 초과 · 장애) 로그인 토큰을 새로 받아 그 발급 시각 (초 단위) 으로 잰다 · 30분 동안은 쓰기를 기다리지 않는다 */ ST.noW = Date.now() + 1800000; t0 = Date.now(); const tk = await bkTimed(FB.auth.currentUser.getIdTokenResult(true), 10000), iat = Date.parse(tk && tk.issuedAtTime), t2 = Date.now();
       if (iat > 0) { const was = ST.ok; ST.off = iat + 500 - (t0 + t2) / 2; ST.ok = true; ST.at = Date.now(); ST.pat = performance.now(); if (!was) { try { u2Render(); } catch (e) {} } } return; }
@@ -29088,6 +29089,47 @@ async function stSync() { if (ST.busy || ST.err) return; try { if (!FB.on || !FB
   catch (e) { if (e && e.code === 'permission-denied') ST.err = true; } finally { ST.busy = false; } }
 setInterval(() => { if (ST.ok && ST.at && Math.abs((Date.now() - ST.at) - (performance.now() - ST.pat)) > 60000) ST.ok = false; /* R3.8 build 4: 시계가 바뀌었다 */ if (!document.hidden && (!ST.ok || Date.now() - ST.at > 600000)) stSync(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { ST.at = 0; stSync(); } }); /* 숨었다 돌아오면 다시 잰다 (그사이 시계를 바꿨을 수 있다) */
+// ═════════ R4.11 build 11 접속 신호 (Realtime Database) ═════════
+// 무료 요금제의 Firestore 는 하루 쓰기가 2만 번이라, 40초마다 보내던 접속 신호가 그것을 다 써서 저장 · 매칭까지 멈췄다 → 접속 신호만 Realtime Database 로 (쓰기 횟수 제한 없음 · 동시 접속 100)
+// on/<uid> { n 닉네임 (손님은 '') · lv · fav · fr · dk 덱 (쉼표) · w 어디 · sp 관전할 판 · ro 딱지 · at } 모두가 본다 · live/<uid> 운영자만 본다 · 규칙 database.rules.json (콘솔 → Realtime Database → 규칙)
+// 신호를 되풀이하지 않는다: 연결돼 있으면 접속 중이고, 끊기면 서버가 알아서 지운다 (onDisconnect) · 바뀐 것이 있을 때만 쓴다
+// 쓸 수 없으면 (데이터베이스 · 규칙이 아직 없거나 자리가 찼거나) 예전 Firestore 방식으로 돌아간다 (rtGo() 가 거짓)
+const RT = { SRC: 'https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js', mod: null, db: null, con: false, on: false, dead: false, off: false, t0: 0, dropAt: 0, un: null, map: {}, fail: 0, raw: 0, offP: null, arm: '', larm: '', sig: '', lsig: '', frS: '', denyAt: 0, cb: null };
+function rtUse() { return RT.on && (RT.con || Date.now() - RT.dropAt < 30000); } /* 잠깐 끊긴 것은 기다린다 */
+function rtWait(ms = 8000) { return RT.t0 > 0 && !RT.on && !RT.dead && Date.now() - RT.t0 < ms; } /* 처음 붙는 중 */
+function rtGo() { return rtUse() || rtWait(); }
+const rtUid = () => { try { return (FB.on && FB.auth && FB.auth.currentUser && FB.auth.currentUser.uid) || ''; } catch (e) { return ''; } };
+const rtRef = p => RT.mod.ref(RT.db, p);
+async function rtStart() { if (RT.t0) return; RT.t0 = Date.now(); setTimeout(rtLate, 8200);
+  try { const M = RT.mod = await import(RT.SRC); RT.db = M.getDatabase(FB.app, FB_CONFIG.databaseURL);
+    M.onValue(rtRef('.info/serverTimeOffset'), s => { RT.raw = Number(s.val()) || 0; }); M.onValue(rtRef('.info/connected'), s => rtCon(s.val() === true)); rtListen(); }
+  catch (e) { RT.dead = true; console.warn('[rejhbt] 접속 신호:', String(e && e.message || e).slice(0, 80)); } }
+function rtLate() { if (rtUse()) return; if (NOW.t) nowPulse(); if (ON.started) { presencePing(); syncPresence(); } } /* 못 붙었다 → 예전 방식 */
+function rtCon(on) { const was = RT.con; RT.con = on; if (!on) { if (was) RT.dropAt = Date.now(); return; }
+  RT.offP = Date.now() + RT.raw - performance.now(); /* 서버 시각 (기기 시계를 바꿔도 안 흔들리게 performance 로 잇는다) */ RT.arm = RT.larm = RT.sig = RT.lsig = ''; ST.at = 0; stSync(); if (RT.on) { rtPut(); liveBeat(); if (ON.started) syncPresence(); } }
+function rtListen() { if (!RT.db || RT.un || !rtUid()) return;
+  RT.un = RT.mod.onValue(rtRef('on'), s => { const first = !RT.on; RT.fail = 0; RT.on = true; RT.dead = false; RT.map = s.val() || {}; rtMap(first); },
+    () => { RT.un = null; RT.on = false; RT.fail++; if (RT.fail > 2) RT.dead = true; else RT.t0 = Date.now(); /* 규칙 게시 전 · 로그인이 바뀌는 순간 */ setTimeout(rtListen, Math.min(600000, 3000 * 4 ** (RT.fail - 1))); if (RT.dead) rtLate(); }); }
+function rtMap(first) { const me = rtUid(), n = Object.keys(RT.map).length;
+  if (first) { rtPut(); liveBeat(); rtTst(); if (ON.started) syncPresence(); }
+  else if (me && RT.con && RT.sig && !RT.map[me]) { RT.sig = RT.arm = ''; RT.lsig = RT.larm = ''; setTimeout(() => { rtPut(); liveBeat(); }, 400); } /* 같은 계정의 다른 창이 닫히며 지웠다 → 다시 알린다 */
+  const f = ON.fr.filter(x => x.status === 'accepted').map(x => { const p = RT.map[x.uid]; return p ? [x.uid, p.n, p.w, p.sp, p.fr, p.fav].join() : ''; }).join('|'); if (f !== RT.frS) { RT.frS = f; renderSocialDot(); renderSocial(); }
+  if (RT.cb) RT.cb(); if (NOW.n !== n || !NOW.ok) { NOW.n = n; NOW.ok = true; NOW.ec = ''; u2Render(); } }
+function rtPut() { const uid = rtUid(); if (!RT.con || !RT.on || !uid || !(NOW.t || ON.started) || ACC.kicked || NOW.hold || NOW.away || liveTest() || Date.now() - RT.denyAt < 60000) return;
+  const ro = NOW.noRo ? '' : DEV.op ? 'dev' : DEV.ts ? 'tst' : '', n = S.net, d = { n: String(profile.nick || '').slice(0, 12), lv: profile.level | 0, fav: String(myPhoto() || '').slice(0, 24), fr: String(profile.frame || 'none').slice(0, 24), dk: (profile.deck || []).filter(id => CID_RE.test(id || '')).slice(0, 5).join(','), w: String(ON.where || 'lobby').slice(0, 12), sp: ON.where === 'battle' && n && !n.spec && !n.done ? String(n.id || '').slice(0, 80) : '', ...(ro ? { ro } : {}) };
+  const sig = uid + JSON.stringify(d); if (sig === RT.sig) return; RT.sig = sig; const r = rtRef('on/' + uid);
+  if (RT.arm !== uid) { RT.arm = uid; RT.mod.onDisconnect(r).remove().catch(() => {}); }
+  RT.mod.set(r, { ...d, at: RT.mod.serverTimestamp() }).catch(() => { if (RT.sig === sig) RT.sig = ''; if (ro) { NOW.noRo = true; rtPut(); } else RT.denyAt = Date.now(); }); }
+function rtLive(w) { const uid = rtUid(); if (!RT.con || !RT.on || !uid) return; visitMark(profile); const v = profile.visit || {}, d = { n: String(profile.nick || '').slice(0, 12), w, lv: profile.level | 0, m: isMember(), vn: v.n | 0, pv: Math.floor(v.prev || 0), gp: v.prev ? Math.floor(v.last - v.prev) : 0, f: Math.floor(v.f || 0), old: !!v.old, pf: visitPlat()[1].slice(0, 24), ap: !!(profile.plat && profile.plat.a), src: String(profile.src || '').slice(0, 32), tst: liveTest(), ...(liveAi() ? { ai: true } : {}) };
+  NOW.liveW = w; const sig = uid + JSON.stringify(d); if (sig === RT.lsig) return; RT.lsig = sig; const r = rtRef('live/' + uid);
+  if (RT.larm !== uid) { RT.larm = uid; RT.mod.onDisconnect(r).remove().catch(() => {}); } RT.mod.set(r, { ...d, at: RT.mod.serverTimestamp() }).catch(() => {}); }
+function rtPing() { const uid = rtUid(); if (!RT.con || !uid || Date.now() - NOW.at < PRES.POLL) return; NOW.at = Date.now(); const t = performance.now(); RT.mod.remove(rtRef('pg/' + uid)).then(() => { NOW.ping = Math.round(performance.now() - t); u2Render(); }).catch(() => {}); } /* 핑: 아무것도 남기지 않는 쓰기가 다녀오는 시간 */
+function rtDrop(uid) { if (!RT.db || !RT.con) return Promise.resolve(); RT.sig = RT.lsig = RT.arm = RT.larm = ''; const M = RT.mod; return Promise.all(['on/', 'live/'].map(c => { const r = rtRef(c + uid); M.onDisconnect(r).cancel().catch(() => {}); return M.remove(r).catch(() => {}); })); }
+function rtOff() { if (!RT.db || RT.off) return; RT.off = true; try { RT.mod.goOffline(RT.db); } catch (e) {} } /* 연결을 닫으면 서버가 바로 지운다 */
+function rtOnl() { if (!RT.db || !RT.off) return; RT.off = false; RT.dropAt = Date.now(); try { RT.mod.goOnline(RT.db); } catch (e) {} }
+const rtPr = uid => { const p = RT.map[uid]; return p ? { nickname: p.n, where: p.w, sp: p.sp, frame: p.fr, fav: p.fav, at: Date.now() } : null; }; /* 예전 presence 문서 모양 */
+const rtDocs = () => Object.entries(RT.map).filter(([, d]) => d && d.n).map(([u, d]) => ({ ...d, dk: String(d.dk || '').split(','), _uid: u, _at: tNow(), _s: Number(d.at) || 0 })).sort((a, b) => b._s - a._s);
+async function rtTst() { if (!DEV.op || !rtUse()) return; try { const s = await FB.sdk.getDocs(FB.sdk.collection(FB.db, 'testers')), m = {}; s.docs.forEach(d => { m[d.id] = true; }); await RT.mod.set(rtRef('testers'), m); } catch (e) {} } /* 운영자가 켤 때 테스터 목록을 옮겨 둔다 (TESTER 딱지 규칙이 본다) */
 // ═════════ 잠수함 · 접속 기록 (운영 도구 「접속 중인 유저」 · 「유저 탐색」) ═════════
 // profile.visit { n 몇 번째 접속 · last 이번 접속 · prev 지난 접속 · f 처음 본 시각 · old 이 기록 전부터 있던 계정 · sid } · profile.src 유입 (신규만) · profile.plat { a APK · h 홈 화면 앱 · w 웹 = 마지막으로 쓴 시각 }
 // 접속 = 페이지를 연 것 · 30분 넘게 숨었다 돌아온 것 (VS.sid 가 바뀐다) · profile 객체가 서버 기록으로 바뀌어도 같은 sid 면 다시 세지 않는다 · 활동 기록에도 「접속」 줄 (v<n>)
@@ -29325,6 +29367,7 @@ const FB_CONFIG = window.REJHBT_FIREBASE_CONFIG || {
   apiKey: 'AIzaSyDZVIcATuefAFSyL89XGDRuSwBclY5SclE',
   authDomain: 'jihoobattle.firebaseapp.com',
   projectId: 'jihoobattle',
+  databaseURL: 'https://jihoobattle-default-rtdb.asia-southeast1.firebasedatabase.app', /* R4.11 build 11 접속 신호 (싱가포르) */
   storageBucket: 'jihoobattle.firebasestorage.app',
   messagingSenderId: '829255397705',
   appId: '1:829255397705:web:d4c7d3e3892ab4e9ce2a98'
@@ -29346,8 +29389,8 @@ function fbInit() {
       FB.db = firestoreModule.getFirestore(FB.app);
       await FB.auth.authStateReady();
       if (!FB.auth.currentUser) await authModule.signInAnonymously(FB.auth); // 로그인한 계정이 남아 있으면 그대로
-      FB.uid = FB.auth.currentUser.uid; FB.on = true;
-      FB.sdk.onAuthStateChanged(FB.auth, u => { if (u) FB.uid = u.uid; devCheck(); onAccountChanged(); presHold(false); presTok(); setTimeout(() => { NOW.at = 0; NOW.liveAt = 0; if (NOW.t) nowPulse(); }, 800); /* R3.11: 새 계정을 바로 알린다 */ });
+      FB.uid = FB.auth.currentUser.uid; FB.on = true; rtStart(); /* 기다리지 않는다 */
+      FB.sdk.onAuthStateChanged(FB.auth, u => { if (u) FB.uid = u.uid; devCheck(); onAccountChanged(); presHold(false); presTok(); rtListen(); setTimeout(() => { NOW.at = 0; NOW.liveAt = 0; if (NOW.t) nowPulse(); }, 800); /* R3.11: 새 계정을 바로 알린다 */ });
       try { FB.auth.beforeAuthStateChanged(next => { const u = FB.auth.currentUser; if (next && u && next.uid === u.uid) return; return presDrop().catch(() => {}); }); } catch (e) {} /* R3.11: 바뀌기 전 계정의 접속 신호를 지운다 (실패해도 로그인은 막지 않는다) */
     } catch (err) {
       FB.err = String(err && err.code || err && err.message || err || 'unknown');
@@ -37095,13 +37138,14 @@ async function checkBan() {
 function presencePing(where) {
   if (where) ON.where = where;
   if (!FB.on || !isMember() || ACC.kicked || NOW.hold || NOW.away) return;
+  if (rtGo()) return rtPut(); NOW.leg = true; if (RT.dropAt) syncPresence(); /* 접속 신호가 끊겼다 → 친구도 예전 방식으로 본다 */
   const n = S.net, sp = ON.where === 'battle' && n && !n.spec && !n.done ? n.id : ''; // 친구에게 판 번호를 알린다 (R3.14 build 6: 관전은 늘 허용)
   const doc = { nickname: (profile.nick || '').slice(0, 12), where: ON.where.slice(0, 12), sp, at: FB.sdk.serverTimestamp() }; if (!FB.noFrame) Object.assign(doc, { frame: profile.frame, fav: favPic() }); // 친구 목록 테두리 · 사진
   FB.sdk.setDoc(FB.sdk.doc(FB.db, 'presence', myUid()), doc).catch(e => { if (!FB.noFrame && e && e.code === 'permission-denied') { FB.noFrame = true; presencePing(); } });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') presencePing(); });
 function presenceOf(uid) {
-  const p = ON.presence[uid], on = !!p && Date.now() - ts(p.at) < 150000;
+  const p = rtUse() ? rtPr(uid) : ON.presence[uid], on = !!p && Date.now() - ts(p.at) < 150000;
   return { on, where: on ? p.where : 'off', sp: on ? String(p.sp || '') : '', nick: p && safeNick(p.nickname), frame: p && p.frame, fav: p && p.fav, label: !on ? '오프라인' : p.where === 'battle' ? (p.sp ? '친선전 중 · 관전 가능' : '게임 중 · 관전 가능') : '온라인' };
 }
 // 공지 이벤트 (전체 채팅에 한 줄): 가입 · 레벨업 · 전설 획득
@@ -37432,7 +37476,7 @@ function watchFriends() { // friendships: 문서 ID '작은UID_큰UID' · 요청
   }, () => {}));
 }
 function syncPresence() {
-  const want = new Set(ON.fr.filter(f => f.status === 'accepted').map(f => f.uid));
+  const want = new Set(rtGo() ? [] : ON.fr.filter(f => f.status === 'accepted').map(f => f.uid));
   Object.keys(ON.presUnsubs).forEach(u => { if (!want.has(u)) { ON.presUnsubs[u](); delete ON.presUnsubs[u]; delete ON.presence[u]; } });
   want.forEach(u => { if (!ON.presUnsubs[u]) ON.presUnsubs[u] = FB.sdk.onSnapshot(FB.sdk.doc(FB.db, 'presence', u), snap => { ON.presence[u] = snap.exists() ? snap.data() : null; renderSocialDot(); renderSocial(); }, () => {}); });
 }
@@ -38301,6 +38345,8 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 const LIVE = { iv: 0, L: [], at: 0, err: '' };
 async function liveLoad() {
   if (!FB.on || !FB.sdk) { LIVE.err = '서버에 연결되지 않았어요'; return liveDraw(); }
+  if (rtUse()) { try { const v = (await RT.mod.get(rtRef('live'))).val() || {}; LIVE.L = Object.entries(v).map(([uid, x]) => ({ uid, n: String(x.n || ''), w: String(x.w || ''), lv: x.lv | 0, m: !!x.m, at: Date.now(), vn: x.vn | 0, pv: Number(x.pv) || 0, gp: Number(x.gp) || 0, f: Number(x.f) || 0, old: !!x.old, pf: String(x.pf || ''), ap: !!x.ap, src: String(x.src || ''), tst: !!x.tst, ai: !!x.ai })); LIVE.at = Date.now(); LIVE.err = ''; }
+    catch (e) { LIVE.err = /permission/i.test(String(e && e.message)) ? `읽을 수 없어요 — Firebase 콘솔 → Realtime Database → 데이터에 admins / ${rtUid()} : true 를 넣어 주세요` : '불러오지 못했어요: ' + (e && e.message); } liveDraw(); return opNav(); }
   try { const sdk = FB.sdk, snap = await sdk.getDocs(sdk.query(sdk.collection(FB.db, 'live'), sdk.where('at', '>', sdk.Timestamp.fromMillis(Date.now() - 150000))));
     const L = []; snap.forEach(d => { const x = d.data(); L.push({ uid: d.id, n: String(x.n || ''), w: String(x.w || ''), lv: x.lv | 0, m: !!x.m, at: x.at && x.at.toMillis ? x.at.toMillis() : 0, vn: x.vn | 0, pv: Number(x.pv) || 0, gp: Number(x.gp) || 0, f: Number(x.f) || 0, old: !!x.old, pf: String(x.pf || ''), ap: !!x.ap, src: String(x.src || ''), tst: !!x.tst, ai: !!x.ai }); });
     LIVE.L = L; LIVE.at = Date.now(); LIVE.err = ''; }
@@ -38336,7 +38382,7 @@ function presNm(d) { const nk = esc(safeNick(d.n) || '?'), ro = d.ro === 'dev' ?
 async function opTstLoad() { const el = $('opTst'); if (!el || !DEV.op) return; if (!TST.L) el.innerHTML = '<div class="note">불러오는 중…</div>';
   try { const snap = await FB.sdk.getDocs(FB.sdk.collection(FB.db, 'testers')); TST.L = snap.docs.map(d => Object.assign({ uid: d.id }, d.data())).sort((a, b) => ((b.at && b.at.toMillis ? b.at.toMillis() : 0) - (a.at && a.at.toMillis ? a.at.toMillis() : 0))); TST.err = ''; }
   catch (e) { TST.L = TST.L || []; TST.err = '테스터 목록을 읽지 못했어요: ' + opErr(e) + (e && e.code === 'permission-denied' ? ' (규칙 게시 필요)' : ''); }
-  opTstDraw(); }
+  rtTst(); opTstDraw(); }
 function opTstDraw() { const el = $('opTst'); if (!el) return; const L = TST.L || [];
   el.innerHTML = `<div class="op-head"><b>테스터</b><span>재화 추가 · 모든 지후 해금 · 지후 랭크 조작 · 「테스터」 칭호 · 소식은 개발자에게만 보여요 · 개발자 도구는 못 써요</span><button class="btn" id="opTstRe">새로고침</button></div>
     <div class="op-card"><div class="op-row op-act"><input class="accin" id="opTstN" maxlength="12" placeholder="닉네임" autocomplete="off"><button class="btn" id="opTstAdd">테스터 지정</button></div>${TST.msg ? `<div class="op-msg ${TST.bad ? 'bad' : 'ok'}">${esc(TST.msg)}</div>` : ''}${TST.err ? `<div class="op-msg bad">${esc(TST.err)}</div>` : ''}<div class="op-lb">지정 · 해제는 그 유저가 다시 접속하면 적용돼요</div></div>
@@ -41736,6 +41782,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '모집 천장 삭제' },
       { tag: 'chg', t: '마일리지 샵 가격', s: '별쪼가리 30 → 40P · 골드 15 → 20P' },
       { tag: 'up', t: '휴대폰 전투 렉 감소' },
+      { tag: 'up', t: '친구 접속 표시', s: '바로 바뀜' },
     ] },
     { k: 'balance', items: [
       { id: 'magic', ch: [['+', '마탄 속도', '26 → 80']] },
@@ -50269,6 +50316,8 @@ const NEWS = { on: false, list: [] }; // R3.1 build 3 상단 뽑기 소식 (R1 �
 function presBeat() { if (NOW.presErr || !profile.nick || liveTest() || !FB.on || !FB.auth || !FB.auth.currentUser) return; const sdk = FB.sdk, dk = (profile.deck || []).filter(id => CID_RE.test(id || '')).slice(0, 5);
   const ro = NOW.noRo ? '' : DEV.op ? 'dev' : DEV.ts ? 'tst' : ''; /* 잠수함: 접속 목록 딱지 (규칙이 운영자 · 테스터만 허용 · 게시 전이면 빼고 다시) */
   sdk.setDoc(sdk.doc(FB.db, 'pres', FB.auth.currentUser.uid), Object.assign({ n: String(profile.nick).slice(0, 12), lv: profile.level | 0, fav: String(myPhoto() || '').slice(0, 24), fr: String(profile.frame || 'none').slice(0, 24), dk, at: sdk.serverTimestamp() }, ro ? { ro } : {})).catch(e => { if (e && e.code === 'permission-denied') { if (ro) { NOW.noRo = true; presBeat(); } else NOW.presErr = true; } });
+  presLogin(); }
+function presLogin() { if (!profile.nick || liveTest()) return;
   if (!NOW.loginSent) { NOW.loginSent = true; const last = Number(profile.seenAt) || 0, gap = last ? Math.max(0, Math.round((Date.now() - last) / 60000)) : -1; if (profile.quitNews) { delete profile.quitNews; postEvent('back', '', ''); save(); } else postEvent('login', '', gap < 0 ? ((profile.wins | 0) + (profile.losses | 0) + (profile.pulls | 0) ? '' : 'new') : 'm' + gap); } /* R3.7: 지난 접속에서 지난 시간 · 처음이면 new */
   profile.seenAt = Date.now(); }
 /* 잠수함: 닫히는 중에 SDK 로 쓰면 도착하기 전에 창이 사라진다 → 접속 문서 지우기 (presBye) 처럼 keepalive 요청 하나로 · 열쇠가 아직 없으면 false (예전 방식으로) */
@@ -50288,18 +50337,19 @@ async function presOpen() { const pt = ptOn(), up = () => (pt ? !!UI2.st.u3news 
   const fail = e => { if (pt) { NOW.pH = `<div class="em">${e && e.code === 'permission-denied' ? '서버 규칙이 아직 반영되지 않았어요' : '불러오지 못했어요'}</div>`; presClose(); return u2Render(); } const ls = el.querySelector('.ps-ls'); if (ls) ls.innerHTML = `<div class="ps-em">${e && e.code === 'permission-denied' ? '서버 규칙이 아직 반영되지 않았어요' : '불러오지 못했어요'}</div>`; presClose(); };
   try { if (!(await fbInit())) throw new Error('offline'); } catch (e) { return fail(e); }
   if (!up()) return;
-  const sdk = FB.sdk;
-  const draw = () => { if (!up()) return presClose(); if (!docs) return;
+  const sdk = FB.sdk, rt = rtUse();
+  const draw = () => { if (!up()) return presClose(); if (rt) { docs = rtDocs(); total = Object.keys(RT.map).length; } if (!docs) return;
     const rows = docs.filter(d => tNow() - d._at < PRES.WIN), n = Math.max(total, rows.length), hd = el.querySelector('.ps-cnt strong'), ls = el.querySelector('.ps-ls'); if (!ls) return; if (hd) hd.textContent = n.toLocaleString('en-US');
     if (pt) { const h = ptPresRows(rows, n); if (h !== was || NOW.pN !== n) { was = h; NOW.pH = h; NOW.pN = n; u2Render(); } return; }
     const html = (rows.length ? rows.map(d => { const fav = picDef(d.fav) ? d.fav : 'fire', dk = (Array.isArray(d.dk) ? d.dk : []).filter(id => CHARS[id]).slice(0, 5);
     const me = d._uid === myUid(); return `<div class="ps-r${me ? ' me' : ''}">${pfHtml(hasKey(FRAME, d.fr) ? d.fr : 'none', 44, fav, { badge: false, uid: d._uid })}<span class="ps-n">${presNm(d)}<span><small>RANK ${rankOf(d.lv)}</small>${me ? '<em>나</em>' : ''}</span></span><span class="ps-dk">${dk.map(id => `<span style="background:linear-gradient(#fff,#fff) padding-box, ${sigBg(id)} border-box"><img src="${u2Img(id)}" alt="" loading="lazy"></span>`).join('')}</span></div>`; }).join('') : n ? '' : '<div class="ps-em">지금은 아무도 없어요</div>') + (n > rows.length ? `<div class="ps-em">닉네임 없는 손님 ${n - rows.length}명</div>` : '');
     if (html !== was) { was = html; ls.innerHTML = html; } };
+  if (rt) { RT.cb = draw; draw(); NOW.pT = setInterval(draw, 5000); return; }
   const count = () => sdk.getCountFromServer(nowQ()).then(x => { total = x.data().count | 0; NOW.n = total; NOW.at = Date.now(); NOW.cAt = tNow(); nowPut(total); draw(); u2Render(); }).catch(() => {});
   NOW.pUn = sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'pres'), sdk.where('at', '>', sdk.Timestamp.fromMillis(tNow() - PRES.WIN)), sdk.orderBy('at', 'desc'), sdk.limit(300)), snap => { const gone = snap.docChanges().some(c => c.type !== 'modified'); docs = snap.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { ...x, _uid: d.id, _at: x.at && x.at.toMillis ? x.at.toMillis() : tNow() }; }); if (gone) count(); /* 들고 나면 수도 다시 */ draw(); }, fail);
   NOW.pT = setInterval(() => { if (!up()) return presClose(); count(); draw(); }, PRES.POLL); }
 function ptPresRows(rows, n) { return rows.map(d => { const fav = picDef(d.fav) ? d.fav : 'fire', dk = (Array.isArray(d.dk) ? d.dk : []).filter(id => CHARS[id]).slice(0, 5), me = d._uid === myUid(); return `<div class="onr${me ? ' me' : ''}">${pfHtml(hasKey(FRAME, d.fr) ? d.fr : 'none', 54, fav, { badge: false, uid: d._uid })}<div><span class="t">${presNm(d)}${me ? '<em>나</em>' : ''}<small>랭크 ${rankOf(d.lv)}</small></span><span class="dk">${dk.map(id => `<i style="border-color:${String(sigRaw(id)).split(',')[0]}"><img src="${u2Img(id)}" alt="" loading="lazy"></i>`).join('')}</span></div></div>`; }).join('') + (n > rows.length ? `<div class="em s">닉네임 없는 손님 ${n - rows.length}명</div>` : !n ? '<div class="em">지금은 아무도 없어요</div>' : ''); }
-function presClose() { clearInterval(NOW.pT); if (NOW.pUn) NOW.pUn(); NOW.pUn = null; }
+function presClose() { clearInterval(NOW.pT); RT.cb = null; if (NOW.pUn) NOW.pUn(); NOW.pUn = null; }
 // ═════════ R3.7 build 8 소식 (종류별 문구 · 목록 · 로비 줄)
 const NEWS_LINE = { // 전설 획득 문구 ({n} = 닉네임) · 새 전설 지후는 여기에 한 줄 (없으면 「뽑았습니다」)
   papar: '{n} 님의 잠옷 사진이 파파라치 지후 손에 들어갔습니다.', /* R4.9 build 2 */
@@ -50497,17 +50547,17 @@ function tevWatch() { if (NEWS.tevOn || !DEV.op || !NEWS.on || !FB.on || !FB.sdk
   sdk.onSnapshot(sdk.query(sdk.collection(FB.db, 'tevents'), sdk.orderBy('at', 'desc'), sdk.limit(50)), snap => { NEWS.tevErr = 0; NEWS.tev = snap.docs.map(d => Object.assign(d.data(), { ts: true })); newsMerge(); }, err => { NEWS.tevOn = false; NEWS.tevErr = (NEWS.tevErr | 0) + 1; try { console.warn('[tevents] 구독 실패', err && err.code); } catch (e) {} if (NEWS.tevErr <= 6) setTimeout(() => { try { tevWatch(); } catch (e) {} }, 20000 * NEWS.tevErr); /* 잠수함: 한 번 실패하면 (규칙 게시 전에 켠 화면 · 로그인 직후 토큰) 다시 안 붙던 것 → 늘려 가며 다시 */ }); }
 const NOW = { n: 0, at: 0, err: false, busy: false, t: 0 }; // R3.1 잠수함 실시간 동접: 모든 접속자 (게스트 포함) 가 1분마다 pulse/<uid> { at } · 최근 150초 안의 수 (getCountFromServer · firestore.rules pulse list 필요)
 setInterval(() => { if (document.visibilityState === 'visible' && profile) profile.playM = (profile.playM | 0) + 1; }, 60000); // R3.7 접속 시간 (분 · 리더보드 pt)
-function nowPulse() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.err || NOW.hold || NOW.away) return; presTok(); /* R3.11: 닫을 때 쓸 열쇠 */ if (liveTest()) { liveBeat(); return; } /* R3.4 build 7: 테스트 접속은 수에서 뺀다 (개발자 도구 목록과 같게) */ FB.sdk.setDoc(FB.sdk.doc(FB.db, 'pulse', FB.auth.currentUser.uid), { at: FB.sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }); liveBeat(); presBeat(); }
+function nowPulse() { if (ACC.kicked) rtOff(); if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.err || NOW.hold || NOW.away) return; presTok(); /* R3.11: 닫을 때 쓸 열쇠 */ if (rtGo()) { rtPut(); liveBeat(); presLogin(); return; } NOW.leg = true; /* 예전 방식으로 쓴 적이 있다 → 나갈 때 그것도 지운다 */ if (liveTest()) { liveBeat(); return; } /* R3.4 build 7: 테스트 접속은 수에서 뺀다 (개발자 도구 목록과 같게) */ FB.sdk.setDoc(FB.sdk.doc(FB.db, 'pulse', FB.auth.currentUser.uid), { at: FB.sdk.serverTimestamp() }).catch(e => { if (e && e.code === 'permission-denied') NOW.err = true; }); liveBeat(); presBeat(); }
 // 잠수함 접속 중인 유저 (운영자): live/<uid> 에 닉네임 · 화면 · 레벨 · 회원 여부를 1분마다 (그리고 화면이 바뀌면 · 최소 15초 간격) · 운영자만 읽는다 (firestore.rules live · 게시 전이면 거절 → 조용히 끈다)
 const liveTest = () => { try { return !!(DEV_HOST || /[?&](bench|test)=/.test(location.search)); } catch (e) { return false; } }; // 잠수함: 개발 주소 (localhost · 내부망) · ?bench= 는 「테스트」로 (실제 유저와 헷갈리지 않게)
 const liveAi = () => { try { return !!navigator.webdriver && !liveTest(); } catch (e) { return false; } }; // 잠수함: 자동화 브라우저 (AI 에이전트 등) = 진짜 유저 · 동접에 세고 운영자 목록에 「AI」 딱지만
-function liveBeat(force) { if (NOW.liveErr || !FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.hold || NOW.away) return; const w = alWhere().slice(0, 16), now = Date.now(); if (!force && w === NOW.liveW && now - (NOW.liveAt || 0) < 50000) return; if (now - (NOW.liveAt || 0) < 15000 && force) return; NOW.liveW = w; NOW.liveAt = now;
+function liveBeat(force) { if (NOW.liveErr || !FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked || NOW.hold || NOW.away) return; const w = alWhere().slice(0, 16), now = Date.now(); if (rtGo()) return rtLive(w); NOW.leg = true; if (!force && w === NOW.liveW && now - (NOW.liveAt || 0) < 50000) return; if (now - (NOW.liveAt || 0) < 15000 && force) return; NOW.liveW = w; NOW.liveAt = now;
   FB.sdk.setDoc(FB.sdk.doc(FB.db, 'live', FB.auth.currentUser.uid), Object.assign({ n: String(profile.nick || '').slice(0, 12), w, lv: profile.level | 0, m: isMember(), at: FB.sdk.serverTimestamp() }, (() => { visitMark(profile); const v = profile.visit || {}; return { vn: v.n | 0, pv: Math.floor(v.prev || 0), gp: v.prev ? Math.floor(v.last - v.prev) : 0, f: Math.floor(v.f || 0), old: !!v.old, pf: visitPlat()[1].slice(0, 24), ap: !!(profile.plat && profile.plat.a), src: String(profile.src || '').slice(0, 32), ...(NOW.noTst ? {} : { tst: liveTest() }), ...(!NOW.noTst && liveAi() ? { ai: true } : {}) }; })())).catch(e => { if (e && e.code === 'permission-denied') { if (!NOW.noTst) { NOW.noTst = true; NOW.liveAt = 0; liveBeat(); } else NOW.liveErr = true; } }); } /* 예전 규칙 (tst 없음) 이면 tst 를 빼고 한 번 더 */
 setInterval(() => { if (NOW.t && !document.hidden && alWhere().slice(0, 16) !== NOW.liveW) liveBeat(true); }, 5000); /* 화면이 바뀌면 */
 /* R3.11 접속 신호: 계정이 바뀌기 직전 · 게임을 닫을 때 내 접속 문서를 바로 지운다 (firestore.rules delete · 게시 전이면 조용히 실패 → WIN 뒤에 빠진다) */
 const PRES = { COLS: ['pulse', 'pres', 'presence', 'live'], WIN: 90000 /* 이 시간 안에 신호가 있으면 접속 중 */, BEAT: 40000 /* 신호 간격 */, POLL: 60000 /* 접속자 수 다시 세기 · 잠수함: 읽기 한도 때문에 10초 → 30초 → 60초 */, EACH: 10000 /* 나눠 세기: 접속한 사람 모두를 합쳐 이 간격에 한 번 */ };
 /* R4.9 build 3 동접 나눠 세기: 센 수를 nowc/all { n, at } 에 올리고 모두가 지켜본다 → 한 사람이 60초마다 혼자 세던 것을 여럿이 나눠 세니 읽기는 그대로인데 누군가 드나들면 10초 안에 모두에게 보인다 · 규칙 게시 전이면 (거절) 예전처럼 각자 센다 */
-function nowShare() { if (NOW.sh || NOW.shErr || !FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser) return; const sdk = FB.sdk;
+function nowShare() { if (rtGo() || NOW.sh || NOW.shErr || !FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser) return; const sdk = FB.sdk;
   NOW.sh = sdk.onSnapshot(sdk.doc(FB.db, 'nowc', 'all'), s => { const d = s.data(); NOW.shOk = true; if (!d) return; const at = ts(d.at) || tNow(); NOW.shN = d.n | 0; NOW.shAt = at; if (tNow() - at > 180000 || at < (NOW.cAt || 0)) return; /* 오래된 수는 안 쓴다 */ if (NOW.n !== NOW.shN || !NOW.ok) { NOW.n = NOW.shN; NOW.ok = true; u2Render(); } },
     e => { NOW.sh = null; NOW.shOk = false; if (e && e.code === 'permission-denied') NOW.shErr = true; else setTimeout(nowShare, 20000); }); }
 const nowGap = () => NOW.shOk ? clamp((NOW.n || 1) * PRES.EACH, 15000, 120000) * (0.75 + Math.random() * 0.5) : PRES.POLL; /* 사람이 많을수록 한 사람은 드물게 · 같은 때에 몰리지 않게 흩는다 */
@@ -50515,19 +50565,19 @@ function nowPut(n) { if (!NOW.shOk || NOW.shErr || liveTest()) return; if (n ===
 const presMobile = () => { try { return IS_APP || matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 function presHold(on) { clearTimeout(NOW.holdT); NOW.hold = on; if (on) NOW.holdT = setTimeout(() => { NOW.hold = false; }, 8000); } /* 지우고 로그인이 바뀌는 동안은 신호를 보내지 않는다 */
 function presDrop() { const u = FB.auth && FB.auth.currentUser; if (!FB.on || !u || ACC.kicked) return Promise.resolve(); presHold(true);
-  const del = Promise.all(PRES.COLS.map(c => FB.sdk.deleteDoc(FB.sdk.doc(FB.db, c, u.uid)).catch(() => {})));
+  const del = Promise.all([rtDrop(u.uid)].concat(!NOW.leg ? [] : PRES.COLS.map(c => FB.sdk.deleteDoc(FB.sdk.doc(FB.db, c, u.uid)).catch(() => {}))));
   return Promise.race([del, new Promise(res => setTimeout(res, 1500))]); }
-function presBye() { const u = FB.auth && FB.auth.currentUser; if (!FB.on || !u || ACC.kicked || !NOW.tok || NOW.tokUid !== u.uid) return; /* 닫히는 중에도 가는 요청 (keepalive) 한 번 */
+function presBye() { rtOff(); if (!NOW.leg) return; const u = FB.auth && FB.auth.currentUser; if (!FB.on || !u || ACC.kicked || !NOW.tok || NOW.tokUid !== u.uid) return; /* 닫히는 중에도 가는 요청 (keepalive) 한 번 */
   const base = `projects/${FB_CONFIG.projectId}/databases/(default)/documents`;
   try { fetch(`https://firestore.googleapis.com/v1/${base}:commit`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + NOW.tok }, body: JSON.stringify({ writes: PRES.COLS.map(c => ({ delete: `${base}/${c}/${u.uid}` })) }) }).catch(() => {}); } catch (e) {}
   try { localStorage.setItem('rejhbt-bye', String(Date.now())); } catch (e) {} }
-function presBack() { NOW.away = false; NOW.at = 0; NOW.liveAt = 0; if (NOW.t) nowPulse(); presencePing(); if (NOW.sh && NOW.outAt && Date.now() - NOW.outAt > 15000) { try { NOW.sh(); } catch (e) {} NOW.sh = null; nowShare(); } NOW.outAt = 0; }
+function presBack() { rtOnl(); NOW.away = false; NOW.at = 0; NOW.liveAt = 0; if (NOW.t) nowPulse(); presencePing(); if (NOW.sh && NOW.outAt && Date.now() - NOW.outAt > 15000) { try { NOW.sh(); } catch (e) {} NOW.sh = null; nowShare(); } NOW.outAt = 0; }
 window.addEventListener('pagehide', presBye);
 window.addEventListener('pageshow', e => { if (e.persisted) { NOW.leaveSent = false; presBack(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') presBack(); else { NOW.outAt = Date.now(); if (presMobile()) { NOW.away = true; presBye(); } } }); /* 폰은 화면을 내리면 바로 빠진다 */
 window.addEventListener('storage', e => { if (e.key === 'rejhbt-bye') setTimeout(() => { if (NOW.t) nowPulse(); }, 1500); }); /* 같은 계정의 다른 창이 닫히면 남은 창이 다시 알린다 */
 const nowQ = () => FB.sdk.query(FB.sdk.collection(FB.db, 'pulse'), FB.sdk.where('at', '>', FB.sdk.Timestamp.fromMillis(tNow() - PRES.WIN))); // R3.10 build 11 접속자 수 = 닉네임 없는 손님까지 (pulse 는 모든 접속자 · pres 는 닉네임이 있는 사람만)
-function nowCount() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser /* 로그인 전에 세면 거절돼 수와 신호가 꺼진다 */ || NOW.err || document.hidden || (NOW.busy && Date.now() - NOW.busyAt < 15000 /* 잠수함: 요청이 멈춰도 15초 뒤 다시 센다 */)) return; if (!NOW.t) { NOW.t = setInterval(nowPulse, PRES.BEAT); nowPulse(); } avRankWatch(); nowShare(); if (Date.now() - NOW.at < (NOW.gap || PRES.POLL)) return; NOW.gap = nowGap(); NOW.busy = true; NOW.busyAt = NOW.at = Date.now(); const sdk = FB.sdk, t0 = performance.now(); /* R3.4 build 7: 핑 · R3.11: 10초마다 */
+function nowCount() { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser /* 로그인 전에 세면 거절돼 수와 신호가 꺼진다 */ || NOW.err || document.hidden || (NOW.busy && Date.now() - NOW.busyAt < 15000 /* 잠수함: 요청이 멈춰도 15초 뒤 다시 센다 */)) return; if (!NOW.t) { NOW.t = setInterval(nowPulse, PRES.BEAT); nowPulse(); } avRankWatch(); if (rtGo()) return rtPing(); nowShare(); if (Date.now() - NOW.at < (NOW.gap || PRES.POLL)) return; NOW.gap = nowGap(); NOW.busy = true; NOW.busyAt = NOW.at = Date.now(); const sdk = FB.sdk, t0 = performance.now(); /* R3.4 build 7: 핑 · R3.11: 10초마다 */
   Promise.resolve().then(() => sdk.getCountFromServer(nowQ())).then(r => { NOW.ping = Math.round(performance.now() - t0); NOW.n = r.data().count | 0; NOW.cAt = tNow(); NOW.ok = true; nowPut(NOW.n); u2Render(); }).catch(e => { NOW.ec = String((e && (e.code || e.message)) || 'err').replace(/^[a-z]+\//, '').slice(0, 14); /* 잠수함: 못 셀 때 이유를 줄에 보인다 */ if (e && e.code === 'permission-denied') NOW.err = true; u2Render(); }).finally(() => { NOW.busy = false; }); }
 function newsHtml() { newsWatch(); nowCount(); return NEWS.list.map(newsItem).filter(x => x && newsIn(x, 'all')).slice(0, 8).map(x => x.html).join('　·　'); }
 function u3NewsOv() { // 소식 창: 갈래 탭 · 목록 · HEADLINE 카드 (ui3 는 rows 의 t · h 만 쓴다)
@@ -50636,7 +50686,7 @@ recRoll.stop = () => { clearInterval(recRoll.iv); clearTimeout(recRoll.to); recR
 async function u2UserInfo(uid, base) {
   if (!uid) return; u2Set({ uinfo: { uid, loading: true, d: base || null } });
   try { if (!(await fbInit())) throw new Error('오프라인');
-    const [lb, tw, cp, pr, pb] = await Promise.all([FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2lb', uid)), FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2tower', uid)).catch(() => null), FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2comp', compSeason().number + '_' + uid)).catch(() => null), FB.sdk.getDoc(FB.sdk.doc(FB.db, 'presence', uid)).catch(() => null), FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2pub', uid)).catch(() => null)]);
+    const [lb, tw, cp, pr, pb] = await Promise.all([FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2lb', uid)), FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2tower', uid)).catch(() => null), FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2comp', compSeason().number + '_' + uid)).catch(() => null), rtUse() ? { exists: () => !!RT.map[uid], data: () => rtPr(uid) } : FB.sdk.getDoc(FB.sdk.doc(FB.db, 'presence', uid)).catch(() => null), FB.sdk.getDoc(FB.sdk.doc(FB.db, 'r2pub', uid)).catch(() => null)]);
     if (!lb.exists()) throw new Error('기록이 없는 유저예요');
     if (!UI2.st.uinfo || UI2.st.uinfo.uid !== uid) return;
     u2Set({ uinfo: { uid, d: lb.data(), tw: tw && tw.exists() ? tw.data() : null, cp: cp && cp.exists() ? cp.data() : null, pr: pr && pr.exists() ? pr.data() : null, pub: pb && pb.exists() ? pb.data() : null, tab: UI2.st.uinfo.tab } });
