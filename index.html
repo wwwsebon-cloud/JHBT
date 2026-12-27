@@ -2756,6 +2756,21 @@ body.u2-theme #lifeFx.theirs { background:rgba(20,26,48,.8); color:#fff; -webkit
 #mlPf { margin-bottom:-6px; }
 @media (max-width:860px) { .cus-grid { grid-template-columns:minmax(0, 1fr); } }
 @media (max-width:700px) { .cus-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); } .cus-h h1 { font-size:28px; } .cus-h .seg { margin-left:0; } .cus-grp { padding:14px; } .cus-pv { padding:28px 18px 20px; } }
+/* ═ 시험판: 배치 손맛 (버리는 코드) ═ */
+.plc-ring { position:absolute; width:100px; height:100px; border:7px solid #333; border-radius:50%; box-sizing:border-box; pointer-events:none; opacity:0; z-index:4; }
+.plc-d { position:absolute; width:22px; height:22px; border-radius:50%; pointer-events:none; opacity:0; z-index:5; }
+.plc-ln { position:absolute; width:34px; height:6px; border-radius:3px; pointer-events:none; opacity:0; z-index:5; }
+.plc-g { position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; }
+.plc-gh { z-index:12; }
+#field .fx-lvtext.plc-lv { font-size:46px; translate:0 0 70px; }
+#ptH .cds, #pool { position:relative; }
+#ptH .cds::after, #pool::after { content:'상대가 고르는 중…'; position:absolute; left:50%; top:50%; translate:-50% -50%; padding:9px 18px 10px; border-radius:10px; background:#2b2f36; color:#fff; font:800 17px/1 'U5B', 'Do Hyeon', sans-serif; white-space:nowrap; pointer-events:none; opacity:0; scale:.9; transition:opacity .12s, scale .18s cubic-bezier(.2,1.5,.4,1); z-index:6; }
+#ptH.plc-wt .cds::after, #pool.plc-wt::after { opacity:1; scale:1; }
+#ptH .cds .cd, #pool > * { transition:translate .16s cubic-bezier(.2,.9,.3,1), opacity .12s; }
+#ptH.plc-wt .cds .cd, #pool.plc-wt > * { translate:0 8px; opacity:.45 !important; pointer-events:none; }
+#ptH.plc-wt .cds .cd.plc-used, #pool.plc-wt > .plc-used { opacity:0 !important; translate:0 -26px; }
+#screen-battle:has(#pool.plc-wt) #deployTip { visibility:hidden; } html body #screen-battle #pool.plc-wt > * { animation:none !important; opacity:.45 !important; translate:0 8px !important; } html body #screen-battle #pool.plc-wt > .plc-used.plc-used { opacity:0 !important; translate:0 -26px !important; } #screen-battle:has(#pool.plc-wt) :is(#tokBar button, #h4go button) { opacity:.5; pointer-events:none; }
+#ptH.plc-wt .wal .g.up, #ptH.plc-wt .wal .g.rr { opacity:.5; pointer-events:none; }
 /* ═ R3.10 build 9 스킨: 설치 이펙트 (.skfx · transform · opacity 만) · 스킨 창 (.skm · ui4 화이트 · 각진 모서리) · 상자 연출 (.skrv) · 결과 보상 칸 (.rdrops) ═ */
 .skfx-at { position:absolute; width:0; height:0; pointer-events:none; z-index:9; }
 .skfx { position:absolute; left:0; top:0; width:0; height:0; pointer-events:none; }
@@ -32978,7 +32993,7 @@ function r3KillDraw(fresh) { const el = $('r3Kill'); if (!el) return; const me =
   if (fresh && el.firstChild && el.firstChild.animate && !BSET.low) el.firstChild.animate([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); }
 function r3Clear() { R3KF.length = 0; r3KillDraw(); const L = $('bfx'); if (L) L.querySelectorAll('.bcin').forEach(e => e.remove()); }
 function r3Dep() { // 배치 버튼: 배치 단계 = 남은 배치 · 전투 = 비활성
-  const k = $('r3DepK'); if (!k) return; const dep = S.phase === 'deploy', n = Math.max(0, deployChances() - Math.max(0, (S.deployN || 1) - 1)), tot = deployChances();
+  const k = $('r3DepK'); if (!k) return; const dep = S.phase === 'deploy' || plcWait(), n = Math.max(0, deployChances() - Math.max(0, (S.deployN || 1) - 1)), tot = deployChances();
   k.textContent = dep ? 'DEPLOY' : 'IN COMBAT'; $('r3DepT').textContent = dep ? '배치' : '전투 중';
   $('r3DepN').innerHTML = dep ? `남은 배치 ${n} / ${tot} <i>${Array.from({ length: tot }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i>` : '다음 배치까지';
   $('btnDeployDone').classList.toggle('off', !dep);
@@ -33211,10 +33226,10 @@ function h4Ensure() { const s = $('screen-battle'); if (!s) return; let want = f
   if (!$('h4mini')) { const m = document.createElement('div'); m.id = 'h4mini'; m.hidden = true; m.setAttribute('aria-hidden', 'true'); s.appendChild(m); }
   viewDirty();
 }
-function h4Mini() { const m = $('h4mini'); if (!m) return; const on = h4On() && tokOn() && S.phase !== 'deploy' && !(t3On() && S.phase === 'deploy-resolve') && !S.replay && !(S.net && S.net.spec); m.hidden = !on; if (!on) return; const me = ME(), h = `${H4_COIN}<span><b>${tokF(S.tok[me])}</b><small>다음 라운드 +${tokInc(me)}</small></span>`; if (m._h !== h) { m._h = h; m.innerHTML = h; } } // 전투 중 왼쪽 아래 토큰
+function h4Mini() { const m = $('h4mini'); if (!m) return; const on = h4On() && tokOn() && S.phase !== 'deploy' && !plcWait() && !S.replay && !(S.net && S.net.spec); m.hidden = !on; if (!on) return; const me = ME(), h = `${H4_COIN}<span><b>${tokF(S.tok[me])}</b><small>다음 라운드 +${tokInc(me)}</small></span>`; if (m._h !== h) { m._h = h; m.innerHTML = h; } } // 전투 중 왼쪽 아래 토큰
 function tokBar() { // 배치 카드 위 토큰 줄: 토큰 · 수입 · 업그레이드 · 리롤 · 전투 시작
   u8Soon(); /* 지후배틀1 HUD */
-  const el = $('tokBar'); if (!el) return; if (S.cw && S.cw.v2) { el.hidden = true; return; } /* R3.6 새 디펜스는 #df2Hud */ const on = tokOn() && (S.phase === 'deploy' || (t3On() && S.phase === 'deploy-resolve') /* R4.2: 3:3 은 한 수 처리 중에도 토큰 표시판 유지 */) && !(S.net && S.net.spec) && !S.replay; el.hidden = !on; h4Mini(); if (!on) { const go = $('h4go'); if (go) go.hidden = true; $('screen-battle').classList.remove('h4tok'); return; } const me = ME();
+  const el = $('tokBar'); if (!el) return; if (S.cw && S.cw.v2) { el.hidden = true; return; } /* R3.6 새 디펜스는 #df2Hud */ const on = tokOn() && (S.phase === 'deploy' || plcWait() || (t3On() && S.phase === 'deploy-resolve') /* R4.2: 3:3 은 한 수 처리 중에도 토큰 표시판 유지 */) && !(S.net && S.net.spec) && !S.replay; el.hidden = !on; h4Mini(); if (!on) { const go = $('h4go'); if (go) go.hidden = true; $('screen-battle').classList.remove('h4tok'); return; } const me = ME();
   if (h4On()) { $('screen-battle').classList.add('h4tok'); const go = $('h4go'), mx = S.inc[me] >= TOK.MAX_INC; /* R3.4 build 7 인게임 HUD: 왼쪽 아래 토큰판 · 오른쪽 아래 전투 시작 */
     el.innerHTML = tlOn() ? tlWallet(me, mx) : `<div class="h4tk"><div class="tt">${H4_COIN}<div class="tn"><small>TOKEN</small><span><b>${tokH(me)}</b><em>+${tokInc(me)} / 라운드</em></span></div><div class="pp"><small>업그레이드</small><span>${Array.from({ length: TOK.MAX_INC }, (_, i) => `<i class="${i < S.inc[me] ? 'on' : ''}"></i>`).join('')}</span></div></div><div class="bt"><button type="button" id="btnTokUp" class="${canUp(me) ? '' : 'off'}"><span class="l"><b>토큰 업그레이드</b><small>${mx ? 'MAX' : '수입 +1'}</small></span>${mx ? '' : `<span class="c">${upCost(me)}</span>`}</button><button type="button" id="btnTokRr" class="${canRr(me) && !TUT.on ? '' : 'off'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg><b>리롤</b><small>${TOK.RR_COST} · ${S.rr[me]}/${TOK.RR}</small></button></div></div>`;
     if (go) { go.hidden = false; go.innerHTML = `<button type="button" id="btnTokSkip" class="go"><span class="l"><b>${t3On() ? '완료' : '전투 시작'}</b><small>${t3On() ? t3DoneSub() : '남은 토큰은 다음 라운드로'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></button>`; }
@@ -33254,7 +33269,7 @@ function pickTile(side, preferRow, r = rng) { // 전작 v42PickTile
   return null;
 }
 function placeAt(side, t, id) { const pc = tokOn() ? tokCost(id, side, true) : 0; S.place[side][t] = pc > 0 ? { id, lv: 1, pc } : { id, lv: 1 }; if (t3On() && side === 'a') S.place[side][t].ow = t3Cur(); /* 3:3 주인 */ /* R3.17 build 7 pc = 놓을 때 낸 토큰 (세무 지후 · 물량 비용 포함 · 놓기 전에 센다) */ if (TOK_ONCE.includes(id) && S.placedOnce) S.placedOnce[side][id] = 1; placeExtra(side, t, id); /* R3.4 build 8 */ if (rnRefund(side, t, id, pc)) { S.tok[side] = r1(S.tok[side] + pc); if (side === ME() && !S.fast) banner(`✦ 룬 · 토큰 +${tokF(pc)} 환급`); } /* R3.19 */
-  if (side === ME() && !(S.net && S.net.spec) && !rentGhost(id) /* 안 가진 지후를 대표로 고르지 않게 */) { const c = profile.useCount || (profile.useCount = {}); c[id] = (c[id] || 0) + 1; } (S.fx || (S.fx = [])).push({ side, t, kind: 'drop' }); if (side === ME()) sfx('place'); if (id === 'loan') loanLend(side); }
+  if (side === ME() && !(S.net && S.net.spec) && !rentGhost(id) /* 안 가진 지후를 대표로 고르지 않게 */) { const c = profile.useCount || (profile.useCount = {}); c[id] = (c[id] || 0) + 1; } (S.fx || (S.fx = [])).push({ side, t, kind: 'drop' }); if (id === 'loan') loanLend(side); }
 function placeExtra(side, t, id) { const p = S.place[side][t]; if (!p) return; // R3.4 build 8: 놓는 즉시 정하는 것들
   if (id === 'chessm' && side !== ME() && !S.net) p.bm = Math.floor(Math.random() * 3); /* 봇 체스마스터 오프닝 */ if (id === 'termj' && side !== ME() && !S.net) { p.tab = Math.floor(Math.random() * 4); p.tab2 = (p.tab + 1 + Math.floor(Math.random() * 3)) % 4; } /* 봇 터미널 탭 */ if (id === 'lament' && side !== ME() && !S.net) p.bm = slBotMode(); /* 봇 솔렘라멘트 모드 */
   if (id === 'growth' && maxLv(id) > 1) { const k = rnS(side, id, 'growth0'); if (k) { const R = S.net ? mulberry32(hashSeed(S.net.seed, 'rngrow', actKey(), side, String(t))) : Math.random; if (R() * 100 < k) { p.lv = 2; if (side === ME() && !S.fast) banner('🌱 Lv2 성장 지후!'); } } } /* R3.19 특수전용 */
@@ -33595,7 +33610,7 @@ function tapTile(t) {
   // 자리 옮기기 (전작 v42HandleUnitTap · v42HandleFieldTap): 내 지후 → 다른 칸 (지후가 있으면 맞바꾼다)
   if (S.moveSel == null) { if (p && t3On() && p.ow != null && p.ow !== t3Cur()) return tip('팀원이 놓은 유닛은 옮길 수 없어요'); /* 3:3 */ if (p) { S.moveSel = t; renderField(); tip(p.id === 'forge' ? `<b>강화 지후</b> ${forgeTipTxt(p.fg | 0)} · 강화 지후 카드를 겹치면 강화` : `<b>${CHARS[p.id].name}</b> Lv${p.lv} 선택 — 옮길 칸을 누르세요 · 같은 지후 <b>Lv${p.lv}</b>(금색)에 놓으면 합쳐 Lv${p.lv + 1} (다시 누르면 상세 정보)`); } return; }
   if (S.moveSel === t) { S.moveSel = null; renderField(); tip(); if (p) charDetail(p.id, true); return; }
-  if (t3On() && (!t3TileOk(t3Cur(), t) || (p && p.ow != null && p.ow !== t3Cur() && !canFuse(S.place[me][S.moveSel], p)))) return tip('팀원 유닛과는 자리를 바꿀 수 없어요'); /* 3:3 */ const a = S.moveSel, fused = moveTile(me, a, t); S.ops.push([a, t]); S.moveSel = null; if (TUT.on) TUT.ev('move', { a, t, fused }); // 친선전: 다음 행동과 함께 보낸다 (상대 화면도 같은 규칙으로)
+  if (t3On() && (!t3TileOk(t3Cur(), t) || (p && p.ow != null && p.ow !== t3Cur() && !canFuse(S.place[me][S.moveSel], p)))) return tip('팀원 유닛과는 자리를 바꿀 수 없어요'); /* 3:3 */ const a = S.moveSel, fused = moveTile(me, a, t); S.ops.push([a, t]); S.moveSel = null; if (!fused) (S.fx || (S.fx = [])).push({ side: me, t, kind: 'move' }); if (TUT.on) TUT.ev('move', { a, t, fused }); // 친선전: 다음 행동과 함께 보낸다 (상대 화면도 같은 규칙으로)
   renderField(); if (fused === 'joker') { const j = S.place[me][a]; banner(`🃏 ${CHARS[j.id].name}!`); tip(`<b>조커</b>가 <b>${CHARS[j.id].name}</b> Lv${j.lv}(으)로 변했어요 · 체력 · 공격력 −20%`); return; }
   const q = S.place[me][t]; if (fused) { banner(`${CHARS[q.id].name} Lv.${q.lv}!`); tip(`<b>${CHARS[q.id].name}</b> 합체 → <b>Lv${q.lv}</b>`); } else tip(`<b>${CHARS[q.id].name}</b> → ${ROW_LABEL[tileKind(t)]}`);
 }
@@ -33613,10 +33628,10 @@ function autoPlace() {
 // 내 배치가 끝나면 상대도 하나 (전작 completeDeployAction → enemyAutoDeployOne) · 친선전은 상대의 행동이 올 때까지 기다린다
 function commitAct(act, delay = 120) {
   if (S.phase !== 'deploy') return; TKA.on = 0; clearTimeout(TKA.t); fjFlush(); /* 지후함수 편집 중이면 남기고 닫는다 */
-  S.phase = 'deploy-resolve'; clearInterval(S.timer); S.pick = null; S.moveSel = null;
+  S.usedI = act.k === 's' ? null : S.pick != null ? S.pick : (S.pool || []).indexOf(act.id); S.phase = 'deploy-resolve'; clearInterval(S.timer); S.pick = null; S.moveSel = null;
   act.ops = S.ops; S.ops = []; act.up = S.pendUp | 0; act.rr = S.pendRr | 0; S.pendUp = S.pendRr = 0; /* R3.1 build 2: 업그레이드 · 리롤 수 (친선전 상대 화면) */ act.bm = fjOps(ME()).concat(S.bmOps || []); S.bmOps = []; /* R3.4 build 8 솔렘라멘트 모드 */
   applyAct(ME(), { ...act, ops: [], up: 0, rr: 0, bm: [] }); // 자리 바꾸기는 이미 내 화면에 했다
-  document.querySelectorAll('.pcard').forEach(el => el.classList.add('picked'));
+  document.querySelectorAll('.pcard').forEach(el => el.classList.add('picked')); plcTray(); phSoon(); if (!S.net && !t3On()) tip('상대가 고르는 중…');
   renderField();
   if (S.net) return netCommit(act, delay);
   if (S.arc && S.arc.kind === 'tutorial') return TUT.ev('acted', act); // 튜토리얼: 봇은 대본대로 (다음 단계는 튜토리얼이 진행)
@@ -33970,7 +33985,7 @@ function setPhase(t) { // 가운데 필: 단계 이름 (전투 중엔 빨간 점
   $('screen-battle').classList.toggle('deploy', t === '배치 단계'); $('screen-battle').classList.toggle('combat', fight); r3Dep(); if (!fight) { const L = $('bfx'); if (L) L.querySelectorAll('.bcin').forEach(e => e.remove()); } /* R3.0: 전투가 끝나면 컷인 정리 */
 }
 function setRing(left, total) { const t = Math.ceil(left), p = clamp(left / total, 0, 1).toFixed(2), r = setRing.c || (setRing.c = {}); if (r.t !== t) { r.t = t; $('hudTimer').textContent = t; const ug = t <= (total > 20 ? 10 : 5); if (r.u !== ug) { r.u = ug; $('hudMid').classList.toggle('tlurg', ug); } } if (r.p !== p) { r.p = p; $('hudRing').style.setProperty('--p', p); const a = document.querySelector('#screen-battle .r3top'), g = $('h4go'); if (a) a.style.setProperty('--tp', p); if (g) g.style.setProperty('--tp', p); } } /* R3.13 build 9: 탭 아래 줄 · 전투 시작 버튼 줄 (--tp) · 남은 시간이 적으면 주황 (tlurg) */ // R2.12.1: 바뀔 때만 (원은 1% 단위) // 원형 타이머 (남은 비율)
-function renderPool() { u8Soon(); phSoon(); t3Draw(); /* 3:3: 차례 · 봇 차례 표시 */ if (tlOn() && (S.pool || []).length) { const dp = S.phase === 'deploy', mm = ME(); $('pool').innerHTML = S.pool.map((id, i) => tlCard(id, i, mm, dp)).join(''); return; } /* R3.13 build 9 TUG LINE 카드 */
+function renderPool() { queueMicrotask(plcTray); u8Soon(); phSoon(); t3Draw(); /* 3:3: 차례 · 봇 차례 표시 */ if (tlOn() && (S.pool || []).length) { const dp = S.phase === 'deploy', mm = ME(); $('pool').innerHTML = S.pool.map((id, i) => tlCard(id, i, mm, dp)).join(''); return; } /* R3.13 build 9 TUG LINE 카드 */
   const deploy = S.phase === 'deploy', me = ME();
   $('pool').innerHTML = (S.pool || []).map((id, i) => { const c = CHARS[id], m = mergeTile(me, id) != null, el = enhOf(me, id); // R2.15 강화
     const ml = m ? S.place[me][mergeTile(me, id)].lv + 1 : 1; /* R3.0 카드 위 레벨 칸 (놓으면 될 레벨) */
@@ -33978,7 +33993,7 @@ function renderPool() { u8Soon(); phSoon(); t3Draw(); /* 3:3: 차례 · 봇 차�
     || `<span class="empty">${S.net && S.net.spec ? '👁 관전 중' : '배치 카드가 여기에 나와요'}</span>`;
 }
 function renderField() {
-  const f = $('field'); f.innerHTML = ''; rangeRing = null; if (f.style.width !== FW() + 'px') fitField(); if (coMap()) coRoad(f); /* 협동 디펜스: 적의 길 */
+  const f = $('field'); f.innerHTML = ''; PLC.U = []; rangeRing = null; if (f.style.width !== FW() + 'px') fitField(); if (coMap()) coRoad(f); /* 협동 디펜스: 적의 길 */
   const ts = tileSize(), me = ME(), pick = S.phase === 'deploy' && S.pick != null ? S.pool[S.pick] : null;
   ['a', 'e'].forEach(side => {
     const mine = side === me, OV = overSet(viewPlace(side)); // R2.37: 태극 지후는 배치 중 무색 (줄 판정은 전투 2초)
@@ -33994,9 +34009,9 @@ function renderField() {
       const el = unitEl(u); if (!hid && HD_PL[p.id]) hdPlace(el, u, p); /* R4.4 build 4 */ if (p.id === 'spamj' && !hid) { u.sk = spmSk(u, p); (SPU.U || (SPU.U = {}))[side + ':' + t] = u; } /* R4.6 build 2: 스팸 배치 시간 SP 막대 */ if (p.id === 'forge' && !hid) forgeHead(el, p.fg | 0); if (p.id === 'levelup' && !hid) luPHead(el, luL(p), (S.fx || []).find(q => q.side === side && q.t === t && q.lu)); /* R3.13 build 8 */ if (p.id === 'lament' && !hid && side === ME() && S.phase === 'deploy' && !S.replay && !(S.net && S.net.spec)) { const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'bm-btn bm' + (p.bm | 0); bb.dataset.bm = t; bb.textContent = SL_MODE[p.bm | 0]; bb.setAttribute('aria-label', '나비 모으기 모드 바꾸기'); el.appendChild(bb); } /* R3.4 build 8 솔렘라멘트 모드 */ if (p.id === 'funcj' && !hid && side === ME() && fjCanEd()) { const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'bm-btn fj-b'; bb.textContent = fjLab(p.fx); bb.setAttribute('aria-label', '함수 정하기'); el.appendChild(bb); } /* R4.8 build 7 */ if (p.id === 'chessm' && !hid && side === ME() && fjCanEd()) { const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'bm-btn cm-b'; bb.dataset.bm = t; bb.textContent = CM_OP[p.bm | 0]; bb.setAttribute('aria-label', '오프닝 바꾸기'); el.appendChild(bb); } /* R4.9 build 2 */ if (p.id === 'termj' && !hid && side === ME() && fjCanEd()) tmTabs(p, p.lv).forEach((k, i) => { const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'bm-btn tm-b' + (i ? ' up' : ''); bb.dataset.tm = t + ':' + i; bb.textContent = TM_TAB[k]; bb.setAttribute('aria-label', '탭 바꾸기'); el.appendChild(bb); }); el.dataset.side = side; el.dataset.tile = t; if (OV.has(t)) { el.classList.add('ovl'); el.title = '출격제한 초과 · 패시브 · 스킬 없음'; } if (hid) el.classList.add('ghost'); if (!hid && p.id === 'burglar' && p.bgs && CHARS[p.bgs.id]) { const bb = document.createElement('i'); bb.className = 'bg-dep'; bb.innerHTML = pic(p.bgs.id, p.bgs.src); el.appendChild(bb); } else if (!hid && p.bgl && S.place.a.concat(S.place.e).some(q => q && q.bgs && q.bgs.k === p.bgl)) { const bb = document.createElement('i'); bb.className = 'bg-dep no'; bb.textContent = '💰'; el.appendChild(bb); } /* R4.1 build 9 도둑: 훔친 스킬 주인 · 빼앗긴 지후 */ if (p.jk) el.classList.add('jk'); if (p.arc) el.dataset.arc = '🔮' + p.arc;
       if (mine && ((pick && stackable(p, pick) && !(t3On() && S.t3.mode === 'p')) || (S.moveSel != null && S.moveSel !== t && (canFuse(S.place[me][S.moveSel], p) || jokerCan(S.place[me][S.moveSel], p))))) { el.classList.add('merge'); tile.classList.add('mg'); } // 겹치거나 합칠 수 있는 지후
       if (mine && S.moveSel === t) el.classList.add('movesel');
-      f.appendChild(el); u.el = el; drawUnit(u); if (t3On() && side === 'a' && p.ow != null) { const ob = document.createElement('i'); ob.className = 't3ow' + (p.ow === 0 ? ' me' : ''); ob.textContent = p.ow === 0 ? '나' : p.ow; el.appendChild(ob); } /* 3:3 주인 딱지 */
+      f.appendChild(el); u.el = el; u.tile = t; if (!hid) PLC.U.push(u); drawUnit(u); if (t3On() && side === 'a' && p.ow != null) { const ob = document.createElement('i'); ob.className = 't3ow' + (p.ow === 0 ? ' me' : ''); ob.textContent = p.ow === 0 ? '나' : p.ow; el.appendChild(ob); } /* 3:3 주인 딱지 */
       if (mine && S.moveSel === t) showRangeRing(u);
-      const fx = !hid && (S.fx || []).find(q => q.side === side && q.t === t); if (fx && !S.fast) { if (!fx.fg || fx.fg === 'ok') deployFx(u, fx.kind); if (fx.fg) forgeFx(u, fx); if (u.skin && fx.kind === 'drop') skinFx(u); /* R3.10 build 9 스킨 설치 이펙트 */ } /* R3.2 build 3 강화 지후 연출 */ // 숨긴 상대 진영은 놓기 · 합체 효과도 없다
+      const fx = !hid && (S.fx || []).find(q => q.side === side && q.t === t); if (fx && !S.fast) { if (!fx.fg || fx.fg === 'ok') plcAdd(side, t, p.id, p.lv, fx.kind); if (fx.fg) forgeFx(u, fx); /* R3.10 build 9 스킨 설치 이펙트 */ } /* R3.2 build 3 강화 지후 연출 */ // 숨긴 상대 진영은 놓기 · 합체 효과도 없다
     }
   });
   fjField(f); /* R4.8 build 7 지후함수 그래프 */ f.querySelectorAll(':scope > .unit').forEach(el => f.appendChild(el)); /* R3.9 build 5: 지후를 모든 칸 뒤에 (3D 에서 옆 칸이 지후를 덮지 않게) */
@@ -34008,7 +34023,7 @@ function renderField() {
   }
   if (!S.fast) (S.fx || []).forEach(q => { if (!q.txt) return; const c = tileXY(q.side, q.t), el = fxAt('fx-tiletxt', ...fxUp(c, ts.h * 0.35), 1500); el.textContent = q.txt; }); // R2.26: 개구리 왕자 / 소멸 같은 칸 결과는 그 칸 위에 작게
   $('hudCount').textContent = countSide(me); $('fieldWrap').classList.toggle('hideopp', oppHidden(OPP()));
-  drawMinimap(true); S.fx = []; fmbRender(); /* R3.0 편성판 */ r3Odds(); r3Dep();
+  if (!S.fast) plcRun(); drawMinimap(true); S.fx = []; fmbRender(); /* R3.0 편성판 */ r3Odds(); r3Dep();
 }
 // ═════════ R4.8 build 7 지후함수 편집기 (#fjEd · 배치 단계에 지후함수를 누르면 · 솔로 디펜스는 머리 위 창의 ƒ(x)) ═════════
 // 고른 함수는 배치 기록 p.fx (디펜스는 로스터 r.fx) · 바뀐 칸은 p.fxC → commitAct 가 상대에게 [칸, fx] 로 보낸다 (bmApply)
@@ -38889,6 +38904,47 @@ $('btnX2').addEventListener('click', () => exchange(1000, 11000));
 // ═════════ 손맛 이펙트 ═════════
 // 배치: 위에서 떨어져 쿵 (충격파 · 먼지) · 합체: 금빛 충격파 · 반짝이 · 'Lv.N!' · 공격: 총구 섬광(원거리) · 맞은 자리 불꽃 · 큰 한 방은 화면 흔들림
 const fxUp = (p, d) => CAM.yaw === -90 ? [p.x + (flipView() ? -d : d), p.y] : [p.x, p.y - d]; /* 화면에서 d 만큼 위 (세로는 전장을 돌려 그려서 위 = 상대 쪽) */ function fxAt(cls, x, y, ms, style) { const el = document.createElement('div'); el.className = cls; el.style.left = x + 'px'; el.style.top = y + 'px'; if (style) Object.assign(el.style, style); $('field').appendChild(el); if (ms) setTimeout(() => el.remove(), ms); return el; } // ms 0: 직접 지운다
+// ═════════ 시험판: 배치 손맛 (버리는 코드 · place-spike 브랜치) ═════════
+// 놓은 순간을 PLC.L 에 기억하고, 전장을 새로 그릴 때마다 (renderField) 지난 시간만큼 건너뛰어 이어 그린다 → 다시 그려도 지워지지 않는다
+const PLC = { L: [], U: [] };
+const plcW = (id, side) => { const c = tokCost0(id, side); return c >= 4 ? 1 : c >= 3 ? 0.72 : c >= 2 ? 0.45 : 0.25; }; /* 비싼 지후일수록 묵직하게 */
+function plcThud(w, hi) { if (sfxState.vol <= 0) return; const x = sfxCtx(); if (!x || x.state !== 'running') return; const t = x.currentTime, V = sfxState.vol / 100, D = 0.09 + 0.17 * w;
+  const o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(230 - 90 * w, t); o.frequency.exponentialRampToValueAtTime(46, t + D); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((0.28 + 0.42 * w) * V, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + D); o.connect(g).connect(x.destination); o.start(t); o.stop(t + D + 0.02);
+  const n = x.createBufferSource(), f = x.createBiquadFilter(), h = x.createGain(); n.buffer = sfxNoise(x); f.type = 'lowpass'; f.frequency.setValueAtTime(2600 - 1300 * w, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.09); h.gain.setValueAtTime((0.16 + 0.2 * w) * V, t); h.gain.exponentialRampToValueAtTime(0.0001, t + 0.07 + 0.09 * w); n.connect(f).connect(h).connect(x.destination); n.start(t); n.stop(t + 0.2);
+  if (hi) [660, 990].forEach((q, i) => { const a = x.createOscillator(), b = x.createGain(), s = t + 0.05 + i * 0.07; a.type = 'triangle'; a.frequency.value = q; b.gain.setValueAtTime(0.0001, s); b.gain.exponentialRampToValueAtTime(0.13 * V, s + 0.006); b.gain.exponentialRampToValueAtTime(0.0001, s + 0.2); a.connect(b).connect(x.destination); a.start(s); a.stop(s + 0.22); }); }
+function plcAdd(side, t, id, lv, kind) { const now = performance.now(), w = kind === 'move' ? 0.12 : kind === 'merge' ? Math.min(1, 0.5 + 0.14 * lv) : plcW(id, side), T = kind === 'move' ? 110 : kind === 'merge' ? 150 : 170 + 50 * w;
+  PLC.L = PLC.L.filter(r => now - r.t0 < 1700 && !(r.side === side && r.t === t)); PLC.L.push({ side, t, id, lv, kind, w, T, t0: now, seed: (now * 7) % 97 });
+  if (side !== ME()) return; setTimeout(() => { if (!inBattle()) return; plcThud(w, kind === 'merge'); if (kind !== 'move' && navigator.vibrate) try { navigator.vibrate(kind === 'merge' ? [14, 34, 30] : Math.round(8 + 26 * w)); } catch (e) {} if (w >= 0.7) bfxShake(1.5 + 2 * w); }, T); }
+function plcRun() { const now = performance.now(); PLC.L = PLC.L.filter(r => now - r.t0 < 1700); for (const r of PLC.L) { const q = PLC.U.find(u => u.side === r.side && u.tile === r.t); if (q && q.id === r.id) try { plcDraw(r, q, now - r.t0); } catch (e) { console.error(e); } } }
+function plcDraw(r, u, age) { const { w, T, kind } = r, mg = kind === 'merge', el = u.el, col = kind === 'merge' ? '#ffc21a' : sigC(u.id) || '#333', R = unitRadius(u), rnd = i => { const v = Math.sin((i + 1) * 12.9898 + r.seed) * 43758.5453; return v - Math.floor(v); };
+  const an = (e, kf, ms, o = {}) => { const a = e.animate(kf, { duration: ms, fill: 'backwards', ...o }); a.currentTime = age; return a; };
+  const sq = s => { const k = (0.45 + 0.55 * w) * s; return `translateY(${(93 * 0.34 * k / 2).toFixed(1)}px) scale(${(1 + 0.32 * k).toFixed(3)}, ${(1 - 0.34 * k).toFixed(3)})`; };
+  const land = (H, hold) => { const t1 = T, t2 = t1 + 40, t3 = t2 + hold, t4 = t3 + 100, t5 = t4 + 110, D = t5 + 110; return [D, [
+    { offset: 0, transform: `translateY(${-H}px) scale(1.08, 1.08)`, easing: 'cubic-bezier(.55,0,1,.65)' }, { offset: t1 / D, transform: 'translateY(0px) scale(.9, 1.13)' }, { offset: t2 / D, transform: sq(1) }, { offset: t3 / D, transform: sq(0.9), easing: 'ease-out' },
+    { offset: t4 / D, transform: `translateY(${(-6 - 9 * w).toFixed(1)}px) scale(.93, 1.09)`, easing: 'ease-in' }, { offset: t5 / D, transform: sq(0.28), easing: 'ease-out' }, { offset: 1, transform: 'translateY(0px) scale(1, 1)' }]]; };
+  if (mg) { /* 겹쳐지는 지후가 떨어져 들어오고 · 닿는 순간 하얗게 번쩍이며 커졌다 돌아온다 */
+    if (age < T) { const gh = el.cloneNode(true); gh.classList.add('plc-gh'); gh.querySelectorAll('.unit-hpbar-wrap, .unit-cdbar-wrap, .unit-level, button').forEach(x => x.remove()); el.parentNode.appendChild(gh); an(gh, [{ transform: 'translateY(-150px) scale(1.1)', easing: 'cubic-bezier(.55,0,1,.65)' }, { transform: 'translateY(0px) scale(.95)' }], T, { composite: 'add' }); setTimeout(() => gh.remove(), T - age); }
+    const D = 520, k = 0.32 + 0.08 * Math.min(5, r.lv); an(el, [{ transform: 'scale(1)' }, { offset: 0.1, transform: sq(1) }, { offset: 0.3, transform: `scale(${1 + k})` }, { offset: 0.55, transform: 'scale(.93)' }, { offset: 0.78, transform: 'scale(1.05)' }, { transform: 'scale(1)' }], D, { composite: 'add', delay: T, fill: 'none' });
+    an(el, [{ filter: 'brightness(1)' }, { offset: 0.12, filter: 'brightness(2.6) saturate(.2)' }, { offset: 0.35, filter: 'brightness(2.2) saturate(.3)' }, { filter: 'brightness(1)' }], D, { delay: T, fill: 'none' });
+    const tx = fxAt('fx-lvtext plc-lv', ...fxUp(u, R * (ptOn() ? 3.3 : 2.3)), 1000 + T - age); tx.textContent = `Lv.${r.lv}!`; tx.getAnimations().forEach(a => { a.currentTime = age - T; }); if (age < T) tx.animate([{ opacity: 0 }, { opacity: 0 }], T - age);
+  } else { const [D, kf] = land(kind === 'move' ? 34 : 120 + 110 * w, kind === 'move' ? 0 : 20 + 75 * w); an(el, kf, D, { composite: 'add' }); if (kind !== 'move') an(el, [{ opacity: 0 }, { opacity: 1 }], 90); }
+  /* 칸이 눌린다 · 지후 색으로 물든다 */
+  const tile = $('field').querySelector(`.tile[data-side="${r.side}"][data-tile="${r.t}"]`); if (tile) { const p = 1 - (0.05 + 0.09 * w); an(tile, [{ transform: 'scale(1)' }, { offset: 0.14, transform: `scale(${p})` }, { offset: 0.5, transform: 'scale(1.03)' }, { transform: 'scale(1)' }], 380, { composite: 'add', delay: T, fill: 'none' });
+    if (kind !== 'move') { const g = document.createElement('i'); g.className = 'plc-g'; g.style.background = col; { const c = getComputedStyle(tile, '::before'); g.style.inset = c.inset; g.style.borderRadius = c.borderRadius; } tile.appendChild(g); an(g, [{ opacity: 0.3 + 0.4 * w }, { opacity: 0 }], 520 + 260 * w, { delay: T, fill: 'none', easing: 'ease-out' }); } }
+  /* 옆 지후가 들썩인다 */
+  const RR = R * (3.2 + 3.4 * w); if (kind !== 'move') for (const q of PLC.U) { if (q === u || !q.el || !q.el.isConnected) continue; const d = Math.hypot(q.x - u.x, q.y - u.y); if (d > RR) continue; const h = (7 + 21 * w) * (1 - d / RR * 0.75); an(q.el, [{ transform: 'translateY(0px)', easing: 'ease-out' }, { offset: 0.38, transform: `translateY(${-h}px) scale(.97, 1.04)`, easing: 'ease-in' }, { offset: 0.76, transform: 'translateY(2px) scale(1.06, .93)' }, { transform: 'translateY(0px)' }], 300, { composite: 'add', delay: T + d * 0.22, fill: 'none' }); }
+  if (kind === 'move') return;
+  const left = 1100 + T - age, C = 'translate(-50%,-50%)', S0 = R * (2.7 + 2.1 * w) / 100 * (mg ? 1.25 : 1);
+  if (left <= 0) return;
+  for (let i = 0; i < (w >= 0.7 ? 2 : 1); i++) { const e = fxAt('plc-ring', u.x, u.y, left); e.style.borderColor = i ? '#1f2227' : col; an(e, [{ transform: `${C} scale(${S0 * 0.35})`, opacity: 1 }, { transform: `${C} scale(${S0 * (i ? 0.78 : 1.15)})`, opacity: 0 }], 380 + 120 * w, { delay: T + i * 60, fill: 'none', easing: 'cubic-bezier(.1,.7,.3,1)' }); }
+  const N = Math.round(7 + 9 * w), L = Math.round(5 + 5 * w); /* 먼지 · 충격선 */
+  for (let i = 0; i < N; i++) { const a = Math.PI * 2 * (i + rnd(i) * 0.7) / N, d = R * (1.15 + (0.7 + 0.9 * w) * rnd(i + 40)), s = (0.55 + 0.7 * rnd(i + 80)) * (0.75 + 0.5 * w), e = fxAt('plc-d', u.x, u.y, left), at = k => `${C} translate(${(Math.cos(a) * d * k).toFixed(1)}px, ${(Math.sin(a) * d * k).toFixed(1)}px)`; e.style.background = i % 3 ? (mg ? '#ffd968' : '#c9d0da') : col;
+    an(e, [{ transform: at(0.5) + ` scale(${s})`, opacity: 1 }, { offset: 0.6, opacity: 0.9 }, { transform: at(1) + ' scale(.1)', opacity: 0 }], 420 + 260 * rnd(i + 120), { delay: T, fill: 'none', easing: 'cubic-bezier(.1,.75,.35,1)' }); }
+  if (w >= 0.4) for (let i = 0; i < L; i++) { const a = 360 * (i + 0.4 * rnd(i + 200)) / L, e = fxAt('plc-ln', u.x, u.y, left); e.style.background = i % 2 ? '#1f2227' : col; const d0 = R * 1.05, d1 = R * (1.5 + 0.95 * w); an(e, [{ transform: `${C} rotate(${a}deg) translateX(${d0}px) scaleX(.4)`, opacity: 1 }, { offset: 0.5, opacity: 1 }, { transform: `${C} rotate(${a}deg) translateX(${d1}px) scaleX(${0.5 + w})`, opacity: 0 }], 260 + 90 * w, { delay: T, fill: 'none', easing: 'cubic-bezier(.1,.8,.3,1)' }); }
+  if (u.skin && SKINS[u.skin] && kind === 'drop') { const e = fxAt('skfx-at', u.x, u.y, 1500 + T - age); e.appendChild(skinFxEl(u.skin)); e.getAnimations({ subtree: true }).forEach(a => { a.currentTime = age - T; }); } /* 스킨 설치 이펙트: 닿는 순간부터 */
+}
+const plcWait = () => S.phase === 'deploy-resolve' || S.phase === 'deploy-wait'; /* 놓고 나서 상대를 기다리는 동안 */
+function plcTray() { const p = $('pool'), on = plcWait() && !t3On() && !TUT.on && !(S.net && S.net.spec); if (!p) return; p.classList.toggle('plc-wt', on); if (on && S.usedI != null && p.children[S.usedI]) p.children[S.usedI].classList.add('plc-used'); }
 function deployFx(u, kind) {
   const merge = kind === 'merge', r = unitRadius(u);
   u.el.classList.add(merge ? 'lvpop' : 'drop');
@@ -47280,7 +47336,7 @@ function phMake() { const d = document.createElement('div'); d.id = 'ptH'; d.cla
 const phPut = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }, phHt = s => Array.from({ length: S.maxLives || CFG.LIVES }, (_, i) => `<i class="${i < (S.lives || {})[s] ? 'on' : ''}">${PH_HT}</i>`).join('');
 const phPf = (s, z) => { const p = (S.pf || {})[s] || {}; return pfHtml(hasKey(FRAME, p.fr) ? p.fr : 'none', z, picDef(p.ph) ? p.ph : (S.deck[s] || [])[0], { badge: false, letter: (S.nick || {})[s] }); };
 const PH_MB = '<button type="button" class="mn" data-k="tlMenu" aria-label="메뉴 · 통계 · 설정 · 항복"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="#55595e" stroke-width="5.5"/><path d="M4 6h16M4 12h16M4 18h16" stroke="#fff" stroke-width="3"/></svg></button>';
-const phDep = () => S.phase === 'deploy' || ((t3On() || TUT.on) && S.phase === 'deploy-resolve'); /* 3:3 은 팀원 차례도 배치 화면 */
+const phDep = () => S.phase === 'deploy' || S.phase === 'deploy-wait' || S.phase === 'deploy-resolve'; /* 3:3 은 팀원 차례도 배치 화면 */
 function ph3Who(s, menu) { /* 3:3 이름 줄: 하트 셋 + 세 사람 (우리는 토큰 · 차례 노랑) */ const dep = phDep(), cur = dep ? t3Cur() : -1, seat = S.arc.seat || [0, 1, 2], a = s === 'a';
   return `<span class="h3" role="img" aria-label="라이프 ${S.lives[s]}">${Array.from({ length: T3.LIVES }, (_, i) => `<i class="${i < S.lives[s] ? 'on' : ''}">${PH_HT}</i>`).join('')}</span>${[0, 1, 2].map(i => { const id = a ? S.deck.a[seat.indexOf(i)] : S.deck.e[i], w = t3Who(a ? i : 'e' + i); return `<button type="button" class="p3 ${s}${a && cur === i ? ' on' : ''}" data-info="${id}" aria-label="${esc(w.nick)} · ${esc(shortName(id))}"><img src="${u2Img(id)}" alt=""><span><b>${a && !i ? '나' : esc(w.nick)}</b>${a && dep ? `<small class="tk3">${PH_TK}${tokF(t3TokOf(i))}</small>` : `<small>${esc(shortName(id))}</small>`}</span></button>`; }).join('')}${menu ? PH_MB : ''}`; }
 function ph3Deploy(d) { /* 3:3 토큰 줄 (내 토큰은 늘 보인다) + 팀 카드 셋 (소환 · 합성) */ const bot = t3Bot(t3Cur()), dep = S.phase === 'deploy' && !bot, [tk, inc, it] = t3Swap(0, () => [S.tok.a, tokInc('a'), t3Int()]), mx = S.inc.a >= TOK.MAX_INC;
@@ -47304,7 +47360,7 @@ function phTick() { { const w = pcwOn(); if (w !== phTick.w) { phTick.w = w; doc
   const oa = parseInt(tx('oddsA'), 10), pa = oa >= 0 ? oa : 50; if (PH.pa !== pa) { PH.pa = pa; d.querySelector('.od i').style.transform = `scaleX(${pa / 100})`; }
   const gh = dep && S.round > 1 && !!document.querySelector('#field .unit.ghost'), tp = d.querySelector('.tipb'), pk = dep && S.pick != null && S.pick >= 0, tt = pk ? (t3On() && S.t3.mode === 'm' ? '합성할 지후를 누르세요' : '놓을 칸을 누르세요') : t3On() && dep && t3Bot(t3Cur()) && S.t3.msg ? S.t3.msg : gh ? '상대의 지난 라운드 배치' : ''; if (tp._t !== tt) { tp._t = tt; tp.textContent = tt; tp.hidden = !tt; tp.className = 'tipb' + (pk ? ' pk' : ''); }
   if (PH.pk !== pk) { PH.pk = pk; $('screen-battle').classList.toggle('ph-pick', pk); }
-  if (dep) phDeploy(d, me); else phCombat(d); }
+  if (dep) phDeploy(d, me); else phCombat(d); { const wt = plcWait() && !t3On() && !TUT.on; if (d.classList.contains('plc-wt') !== wt) d.classList.toggle('plc-wt', wt); if (wt) d.querySelectorAll('.cds .cd').forEach((c, i) => c.classList.toggle('plc-used', i === S.usedI)); } }
 function phIns(v) { /* viewInsets: 전장 자리 = 위 판 아래 ~ 아래 판 위 */ const d = PH.el; if (!d || !PH.on) return; v.t = d.querySelector('.tp').getBoundingClientRect().height; v.h = v.t; v.b = d.querySelector('.bt').getBoundingClientRect().height; }
 const phSoon = () => { if (PH.on) queueMicrotask(() => { try { phTick(); } catch (e) {} }); }; /* 카드 고르기 · 토큰이 바뀌면 바로 */
 setInterval(() => { try { phTick(); } catch (e) { if (DEV_HOST && !PH.er) { PH.er = 1; console.error('pthud', e); } } }, 120);
