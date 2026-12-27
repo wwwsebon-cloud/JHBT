@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="7"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="8"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -41037,7 +41037,8 @@ function pstHtml(all, part) { /* part: 1 = 쓸데없는 통계만 · 2 = 그것�
   ${part === 2 ? '' : fun() + sec('시간대별 판 수', '', chart)}
   <div class="u2-pst-note">${s.seed ? 'R2.14 이전 기록은 승패 · 일반전 덱 · 최근 30판만 들어 있어요 · 피해 · 처치 같은 자세한 기록은 R2.14 부터' : '자세한 기록은 R2.14 부터 쌓여요'} · 튜토리얼 · 관전 · 샌드박스는 빼요</div>
 </div>`; }
-  function fun() { return `${sec('진짜 쓸데없는 통계', '', `<div class="u2-pst-grid">
+  function fun() { const gm = Math.max(0, profile.gold) * .002, cw = pct(W, G), idle = u2Sorted().filter(id => owned(id) && !(s.c[id] && s.c[id][0] > 0)).length, pk = cs.map(([, c]) => c[0]); /* 골드 한 닢 두께 2mm */
+    return `${sec('진짜 쓸데없는 통계', '', `<div class="u2-pst-grid">
     ${tile('🔥', '내 피해를 화염 지후로', `${f(s.dmg / 1020)}마리`, '체력 1,020 짜리 화염 지후')}
     ${tile('🍜', '총 전투 시간', mmss(s.sec), `라면 ${f(s.sec / 240)}개 끓일 시간`)}
     ${tile('⚰️', '지후 묘지', `${f(s.d)}기 안장`, '쓰러진 내 지후 · 명복을 빌어요')}
@@ -41050,6 +41051,18 @@ function pstHtml(all, part) { /* part: 1 = 쓸데없는 통계만 · 2 = 그것�
     ${tile('🕊', '평화주의자', `${f(s.rd)}번`, '양쪽 전멸 무승부 라운드')}
     ${tile('⭐', 'Lv.5 달성', `${f(s.lv5)}번`, '전장에서 Lv.5 를 만든 판 × 지후')}
     ${tile('📅', '평균', `하루 ${(G / days).toFixed(1)}판`, `첫 기록 ${new Date(s.since).toLocaleDateString('ko-KR')}`)}
+    ${tile('🏔', '골드로 쌓은 탑', gm >= 1000 ? `${(gm / 1000).toFixed(1)}km` : `${f(gm)}m`, gm >= 8849 ? `에베레스트 ${(gm / 8849).toFixed(1)}개 높이` : `63빌딩 ${(gm / 249).toFixed(1)}개 높이`)}
+    ${tile('🚇', '지하철로 갔으면', `${(s.sec / 5400).toFixed(1)}바퀴`, '전투 시간 동안 2호선')}
+    ${tile('🎬', '영화로 봤으면', `${f(Math.floor(s.sec / 7200))}편`, '전투 시간 동안 2시간짜리')}
+    ${tile('🪙', '동전 던지기와 대결', cw === 50 ? '무승부' : cw > 50 ? `${cw - 50}%p 승` : `${50 - cw}%p 패`, cw === 50 ? '동전과 실력이 같음' : cw > 50 ? '동전보다는 잘함' : '동전이 더 잘함')}
+    ${tile('👊', '맞은 딱밤', `${f(s.tk / 10)}대`, '한 대에 피해 10')}
+    ${tile('🏫', '처치한 적으로 만든 학급', `${f(Math.floor(s.k / 25))}반`, '한 반에 25명')}
+    ${tile('⏳', '처치 속도', s.k ? `${(s.sec / s.k).toFixed(1)}초` : '—', s.k ? '이만큼마다 한 명' : '')}
+    ${tile('👩', '성공의 어머니', `${f(L)}분`, '패배는 성공의 어머니')}
+    ${tile('🎒', '납치한 횟수', `${f(profile.pulls)}번`, '지후들은 동의한 적 없음')}
+    ${tile('🕸', '방치된 지후', `${f(idle)}기`, idle ? '데려와 놓고 한 판도 안 씀' : '모두 한 판씩은 씀')}
+    ${tile('🍽', '지후 편식', `${pct(pk.slice(0, 5).reduce((n, x) => n + x, 0), pk.reduce((n, x) => n + x, 0))}%`, '자주 쓰는 5기의 비중')}
+    ${tile('😩', '월요병 지수', `${pct(s.wd[1], s.wd.reduce((n, x) => n + x, 0))}%`, '월요일에 한 판 비율')}
   </div>`)}${part === 1 ? sec('시간대별 판 수', '', chart) : ''}`; }
 }
 // ═════════ 경기 통계 (전작): 라운드별 · 합계 — 가한 피해 · 받은 피해 · 처치 · 기여도 · MVP ═════════
@@ -41568,7 +41581,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 전투 손맛 개편 · 프로필 새 디자인', build: [1, 7], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '필살기 카드 새 디자인', s: '꾹 누르면 설명' }], sections: [
+  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 전투 손맛 개편 · 프로필 새 디자인', build: [1, 8], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '필살기 카드 새 디자인', s: '꾹 누르면 설명' }], sections: [
     { k: 'rank', items: [
       { id: 'nuke', t: '방독면', s: '새 고유능력' },
       { id: 'tailwind', t: '맞바람', s: '새 고유능력' },
@@ -41585,6 +41598,7 @@ const PATCH_NOTES = [
       { tag: 'new', t: '클래식 · 이벤트 룰렛 새 디자인' },
       { tag: 'new', t: '프로필 새 디자인', s: '아바타 → 컬렉션 · 통계는 전적 탭 위에' },
       { tag: 'chg', t: '지후 컬렉션 이름', s: '컬렉션 → 테마' },
+      { tag: 'new', t: '쓸데없는 통계 12종', s: '심심해서' },
       { tag: 'up', t: '모집 확률', s: '전설 2.2 → 2.5% · 영웅 3.3 → 3.5%' },
       { tag: 'chg', t: '모집 천장 삭제' },
       { tag: 'chg', t: '마일리지 샵 가격', s: '별쪼가리 30 → 40P · 골드 15 → 20P' },
