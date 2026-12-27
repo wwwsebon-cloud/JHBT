@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="10"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="11"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -29079,8 +29079,11 @@ const ST = { off: 0, ok: false, at: 0, busy: false, err: false }, ST_KST = 9 * 3
 const stWait = () => { try { return !!FB.on && !ST.ok && !ST.err; } catch (e) { return false; } }; /* 서버 시간을 기다리는 중 (규칙에 막히면 기다리지 않는다) */
 const tNow = () => Date.now() + ST.off, stDay = () => Math.floor((tNow() + ST_KST) / ST_DAY);
 async function stSync() { if (ST.busy || ST.err) return; try { if (!FB.on || !FB.sdk || !FB.auth || !FB.auth.currentUser || ACC.kicked) return; } catch (e) { return; } ST.busy = true;
-  try { const sdk = FB.sdk, uid = FB.auth.currentUser.uid, t0 = Date.now(); await sdk.setDoc(sdk.doc(FB.db, 'pulse', uid), { at: sdk.serverTimestamp() }); const t1 = Date.now();
-    const snap = await sdk.getDocs(sdk.query(sdk.collection(FB.db, 'pulse'), sdk.where(sdk.documentId(), '==', uid))); let at = 0; snap.forEach(d => { const x = d.data().at; if (x && x.toMillis) at = x.toMillis(); });
+  try { const sdk = FB.sdk, uid = FB.auth.currentUser.uid; let t0 = Date.now(), wr = false; if (t0 >= (ST.noW || 0)) wr = await bkWait(sdk.setDoc(sdk.doc(FB.db, 'pulse', uid), { at: sdk.serverTimestamp() }).then(() => true), 4000) === true;
+    if (!wr) { /* R4.11 build 11: 서버가 쓰기를 안 받으면 (한도 초과 · 장애) 로그인 토큰을 새로 받아 그 발급 시각 (초 단위) 으로 잰다 · 30분 동안은 쓰기를 기다리지 않는다 */ ST.noW = Date.now() + 1800000; t0 = Date.now(); const tk = await bkTimed(FB.auth.currentUser.getIdTokenResult(true), 10000), iat = Date.parse(tk && tk.issuedAtTime), t2 = Date.now();
+      if (iat > 0) { const was = ST.ok; ST.off = iat + 500 - (t0 + t2) / 2; ST.ok = true; ST.at = Date.now(); ST.pat = performance.now(); if (!was) { try { u2Render(); } catch (e) {} } } return; }
+    ST.noW = 0; const t1 = Date.now();
+    const snap = await bkTimed(sdk.getDocs(sdk.query(sdk.collection(FB.db, 'pulse'), sdk.where(sdk.documentId(), '==', uid))), 10000); let at = 0; snap.forEach(d => { const x = d.data().at; if (x && x.toMillis) at = x.toMillis(); });
     if (at) { const was = ST.ok; ST.off = at - (t0 + t1) / 2; ST.ok = true; ST.at = Date.now(); ST.pat = performance.now(); if (!was) { try { u2Render(); } catch (e) {} } } }
   catch (e) { if (e && e.code === 'permission-denied') ST.err = true; } finally { ST.busy = false; } }
 setInterval(() => { if (ST.ok && ST.at && Math.abs((Date.now() - ST.at) - (performance.now() - ST.pat)) > 60000) ST.ok = false; /* R3.8 build 4: 시계가 바뀌었다 */ if (!document.hidden && (!ST.ok || Date.now() - ST.at > 600000)) stSync(); }, 5000);
@@ -37953,7 +37956,7 @@ async function mmStart() { if (mtGuard()) return; /* R3.12 build 3 점검 */
   let ok = false; MM.pre = true; try { ok = await fbInit(); await mmBailed(); } finally { MM.pre = false; } if (MM.on || (S.phase && S.phase !== 'idle')) return; /* R4.7: 연결을 기다리는 동안 또 눌러 두 번 시작되던 것 */ if (!ok || !FB.auth || !FB.auth.currentUser) { if (await dlg({ icon: '🌐', title: '서버에 연결하지 못했어요', html: '봇과 대전할까요?', ok: '봇과 대전', cancel: '취소' })) newMatch(); return; }
   MM.on = true; MM.t0 = Date.now(); MM.ask = MM.t0 + MM_ASK; MM.botAt = Math.random() < 0.5 ? MM.t0 + 12000 + Math.random() * 28000 : 0; MM.err = '';
   mmOvShow();
-  try { await FB.sdk.setDoc(mmRef(myUid()), { n: (profile.nick || '지휘관').slice(0, 12), deck, lv: profile.level | 0, fr: String(profile.frame || 'none').slice(0, 24), ph: CID_RE.test(favPic()) ? favPic() : deck[0], st: 'wait', at: FB.sdk.serverTimestamp() }); }
+  try { await bkTimed(FB.sdk.setDoc(mmRef(myUid()), { n: (profile.nick || '지휘관').slice(0, 12), deck, lv: profile.level | 0, fr: String(profile.frame || 'none').slice(0, 24), ph: CID_RE.test(favPic()) ? favPic() : deck[0], st: 'wait', at: FB.sdk.serverTimestamp() }), 8000); }
   catch (e) { MM.err = e && e.code || 'err'; }
   if (!MM.on) return;
   if (!MM.err) MM.unsub = FB.sdk.onSnapshot(mmRef(myUid()), snap => { const d = snap.exists() ? snap.data() : null; if (!MM.on || !d || d.st !== 'matched' || !d.mid || d.by === myUid()) return; mmJoin(d.mid); }, () => {});
@@ -38958,7 +38961,7 @@ async function lotPick(n) {
 }
 async function lotNum(d) { // 그날 행운의 숫자 (없으면 어제 것만 만든다 · 못 읽으면 0)
   const sdk = FB.sdk, ref = sdk.doc(FB.db, 'lotto', String(d)); let snap = await sdk.getDoc(ref);
-  if (!snap.exists() && d === stDay() - 1) { try { await sdk.setDoc(ref, { at: sdk.serverTimestamp() }); } catch (er) {} snap = await sdk.getDoc(ref); }
+  if (!snap.exists() && d === stDay() - 1) { try { await bkWait(sdk.setDoc(ref, { at: sdk.serverTimestamp() }), 5000); } catch (er) {} snap = await sdk.getDoc(ref); }
   const at = snap.exists() ? snap.data().at : null; return at && at.toMillis ? lotN(at.toMillis()) : 0;
 }
 async function lotCheck() { // 켤 때 · 날이 바뀌면: 어제 숫자 발표 + 지난 복권 정산
@@ -41710,7 +41713,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 전투 손맛 개편 · 프로필 새 디자인', build: [1, 10], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '필살기 카드 새 디자인', s: '꾹 누르면 설명' }], sections: [
+  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 전투 손맛 개편 · 프로필 새 디자인', build: [1, 11], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '필살기 카드 새 디자인', s: '꾹 누르면 설명' }], sections: [
     { k: 'rank', items: [
       { id: 'nuke', t: '방독면', s: '새 고유능력' },
       { id: 'tailwind', t: '맞바람', s: '새 고유능력' },
@@ -41739,6 +41742,7 @@ const PATCH_NOTES = [
     ] },
     { k: 'fix', items: [
       { t: '접속할 때 「계정 데이터」에서 멈춤' },
+      { t: '「서버 시간 확인 중」에서 보상을 못 받음' },
       { t: '휴대폰에서 전장 칸이 잘려 안 보임' }, { t: '휴대폰 전투 중 화면이 깜빡임' },
       { t: '투사체가 적에게 닿기 전에 사라짐' },
       { t: '디펜스에서 투사체가 엉뚱한 곳에서 나감' },
