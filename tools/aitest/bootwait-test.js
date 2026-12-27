@@ -1,0 +1,22 @@
+// 서버가 쓰기를 받지 않을 때 (무료 한도 초과 · 장애: setDoc 이 끝나지 않는다) 도 접속이 멈추지 않는지
+// node tools/aitest/bootwait-test.js [fast|slow]   (가짜 서버 · 실서버와 끊김)
+const { aiOpen } = require('./ai.js');
+(async () => {
+  const g = await aiOpen(); let bad = 0;
+  const only = process.argv[2]; const run = async (name, has, slow) => { if (only && only !== (slow ? 'slow' : 'fast')) return;
+    const r = await g.js(`(async () => {
+      window.__slow = ${slow}; const never = () => new Promise(() => {}), snap = d => ({ exists: () => !!d, data: () => d }), uid = 'testuid';
+      const P = JSON.parse(JSON.stringify(profile)); P.ownerUid = uid; P.nick = '시험지후'; P.r22 = 1; P.bkWid = P.syncWid = 'w1'; P.rev = 3; profile = normProfile(P); profile.ownerUid = uid;
+      const doc = (db, ...p) => ({ p: p.join('/') });
+      FB.on = true; FB.db = {}; FB.uid = uid; FB.auth = { currentUser: { uid, isAnonymous: false, email: '12345678@jihoo-battle.invalid' } };
+      FB.sdk = new Proxy({ doc, setDoc: never, addDoc: never, deleteDoc: never, updateDoc: never, onSnapshot: () => () => {}, serverTimestamp: () => 0, collection: doc, query: x => x, where: () => 0, orderBy: () => 0, limit: () => 0,
+        getDocs: async () => ({ docs: [], forEach() {}, size: 0, empty: true }), getDoc: async r => snap(r.p.startsWith('r2_backups') && ${has} ? { payload: JSON.stringify(profile), savedAt: Date.now(), rev: 3 } : null) }, { get: (o, k) => k in o ? o[k] : never });
+      const t = performance.now(), m = isMember();
+      const s = await Promise.race([syncAfterLogin(true).then(() => 'ok', e => 'err ' + e.message), new Promise(r => setTimeout(r, 22000, 'stuck'))]);
+      return { s, m, ms: Math.round(performance.now() - t), synced: ACC.synced === uid };
+    })()`);
+    const ok = r && r.m && r.s === 'ok' && r.synced; if (!ok) bad++; console.log(ok ? '통과' : '실패', name, JSON.stringify(r));
+  };
+  for (const slow of [false, true]) { await run('하던 계정', true, slow); await run('서버 기록이 없는 계정', false, slow); }
+  g.close(); console.log(bad ? '실패 ' + bad : '모두 통과'); process.exit(bad ? 1 : 0);
+})();

@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="9"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="10"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -29520,6 +29520,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // R3.8 build 4 저장 순번: 서버 기록은 한 줄로만 이어진다 — 쓸 때마다 rev = 이전 + 1 · sid = 지금 접속한 창 (sessions/<uid>) 이어야 규칙이 받는다. 낡은 창 · 기기의 저장은 서버가 거절한다
 const ledOf = p => ({ dia: nat(p.dia), gold: nat(p.gold), pulls: nat(p.pulls), own: Object.keys(p.owned || {}).length }); // 서버 장부 (규칙 · tools/audit.js 가 본다)
 const bkTimed = (pr, ms = window.__slow ? 20000 : 8000 /* R3.11 build 13 느린 인터넷 */) => Promise.race([pr, new Promise((res, rej) => setTimeout(() => rej(new Error('서버 응답이 없어요')), ms))]); // 연결이 막히면 setDoc 은 끝나지 않는다
+/* R4.11 build 10: 접속할 때의 서버 쓰기는 기다리는 시간에 끝이 있다 (한도 초과 · 장애면 setDoc 이 영영 끝나지 않아 모두가 「계정 데이터」에서 멈췄다) · 늦으면 'slow' 로 넘어가고 쓰기는 뒤에서 이어진다 */
+const bkWait = (pr, ms) => Promise.race([pr, new Promise(res => setTimeout(res, ms, 'slow'))]);
 function backupNow() { return (ACC.chain = (ACC.chain || Promise.resolve()).catch(() => {}).then(() => bkSend({}))); } // 한 번에 하나씩 보낸다
 async function bkSend(o) {
   if (!isMember() || ACC.kicked || ACC.synced !== myUid()) return; // synced: 이 기록이 지금 계정의 서버 기록과 맞춰진 뒤에만
@@ -29580,7 +29582,7 @@ async function syncAfterLogin(fromStart) { // R2 기록이 있으면 맞추고, 
   // R3.8 build 4: 접속 자리를 먼저 잡고 (다른 창 · 기기의 저장이 그때부터 거절된다) 서버를 읽는다 · 두 기록이 갈라졌으면 늘 서버 (고르기 창 없음 · 버린 쪽은 서버 이력)
   ACC.synced = null; ACC.chain = null; ACC.bkBusy = false;
   const uid = myUid(), mine = profile.ownerUid === uid; await claimSession();
-  const b = await fetchBackup(); if (myUid() !== uid) return;
+  const b = await bkTimed(fetchBackup(), 20000); if (myUid() !== uid) return;
   if (b) {
     const bad = fromStart && LOCAL_BAD && mine;
     if (bad || !mine) { useProfile(b.p, b.wid, b.rev); ACC.synced = uid; if (bad) { acFlag(profile, 'local-edit'); save(); } } // 다른 계정 · 게스트 기록 · 서명이 틀린 이 기기 기록 (R2.12) → 서버
@@ -29590,9 +29592,9 @@ async function syncAfterLogin(fromStart) { // R2 기록이 있으면 맞추고, 
     const r1 = mine && bkHasProg(profile) ? null : await fetchR1(); // 이 계정으로 하던 기록이 이 기기에 있으면 R1 을 다시 가져오지 않는다 (서버 기록이 없을 때)
     if (r1) { stashLocal(); useProfile(importR1(r1)); banner('지후배틀 기록을 가져왔어요'); }
     else if (profile.ownerUid && profile.ownerUid !== uid) { stashLocal(); profile = normProfile(null); }
-    profile.ownerUid = uid; profile.rev = 0; ACC.synced = uid; save(); await backupNow();
+    profile.ownerUid = uid; profile.rev = 0; ACC.synced = uid; save(); await bkWait(backupNow(), 5000);
   }
-  const nick = await claimNick(); if (nick === 'taken') banner('닉네임이 다른 계정에 등록돼 있어요 · 환경설정에서 바꿔 주세요');
+  const nick = await bkWait(claimNick(), 4000); if (nick === 'taken') banner('닉네임이 다른 계정에 등록돼 있어요 · 환경설정에서 바꿔 주세요');
   await migrateR22(); lbPush(); updCheck();
 }
 async function accBoot() { // 5단계 순차 부팅: 1 인터넷 연결 → 2 로그인 → 3 데이터 → 4 에셋 → 5 진입 (막히면 입장 차단 · 오프라인만 예외 선택)
@@ -37076,7 +37078,7 @@ $('boBtn').addEventListener('click', () => { const b = $('boBtn'); if (ACC.kicke
 async function claimSession() {
   if (!isMember()) return;
   const uid = myUid(), ref = FB.sdk.doc(FB.db, 'sessions', uid);
-  try { await bkTimed(FB.sdk.setDoc(ref, { sid: ACC.sid, at: FB.sdk.serverTimestamp() })); } catch (e) { return; }
+  try { await bkTimed(FB.sdk.setDoc(ref, { sid: ACC.sid, at: FB.sdk.serverTimestamp() }), 6000 /* R4.11 build 10: 느린 인터넷도 6초까지만 (늦게 닿아도 되고, 저장이 거절되면 bkRejected 가 다시 잡는다) */); } catch (e) { return; }
   if (ON.sessUnsub) ON.sessUnsub();
   ON.sessUnsub = FB.sdk.onSnapshot(ref, snap => { const d = snap.data(); if (d && d.sid && d.sid !== ACC.sid && myUid() === uid && !ACC.kicked) { ACC.kicked = true; renderBlock(); } }, () => {});
   ON.unsubs.push(() => { if (ON.sessUnsub) ON.sessUnsub(); ON.sessUnsub = null; });
@@ -41708,7 +41710,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 전투 손맛 개편 · 프로필 새 디자인', build: [1, 9], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '필살기 카드 새 디자인', s: '꾹 누르면 설명' }], sections: [
+  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 전투 손맛 개편 · 프로필 새 디자인', build: [1, 10], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '필살기 카드 새 디자인', s: '꾹 누르면 설명' }], sections: [
     { k: 'rank', items: [
       { id: 'nuke', t: '방독면', s: '새 고유능력' },
       { id: 'tailwind', t: '맞바람', s: '새 고유능력' },
@@ -41736,6 +41738,7 @@ const PATCH_NOTES = [
       { id: 'magic', ch: [['+', '마탄 속도', '26 → 80']] },
     ] },
     { k: 'fix', items: [
+      { t: '접속할 때 「계정 데이터」에서 멈춤' },
       { t: '휴대폰에서 전장 칸이 잘려 안 보임' }, { t: '휴대폰 전투 중 화면이 깜빡임' },
       { t: '투사체가 적에게 닿기 전에 사라짐' },
       { t: '디펜스에서 투사체가 엉뚱한 곳에서 나감' },
