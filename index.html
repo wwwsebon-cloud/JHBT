@@ -41077,9 +41077,10 @@ async function rtPush() { // 이번 시즌 랭크 리더보드 (r2rank · 시즌
   catch (e) { if (e && e.code === 'permission-denied') FB.noRk = true; console.warn('[rejhbt] 랭크 기록 업로드 실패', e); }
 }
 const rkRow = d => ({ ...d, rk: rankOf(troLv(d.tr).L) }); /* R4.0 build 3: 저장된 rk 는 올린 때의 기준이라 트로피로 다시 계산 */
+function lbNew(rows) { /* 시즌 순위: 닉네임이 같으면 가장 최근에 올라온 줄만 (게스트로 하다 가입하면 옛 계정 번호의 줄이 남는다 · 누르면 「기록이 없는 유저」) */ const at = r => { const t = r.data.updatedAt; return t && t.toMillis ? t.toMillis() : 0; }, M = new Map(), key = r => String(r.data.nickname || '').trim().toLowerCase(); for (const r of rows) { const k = key(r), o = M.get(k); if (k && (!o || at(r) > at(o))) M.set(k, r); } return rows.filter(r => !key(r) || M.get(key(r)) === r); }
 async function rkSeasonRows(se) { // 시즌 하나의 순위 (색인 없이 · 정렬은 여기서 · 같은 닉네임은 위 줄 하나)
   const snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2rank'), FB.sdk.where('season', '==', se), FB.sdk.limit(1000)));
-  const rows = []; snap.forEach(d => rows.push({ uid: d.id.split('_')[1], data: rkRow(d.data()) })); rows.sort((a, b) => ((b.data.tr || 0) - (a.data.tr || 0)) || ((b.data.rk || 0) - (a.data.rk || 0)) || ((b.data.wins || 0) - (a.data.wins || 0))); return rows;
+  let rows = []; snap.forEach(d => rows.push({ uid: d.id.split('_')[1], data: rkRow(d.data()) })); rows = lbNew(rows); rows.sort((a, b) => ((b.data.tr || 0) - (a.data.tr || 0)) || ((b.data.rk || 0) - (a.data.rk || 0)) || ((b.data.wins || 0) - (a.data.wins || 0))); return rows;
 }
 async function rkSeasonReward() { // 지난 시즌 1~3위 우편 (그 시즌에 뛰었고 아직 안 받았을 때 · 한 번)
   const t = rtGet(), prev = t.s - 1; if (prev < RK.S1 || !t.pl.includes(prev) || t.rw.includes(prev) || !FB.on || !FB.uid || rkSeasonReward.busy || Date.now() - (rkSeasonReward.at || 0) < 60000) return; rkSeasonReward.busy = true; rkSeasonReward.at = Date.now(); /* 로비가 1초마다 부른다 → 1분에 한 번만 */
@@ -46737,7 +46738,7 @@ async function lbLoad() {
     if (tab === 'comp') { // 경쟁전 (R2.7.2 · r2comp · 이번 시즌만)
       await compPush(); if (FB.noComp) throw new Error('경쟁전 리더보드 규칙을 아직 게시하지 않았어요');
       const se = compSeason().number, snap = await FB.sdk.getDocs(FB.sdk.query(FB.sdk.collection(FB.db, 'r2comp'), FB.sdk.where('season', '==', se), FB.sdk.limit(1000))); // 이번 시즌만 (색인 없이 · 정렬은 여기서)
-      const rows = []; snap.forEach(d => rows.push({ uid: d.id.split('_')[1], data: d.data() })); rows.sort((a, b) => (b.data.tp || 0) - (a.data.tp || 0)); if (lbTab !== tab) return; lbKeep(tab, sig, rows.slice(0, LB_TOP), myUid()); return;
+      let rows = []; snap.forEach(d => rows.push({ uid: d.id.split('_')[1], data: d.data() })); rows = lbNew(rows); rows.sort((a, b) => (b.data.tp || 0) - (a.data.tp || 0)); if (lbTab !== tab) return; lbKeep(tab, sig, rows.slice(0, LB_TOP), myUid()); return;
     }
     if (tab === 'def') { // R2.34 디펜스 (r2def · 최고 웨이브)
       FB.noDef = false; await dfPush(); /* R2.35 build 8: 예전엔 한 번 거절되면 (규칙 게시 전에 판이 끝남) 새로고침할 때까지 「규칙 게시 안 됨」 이었다 */
