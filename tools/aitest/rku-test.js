@@ -45,7 +45,6 @@ const T = {
       const g0 = CFG.GACHA, HI = [['legend', 50], ['epic', 50]], many = (k, n) => () => { for (let i = 0; i < n; i++) { profile.items[k] = 1; useItem(k, true); } };
       const W = {
         '상시 모집': () => { CFG.GACHA = HI; try { for (let i = 0; i < 30; i++) { profile.dia = 5000; pull(10, false, false, false, true); } } finally { CFG.GACHA = g0; } },
-        '천장': () => { for (let i = 0; i < 60; i++) { profile.pity = CFG.PITY; profile.dia = 5000; pull(1, false, false, false, true); } },
         '오늘의 픽업': () => { CFG.GACHA = HI; try { for (let i = 0; i < 30; i++) { profile.dia = 5000; pull(10, false, false, 'td', true); } } finally { CFG.GACHA = g0; } },
         '상급 상자': many('boxHigh', 60), '중급 상자': many('boxMid', 60), '임테기': many('testKit', 150), '고급 임테기': many('kitPro', 150), '랜덤 전설 모집권': many('legendRand', 80), '랜덤 영웅 모집권': many('epicTicket', 80),
         '임테기 한번에': () => { profile.items.kitPro = 100; useKitAll('kitPro'); },
