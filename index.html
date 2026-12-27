@@ -31951,7 +31951,7 @@ function ufFrame() { UFX.raf = 0; const now = performance.now(); if (!UFX.st && 
   if (!inBattle()) { UFX.L = []; UFG.length = 0; UFX.st = null; UFX.el.style.display = UFX.el2.style.display = 'none'; return; }
   const G = UFG.filter(e => now < e.t0 + e.ms); UFG.length = 0; UFG.push(...G); UFX.L = UFX.L.filter(e => now < e.t0 + e.ms); const st = UFX.st;
   if (st) { c.setTransform(k, 0, 0, k, 0, 0); const a = ufVeil(c, st, now) || 0; run(c, G); if (G.some(e => now >= e.t0)) { c.setTransform(k, 0, 0, k, 0, 0); for (const u of S.units) { if (!u.alive) continue; const p = ufPos(u), lit = st.lit.includes(u); c.globalAlpha = 1; c.fillStyle = '#000'; c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(p.x, p.y, p.r * 1.06, 0, 7); c.fill(); if (!lit && a > 0) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = a; c.fillStyle = '#090b14'; c.beginPath(); c.arc(p.x, p.y, p.r * 1.07, 0, 7); c.fill(); } } } if (st.end && now > st.end) UFX.st = null; } /* 필살기: 바닥 그림은 어둠 위에 · 지후 자리는 뚫어서 지후가 앞에 */
-  else { run(V, G); if (G.length) { V.setTransform(k, 0, 0, k, 0, 0); V.globalAlpha = 1; V.globalCompositeOperation = 'destination-out'; V.fillStyle = '#000'; for (const u of S.units) if (u.alive && u._cvOk === false) { const p = ufPos(u); V.beginPath(); V.arc(p.x, p.y, p.r * 1.07, 0, 7); V.fill(); } } } /* 머리 위 장식 때문에 DOM 으로 그려지는 지후는 그 자리를 뚫는다 */ UFX.dU = !st && G.length > 0; /* 전투 중에는 껐다 켜지 않는다 (아이폰에서 켜질 때마다 화면이 깜빡였다) → 비워 두기만 */ if (UFX.el2.style.display) UFX.el2.style.display = ''; if (!UFX.dU && UFX.dV) { V.setTransform(1, 0, 0, 1, 0, 0); V.clearRect(0, 0, UFX.el2.width, UFX.el2.height); } UFX.dV = UFX.dU; /* 평소: 지후 아래 그림판 (쓸 때만) */
+  else { run(V, G); if (G.length) { V.setTransform(k, 0, 0, k, 0, 0); V.globalAlpha = 1; V.globalCompositeOperation = 'destination-out'; V.fillStyle = '#000'; for (const u of S.units) if (u.alive && u._cvOk === false) { const p = ufPos(u); V.beginPath(); V.arc(p.x, p.y, p.r * 1.07, 0, 7); V.fill(); } } } /* 머리 위 장식 때문에 DOM 으로 그려지는 지후는 그 자리를 뚫는다 */ UFX.dU = !st && G.length > 0; /* 전투 중에는 껐다 켜지 않는다 (폰에서 화면이 깜빡인다는 제보) → 비워 두기만 */ if (UFX.el2.style.display) UFX.el2.style.display = ''; if (!UFX.dU && UFX.dV) { V.setTransform(1, 0, 0, 1, 0, 0); V.clearRect(0, 0, UFX.el2.width, UFX.el2.height); } UFX.dV = UFX.dU; /* 평소: 지후 아래 그림판 (쓸 때만) */
   run(c, UFX.L); if (UFX.L.length || UFG.length || UFX.st) UFX.raf = requestAnimationFrame(ufFrame); else for (const x of [c, V]) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, UFX.el.width, UFX.el.height); } }
 function ufVeil(c, st, now) { /* 전장을 어둡게 · 쓰는 지후와 맞는 지후만 밝게 */ const a = now < st.hit ? ufE.out(clamp((now - st.t0) / 160, 0, 1)) * 0.8 : 0.8 * (1 - ufE.in3(clamp((now - st.hit - (st.hold || 260)) / 460, 0, 1))); if (a <= 0) return 0;
   c.globalAlpha = a; c.fillStyle = '#090b14'; c.fillRect(-50, -50, UFX.W + 100, UFX.H + 100); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
@@ -33338,7 +33338,7 @@ function drawMinimap(force) {
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
 })();
 // ── 사거리 원 (전작 showRangeRing): 지후를 누르면 사거리(공격 판정과 같은 거리)를 점선 원으로 ──
-/* ── R4.11 build 5: 세로 전장의 바닥 · 칸은 평면 그림판 #flCv 에 그린다 (아이폰 사파리는 3D 로 눕힌 큰 층을 512px 조각으로 칠하다가 조각을 빠뜨려 칸이 직선으로 잘렸다) · 칸 모양은 .tile::before 의 CSS 를 그대로 읽는다 (그 요소는 투명 = 누르는 자리만) */
+/* ── R4.11 build 5: 세로 전장의 바닥 · 칸은 평면 그림판 #flCv 에 그린다 (안드로이드 폰에서 3D 로 눕힌 큰 층의 조각이 빠져 칸이 직선으로 잘렸다) · 칸 모양은 .tile::before 의 CSS 를 그대로 읽는다 (그 요소는 투명 = 누르는 자리만) */
 const FLR = { el: null, raf: 0, cam: '' };
 const flOn = () => ptOn() && isEW() && !(S.cw && S.cw.co) && !reelsOn();
 function flDirty() { if (!FLR.raf) FLR.raf = requestAnimationFrame(() => { FLR.raf = 0; try { flDraw(); } catch (e) { if (DEV_HOST) console.error('flDraw', e); } }); }
@@ -36610,7 +36610,7 @@ function emoShow(who, key) { if (who === 'bot' && S.cw && S.cw.v2) return; /* R3
   document.getElementById(id)?.remove();
   const el = document.createElement('div');
   el.id = id; el.className = `emb ${mine ? 'me' : 'op'}${d.cover ? ' cover' : ''}`;
-  el.innerHTML = `<i class="tail"></i><div class="nm">${esc(mine ? (S.nick ? S.nick[ME()] : profile.nick || '나') : S.nick ? S.nick[OPP()] : 'BOT')}</div><div class="im"><img src="${emoSrc(key)}" alt="" style="background:url(emo/thumb/${key}.png) center / contain no-repeat" onload="this.style.background=''" draggable="false"></div>`; /* 다 받기 전에는 작은 그림 (아이폰에서 빈 칸으로 보였다) */
+  el.innerHTML = `<i class="tail"></i><div class="nm">${esc(mine ? (S.nick ? S.nick[ME()] : profile.nick || '나') : S.nick ? S.nick[OPP()] : 'BOT')}</div><div class="im"><img src="${emoSrc(key)}" alt="" style="background:url(emo/thumb/${key}.png) center / contain no-repeat" onload="this.style.background=''" draggable="false"></div>`; /* 다 받기 전에는 작은 그림 (폰에서 빈 칸으로 보였다) */
   layer.appendChild(el); emoPlace(el, mine);
   emoSound();
   setTimeout(() => el.classList.add('out'), EMO_SHOW_MS - 260);
@@ -41515,7 +41515,7 @@ const PATCH_NOTES = [
       { id: 'magic', ch: [['+', '마탄 속도', '26 → 80']] },
     ] },
     { k: 'fix', items: [
-      { t: '아이폰에서 전장 칸이 잘려 안 보임' }, { t: '휴대폰 전투 중 화면이 깜빡임' },
+      { t: '휴대폰에서 전장 칸이 잘려 안 보임' }, { t: '휴대폰 전투 중 화면이 깜빡임' },
       { t: '투사체가 적에게 닿기 전에 사라짐' },
       { t: '디펜스에서 투사체가 엉뚱한 곳에서 나감' },
       { t: '휴대폰 디펜스에서 필살기를 못 씀' },
