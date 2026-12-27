@@ -29525,7 +29525,7 @@ async function banRestart() { // 잠수함: 정지된 계정 (회원 · 게스�
 async function tstWipe() { /* 잠수함: 테스터가 로그아웃하면 계정을 새로 시작한 것처럼 (닉네임 · 저장 순번만 남김) · 리더보드 문서도 지운다 (r2rank · r2comp 는 규칙이 테스터 본인만 허용) */
   const uid = myUid(), se = compSeason().number, P = profile, del = (c, id) => FB.sdk.deleteDoc(FB.sdk.doc(FB.db, c, id)).catch(() => {});
   await Promise.all([...['r2lb', 'r2def', 'r2tower', 'r2pub', 'r2df2', 'r2co', 'r2picks'].map(c => del(c, uid)), ...['r2rank', 'r2comp', 'r2dfs'].map(c => del(c, `${se}_${uid}`))]);
-  const f = normProfile(null); ['nick', 'rev', 'ownerUid', 'bkWid', 'noPw'].forEach(k => { if (k in P) f[k] = P[k]; }); profile = f;
+  const f = normProfile(null); ['nick', 'rev', 'ownerUid', 'bkWid', 'noPw'].forEach(k => { if (k in P) f[k] = P[k]; }); f.comic = 1; f.tutSkip = 1; /* 만화 · 튜토리얼 없이 바로 로비 */ profile = f;
 }
 async function tsBoot() { /* 잠수함: 테스터 계정으로 새로 켜면 (새로고침 · 같은 탭은 빼고 = sessionStorage) 서버 기록과 맞춰진 뒤 tstWipe → 저장 → 새로고침 */
   const uid = myUid(); if (!uid || tsBoot.on === uid) return; try { if (sessionStorage.getItem('rejhbt-tsw') === uid) return; } catch (e) { return; } tsBoot.on = uid;
@@ -36188,7 +36188,7 @@ function updCheck() {
   if (profile.nick && nickBad(profile.nick)) { nickPurge(); } // R2.17.2: 검열에 걸린 닉네임 → 지후님N
   if (profile.comp.dr && profile.nick && lobbyOn() && !TUT.on && !$('t3d')) repHit(); /* 밴픽 중에 새로고침 · 강제 종료 */
   if (profile.live && profile.nick && lobbyOn() && !TUT.on && S.phase === 'idle') { liveForfeit(); return; } // 지난 판을 새로고침 · 강제 종료로 나갔으면 패배 (R2.13.1 build 2) (두 번 불려 만화 · 튜토리얼이 겹치던 문제)
-  if (!profile.comic && lobbyOn()) { showComic(updCheck); return; } // 첫 실행 (R2.13): 인트로 만화 → 튜토리얼 → 닉네임 (예전엔 screen-lobby 를 봐서 새 로비에선 안 떴다)
+  if (!profile.comic && !DEV.ts && !DEV.tsHint && lobbyOn()) { showComic(updCheck); return; } // 첫 실행 (R2.13): 인트로 만화 → 튜토리얼 → 닉네임 (예전엔 screen-lobby 를 봐서 새 로비에선 안 떴다)
   if (TUT.auto && TUT.auto()) return; // 처음 하는 사람은 튜토리얼
   if (!profile.nick && lobbyOn() && !TUT.on) { nickStep(); return; } // 튜토리얼이 끝나면 (건너뛰어도) 닉네임만 정하고 시작
   if (profile.nick && lobbyOn()) digOpen(); /* R3.10 build 4: 업데이트 · 복귀 출석 · 출석 · 이벤트 공지를 한 장 (오늘 도착) 으로 · 업데이트 창은 「보기」 (updOpen) */
@@ -40028,8 +40028,8 @@ function u5BxDone() { const B = GR.bx, st = document.querySelector('#reveal .u5b
 // 룬 = { id, g 등급 0~6, sj 과목, ln [[스탯 0~4, 값 %]], ex { t 지후 id, k 줄 열쇠, m 등급 배율 } | null }
 // 추첨은 모두 er('rune:…') · 이 함수들은 save() 를 부르지 않는다 (화면에서 부른다)
 const rkOpen = () => { /* 룬 · 유물 · 이벤트가 열리는 랭크 = 4 · 랭크 3 에서 이미 쓰던 계정만 3 (다시 잠그지 않는다 · 한 번 정해 profile.ro 에 적는다) */ if (!RKU_ON()) return RK.OPEN; if (profile.ul === 0) return 4; if (profile.ro !== 3 && profile.ro !== 4) profile.ro = Math.max(rankOf(profile.level), profile.rkr | 0) >= RK.OPEN ? 3 : 4; return profile.ro; };
-const evModeOk = () => !RKU_ON() || profile.ul !== 0 || rankOf(profile.level) >= 3; /* 일반전의 이벤트 모드: 새 계정은 랭크 3 부터 */
-const runeOpen = () => AI_SND /* 로컬에서 직접 해 볼 때는 잠금 없음 */ || rankOf(profile.level) >= rkOpen();
+const evModeOk = () => !RKU_ON() || DEV.ts || DEV.tsHint /* 테스터는 랭크 해금이 모두 열려 있다 */ || profile.ul !== 0 || rankOf(profile.level) >= 3; /* 일반전의 이벤트 모드: 새 계정은 랭크 3 부터 */
+const runeOpen = () => AI_SND /* 로컬에서 직접 해 볼 때는 잠금 없음 */ || DEV.ts || DEV.tsHint || rankOf(profile.level) >= rkOpen();
 const rkLockMsg = () => u2Toast(`계정 랭크 ${rkOpen()} 부터 열려요`); /* R4.1 build 2: 룬 · 유물 · 이벤트 */
 
 const runeCap = () => 6; /* R4.1 build 2: 처음 연 날 불멸까지 막던 것 삭제 */ const runeFull = (n = 1) => profile.rune.inv.length + n > RUNE.INV; /* 보관함이 꽉 차면 별을 부를 수 없다 */
@@ -47193,7 +47193,7 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
       const p = !!pendingEquip; document.body.classList.toggle('tut-pend', p); if (this.dk === p) return; this.dk = p; setTimeout(() => { if (TUT.deckWant) p ? press('#deckRow .deckslot', { one: 1, txt: '바꿀 <b>자리</b>를 골라요' }) : press('#deckIn', { txt: '<b>덱에 넣기</b>를 눌러요' }); }, 120);
     },
     auto() { // 처음 하는 사람: 로비에서 튜토리얼 시작
-      if (this.on || profile.tut || profile.tutSkip || (profile.wins | 0) + (profile.losses | 0) > 0 || (profile.pulls | 0) > 0) return false; // R2.13: 닉네임 전에 (만화 → 튜토리얼 → 닉네임)
+      if (this.on || DEV.ts || DEV.tsHint || profile.tut || profile.tutSkip || (profile.wins | 0) + (profile.losses | 0) > 0 || (profile.pulls | 0) > 0) return false; // R2.13: 닉네임 전에 (만화 → 튜토리얼 → 닉네임)
       if (!lobbyOn()) return false;
       this.start(); return true;
     },
