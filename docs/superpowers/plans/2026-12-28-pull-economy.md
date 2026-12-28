@@ -144,23 +144,23 @@ ok(sum30() === 45 && spGlow(3) === 4 && spGlow(4) === 0 && spGlow(30) === 9, '�
 **Files:** `FRAMES` 아래에 표 · `pfrOf` 49072 와 그 화면 49087 ~ 49118 · `rewardsReady` 37652 · `tools/comment-check.py`
 
 **Interfaces — Produces:**
-- `AG = { legend: { t, a, f }, epic, rare, common, none }` — 스펙 9번 목록의 id. `t` 칭호 · `a` 칭호와 짝이 아닌 이미지 · `f` 테두리
-- `AG_N = { legend: 10, epic: 30, rare: 80, common: 300 }`
+- `ACG = { legend: { t, a, f }, epic, rare, common, none }` — 스펙 9번 목록의 id. `t` 칭호 · `a` 칭호와 짝이 아닌 이미지 · `f` 테두리
+- `ACG_N = { legend: 10, epic: 30, rare: 80, common: 300 }`
 - `agKey(kind: 'ti'|'av'|'fr', id): string` — 짝이 있는 이미지는 칭호의 열쇠
 - `agTier(key): 'legend'|'epic'|'rare'|'common'|''`
 - `agReady(): string[]` — 가졌고 안 받은 열쇠 · `agClaimAll(): { legend, epic, rare, common }` — 준 조각 수
 - `profile.ag: string[]` — 받은 열쇠
 
-- [ ] **Step 1: 실패하는 시험 `ach`**: 칭호 58 · 이미지 25 · 테두리 46 이 저마다 `AG` 의 한 칸에만 있음 · 개수 12 / 31 / 34 / 23 · 홀인원 칭호와 이미지의 열쇠가 같음 · 홀인원과 입문자를 가진 계정 `agClaimAll()` → 전설 10 · 일반 300, 두 번째는 모두 0 · 안 켜졌으면 `agReady()` 빈 목록 · 전투력 1위 이미지는 `''`
+- [ ] **Step 1: 실패하는 시험 `ach`**: 칭호 58 · 이미지 25 · 테두리 46 이 저마다 `ACG` 의 한 칸에만 있음 · 개수 12 / 31 / 34 / 23 · 홀인원 칭호와 이미지의 열쇠가 같음 · 홀인원과 입문자를 가진 계정 `agClaimAll()` → 전설 10 · 일반 300, 두 번째는 모두 0 · 안 켜졌으면 `agReady()` 빈 목록 · 전투력 1위 이미지는 `''`
 - [ ] **Step 2:** FAIL 확인
 - [ ] **Step 3: 구현.** 테두리는 이미 받은 것 (`frameState` 가 `own` · `eq`) 만 가진 것으로 본다.
 - [ ] **Step 4: 화면.** 프로필의 고른 칸 옆에 조각 그림과 수, 받았으면 `받음`. 받을 것이 하나라도 있으면 `모두 받기` 버튼 하나. 폰 · PC 사진 한 장씩.
-- [ ] **Step 5: 검사기.** `comment-check.py` 가 `TITLES` · `AVATARS` (짝 없는 것) · `FRAMES` 의 id 중 `AG` 에 없는 것을 찾으면 실패하게 한다.
+- [ ] **Step 5: 검사기.** `comment-check.py` 가 `TITLES` · `AVATARS` (짝 없는 것) · `FRAMES` 의 id 중 `ACG` 에 없는 것을 찾으면 실패하게 한다.
 - [ ] **Step 6:** PASS → 커밋
 
 ### Task 8: 마무리와 배포 (12-31 안에)
 
 - [ ] **Step 1:** `eco-test.js` 여덟 갈래를 동시에 5개까지 · `rku-test.js table draw gift gate show` · `pt-test.js all` · `pcw-test.js home units shop` · `ai.js` 첫 로딩
 - [ ] **Step 2:** `ui` 갈래: 같은 계정을 12-31 과 1-1 로 열어 모집 · 상점 · 퀘스트 · 프로필 · 랭크 보상 사진을 폰 · PC 로 찍어 직접 본다
-- [ ] **Step 3:** 패치노트 (오른 값도 `이전 → 이후` 로) · `CLAUDE.md` 에 `ecoOn()` · `AG` 규칙 · 신규 업적 체크 · `node tools/site/build.js` → 커밋 · main 머지
+- [ ] **Step 3:** 패치노트 (오른 값도 `이전 → 이후` 로) · `CLAUDE.md` 에 `ecoOn()` · `ACG` 규칙 · 신규 업적 체크 · `node tools/site/build.js` → 커밋 · main 머지
 - [ ] **Step 4:** 사용자에게 보여 주고 확인받을 것: 푸시 · 디스코드 추가 공지 (커스텀 픽업 값 · 일일 퀘스트 교체) 초안
