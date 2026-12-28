@@ -1,4 +1,4 @@
-// 계정 랭크 시험 (R4.11 build 15 · 랭크 16 까지 속 레벨 2 = 랭크 1 · 그 뒤 3 · 4 · 5) · node tools/aitest/rank-test.js
+// 계정 랭크 시험 (R4.11 build 16 · 랭크 16 까지 속 레벨 2 = 랭크 1 · 그 뒤 3 · 4 · 5) · node tools/aitest/rank-test.js
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음
 const { aiOpen } = require('./ai.js');
 let fail = 0;
