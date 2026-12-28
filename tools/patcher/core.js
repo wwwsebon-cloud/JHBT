@@ -259,7 +259,7 @@ function apply(req) { // req: { sha, id, edits: [{start,end,old,new,insert?,tabl
       for (const n of items) {
         const id = n.id || req.id, d = pnCh(n);
         if (!d) { blk = pnSecAdd(blk, 'system', `      { b: ${meta.build}, tag: '${n.tag === 'new' ? 'new' : 'chg'}', t: '${q(name + ' ' + pnTxt(n.desc))}' },`, nl); continue; }
-        blk = pnSecAdd(blk, 'balance', `      { b: ${meta.build}, id: '${id}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`, nl); /* build 마다 따로 적는다 (R4.11 build 23) */
+        blk = pnSecAdd(blk, 'balance', `      { b: ${meta.build}, id: '${id}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`, nl); /* build 마다 따로 적는다 (R4.11 build 24) */
       }
       s = s.slice(0, first) + blk + s.slice(end);
     } else if (req.mode === 'build') {

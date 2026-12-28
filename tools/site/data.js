@@ -22,7 +22,7 @@ function toDex(raw) {
 const verNum = v => String(v).replace(/^R/, '').split('.').map(Number);
 const verCmp = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (y[i] || 0) - (x[i] || 0); if (d) return d; } return 0; };
 
-// 줄마다 b (나온 build) 가 있으면 새 build 부터 나눈다 (R4.11 build 23~ · 게임의 pnxBlds 와 같게)
+// 줄마다 b (나온 build) 가 있으면 새 build 부터 나눈다 (R4.11 build 24~ · 게임의 pnxBlds 와 같게)
 function byBuild(n) {
   const L = (n.sections || []).filter(s => s.items && s.items.length); if (!L.some(s => s.items.some(it => it.b))) return L;
   const B = it => it.b || (n.build || [1])[0];
