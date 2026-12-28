@@ -4,13 +4,12 @@
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
 const CACHE = 'rejhbt-r2-core-45'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
-const G = 'rejhbt-r2-g'; /* 2026-12-21 배포 때 index.html 에서 뺀 큰 CSS · JS (g-<해시>.css / .js · tools/site/split.py) · 이름에 해시라 받아 둔 것부터 · 최근 G_KEEP 개만 */
-const G_KEEP = 6;
+const G = 'rejhbt-r2-g'; /* 2026-12-21 배포 때 index.html 에서 뺀 큰 CSS · JS (g-<해시>.css / .js · tools/site/split.py) · 이름에 해시라 받아 둔 것부터 · 저장된 페이지가 쓰는 것만 남긴다 (savePage) */
 const isG = p => /^\/g-[0-9a-f]{12}\.(js|css)$/.test(p);
 const PT = 'rejhbt-r2-pt'; // 지후 그림 (icons/pt/<이름>-<해시>.webp · 내용이 바뀌지 않으니 받아 둔 것을 바로 쓰고 버전이 바뀌어도 남긴다)
 const isPt = path => path.includes('/icons/pt/');
 const SLOW_MS = 10000; // 페이지 응답이 이만큼 없으면 받아 둔 게임으로 연다 (새 버전은 뒤에서 받는다)
-const SHELL = ['./', 'manifest.webmanifest'];
+const SHELL = ['manifest.webmanifest']; /* 페이지 './' 는 savePage 만 저장한다 */
 // ── CORE (tools/sw_assets.py 가 만든다 · 손으로 고치지 않는다) ──
 const CORE = [
   'icons/apple-touch-icon.png',
@@ -886,14 +885,28 @@ async function fill(lanes) { // 없는 것만 받는다 · 계속 실패하면 (
   const core = await caches.open(CACHE), pt = await caches.open(PT), have = new Set();
   for (const c of [core, pt]) for (const r of await c.keys()) have.add(new URL(r.url).pathname);
   const gc = await caches.open(G); for (const r of await gc.keys()) have.add(new URL(r.url).pathname);
-  let gs = []; try { gs = ((await (await fetch('./', { cache: 'no-cache' })).text()).match(/g-[0-9a-f]{12}\.(?:js|css)/g) || []); } catch (e) {} /* 지금 페이지가 쓰는 나눈 파일 (오프라인용) */
-  const L = [...SHELL, ...CORE, ...gs].map(p => new URL(p, self.registration.scope)).filter(u => !have.has(u.pathname)); let bad = 0;
-  const lane = async () => { while (L.length && bad < 5) { const u = L.shift(); try { if (isG(u.pathname)) await gPut(u.href); else await (isPt(u.pathname) ? pt : core).add(u.href); } catch (e) { bad++; } } };
+  try { const res = await fetch('./', { cache: 'no-cache' }); if (res.ok && res.type === 'basic') await savePage(res); } catch (e) {} /* 게임을 켜는 데 꼭 필요한 것 (페이지 · 나눈 파일) 부터 → 아래를 받다가 끊겨도 오프라인으로 켜진다 */
+  const L = [...SHELL, ...CORE].map(p => new URL(p, self.registration.scope)).filter(u => !have.has(u.pathname)); let bad = 0;
+  const lane = async () => { while (L.length && bad < 5) { const u = L.shift(); try { await (isPt(u.pathname) ? pt : core).add(u.href); } catch (e) { bad++; } } };
   await Promise.all(Array.from({ length: lanes }, lane));
   if (!bad) for (const k of await caches.keys()) if (![CACHE, RT, PT, G].includes(k)) await caches.delete(k);
 }
 
-async function gPut(href, res) { const c = await caches.open(G); res = res || await fetch(href); if (!res.ok) throw new Error('g'); await c.put(href, res); const K = await c.keys(); for (const k of K.slice(0, Math.max(0, K.length - G_KEEP))) await c.delete(k); } /* 오래된 나눈 파일은 지운다 */
+// ── 페이지와 나눈 파일은 한 벌 (2026-12-28 · 새 페이지만 저장되고 게임 코드가 없어 오프라인에서 「게임을 다 받지 못했어요」 로 멈췄다) ──
+// 페이지 사본은 savePage 로만 바꾼다: 그 페이지가 쓰는 g- 파일이 모두 저장된 뒤에만 → 받다가 끊기면 지난 버전이 그대로 남아 오프라인으로 켜진다
+const gOf = html => [...new Set(html.match(/g-[0-9a-f]{12}\.(?:js|css)/g) || [])], PAGE = () => new URL('./', self.registration.scope).href;
+const gIn = new Map(); /* 지금 받는 나눈 파일 → 저장이 끝나는 약속 (페이지와 savePage 가 같은 파일을 두 번 받지 않게) */
+function gPut(href, res) { const p = (async () => { const r = await (res || fetch(href)); if (!r.ok) throw new Error('g'); await (await caches.open(G)).put(href, r); })(); gIn.set(href, p); const end = () => { if (gIn.get(href) === p) gIn.delete(href); }; p.then(end, end); return p; }
+async function gNeed(href) { if (await (await caches.open(G)).match(href, { ignoreVary: true })) return; if (gIn.has(href)) try { return await gIn.get(href); } catch (e) {} await gPut(href); }
+let saving = Promise.resolve(); /* 한 번에 하나씩 (둘이 겹치면 서로의 파일을 지운다) */
+function savePage(res) { const p = saving.then(() => savePage1(res)); saving = p.catch(() => {}); return p; }
+async function savePage1(res) {
+  const key = PAGE(), html = await res.clone().text(), keep = new Set(gOf(html)); if (!html.includes('jihoo-version')) return; /* 게임 페이지가 아니면 (와이파이 로그인 화면 …) 저장하지 않는다 */
+  await Promise.all([...keep].map(n => gNeed(new URL(n, key).href)));
+  for (const k of await caches.keys()) { const o = await (await caches.open(k)).match(key, { ignoreVary: true }); if (o) for (const n of gOf(await o.text())) keep.add(n); } /* 방금까지 쓰던 페이지 (열려 있을 수 있다) 의 것도 다음 번까지 남긴다 */
+  await (await caches.open(CACHE)).put(key, res);
+  const c = await caches.open(G); for (const r of await c.keys()) if (!keep.has(new URL(r.url).pathname.split('/').pop()) && !gIn.has(r.url)) await c.delete(r);
+}
 const put = (name, key, res) => caches.open(name).then(c => c.put(key, res)).catch(() => {});
 const hit = async (key, first = RT) => { for (const n of [first, CACHE]) { const h = await (await caches.open(n)).match(key, { ignoreVary: true }); if (h) return h; } return caches.match(key, { ignoreVary: true }); }; // 최근에 쓴 사본 → 미리 받은 사본 → 예전 사본
 
@@ -916,19 +929,20 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (isG(url.pathname)) { const key = url.origin + url.pathname; /* 나눈 게임 파일: 받아 둔 것을 바로 (내용이 바뀌면 이름이 바뀐다) */
-    event.respondWith(hit(key, G).then(h => h || fetch(request).then(res => { if (res.ok && res.type === 'basic') gPut(key, res.clone()).catch(() => {}); return res; }))); return; }
+    event.respondWith(hit(key, G).then(h => h || (gIn.has(key) ? gIn.get(key).then(() => hit(key, G)).catch(() => null) : Promise.resolve(null)).then(w => { if (w) return w; const f = fetch(request); gPut(key, f.then(r => r.clone())).catch(() => {}); return f; }))); return; }
   if (isPt(url.pathname)) { const key = url.origin + url.pathname; // 지후 그림: 받아 둔 것을 바로
     event.respondWith(hit(key, PT).then(h => h || fetch(request).then(res => { if (res.ok && res.type === 'basic') put(PT, key, res.clone()); return res; }))); return; }
   const isPage = request.mode === 'navigate';
   // 페이지는 쿼리(미리보기 등)와 상관없이 하나의 사본만 둔다
   const key = isPage ? new URL('./', self.registration.scope).href : url.origin + url.pathname;
+  let saved = null; /* 페이지 저장이 끝날 때까지 서비스 워커를 살려 둔다 */
   const net = (isPage ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : fetch(request)).then(response => { // 페이지는 HTTP 캐시를 다시 확인 (GitHub Pages 10분 캐시 때문에 옛 버전이 뜨던 문제 · R2.12.3)
-      if (response.ok && response.type === 'basic') put(isPage ? CACHE : RT, key, response.clone()); // 페이지 · 쓴 파일은 새 사본으로 (오프라인이면 caches.match 가 어느 쪽이든 찾는다)
+      if (response.ok && response.type === 'basic') { if (isPage) saved = savePage(response.clone()).catch(() => {}); else put(RT, key, response.clone()); } // 페이지 · 쓴 파일은 새 사본으로 (오프라인이면 caches.match 가 어느 쪽이든 찾는다)
       return response;
     });
   const off = () => (isPage ? hit(key, CACHE) : hit(key)).then(h => h || Response.error());
+  if (isPage) event.waitUntil(net.then(() => saved).catch(() => {}));
   if (!isPage || url.searchParams.has('v')) { event.respondWith(net.catch(off)); return; } // ?v= 는 「새 버전 받기」라 끝까지 기다린다
-  event.waitUntil(net.catch(() => {}));
   const late = new Promise(r => setTimeout(r, SLOW_MS)).then(() => hit(key, CACHE)).then(h => h || net);
   event.respondWith(Promise.race([net, late]).catch(off));
 });
