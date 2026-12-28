@@ -1,5 +1,5 @@
 // 튜토리얼을 진짜 누르기 · 끌기로 처음부터 끝까지 (R4.7 새 안내 · docs/portrait/065-tutorial.md)
-//   node tools/aitest/tut-test.js <크기> [drag|tap] [사진 폴더] [--skip | --redo | --wrong | --back (합체를 거꾸로) | --new (닉네임 없는 새 유저)] [--from=<장 1~4>] [--to=<장>]   (앞 장은 빨리 감기 · 보는 것은 from ~ to 만)
+//   node tools/aitest/tut-test.js <크기> [drag|tap] [사진 폴더] [--skip | --redo | --wrong | --back (합체를 거꾸로) | --new (닉네임 없는 새 유저)] [--flat (전투 설정의 2D 모드)] [--from=<장 1~4>] [--to=<장>]   (앞 장은 빨리 감기 · 보는 것은 from ~ to 만)
 //   크기: 412x915 · 360x640 · 430x932 (세로) · 1280x720 (PC) · 915x412 (가로 폰)
 // 장면마다 본다: 말풍선 · 안내 글 · 진행 띠가 누를 곳을 가리지 않는지 · 화면 밖으로 안 나가는지 · 글이 칸을 안 넘는지 · 안 배운 버튼이 숨었는지 · 납치 버튼까지 누른 횟수
 const { aiOpen } = require('./ai.js'); const fs = require('fs');
@@ -12,6 +12,7 @@ let fail = 0; const ok = (c, m, x = '') => { if (!c) { fail++; console.log('FAIL
   const mouse = async (type, x, y, b = 1) => g.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !b ? 'none' : 'left', buttons: b, clickCount: type === 'mouseMoved' ? 0 : 1 });
   const tap = async (x, y) => { taps++; await mouse('mouseMoved', x, y, 0); await mouse('mousePressed', x, y); await g.sleep(30); await mouse('mouseReleased', x, y, 0); };
   const drag = async (a, b) => { taps++; await mouse('mouseMoved', a[0], a[1], 0); await mouse('mousePressed', a[0], a[1]); for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8); await g.sleep(16); } await mouse('mouseReleased', b[0], b[1], 0); };
+  if (FL.includes('--flat')) await g.js('BSET.flat2d = true; 1');
   await g.js(`(() => { Object.assign(profile, { tut: 0, tutSkip: 0, tutRw: 0, tutPull: 0, wins: 0, losses: 0, pulls: 0, level: 1, nick: ${FL.includes('--new') ? "''" : "'AI시험'"}, owned: {}, deck: ['fire', 'ice', 'shield', 'sword', 'assassin'], obNew: 0 }); for (const id of profile.deck) grantChar(id); owned = id => (profile.owned[id] || 0) > 0; ${FL.includes('--redo') ? 'profile.tut = profile.tutRw = profile.tutPull = 1;' : ''} window.__g0 = [profile.dia, profile.gold]; TUT.quick = ${FROM > 1 ? 1 : 0}; TUT.start(); })()`);
   const st = () => g.js(`(() => { const R = e => { if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' ? [r.x, r.y, r.width, r.height].map(v => +v.toFixed(1)) : null; }, q = s => R(document.querySelector(s)); const T = TUT.st ? TUT.st() : {};
     const tx = document.querySelector('#tut .say .tx'), sp = tx && tx.firstElementChild, vis = s => (q('#ptH') && s.includes('#ptH ') ? [...document.querySelectorAll('#ptH ' + s.split('#ptH ').slice(1).map(x => x.split(',')[0]).join(', #ptH ') || 'x')] : [...document.querySelectorAll(s)]).some(e => R(e) && e.getClientRects().length); /* 세로에서는 #ptH 만 (밑에 PC HUD 가 숨어 있다) */
