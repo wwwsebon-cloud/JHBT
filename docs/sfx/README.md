@@ -4,7 +4,8 @@
 - 소리 하나를 바꿀 때는 `tools/sfx/build.py` 의 `R` 표 한 줄 (어떤 원본을 어디서 잘라 겹치는지) 만 고친다. 크기는 저절로 맞춰지고 게임 안 비율은 `SFX` 의 `vol`.
 - 코드로 만든 소리 (oscillator · 잡음) 로 되돌리지 않는다 (사용자: AI 티가 난다).
 
-- **취향 (사용자)**: 캐주얼하고 모던하게 = 둥근 말렛 · 거품 · 짧은 통 소리. 바탕은 Dustyroom 묶음 (`DM-CGS-번호`) · 승패는 스틸 드럼 + 피치카토. 묵직한 영화 같은 타격 · 8비트는 아니다.
+- **취향 (사용자 · 2026-12-28)**: 누르기 · 화면 · 모집은 캐주얼하고 모던하게 (둥근 말렛 · 거품 = Dustyroom `DM-CGS-번호`) · **전투 · 배치 · 필살기 · 스킬은 녹음한 타격음** (둥근 소리로 바꿨다가 되돌렸다).
+- 사용자가 정한 소리: 전투 개시 칼 · 라운드 패배 「엄」 · 경기 패배 「아 줴줴이야」 · 경기 승리 WOW · 모집 서명 LET'S GO (`sign`) · 전설 `Rise05`. `match_win` · `match_lose` 는 경기 승패에만 쓰고, 보상 · 방어 결과 같은 기쁜 소리는 `fanfare`.
 
 ## 누르는 소리 (`TAP` · 버튼마다 넣지 않는다)
 - 화면의 누를 수 있는 것은 `tapKind` 가 저절로 가려서 난다: 닫기 · 뒤로 `tap_back` · 탭 `tap_tab` · 시작 버튼 `tap_go` · 나머지 `click`. 전장 칸과 지후는 뺀다 (배치 소리가 따로).
@@ -30,4 +31,5 @@
 | ice-breakingshattering | IgnasD |
 | swishes-sound-pack · magic-spell-sfx · win-sound-effect · spell-sounds (CC0 / OGA-BY 중 CC0 로 씀) | 각 페이지 |
 
+- **사용자가 준 파일** (`u_eom` · `u_jje` · `u_wow` · `u_knife` · `u_letsgo` · CC0 인지 확인 안 됨 · 원본은 사용자 PC): 앱 마켓 · 스팀에 낼 때 다시 확인한다.
 - **쓰지 않은 것**: Freesound (자동 검색을 막아 둔 곳) · gunshot-sounds (페이지는 CC0 인데 묶음 안의 글은 CC-BY 3.0) · CC-BY · GPL 묶음. 새로 받을 때도 묶음 안의 라이선스 글까지 본다.
