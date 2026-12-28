@@ -78,6 +78,48 @@ const T = {
     ok(r.both === 'rk-back:7500' && r.back === 'rk-back:7500', `랭크 보상을 아직 안 받은 계정은 2배로 한 통만 (${r.both} · ${r.back})`);
     ok(r.neu === '1400,', `새 계정 랭크 3 까지 (${r.neu})`); ok(r.late === '400,eco-rank:500', `0시를 넘긴 뒤 첫 판에서 랭크업 (${r.late})`);
   },
+  async quest(g) {
+    const r = await g.js(`(() => { ${PREP}; const out = {}, nq = () => { profile.daily.q = { v: 6, progress: {}, awarded: {}, tiers: [], points: 0 }; }, L = () => dqList().map(q => q.key).join(); const sum = () => dqList().reduce((a, q) => a + q.points, 0);
+      ecAt('2026-12-31T12:00:00'); ecAcc({ rkr: 1 }); delete profile.gq; dq(); nq(); out.o = [L(), sum()]; questAdd('games', 5); questAdd('wins', 1); out.off = [gqReady(), ACH.map(achDia).join()];
+      ecAt('2027-01-03T12:00:00'); ecoFlip(); dq(); nq(); delete profile.gq; out.n = [L(), sum()]; out.dia = ACH.map(a => a.key + achDia(a)).join();
+      for (let i = 0; i < 5; i++) questAdd('games'); out.g = [dq().awarded.games, dq().awarded.games5, dq().points].join(); questAdd('kills', 100); questAdd('wins'); questAdd('shopBuy'); questAdd('login'); out.all = [dq().points, !!dq().allDone].join();
+      out.r = gqReady(); out.c = [gqClaim('c'), gqClaim('r'), gqClaim('e'), gqClaim('c')].join(); out.it = [ecN('glowCommon'), ecN('glowRare'), ecN('glowEpic')].join();
+      questAdd('wins', 8); const v9 = gqState().v.e; ecAt('2027-01-04T00:00:01'); out.mon = [v9, gqState().v.e | 0, gqState().v.c | 0].join(); questAdd('wins', 4); ecAt('2027-01-05T00:00:01'); out.tue = [gqState().v.e, gqState().v.r | 0].join(); questAdd('wins', 6); out.e = [gqClaim('e'), ecN('glowEpic'), gqClaim('e')].join();
+      ecAt('2027-01-04T12:00:00'); out.back = [gqState().v.e, gqClaim('e')].join(); return out; })()`);
+    ok(r.o.join('|') === 'login,games,kills,wins,gacha,shopBuy|600', `바뀌기 전 (${r.o.join(' | ')})`); ok(r.off[0] === 0 && r.off[1] === '50,50,100,100,100,100,10,30', `바뀌기 전에는 조각 퀘스트 없음 (${r.off.join(' | ')})`);
+    ok(r.n.join('|') === 'login,games,kills,wins,games5,shopBuy|600', `뽑기 1회 → 게임 5회 · 600점 그대로 (${r.n.join(' | ')})`); ok(r.dia === 'days60,wins70,kills120,dailyAll150,epic120,legend200,flawless15,dfWave40', `업적 다이아 (${r.dia})`);
+    ok(r.g === 'true,true,200' && r.all === '600,true', `뽑기 없이 하루 모두 완료 (${r.g} · ${r.all})`); ok(r.r === 2 && r.c === 'true,true,false,false' && r.it === '100,26,0', `매일 두 개 받기 (${r.r} · ${r.c} · ${r.it})`);
+    ok(r.mon === '9,0,0', `월요일에 주간이 새로 (${r.mon})`); ok(r.tue === '4,0' && r.e === 'true,70,false', `화요일에는 이어진다 (${r.tue} · ${r.e})`); ok(r.back === '10,false', `시계를 되돌려도 다시 못 받는다 (${r.back})`);
+  },
+  async ach(g) {
+    const r = await g.js(`(() => { ${PREP}; const out = {}, av = Object.keys(AVATARS), pair = id => AVATARS[id].title, keys = new Set();
+      ecAt('2026-12-31T12:00:00'); ecAcc({ rkr: 1 }); profile.titles = ['holeinone', 'newbie']; profile.avs = []; profile.frames = ['none']; delete profile.ag; out.off = agReady().length;
+      const t = TITLES.map(x => x.id), a = av.filter(x => !pair(x)), f = FRAMES.map(x => x.id), all = ['legend', 'epic', 'rare', 'common', 'none'], cnt = (k, id) => all.reduce((n, g) => n + ((ACG[g][k] || '').split(' ').includes(id) ? 1 : 0), 0);
+      out.bad = [...t.filter(x => cnt('t', x) !== 1), ...a.filter(x => cnt('a', x) !== 1), ...f.filter(x => cnt('f', x) !== 1)]; out.gone = all.flatMap(g => [...(ACG[g].t || '').split(' ').filter(x => x && !t.includes(x)), ...(ACG[g].a || '').split(' ').filter(x => x && !a.includes(x)), ...(ACG[g].f || '').split(' ').filter(x => x && !f.includes(x))]);
+      out.n = all.slice(0, 4).map(g => ['t', 'a', 'f'].reduce((n, k) => n + (ACG[g][k] || '').split(' ').filter(Boolean).length, 0)).join(); const hi = av.find(x => pair(x) === 'holeinone'); out.key = [agKey('av', hi), agKey('ti', 'holeinone')].join(); out.top = agTier(agKey('av', av.find(x => AVATARS[x].rank === 1)));
+      ecAt('2027-01-01T00:00:01'); ecoFlip(); profile.titles = ['holeinone', 'newbie']; profile.avs = hi ? [hi] : []; out.rd = agReady().length; const c = agClaimAll(); out.c = [c.legend, c.epic, c.rare, c.common].join(); const c2 = agClaimAll(); out.c2 = [c2.legend, c2.epic, c2.rare, c2.common].join(); out.it = [ecN('glowLegend'), ecN('glowCommon')].join();
+      profile.titles.push('hero'); out.next = agReady().join(); const ok0 = FRAMES.find(x => x.id === 'lv5'); profile.frames = ['none']; out.fr = [agReady().includes(agKey('fr', 'lv5'))]; profile.frames.push('lv5'); out.fr.push(agReady().includes(agKey('fr', 'lv5'))); return out; })()`);
+    ok(r.bad.length === 0 && r.gone.length === 0, `칭호 · 이미지 · 테두리가 저마다 한 칸 (${r.bad} / ${r.gone})`); ok(r.n === '12,31,34,23', `단계마다 수 (${r.n})`);
+    ok(r.key === 'ti:holeinone,ti:holeinone' && r.top === '', `칭호와 짝인 이미지는 한 번만 · 순위 이미지는 없음 (${r.key} · ${r.top})`); ok(r.off === 0, '바뀌기 전에는 없음');
+    ok(r.rd === 2 && r.c === '10,0,0,300' && r.c2 === '0,0,0,0' && r.it === '10,300', `모두 받기 · 평생 한 번 (${r.rd} · ${r.c} · ${r.c2} · ${r.it})`); ok(r.next === 'ti:hero' && r.fr.join() === 'false,true', `새로 얻으면 그때 (${r.next} · ${r.fr})`);
+    await Promise.all([['412x915', 'pt=1'], ['1280x720', '']].map(async ([sz, q]) => { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try {
+      const m = await o.js(`(async () => { ${PREP}; const W = ms => new Promise(f => setTimeout(f, ms)); ecAt('2027-01-01T12:00:00'); ecAcc({ rkr: 5, ul: 1 }); ecoFlip(); titleCheck(); profile.titles = [...new Set([...profile.titles, 'holeinone', 'newbie', 'hero', 'insider'])]; delete profile.ag; u2Set({ profile: true, pfTab: 'title', pfSel: { ti: 'holeinone' } }); await W(900); const q = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length); const a = { ag: q('.pfr-dt .ag').map(e => e.textContent.trim()).join(), all: q('[data-pf="agall"]').length, sum: Object.values(agSum(agReady())).join() }; return a; })()`);
+      if (dir) await o.shot(path.join(dir, `ach-${sz}.png`)); const c = await o.tap('[data-pf="agall"]'); const z = await o.js(`(async () => { await new Promise(f => setTimeout(f, 700)); return [ecN('glowLegend'), ecN('glowEpic'), ecN('glowRare'), ecN('glowCommon')].join() + '|' + agReady().length; })()`);
+      ok(/10/.test(m.ag) && m.all === 1 && z === m.sum + '|0' && /^[1-9]/.test(m.sum), `${sz} 프로필에서 보고 모두 받기 (${JSON.stringify(m)} · ${z} · ${JSON.stringify(c)})`); if (dir) await o.shot(path.join(dir, `ach-${sz}-got.png`)); ok(!o.errors.length, `${sz} 오류 0 ${o.errors.join(' ').slice(0, 300)}`); } finally { o.close(); } }));
+  },
+  async ui() { /* 12-31 과 1-1 의 같은 화면 · 사진 폴더가 있으면 찍는다 · node … ui <폴더> <화면> <크기> */
+    const V = { rc: "UI2.st.tab = 'shop'; UI2.st.u3ban = 'std'; openTab('gacha')", nw: "UI2.st.u3ban = ''; openTab('gacha')", shop: "openTab('shop')", quest: "UI2.st.tab = 'battle'; u2Set({ qs: 'quest' })" };
+    const only = process.argv[4], szs = process.argv[5] ? [process.argv[5]] : ['412x915', '1280x720'];
+    await Promise.all(szs.map(async sz => { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q: sz[0] === '4' ? 'pt=1' : '' }); try {
+      for (const d of ['2026-12-31', '2027-01-01']) for (const k of Object.keys(V)) { if (only && only !== '-' && only !== k) continue;
+        const t = await o.js(`(async () => { ${PREP}; ecAt('${d}T12:00:00'); ecAcc({ rkr: 5, ul: 1, dia: 12340, gold: 45000 }); profile.p10f = { k: stDay(), n: 9 }; ecoFlip(); ${V[k]}; u2Render(); await new Promise(f => setTimeout(f, 1200)); return document.querySelector('#ui2').innerText.replace(/\\s+/g, ' '); })()`);
+        if (k === 'shop') ok(d < '2027' ? /납치하러 가기 100/.test(t) && !/납치하러 가기 300/.test(t) : /납치하러 가기 300/.test(t) && !/납치하러 가기 100/.test(t), `${sz} ${d} 상점 카드의 값`);
+        if (k === 'quest') { ok(d < '2027' ? /지후 뽑기/.test(t) && !/빛나는 조각/.test(t) : /게임 5회 플레이하기/.test(t) && /매주 게임 10회 승리/.test(t) && !/지후 뽑기/.test(t), `${sz} ${d} 일일 퀘스트`); if (d > '2027') await o.js(`(async () => { questAdd('games', 3); questAdd('wins', 1); gqClaim('r'); u2Render(true); await new Promise(f => setTimeout(f, 500)); u5GainEnd && document.getElementById('u5Gain') && document.getElementById('u5Gain').remove(); const c = document.querySelector('#ui2 .pt-q .in'); if (c) c.scrollTop = 9999; await new Promise(f => setTimeout(f, 300)); })()`); }
+        if (k === 'rc') ok(d < '2027' ? /1월 1일부터 10회 ◆3,000/.test(t) && /1,000/.test(t) : !/1월 1일부터/.test(t) && /3,000/.test(t) && /300/.test(t), `${sz} ${d} 모집 화면의 값과 예고`);
+        if (dir) await o.shot(path.join(dir, `${k}-${sz}-${d.slice(0, 4)}.png`)); }
+      if (!only) { const r = await o.js(`(() => { ${PREP}; ecAt('2026-12-31T23:59:50'); ecAcc({ rkr: 5, ul: 1, dia: 5000 }); profile.p10f = { k: stDay(), n: 9 }; const n = profile.pulls; pull(10); const a = GP.on; ecAt('2027-01-01T00:00:05'); gpGo(); return [a, GP.on, profile.dia, profile.pulls - n, ecoOn()]; })()`); ok(r.join() === 'true,false,5000,0,true', `${sz} 서명하는 사이에 0시가 지나면 돈이 안 나간다 (${r})`); }
+      ok(!o.errors.length, `${sz} 오류 0 ${o.errors.join(' ').slice(0, 300)}`); } finally { o.close(); } }));
+  },
 };
 
 (async () => { if (!T[mode]) { console.log('갈래: ' + Object.keys(T).join(' ')); process.exit(2); }
