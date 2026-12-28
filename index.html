@@ -33797,8 +33797,8 @@ function newMatch(o) { if (mtGuard()) return; /* R3.12 build 3 점검 */ fnHit('
   const { deck, rent } = o ? { deck: profile.deck.filter(owned), rent: null } : rentDeck(); /* 지후 대여소 */
   if (!o && deck.length < 5) { banner(deckNeedMsg()); show('deck'); renderDeck(); return; } // 덱 5기를 채워야 시작 (R2.3 build 2)
   rng = mulberry32((Date.now() ^ 0x9e3779b9) >>> 0); S.slowK = 0; /* 방어 실패 슬로우모션 중에 나가도 다음 판은 정상 속도 */
-  const nb = o ? 0 : newbieLeft(), VP = !o && nb <= 0 ? vuPick() : null /* R3.17 build 10 가상 유저 */, bd = !o ? (nb > 0 ? 1 : VP ? VP.d : botDPick()) : 0, persona = VP ? 'std' : !o ? botStylePick(bd) : o.arc && o.arc.kind === 'tower' ? towerPersona(o.arc.floor) : 'std'; // R2.12.2 봇 페르소나 (비공개) · R2.13.1: 아케이드(튜토리얼 · 미러전 · 경쟁전 …)는 전형적만
-  matchBase(o ? { deck: o.decks(), evOn: false, arc: o.arc, persona, ...(o.lives ? { maxLives: o.lives, lives: { a: o.lives, e: o.lives } } : {}) } : { deck: { a: deck.slice(0, 5), e: ulSwap(nb > 0 ? botPersonaDeck(persona, true) : VP ? VP.deck : botTierDeck(persona, bd)) /* R3.5 build 6: 모든 레벨 난이도로 · R3.17 build 10: 가상 유저 덱 */ }, ...(evRollMode() ? { evOn: true, maxLives: CFG.EV_LIVES, lives: { a: CFG.EV_LIVES, e: CFG.EV_LIVES } } : profile.level >= CFG.LIVES4_LV ? { maxLives: 4, lives: { a: 4, e: 4 } } : {}), /* R2.37 build 3: Lv5 부터 일반전 라이프 4 */ persona, botD: bd, weak: nb > 0 }); S.skin = { [ME()]: skinMap() }; /* R3.10 build 9 스킨 */ S.evSpin = EV_SPIN; EV_SPIN = false; /* R4.3 build 2 모드 룰렛 */ EV_NEXT = false; // R2.23 이벤트 모드: 하트 4 · R2.26: 일반전은 늘 클래식 · 이벤트 모드는 아케이드에서 (EV_NEXT)
+  const nb = o ? 0 : newbieLeft(), VP = !o && nb <= 0 ? vuPick() : null /* R3.17 build 10 가상 유저 */, bd = !o ? (nb > 0 ? 1 : VP ? VP.d : botDPick()) : o.d | 0 /* 아케이드는 0 · 확장 튜토리얼의 한 판만 정한다 (0 이면 봇 추가 수입이 가장 높다) */, persona = VP ? 'std' : !o ? botStylePick(bd) : o.arc && o.arc.kind === 'tower' ? towerPersona(o.arc.floor) : 'std'; // R2.12.2 봇 페르소나 (비공개) · R2.13.1: 아케이드(튜토리얼 · 미러전 · 경쟁전 …)는 전형적만
+  matchBase(o ? { deck: o.decks(), evOn: false, arc: o.arc, persona, botD: bd, ...(o.lives ? { maxLives: o.lives, lives: { a: o.lives, e: o.lives } } : {}) } : { deck: { a: deck.slice(0, 5), e: ulSwap(nb > 0 ? botPersonaDeck(persona, true) : VP ? VP.deck : botTierDeck(persona, bd)) /* R3.5 build 6: 모든 레벨 난이도로 · R3.17 build 10: 가상 유저 덱 */ }, ...(evRollMode() ? { evOn: true, maxLives: CFG.EV_LIVES, lives: { a: CFG.EV_LIVES, e: CFG.EV_LIVES } } : profile.level >= CFG.LIVES4_LV ? { maxLives: 4, lives: { a: 4, e: 4 } } : {}), /* R2.37 build 3: Lv5 부터 일반전 라이프 4 */ persona, botD: bd, weak: nb > 0 }); S.skin = { [ME()]: skinMap() }; /* R3.10 build 9 스킨 */ S.evSpin = EV_SPIN; EV_SPIN = false; /* R4.3 build 2 모드 룰렛 */ EV_NEXT = false; // R2.23 이벤트 모드: 하트 4 · R2.26: 일반전은 늘 클래식 · 이벤트 모드는 아케이드에서 (EV_NEXT)
   if (DEV_HOST) console.info('[bot] 난이도', bd, 'persona', persona, BOT_P[persona] && BOT_P[persona].name);
   if (o && o.setup) o.setup(); // 샌드박스: 배치를 미리 채운다
   S.rent = rent; S.enh = enhMatch(o); if (!o || (o.arc && ['defense', 'xt'].includes(o.arc.kind))) { const a = runeBoard(); S.rn = { a, e: o ? [] : runeBot(S.botD, a, S.deck.e), m: o && o.arc.co ? runeBot(5, a, S.deck.e) : null }; } else S.rn = null; /* R3.17 룬: 봇 판 · 협동 동료 판 (협동은 S.deck.e 가 동료 덱) */ // R2.15 지후 강화 (리플레이는 시작 상태에 같이 남는다)
@@ -36808,6 +36808,7 @@ const enhCost = (id, lv, old) => lv >= ENH_MAX || !CHARS[id] ? null : { sh: ENH_
 function enhOf(side, id) { const E = S.enh && S.enh[side]; return E ? clamp((E[id] || E._ || 1) | 0, 1, ENH_MAX) : 1; }
 function enhMatch(o) { // 판 시작 (newMatch): 내 쪽 = 내 강화 · 봇 = 내 덱 랭크를 섞어 지후마다 ±2 (botRanks) · 튜토리얼 · 샌드박스 · 릴스 · 미러전 · 친선전(matchBase 기본 null)은 모두 +1
   const k = o && o.arc && o.arc.kind; if (['tutorial', 'sandbox', 'reels', 'mirror', 'random', 'comp', 't3', 'castle'].includes(k)) return null; /* R3.3 build 4: 아케이드는 모두 랭크 1 */
+  if (k === 'xt') { const a = {}; (S.deck.a || []).forEach(id => { if (owned(id)) a[id] = enhLv(id); }); return { a, e: { _: 1 } }; } /* 확장 튜토리얼의 한 판: 내 랭크 그대로 · 상대는 모두 A */
   if (k === 'tower') return { a: {}, e: { _: (o.arc.floor | 0) >= 15 ? 5 : 3 } }; /* R3.3 build 4: 지후의 탑은 내 지후 A · R3.5 build 2: 봇 S · 15층부터 SSS */
   const a = {}, L = (S.deck.a || []).filter(id => CHARS[id]); L.forEach(id => { if (owned(id)) a[id] = enhLv(id); }); if (L.includes('minifire')) a.fire = enhLv('fire'); /* R3.19 */ if (S.rent && L.includes(S.rent.id)) a[S.rent.id] = Math.max(a[S.rent.id] || 1, S.rent.rk); /* 지후 대여소 */
   return { a, e: botRanks(L.map(id => a[id] || 1), S.deck.e || [], S.botD ? BOT_D[S.botD].sk : S.persona) };
@@ -40729,7 +40730,7 @@ function artNow() { // 이번 판에 쓸 유물 (null = 적용 안 함)
   const m = {}; let n = 0; for (const id in artMap()) { const lv = artLv(id); if (lv > 0 && ART_BY[id]) { m[id] = lv; n++; } }
   return n ? m : null;
 }
-function artRoundSet() { if (S.replay) return; if (S.net) { const A = S.net.art, me = ME(), op = me === 'a' ? 'e' : 'a'; S.art = A ? A[me] || {} : null; S.artSide = me; S.artB = A ? A[op] || {} : null; S.artTF = S.artTF || 0; return; } /* R3.14 build 6 친선전: 두 사람의 유물 */ if (S.vu) { S.art = artNow() || (Object.keys(S.vu.art).length ? {} : null); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = S.art ? S.vu.art : null; return; } /* R3.17 build 10: 가상 유저는 자기 유물 (내 유물을 따라 하지 않는다) */ S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = !S.art || S.weak /* 잠수함 2026-12-11: 초보자 보호 봇은 유물 없음 */ ? null : S.artB && Object.keys(S.artB).length === Object.keys(S.art).length ? S.artB : artBot(S.art); }
+function artRoundSet() { if (S.replay) return; if (S.net) { const A = S.net.art, me = ME(), op = me === 'a' ? 'e' : 'a'; S.art = A ? A[me] || {} : null; S.artSide = me; S.artB = A ? A[op] || {} : null; S.artTF = S.artTF || 0; return; } /* R3.14 build 6 친선전: 두 사람의 유물 */ if (S.vu) { S.art = artNow() || (Object.keys(S.vu.art).length ? {} : null); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = S.art ? S.vu.art : null; return; } /* R3.17 build 10: 가상 유저는 자기 유물 (내 유물을 따라 하지 않는다) */ S.art = artNow(); S.artSide = ME(); S.artTF = S.artTF || 0; S.artB = !S.art || S.weak || (S.arc && S.arc.kind === 'xt') /* 확장 튜토리얼의 상대는 유물 없음 */ /* 잠수함 2026-12-11: 초보자 보호 봇은 유물 없음 */ ? null : S.artB && Object.keys(S.artB).length === Object.keys(S.art).length ? S.artB : artBot(S.art); }
 // ── 전투 효과 ──
 const artMine = u => !!S.art && (u.side === S.artSide || !!S.artB) && !u.def.castle; /* R3.12 build 7: 유물이 있는 진영 (봇도) */
 const artWin = side => !!(S.lives && S.lives[side] >= (S.maxLives || CFG.LIVES) && S.lives[side === 'a' ? 'e' : 'a'] === 1);
@@ -47588,10 +47589,10 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
     const e = F()[0]; free(); undim(); sfx('click'); if (o.go) o.go(); else if (e) e.click(); }
 
   const goFight = () => { lobbyGo(); scene('전투 시작', 1); return hit('.pt-go .bt, .pcw-bt .go.y, .u5-go', { go: () => {} }); };
-  async function xMatch(nick, foe) { /* 안내 없이 끝까지 하는 한 판: 라이프 3 · 내 덱 · 랭크 · 룬 · 유물 그대로 · 그동안은 튜토리얼이 아닌 것처럼 돈다 (TUT.on = false · TUT.free) · 이기든 지든 포기하든 다음으로 · 전적 · 보상 없음 (endMatch → TUT.xend) */
+  async function xMatch(nick, foe) { /* foe 에 공중 지후 (꿀벌 · 인공위성 …) 와 소환체는 넣지 않는다 (사거리 6칸 미만인 기본 덱은 공중을 못 때린다) · 안내 없이 끝까지 하는 한 판: 라이프 3 · 내 덱 · 랭크 · 룬 · 유물 그대로 · 그동안은 튜토리얼이 아닌 것처럼 돈다 (TUT.on = false · TUT.free) · 이기든 지든 포기하든 다음으로 · 전적 · 보상 없음 (endMatch → TUT.xend) */
     const B = document.body.classList, T = $('screen-battle').classList, a = [...new Set([...(TUT.xk === 'up' ? ['fire'] : []), ...profile.deck.filter(owned), 'fire', 'ice', 'shield', 'sword', 'assassin'])].slice(0, 5);
     wipe(); undim(); PROG.hidden = true; PROG._n = 0; T0.hidden = true; TUT.q = {}; TUT.free = true; TUT.on = false; delete document.body.dataset.tg; B.remove('tut-on', 'tut-top'); T.remove('tutorial'); viewDirty();
-    S.phase = 'idle'; newMatch({ arc: { kind: 'xt' }, lives: 3, nick, lvl: profile.level, decks: () => ({ a, e: foe.slice() }) }); if (S.phase !== 'idle') /* 점검 중이면 판이 안 열린다 */ await W('matchEnd');
+    S.phase = 'idle'; newMatch({ arc: { kind: 'xt' }, d: 3 /* 봇 난이도 3 = 추가 수입 없음 */, lives: 3, nick, lvl: profile.level, decks: () => ({ a, e: foe.slice() }) }); if (S.phase !== 'idle') /* 점검 중이면 판이 안 열린다 */ await W('matchEnd');
     TUT.free = false; TUT.on = true; leaveBattle(); B.add('tut-on'); T.add('tutorial'); T0.hidden = false; fit(); wake();
   }
 
@@ -47618,7 +47619,7 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
     await goFight(); await xFight(); leaveBattle(); stage('9');
   }
   async function xUp2() {
-    await goFight(); await xMatch('지와와 백작', ['chihua', 'kickr', 'frog', 'chicken', 'bee']); unitsGo(); scene('마무리', 1); veil(); await says([['fire', '나머지 놈들은 @네가 알아서@ 키우거라']]);
+    await goFight(); await xMatch('지와와 백작', ['chihua', 'kickr', 'frog', 'chicken', 'courier']); unitsGo(); scene('마무리', 1); veil(); await says([['fire', '나머지 놈들은 @네가 알아서@ 키우거라']]);
   }
   async function xFight() { /* 연습 전투: 화염 지후 (A+ · 필살기가 찬 채) 대 지와와 백작 · 싸우는 동안 말풍선은 저절로 넘어간다 (멈추는 것은 필살기 칸을 보여 줄 때와 「지금이다앗」 뒤뿐) · 필살기는 아무 때나 눌러도 되고, 끝까지 안 누르면 「지금이다앗」 뒤에 멈춰서 기다린다 · 그 전에는 둘 다 쓰러지지 않는다 · endMatch 를 안 부르니 기록 · 보상 없음 */
     let s = scene('연습 전투', 1); spot([], { dim: 1, fast: 1 }); stage('1');
@@ -47662,7 +47663,7 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
     s = scene('장착', 1); lock(); sfx('merge'); await s.wait(900);
   }
   async function xRune2() {
-    await goFight(); await xMatch('별 지후', ['star', 'moon', 'satj', 'coin', 'slot']); document.body.classList.add('tut-top'); runePgOpen(); scene('마무리', 1); veil(); await says([['fire', '이제 남은 별쪼가리는 @네 맘대로@ 하거라']]);
+    await goFight(); await xMatch('별 지후', ['star', 'moon', 'bow', 'tailwind', 'slot']); document.body.classList.add('tut-top'); runePgOpen(); scene('마무리', 1); veil(); await says([['fire', '이제 남은 별쪼가리는 @네 맘대로@ 하거라']]);
   }
 
   // 랭크 5 · 유물
@@ -47682,7 +47683,7 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
     scene('유물', 1); veil(); await says([['fire', '유물은 전투를 전반적으로 @편하게@ 만들어주지..']]);
   }
   async function xArt2() {
-    await cuts(['archaeo']); await goFight(); await xMatch('고고학자 지후', ['archaeo', 'skul', 'pkskul', 'necro', 'mushroom']); artOpen(); scene('마무리', 1); veil(); await says([['archaeo', '전하 그거 제가 @묻어둔건데요@'], ['fire', '수고했다']]);
+    await cuts(['archaeo']); await goFight(); await xMatch('고고학자 지후', ['archaeo', 'skul', 'cactus', 'rot', 'mushroom']); artOpen(); scene('마무리', 1); veil(); await says([['archaeo', '전하 그거 제가 @묻어둔건데요@'], ['fire', '수고했다']]);
   }
 
   const XS = { up: [xUp, xUp2], rune: [xRune, xRune2], art: [xArt, xArt2] }; /* 배우기 · 직접 한 판 (여기까지 왔으면 profile.xt.at · 껐다 켜면 한 판부터) */
