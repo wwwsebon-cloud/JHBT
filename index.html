@@ -28619,7 +28619,7 @@ function hashSeed(...parts) { let h = 2166136261 >>> 0; for (const ch of parts.j
 // R2.0 시즌 초기화: 모두 Lv.0 부터. 지후배틀(R1) 기록은 처음 한 번만 가져온다 — 골드 · 다이아 · 남은 지후 보유 · 이모티콘 · 사용한 쿠폰 · 받은 운영 우편
 // R1 모집권은 다이아로 바꿔 준다 (R1_TICKETS). 삭제된 지후 · 조각 · 가루는 돌려주지 않는다. R1 레벨 · 전적은 legacy 에 관상용으로 남긴다
 const PVW = !!window.__pv; /* R3.14 build 16 전투 미리보기 iframe */ const AI_TEST = PVW || (() => { try { return !IS_APP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]ai=1(&|$)/.test(location.search); } catch (e) { return false; } })(); // 잠수함: AI 브라우저 시험 모드 (개발 주소 + ?ai=1) — 인트로 · 로그인 · 서버 · 새 버전 확인 · 시작 팝업 · 소리 없이 바로 로비 · 프로필도 따로 (tools/aitest/ai.js)
-const AI_SND = AI_TEST && !PVW && /[?&]play=1/.test(location.search); /* ?ai=1&play=1 = 사람이 직접 해 볼 때 (소리 켬) */
+const AI_SND = AI_TEST && !PVW && /[?&]play=1/.test(location.search); /* ?ai=1&play=1 = 사람이 직접 해 볼 때 (소리 켬) */ const AI_XT = AI_SND ? +(/[?&]xt=(\d+)/.exec(location.search) || [])[1] || 0 : 0; /* + &xt=3 = 2027-01-02 의 새 계정 (계정 랭크 3 · 잠금 그대로) 으로 확장 튜토리얼 (aiXt) */ const AI_FREE = AI_SND && !AI_XT; /* 랭크 잠금 없이 */
 const SAVE_KEY = PVW ? 'rejhbt.profile.pv' : AI_TEST ? 'rejhbt.profile.ai' : 'rejhbt.profile.v1'; /* 잠수함: AI 시험 모드는 내 기록을 건드리지 않는다 */
 const R1_SAVE_KEY = 'jihooBattle2.profile.v2'; // R1 이 기기 기록 (main 칸)
 const R1_TICKETS = { boxTicket: 1000, epicTicket: 500, epicPick: 700, legendTicket: 1500, legendPick: 2000, hiddenTicket: 1500, mythicTicket: 2000, mythicPick: 2500, luckTicket: 300 }; // R1 모집권 1장 → 다이아
@@ -29369,7 +29369,7 @@ function importR1(raw) { // R1 기록 → R2 프로필 (처음 한 번)
     body: `지후배틀 기록을 가져왔어요. ● ${p.gold.toLocaleString()} · ◆ ${p.dia.toLocaleString()}${tix ? ` (모집권 ◆ ${tix.toLocaleString()} 환산 포함)` : ''}. 지후는 모두 처음부터 (기본 지후만) 시작해요. R1 기록 Lv.${p.legacy.level} · ${p.legacy.wins}승은 리더보드 명예의 전당에 남아 있어요.` }, hofMail(p.legacy.level)];
   return p;
 }
-let profile = loadProfile(); if (AI_TEST) aiSeed(profile); /* 잠수함: AI 시험 모드 */
+let profile = loadProfile(); if (AI_TEST && !AI_XT) aiSeed(profile); /* 잠수함: AI 시험 모드 */
 function save() { profile.savedAt = Date.now(); writeLocal(); queueBackup(); } // 로그인했으면 서버에도 (1.5초 모아서)
 function needOnline(msg) { if (TUT.on) return false; if (OFF.on || !navigator.onLine) { banner(msg || '🌐 온라인 연결이 필요해요'); return true; } return false; } /* 오프라인 리세마라 · 날짜 조작 방지 */
 function saveNow() { save(); if (isMember() && !ACC.kicked) backupSafe(); } /* 뽑기 · 상자 · 아이템 직후 즉시 백업 */
@@ -36829,7 +36829,7 @@ function botRanks(mine, ids, persona) { // 내 덱 랭크 (예: 3 5 4 12 1) 를 
   out._ = got.length ? Math.round(got.reduce((x, y) => x + y, 0) / got.length) : 1; /* 덱 밖 지후 (조커 변신 · 소환 · 왕자) 는 평균 */
   return out;
 }
-const enhOpen = () => !ecoOn() || !RKU_ON() || AI_SND || DEV.ts || DEV.tsHint || profile.ul !== 0 || rankOf(profile.level) >= 3 || Object.values(profile.enh || {}).some(v => v > 1); /* 지후 랭크업: 새 계정은 계정 랭크 3 부터 (이미 올려 본 계정은 안 잠근다) */
+const enhOpen = () => !ecoOn() || !RKU_ON() || AI_FREE || DEV.ts || DEV.tsHint || profile.ul !== 0 || rankOf(profile.level) >= 3 || Object.values(profile.enh || {}).some(v => v > 1); /* 지후 랭크업: 새 계정은 계정 랭크 3 부터 (이미 올려 본 계정은 안 잠근다) */
 function enhPlan(id) { /* 다음 랭크에 드는 것: sh 조각 · gold 골드 · own 그 지후 조각에서 · glow 빛나는 조각에서 (모자란 만큼 저절로 · 2027-01-01 부터) · n 화면에 보일 조각 수 · full 조각이 되는가 · ok 지금 누르면 되는가 · up 「랭크업 가능」 을 보일까 (늘 이것만 본다) */
   if (!CHARS[id] || !owned(id)) return null; const c = enhCost(id, enhLv(id)); if (!c) return null; const eco = ecoOn(), gk = eco ? GLOW_OF[CHARS[id].rarity] : '', sh = profile.shards[id] | 0, own = Math.min(sh, c.sh), glow = gk ? Math.min(profile.items[gk] | 0, c.sh - own) : 0, full = own + glow >= c.sh, ok = full && (profile.gold || 0) >= c.gold && enhOpen();
   return { sh: c.sh, gold: c.gold, own, glow, gk, n: glow ? own + glow : sh, full, ok, up: eco ? ok : full }; }
@@ -40363,8 +40363,8 @@ function u5BxDone() { const B = GR.bx, st = document.querySelector('#reveal .u5b
 // 추첨은 모두 er('rune:…') · 이 함수들은 save() 를 부르지 않는다 (화면에서 부른다)
 const rkOpen = () => { /* 룬 · 유물 · 이벤트가 열리는 랭크 = 4 · 랭크 3 에서 이미 쓰던 계정만 3 (다시 잠그지 않는다 · 한 번 정해 profile.ro 에 적는다) */ if (!RKU_ON()) return RK.OPEN; if (profile.ul === 0) return 4; if (profile.ro !== 3 && profile.ro !== 4) profile.ro = Math.max(rankOf(profile.level), profile.rkr | 0) >= RK.OPEN ? 3 : 4; return profile.ro; };
 const evModeOk = () => !RKU_ON() || DEV.ts || DEV.tsHint /* 테스터는 랭크 해금이 모두 열려 있다 */ || profile.ul !== 0 || rankOf(profile.level) >= 3; /* 일반전의 이벤트 모드: 새 계정은 랭크 3 부터 */
-const runeOpen = () => AI_SND /* 로컬에서 직접 해 볼 때는 잠금 없음 */ || DEV.ts || DEV.tsHint || rankOf(profile.level) >= rkOpen();
-const artRank = () => (ecoOn() && profile.ar5 ? 5 : rkOpen()), artOk = () => AI_SND || DEV.ts || DEV.tsHint || rankOf(profile.level) >= artRank(); /* 유물: 새 계정은 랭크 5 (profile.ar5 · 2027-01-01 에 이미 쓰던 계정은 그대로) */
+const runeOpen = () => AI_FREE /* 로컬에서 직접 해 볼 때는 잠금 없음 */ || DEV.ts || DEV.tsHint || rankOf(profile.level) >= rkOpen();
+const artRank = () => (ecoOn() && profile.ar5 ? 5 : rkOpen()), artOk = () => AI_FREE || DEV.ts || DEV.tsHint || rankOf(profile.level) >= artRank(); /* 유물: 새 계정은 랭크 5 (profile.ar5 · 2027-01-01 에 이미 쓰던 계정은 그대로) */
 const rkLockMsg = () => u2Toast(`계정 랭크 ${rkOpen()} 부터 열려요`); /* R4.1 build 2: 룬 · 유물 · 이벤트 */
 
 const runeCap = () => 6; /* R4.1 build 2: 처음 연 날 불멸까지 막던 것 삭제 */ const runeFull = (n = 1) => profile.rune.inv.length + n > RUNE.INV; /* 보관함이 꽉 차면 별을 부를 수 없다 */
@@ -47713,7 +47713,7 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
     st() { /* 시험 (tools/aitest/tut-test.js) 이 읽는 지금 장면 · 화면 px */ const t = TG.tap, k = $('tutSkip'), b = T0.querySelector('.btn'), R = e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sg = TG.sign && TG.sign(); return { id: TG.id, ch: PROG.hidden ? 0 : TG.ch, talk: !!TUT.adv, rdy: !!TUT.adv && (NX.classList.contains('on') || !!b), tapAt: b ? R(b) : null, skip: k && k.getClientRects().length ? R(k) : null, act: sg ? { k: 'sign', a: px([sg.r[0] + sg.r[2] * .16, sg.r[1] + sg.r[3] / 2]), b: px([sg.r[0] + sg.r[2] * .84, sg.r[1] + sg.r[3] / 2]) } : !t ? null : t.kind === 'tap' ? { k: 'tap', a: px(t.a()) } : t.st() === 1 ? { k: 'tap', a: px(t.b()) } : t.st() === 0 ? { k: 'drag', a: px(t.a()), b: px(t.b()) } : null, spots: spBox().map(r => r.map(v => v * TG.k)) }; },
     // ═ 확장 튜토리얼: 무엇을 보여 줄까 · 언제
     xnext() { if (!ecoOn() || !rkoOn() || DEV.ts || DEV.tsHint) return ''; const X = profile.xt || {}, R = profile.rune; if (X.up !== 2 && rankOf(profile.level) >= 3) return 'up'; if (X.rune !== 2 && runeOpen() && (X.rune || !R.inv.length)) return 'rune'; if (X.art !== 2 && artOk() && (X.art || !Object.values(profile.art || {}).some(n => n > 0))) return 'art'; return ''; }, /* 이미 룬 · 유물을 쓰는 계정에는 그 칸이 안 나온다 */
-    xtick() { /* 1초마다: 로비가 조용하면 · 접속 한 번에 하나 (계정 랭크가 오르면 바로 다음 것) */ if (this.on || this.g || profile.obNew) return; const k = this.xnext(); if (!k || (XT.r && rankOf(profile.level) <= XT.r) || !skinAdIdle()) { XT.n = 0; return; } if (++XT.n > 1) this.short(k); },
+    xtick() { /* 1초마다: 로비가 조용하면 · 접속 한 번에 하나 (계정 랭크가 오르면 바로 다음 것) */ if (this.on || this.g || profile.obNew) return; const k = this.xnext(); if (!k || (XT.r && rankOf(profile.level) <= XT.r) || !(AI_XT ? lobbyOn() && S.phase === 'idle' && !RKO.on && !document.querySelector('.modal.show') : skinAdIdle())) { XT.n = 0; return; } if (++XT.n > 1) this.short(k); },
     short(k) { if (!XS[k] || this.on || this.g || S.net || !rkoOn()) return false; const X = profile.xt || (profile.xt = {}); XT.r = rankOf(profile.level); XT.n = 0; if (!X[k]) { X[k] = 1; if (k === 'up') { alWhy('확장 튜토리얼'); xgGive(3); xFill(true); } else if (k === 'art') { alWhy('확장 튜토리얼'); profile.items.pickaxe = (profile.items.pickaxe | 0) + 3; } save(); renderMoney(); } TG.steps = XS[k][1]; begin(XS[k][0], k); return true; }, /* 재료는 시작할 때 한 번 (건너뛰어도 남는다) */
     start() {
       if (this.on || S.net) return; begin(tutScript);
@@ -51709,9 +51709,13 @@ window.__u2 = true; // 새 로비 준비 끝 (그 전에 부른 show 는 기존 
 $('btnStart').addEventListener('click', () => { const n = $('nickInput').value.trim(); if (!n) return banner('닉네임을 넣어 주세요'); profile.nick = n.slice(0, 12); save(); renderLobby(); show('lobby'); setTimeout(updCheck, 400); }); // 처음 시작: 인트로 만화 → 업데이트 보상 (updCheck 가 본다)
 // 오늘 접속 · 출석은 접속을 마친 뒤 dayOpen() 에서
 function aiSeed(p) { if (!p.nick) p.nick = 'AI시험'; p.comic = true; p.owned = p.owned || {}; for (const id of Object.keys(CHARS)) if (!(p.owned[id] > 0)) p.owned[id] = 1; } // 잠수함: AI 시험 모드 프로필 (닉네임 · 만화 본 것으로 · 모든 지후 해금)
+function aiXt() { /* 잠수함: 확장 튜토리얼을 직접 해 볼 때 (?ai=1&play=1&xt=<계정 랭크>) — 켤 때마다 새 계정 · &keep=1 이면 이어서 · xt=3 랭크업 · 4 룬 · 5 유물 · 2 면 이겨서 랭크 3 이 되는 것부터 */
+  ST.ok = true; ST.off = Date.parse('2027-01-02T12:00:00+09:00') - Date.now(); if (/[?&]keep=1/.test(location.search) && profile.xtT) return;
+  const r = clamp(AI_XT, 1, 30); profile = normProfile(null); const p = profile, st = k => RKU.START.filter(id => CHARS[id].rarity === k); Object.assign(p, { nick: '시험유저', comic: true, tut: 1, tutRw: 1, tutPull: 1, obNew: 0, e7Pop: 0, ul: 0, wins: 20, losses: 15, xtT: 1 });
+  [st('legend')[0], ...st('epic').slice(0, 2), ...RKU.TRARE.slice(0, 4)].forEach(id => { p.owned[id] = 1; }); p.tro = rkTro(r); troSync(); p.rkr = r; ecoFlip(); p.ar5 = 1; p.mail = []; rkSum(1, r).forEach(g => rwGive(g, [])); xgGive(Math.min(3, r)); if (r >= 4) { p.xt = { up: 2, ...(r >= 5 ? { rune: 2 } : {}) }; p.enh = { fire: 2 }; } save(); }
 function aiBoot() { // 잠수함: AI 시험 모드 — 스튜디오 로고 · 부팅 화면 없이 바로 로비 · 준비되면 window.__aiReady
   window.__b4go = Date.now(); for (const id of ['studio', 'boot']) { const e = document.getElementById(id); if (e) e.remove(); }
-  if ($('comic')) $('comic').hidden = true; renderLobby(); show('lobby');
+  if ($('comic')) $('comic').hidden = true; if (AI_XT) aiXt(); renderLobby(); show('lobby');
   setTimeout(() => { window.__aiReady = true; document.documentElement.dataset.ai = 'ready'; }, 0); if (/[?&]t3=1/.test(location.search)) setTimeout(t3Open, 50); else if (/[?&]t3=fix/.test(location.search)) setTimeout(t3Start, 50); /* 3:3 시험: 1 = 매칭 · 밴픽부터 · fix = 고정 픽으로 바로 배치 */
 }
 addEventListener('load', () => fnHit('load')); /* ui5 숫자 세기: 첫 로딩 끝 */
