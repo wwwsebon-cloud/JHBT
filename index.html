@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="18"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="19"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -28705,14 +28705,14 @@ const RKU = {
 const RKO = { on: false, q: [], end: 0 }; /* 랭크 보상 화면 (#rkO) 의 상태 */
 const RKU_GO = 1; /* 공개 스위치: 1 = 모두에게 (R4.10 build 4 부터 켜짐 · 다시 0 으로 내리면 켜져 있던 동안 시작한 새 계정의 지후도 모두 열린다) */
 const RKU_ON = () => (AI_TEST && /[?&]rku=([01])(&|$)/.test(location.search) ? RegExp.$1 === '1' : RKU_GO === 1); /* 개발 주소 ?ai=1&rku=0 이면 꺼진 모습 */
-// ═════════ 2027-01-01 뽑기 값 · 보상 개편 (R4.11 build 14 · 설계 docs/superpowers/specs/2026-12-28-pull-economy-design.md) ═════════
+// ═════════ 2026-12-28 뽑기 값 · 보상 개편 (R4.11 build 14 · 설계 docs/superpowers/specs/2026-12-28-pull-economy-design.md) ═════════
 // 새 값을 쓰는 곳은 ecoOn() 하나만 본다 · ecoFlip() 이 계정마다 한 번 켠다 (그때 랭크를 적어 두고 → 지난 랭크 다이아를 우편으로) · 값이 걸린 버튼은 맨 앞에서 부르고, true 면 (= 방금 바뀜) 아무것도 쓰지 않고 다시 그린다
-const ECO = { T: Date.parse('2027-01-01T00:00:00+09:00'), P1: 300, P10: 3000, CU: 600, CUT: 300, ENH: [5000, 15000, 25000, 40000] };
+const ECO = { T: Date.parse('2026-12-28T00:00:00+09:00') /* 1월 1일 → 12월 28일로 당김 */, P1: 250, P10: 2500, CU: 500, CUT: 250, ENH: [5000, 15000, 25000, 40000] };
 const ecoOn = () => profile.eco === 1;
 function ecoFlip() { if (PVW || ecoOn() || !dayReady() || tNow() < ECO.T) return false; const o = {}; for (const [id, v] of Object.entries(profile.enh || {})) if (v > 1) o[id] = v; profile.enhOld = o; ecoRankMail(); profile.ar5 = profile.ul === 0 && rankOf(profile.level) < rkOpen() ? 1 : 0; /* 유물을 아직 못 연 새 계정만 랭크 5 */ profile.eco = 1; save(); return true; }
 function ecoRankMail() { /* 이미 받은 랭크업 다이아만큼 한 번 더 (아직 랭크 보상을 안 받은 옛 계정은 rkBack 이 처음부터 2배로 준다) */ const r = profile.rkr | 0; let d = 0; if (RKU_ON()) for (let k = 2; k <= r; k++) rkGift0(k).forEach(g => { if (g.kind === 'diamonds') d += g.amount; }); if (d) addMail({ id: 'eco-rank', icon: '🏆', title: '랭크 보상 추가', body: '랭크업 다이아가 2배가 됐어요.', rewards: [{ kind: 'diamonds', amount: d }] }); return d; }
 function ecoTick() { if (ecoOn() || tNow() < ECO.T || !skinAdIdle()) return; if (ecoFlip()) u2Render(); }
-const ecoNote = () => (ecoOn() || tNow() >= ECO.T ? '' : '1월 1일부터 10회 ◆3,000');
+const ecoNote = () => ''; /* 예고 끝 (개편 적용) */
 const ITEMS = { // 가방 (profile.items · normProfile 이 보므로 프로필 불러오기보다 먼저) · use: 뽑기 화면에서 바로 쓸 수 있는 것
   pull10: { icon: '🎟', name: '10회 뽑기권', desc: '다이아 없이 뽑기 10회', use: true },
   boxLow: { icon: '📦', name: '하급 지후 상자', desc: '일반 지후 3기 + 희귀 지후 1기 (이미 있으면 조각)', use: true }, // 지후의 탑 보상 (R2.7.2)
@@ -42076,7 +42076,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 효과음 전면 교체 · 1월 1일 모집 값 변경', build: [1, 18], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '1월 1일 모집 값 변경', s: '10회 ◆3,000 · 보상 증가' }], sections: [
+  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 효과음 전면 교체 · 모집 값 변경', build: [1, 19], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '모집 값 변경', s: '10회 ◆2,500 · 보상 증가' }], sections: [
     { k: 'rank', items: [
       { id: 'nuke', t: '방독면', s: '새 고유능력' },
       { id: 'tailwind', t: '맞바람', s: '새 고유능력' },
@@ -42085,16 +42085,16 @@ const PATCH_NOTES = [
     { k: 'system', items: [
       { tag: 'new', t: '랭크 31~50 메달', s: '석영 · 플래티넘 · 운석 · 오팔' },
       { tag: 'chg', t: '랭크 17부터 필요 트로피 증가', s: '랭크 30 2,166 → 3,525 · 최고 랭크 50' },
-      { tag: 'chg', t: '모집 값', s: '1월 1일부터 · 1회 ◆100 → 300 · 10회 1,000 → 3,000' },
-      { tag: 'chg', t: '커스텀 픽업 값 · Lite 패키지', s: '1월 1일부터 · 1회 ◆200 → 600 · 하루 한 번' },
-      { tag: 'chg', t: '지후 랭크업 골드', s: '1월 1일부터 · SS까지 22,500 → 45,000' },
+      { tag: 'chg', t: '모집 값', s: '1회 ◆100 → 250 · 10회 1,000 → 2,500' },
+      { tag: 'chg', t: '커스텀 픽업 값 · Lite 패키지', s: '1회 ◆200 → 500 · Lite 하루 한 번' },
+      { tag: 'chg', t: '지후 랭크업 골드', s: 'SS까지 22,500 → 45,000' },
       { tag: 'new', t: '시즌 패스 빛나는 전설조각 45개', s: '12월 30일 시즌 6부터' },
-      { tag: 'new', t: '빛나는 조각 퀘스트', s: '1월 1일부터 · 매일 · 매주' },
-      { tag: 'new', t: '칭호 · 컬렉션 · 테두리 조각 보상', s: '1월 1일부터 · 업적 다이아도 증가' },
-      { tag: 'up', t: '계정 랭크업 다이아 2배', s: '1월 1일부터 · 지난 랭크는 우편으로' },
-      { tag: 'up', t: '랭크업에 빛나는 조각 자동 사용', s: '1월 1일부터 · 모자란 만큼만' },
-      { tag: 'new', t: '랭크업 · 룬 · 유물 튜토리얼', s: '1월 1일부터 · 랭크 3 · 4 · 5' },
-      { tag: 'chg', t: '새 유저 유물 해금', s: '1월 1일부터 · 랭크 4 → 5' },
+      { tag: 'new', t: '빛나는 조각 퀘스트', s: '매일 · 매주' },
+      { tag: 'new', t: '칭호 · 컬렉션 · 테두리 조각 보상', s: '업적 다이아도 증가' },
+      { tag: 'up', t: '계정 랭크업 다이아 2배', s: '지난 랭크는 우편으로' },
+      { tag: 'up', t: '랭크업에 빛나는 조각 자동 사용', s: '모자란 만큼만' },
+      { tag: 'new', t: '랭크업 · 룬 · 유물 튜토리얼', s: '랭크 3 · 4 · 5' },
+      { tag: 'chg', t: '새 유저 유물 해금', s: '랭크 4 → 5' },
       { tag: 'chg', t: '필살기 있는 63종 랭크 순서', s: 'A+ 필살기 · S 능력치 · SS 고유능력 · SSS 능력치' },
       { tag: 'up', t: '필살기 49종 쿨타임 감소', s: '지후마다 다름' },
       { tag: 'new', t: '효과음 전면 교체', s: '전투 · 필살기 · 모집 · 버튼 모두' },
@@ -47807,7 +47807,7 @@ $('btnResOk').addEventListener('click', () => { const b = resBack; resBack = nul
     const got = sendReward(); finish(); if (got && profile.nick) banner('🎁 튜토리얼 보상을 받았어요');
   }
 
-  // ═ 확장 튜토리얼 (2027-01-01 부터 · 랭크 3 랭크업과 필살기 · 랭크 4 룬 · 랭크 5 유물)
+  // ═ 확장 튜토리얼 (R4.11 build 19 부터 바로 · 랭크 3 랭크업과 필살기 · 랭크 4 룬 · 랭크 5 유물)
   // ⚠️ 길되 불친절하게 · 과하지 않게 (사용자 · 2026-12-28): 길이는 직접 하는 것으로 (랭크마다 끝에 안내 없는 한 판 xMatch) · 그림은 첫 튜토리얼처럼 말의 내용을 보여 주는 것만 (지후 · 물건이 나타나고 · 한 번 움직이거나 커지고 · 사라진다) · 말하는 사람은 말풍선에 이미 있으니 또 그리지 않는다 · 빛줄기 · 터짐 · 도장 · 물음표 · 번쩍임 · 계속 흔들림은 넣지 않는다
   // 대사는 사용자가 쓴 대본 그대로 (docs/superpowers/specs/2026-12-28-tutorial-expansion-design.md 「대본」 · 맞춤법도 고치지 않는다)
   // profile.xt { up, rune, art } = 1 시작함 (재료를 줬다) · 2 끝남 또는 건너뜀
