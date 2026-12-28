@@ -5,7 +5,7 @@ const mode = process.argv[2] || 'rule';
 let fail = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 // 시각은 서버 시각 보정값 (ST.off) 으로 옮긴다 · 모든 지후를 가진 프로필에서 필요한 것만 뺀다
-const PREP = `(() => { window.at = t => { ST.off = Date.parse(t) - Date.now(); ST.ok = true; }; profile.rent = rentNorm(null); })()`;
+const PREP = `(() => { window.at = t => { ST.off = Date.parse(t) - Date.now(); ST.ok = true; }; profile.rent = rentNorm(null); profile.tro = rkTro(10); troSync(); /* 지후가 다 열린 랭크 (하던 계정도 랭크로 잠긴다 · build 28) */ })()`;
 
 const T = {
   async ult(g) {

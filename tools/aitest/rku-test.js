@@ -35,7 +35,7 @@ const T = {
     ok(JSON.stringify(r.mv) === JSON.stringify([7, 7, 7, 7, 7, 7, 7, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4]), `사용자가 옮긴 21종 (${r.mv})`);
     ok(r.noRole.length === 0, '랭크가 안 정해진 지후 없음');
     ok(r.newAcc === 0 && r.oldPull === 1 && r.oldWin === 1 && r.oldTut === 1 && r.kept0 === 0 && r.kept1 === 1, 'normProfile: 새 기록 0 · 모집하거나 판을 하거나 튜토리얼을 한 기록 1 · 한 번 정한 값은 그대로');
-    ok(r.poolNew === 46 && r.poolOld === 174, `랭크 1: 새 계정 46 · 기존 계정 174 (${r.poolNew} · ${r.poolOld})`);
+    ok(r.poolNew === 46 && r.poolOld === 46, `랭크 1: 새 계정도 기존 계정도 46 (${r.poolNew} · ${r.poolOld})`);
     ok(r.at.join() === '65,90,115,133,152,174,174', `랭크 2~8 에서 열린 수 (${r.at})`);
     const o = await aiOpen({ q: 'rku=0' }); try { const x = await o.js(`(() => { ${PREP}; const p = normProfile(null), q = normProfile(Object.assign(freshProfile(), { pulls: 5 })); rkAcc(0, 0); return { key: 'ul' in p || 'ul' in q, n: ulPool('legend').length + ulPool('epic').length + ulPool('rare').length + ulPool('common').length }; })()`); ok(!x.key && x.n === 174, `스위치를 끄면 새 칸도 없고 모두 열림 (${JSON.stringify(x)})`); } finally { o.close(); }
   },
@@ -58,10 +58,12 @@ const T = {
         '이벤트 전설': () => { evGive({ legend: 80 }); },
       };
       for (const k in W) { try { out[k] = await run(k, 0, 10, W[k]); out[k].old = (await run(k, 1, 10, W[k])).max; } catch (e) { out[k] = { n: 0, max: 'err ' + e.message }; } }
+      rkAcc(1, 10); ensureDaily(); profile.daily.shop.offers = [{ id: 'z1', charId: 'nuke', rarity: 'legend', disc: 0, sold: false }, { id: 'z2', charId: 'nuke', rarity: 'legend', disc: 0, sold: true }]; ensureDaily(); profile.cuPick = pubIds().filter(i => CHARS[i].rarity === 'legend').slice(0, 5); const cu5 = profile.cuPick.every(i => ulRank(i) <= 2); profile.rent.pu = { id: 'nuke', n: 0, t0: tNow() - 1000 }; const keep = { of: profile.daily.shop.offers.map(o => ulRank(o.charId)), cu: !!cuPick() === cu5, rt: rentPuId() }; profile.rent.pu = null; profile.cuPick = null; delete profile.daily; out.keep0 = keep;
       grantChar = G; rkAcc(0, 10); profile.items.legendPick = 1; useItem('legendPick'); const pick = [...document.querySelectorAll('#pickGrid [data-pick]')].map(b => b.dataset.pick); closeModal('pickModal');
       rkAcc(0, 10); ST.off = Date.parse('2027-01-08T19:00:00+09:00') - Date.now(); ST.ok = true; const can = rentCan('nuke'); ST.off = Date.parse('2026-12-26T12:00:00+09:00') - Date.now(); const nw = puNew().concat(puGrpE('nw')).map(ulRank), rent = rnList().map(ulRank).concat(rentPicks().map(ulRank)), see0 = { nuke: seeId('nuke'), lament: seeId('lament') }, list = u2Sorted().filter(seeId), lt = limTxt('nuke');
       G('gift'); return { out, pick: [pick.length, Math.max(...pick.map(ulRank)), ulPool('legend').length], nw, rent: Math.max(...rent), see0, list: Math.max(...list.map(ulRank)), listN: list.filter(i => !isLim(i)).length, gift: { rank: ulRank('gift'), see: seeId('gift'), list: u2Sorted().includes('gift'), own: owned('gift') }, can, lt }; })()`);
-    for (const k in r.out) ok(r.out[k].max <= 2 && r.out[k].max >= 0 && r.out[k].n > 0 && r.out[k].old > 2, `${k}: 열린 지후만 (${JSON.stringify(r.out[k])})`);
+    { const k = r.out.keep0; delete r.out.keep0; ok(k.of[0] <= 2 && k.of[1] === 7 && k.cu && k.rt === '', `이미 걸려 있던 상점 매물 · 커스텀 · 특종 픽업도 열린 지후만 (${JSON.stringify(k)})`); }
+    for (const k in r.out) ok(r.out[k].max <= 2 && r.out[k].max >= 0 && r.out[k].n > 0 && r.out[k].old <= 2 && r.out[k].old >= 0, /* 기존 계정도 같다 */ `${k}: 열린 지후만 (${JSON.stringify(r.out[k])})`);
     ok(r.pick[0] === r.pick[2] && r.pick[1] <= 2, `선택 전설 모집권 창에는 열린 전설만 (${r.pick})`);
     ok(r.nw.every(x => x <= 2) && r.rent <= 2 && r.can === 'lim', `신규 픽업 · 대여소 (${JSON.stringify([r.nw, r.rent, r.can])})`);
     ok(r.see0.nuke === false && r.see0.lament === true && r.list <= 2 && r.listN === 65, `안 열린 지후는 도감 수 · 티어표에서 숨김 (${r.listN})`);
@@ -100,14 +102,14 @@ const T = {
       rkAcc(0, rkTro(3)); out.new3 = runeOpen(); let msg = ''; const b = u2Toast; u2Toast = t => { msg = t; }; rkLockMsg(); out.txtNew = msg; rkAcc(0, rkTro(4)); out.new4 = runeOpen(); rkAcc(1, rkTro(3)); out.old3 = runeOpen(); rkAcc(1, rkTro(2)); out.old2 = runeOpen(); rkLockMsg(); out.txtOld = msg; const up = k => { profile.tro = rkTro(k); troSync(); return runeOpen(); }; out.climb = [up(3), up(4)]; rkAcc(1, rkTro(3)); runeOpen(); out.keep = [up(2), up(3)]; u2Toast = b;
       out.tut = tutDia();
       const M = matchBase, decks = (ul, tro) => { const A = []; rkAcc(ul, tro); profile.deck = STARTERS().slice(0, 5); for (let i = 0; i < 300; i++) { profile.nbEnd = i % 3 ? 1 : 0; let c = null; matchBase = o => { c = o.deck.e.slice(); throw 'stop'; }; try { newMatch(); } catch (e) {} matchBase = M; A.push(c); } return { max: Math.max(...A.flat().map(ulRank)), len: A.every(x => x && x.length === 5), dup: A.filter(x => new Set(x).size !== 5).length, kinds: new Set(A.flat()).size }; };
-      out.bot = decks(0, rkTro(2)); out.botOld = decks(1, rkTro(2)); rkAcc(0, rkTro(2)); const x = ulSwap(['nuke', 'fire', 'gunq', 'lock', 'heal']); out.sw = { r: x.map(i => CHARS[i].rarity).join(), keep: x[1] === 'fire' && x[4] === 'heal' }; rkAcc(1, 0); const s0 = ['nuke', 'lock']; out.same = ulSwap(s0).join() === s0.join(); return out; })()`);
+      out.bot = decks(0, rkTro(2)); out.botOld = decks(1, rkTro(2)); rkAcc(0, rkTro(2)); const x = ulSwap(['nuke', 'fire', 'gunq', 'lock', 'heal']); out.sw = { r: x.map(i => CHARS[i].rarity).join(), keep: x[1] === 'fire' && x[4] === 'heal' }; rkAcc(1, rkTro(7)); const s0 = ['nuke', 'lock']; out.same = ulSwap(s0).join() === s0.join(); return out; })()`);
     ok(r.ev.r2[0] === 0 && r.ev.r3[0] > 0 && r.ev.old[0] > 0, `이벤트 모드: 새 계정 랭크 2 에서 0 · 랭크 3 과 기존 계정은 나옴 (${JSON.stringify(r.ev)})`);
     ok(r.ev.r2[1] === false && r.ev.r3[1] === true, '랭크 3 전에는 모드 룰렛도 없음');
     ok(!r.new3 && r.new4 && r.old3 && !r.old2, '룬: 랭크 4 · 랭크 3 에서 이미 쓰던 계정은 그대로'); ok(r.climb.join() === 'false,true' && r.keep.join() === 'false,true', `랭크 2 이던 기존 계정은 4 에서 · 3 이던 계정은 내려갔다 와도 3 (${r.climb} / ${r.keep})`);
     ok(/랭크 4 /.test(r.txtNew) && /랭크 4 /.test(r.txtOld), `잠금 글 (${r.txtNew} / ${r.txtOld})`);
     ok(r.tut === 1000, `튜토리얼 다이아 (${r.tut})`);
     ok(r.bot.max <= 2 && r.bot.dup === 0 && r.bot.len && r.bot.kinds > 20, `랭크 2 새 계정의 봇 덱 300판 (${JSON.stringify(r.bot)})`);
-    ok(r.botOld.max === 7 && r.botOld.len, `기존 계정의 봇 덱은 그대로 (${JSON.stringify(r.botOld)})`);
+    ok(r.botOld.max <= 2 && r.botOld.len, `기존 계정의 봇 덱도 열린 지후만 (${JSON.stringify(r.botOld)})`);
     ok(r.sw.r === 'legend,common,legend,epic,rare' && r.sw.keep && r.same, '바꿀 때 등급은 같게 · 열린 지후는 그대로');
     for (const [sz, q] of [['412x915', 'rku=1&pt=1'], ['1280x720', 'rku=1']]) { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try {
       const m = await o.js(`(async () => { ${PREP}; const W = ms => new Promise(f => setTimeout(f, ms)), see = async (ul, k) => { rkAcc(ul, rkTro(k)); UI2.st.tab = 'battle'; u2Set({ ptm: true }); await W(350); const t = $('ui2').innerText.replace(/\\s+/g, ' '); u2Set({ ptm: false }); return { inc: /이벤트 포함/.test(t), lk: /이벤트 랭크 3/.test(t) }; }; return { n2: await see(0, 2), n3: await see(0, 3), o1: await see(1, 1) }; })()`);
