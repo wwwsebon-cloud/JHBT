@@ -138,7 +138,7 @@ ${nav('news')}
     <summary><span class="nw-v">${esc(n.vShow)}</span><span class="nw-t">${esc(n.title)}</span><span class="nw-d">${esc(n.date)}</span></summary>
     <div class="nw-b">
       ${n.hl.length ? `<ul class="nw-hl">${n.hl.map(h => `<li><b>${esc(h.t)}</b>${h.s ? `<small>${esc(h.s)}</small>` : ''}</li>`).join('')}</ul>` : ''}
-      ${n.sections.map(s => `<section><h3>${esc(s.label)}</h3><ul>${s.items.map(it => newsItem(it, by, esc, pic)).join('')}</ul></section>`).join('')}
+      ${n.sections.map((s, i, A) => `${s.b && (!i || A[i - 1].b !== s.b) ? `<h3 class="nw-bd">build ${s.b}</h3>` : ''}<section><h3>${esc(s.label)}</h3><ul>${s.items.map(it => newsItem(it, by, esc, pic)).join('')}</ul></section>`).join('')}
     </div>
   </details>`).join('\n  ')}
   </div>

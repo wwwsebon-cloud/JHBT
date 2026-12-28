@@ -250,7 +250,7 @@ function apply(req) { // req: { sha, id, edits: [{start,end,old,new,insert?,tabl
     const pa = s.indexOf('const PATCH_NOTES = ['); if (pa < 0) throw new Error('PATCH_NOTES 를 못 찾았어요');
     const nl = nlOf(s, pa), first = s.indexOf(nl, pa) + nl.length;
     const itemL = items.map(n => `      { id: '${q(n.id || req.id)}', name: '${q(n.name || name)}', tag: '${['buff', 'nerf', 'adjust', 'rework', 'fix', 'new', 'system'].includes(n.tag) ? n.tag : 'adjust'}', desc: '${q(n.desc)}' },`);
-    const topNew = /^  \{ v: '[^']+'[^\n]*\bhl: \[/.test(s.slice(first, first + 600)); /* R3.13 새 형식: 하루 한 항목 · 같은 칸을 최종 결과로 고친다 */
+    const topNew = /^  \{ v: '[^']+'[^\n]*\bhl: \[/.test(s.slice(first, first + 600)); /* R3.13 새 형식: 하루 한 항목 · 줄마다 b = 나온 build */
     if (req.mode === 'build' && topNew) {
       const top = /^  \{ v: '([^']+)'/.exec(s.slice(first, first + 100));
       if (top[1] !== meta.version) throw new Error(`맨 위 패치노트 (${top[1]}) 가 지금 버전 (${meta.version}) 과 달라요 — 새 버전으로 고르세요`);
@@ -258,13 +258,8 @@ function apply(req) { // req: { sha, id, edits: [{start,end,old,new,insert?,tabl
       blk = blk.replace(/build: \[(\d+), \d+\]/, (m, a) => `build: [${a}, ${meta.build}]`);
       for (const n of items) {
         const id = n.id || req.id, d = pnCh(n);
-        if (!d) { blk = pnSecAdd(blk, 'system', `      { tag: '${n.tag === 'new' ? 'new' : 'chg'}', t: '${q(name + ' ' + pnTxt(n.desc))}' },`, nl); continue; }
-        const L = blk.split(nl), k = L.findIndex(x => x.startsWith(`      { id: '${id}', ch: `));
-        if (k >= 0) { /* 같은 지후: 같은 항목이면 처음 값 → 마지막 값 · 아니면 칩을 더한다 */
-          const ch = JSON.parse(L[k].slice(L[k].indexOf('ch: ') + 4, L[k].lastIndexOf(' },')).replace(/'/g, '"')), o = ch.find(c => c[1] === d[1]);
-          if (o) { o[2] = `${String(o[2]).split('→')[0].trim()} → ${String(d[2]).split('→').pop().trim()}`; o[0] = d[0]; } else ch.push(d);
-          L[k] = `      { id: '${id}', ch: [${ch.map(c => `['${c[0]}', '${q(c[1])}', '${q(c[2])}']`).join(', ')}] },`; blk = L.join(nl);
-        } else blk = pnSecAdd(blk, 'balance', `      { id: '${id}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`, nl);
+        if (!d) { blk = pnSecAdd(blk, 'system', `      { b: ${meta.build}, tag: '${n.tag === 'new' ? 'new' : 'chg'}', t: '${q(name + ' ' + pnTxt(n.desc))}' },`, nl); continue; }
+        blk = pnSecAdd(blk, 'balance', `      { b: ${meta.build}, id: '${id}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`, nl); /* build 마다 따로 적는다 (R4.11 build 23) */
       }
       s = s.slice(0, first) + blk + s.slice(end);
     } else if (req.mode === 'build') {
@@ -275,8 +270,8 @@ function apply(req) { // req: { sha, id, edits: [{start,end,old,new,insert?,tabl
     } else {
       meta.version = bumpVer(meta.version); meta.build = 1;
       const title = q(req.title || `${name} 밸런스`);
-      const bal = items.filter(n => pnCh(n)).map(n => { const d = pnCh(n); return `      { id: '${q(n.id || req.id)}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`; });
-      const sys = items.filter(n => !pnCh(n)).map(n => `      { tag: '${n.tag === 'new' ? 'new' : 'chg'}', t: '${q(name + ' ' + pnTxt(n.desc))}' },`);
+      const bal = items.filter(n => pnCh(n)).map(n => { const d = pnCh(n); return `      { b: 1, id: '${q(n.id || req.id)}', ch: [['${d[0]}', '${q(d[1])}', '${q(d[2])}']] },`; });
+      const sys = items.filter(n => !pnCh(n)).map(n => `      { b: 1, tag: '${n.tag === 'new' ? 'new' : 'chg'}', t: '${q(name + ' ' + pnTxt(n.desc))}' },`);
       s = s.slice(0, first) + [`  { v: '${meta.version}', date: '${todayKST()}', title: '${title}', build: [1, 1], hl: [{ t: '${title}' }], sections: [`, ...(sys.length ? [`    { k: 'system', items: [`, ...sys, '    ] },'] : []), ...(bal.length ? [`    { k: 'balance', items: [`, ...bal, '    ] },'] : []), '  ] },'].join(nl) + nl + s.slice(first); /* R3.13 새 형식 */
     }
     s = s.replace(/<meta name="jihoo-version" content="[^"]+"><meta name="jihoo-build" content="\d+">/, `<meta name="jihoo-version" content="${meta.version}"><meta name="jihoo-build" content="${meta.build}">`);

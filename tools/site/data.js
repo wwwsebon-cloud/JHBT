@@ -22,11 +22,18 @@ function toDex(raw) {
 const verNum = v => String(v).replace(/^R/, '').split('.').map(Number);
 const verCmp = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (y[i] || 0) - (x[i] || 0); if (d) return d; } return 0; };
 
+// 줄마다 b (나온 build) 가 있으면 새 build 부터 나눈다 (R4.11 build 23~ · 게임의 pnxBlds 와 같게)
+function byBuild(n) {
+  const L = (n.sections || []).filter(s => s.items && s.items.length); if (!L.some(s => s.items.some(it => it.b))) return L;
+  const B = it => it.b || (n.build || [1])[0];
+  return [...new Set(L.flatMap(s => s.items.map(B)))].sort((x, y) => y - x).flatMap(b => L.map(s => ({ ...s, b, items: s.items.filter(it => B(it) === b) })).filter(s => s.items.length));
+}
+
 function toNews(raw) {
   return raw.notes.map(n => ({
     v: n.v, vShow: 'v' + String(n.v).replace(/^R/, ''), date: n.date, title: plain(n.title),
     hl: (n.hl || []).map(h => ({ t: plain(h.t), s: plain(h.s) })),
-    sections: (n.sections || []).filter(s => s.items && s.items.length).map(s => ({ k: s.k, label: SECTION_KO[s.k] || plain(s.title) || s.k, items: s.items })),
+    sections: byBuild(n).map(s => ({ ...(s.b ? { b: s.b } : {}), k: s.k, label: SECTION_KO[s.k] || plain(s.title) || s.k, items: s.items })),
   })).sort((a, b) => verCmp(a.v, b.v));
 }
 
