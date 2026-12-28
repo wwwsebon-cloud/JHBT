@@ -4,6 +4,13 @@
 - 소리 하나를 바꿀 때는 `tools/sfx/build.py` 의 `R` 표 한 줄 (어떤 원본을 어디서 잘라 겹치는지) 만 고친다. 크기는 저절로 맞춰지고 게임 안 비율은 `SFX` 의 `vol`.
 - 코드로 만든 소리 (oscillator · 잡음) 로 되돌리지 않는다 (사용자: AI 티가 난다).
 
+- **취향 (사용자)**: 캐주얼하고 모던하게 = 둥근 말렛 · 거품 · 짧은 통 소리. 바탕은 Dustyroom 묶음 (`DM-CGS-번호`) · 승패는 스틸 드럼 + 피치카토. 묵직한 영화 같은 타격 · 8비트는 아니다.
+
+## 누르는 소리 (`TAP` · 버튼마다 넣지 않는다)
+- 화면의 누를 수 있는 것은 `tapKind` 가 저절로 가려서 난다: 닫기 · 뒤로 `tap_back` · 탭 `tap_tab` · 시작 버튼 `tap_go` · 나머지 `click`. 전장 칸과 지후는 뺀다 (배치 소리가 따로).
+- 누른 순간에 나고, 손가락으로 넘기는 목록 안에서는 뗄 때 난다 (넘기려고 댄 것에는 안 나게). 코드의 `sfx('click')` 은 방금 난 누르는 소리와 겹치면 건너뛴다.
+- 「전투 개시」 는 글씨가 찍히는 순간 (`r3Snd` · 글씨의 `animationstart` 부터 잰다).
+
 ## 늦지 않게 (사용자 · 재생 지연이 거의 없게)
 - 로딩이 끝날 때 `sfxLoad` 가 모두 받아 풀어 둔다 · 첫 터치 · 키에 `sfxWake` 가 소리 장치를 켠다.
 - 파일 앞의 무음 (mp3 는 25ms 안팎이 붙는다) 은 `buf.off` 만큼 건너뛴다 · 타격음은 `pre` 로 가장 큰 순간이 앞에 오게 자른다.
@@ -15,9 +22,12 @@
 |---|---|
 | interface-sounds · 50-rpg-sound-effects · 51-ui-sound-effects-buttons-switches-and-clicks · 54-casino-sound-effects-cards-dice-chips · 85-short-music-jingles · sci-fi-sounds | Kenney (kenney.nl) |
 | 100-cc0-sfx · 100-cc0-sfx-2 · 80-cc0-rpg-sfx · 75-cc0-breaking-falling-hit-sfx · 25-cc0-bang-firework-sfx · 40-cc0-water-splash-slime-sfx · 100-cc0-metal-and-wood-sfx | rubberduck |
+| **Casual Game Sounds** (dustyroom.com/free-casual-game-sounds · 페이지에 CC0) · `DM-CGS-번호` | Dustyroom |
+| 3-pop-sounds · 7-assorted-sound-effects-menu-level-up (Joth) | 각 페이지 |
+| 30-weird-cc0-sfx | rubberduck |
 | 20-sword-sound-effects-attacks-and-clashes | StarNinjas |
 | 37-hitspunches (independent.nu) · punch · swish-bamboo-stick-weapon-swhoshes | qubodup |
 | ice-breakingshattering | IgnasD |
 | swishes-sound-pack · magic-spell-sfx · win-sound-effect · spell-sounds (CC0 / OGA-BY 중 CC0 로 씀) | 각 페이지 |
 
-- **쓰지 않은 것**: gunshot-sounds (페이지는 CC0 인데 묶음 안의 글은 CC-BY 3.0) · CC-BY · GPL 묶음. 새로 받을 때도 묶음 안의 라이선스 글까지 본다.
+- **쓰지 않은 것**: Freesound (자동 검색을 막아 둔 곳) · gunshot-sounds (페이지는 CC0 인데 묶음 안의 글은 CC-BY 3.0) · CC-BY · GPL 묶음. 새로 받을 때도 묶음 안의 라이선스 글까지 본다.
