@@ -4,7 +4,7 @@ const { aiOpen } = require('./ai.js');
 (async () => {
   const g = await aiOpen(); let bad = 0; const ok = (c, n, x) => { if (!c) bad++; console.log(c ? '통과' : '실패', n, JSON.stringify(x)); };
   await g.js(`(() => { window.__set = 0; const never = () => { window.__set++; return new Promise(() => {}); }, uid = 'testuid', doc = (db, ...p) => ({ p: p.join('/') }), se = compSeason().number;
-    const row = { nickname: '일등지후', level: 30, tr: 3000, rk: 15, season: se, wins: 9, losses: 1, best: 40, tp: 900, cp: 999, pt: 50, deck: ['fire'], fav: 'fire', frame: 'none' }, docs = [{ id: 'other', data: () => row }], sdocs = [{ id: se + '_other', data: () => row }];
+    const row = { nickname: '일등지후', level: 30, tr: 3000, rk: 5015, season: se, wins: 9, losses: 1, best: 40, tp: 900, cp: 999, pt: 50, deck: ['fire'], fav: 'fire', frame: 'none' }, docs = [{ id: 'other', data: () => row }], sdocs = [{ id: se + '_other', data: () => row }];
     fbInit = async () => true; profile.nick = '시험지후'; profile.dfS = { s: se, w: 12 }; FB.on = true; FB.db = {}; FB.uid = uid; FB.auth = { currentUser: { uid, isAnonymous: false, email: '12345678@jihoo-battle.invalid' } };
     FB.sdk = { doc, setDoc: never, addDoc: never, deleteDoc: never, updateDoc: never, onSnapshot: () => () => {}, serverTimestamp: () => 0, collection: doc, query: x => x, where: () => 0, orderBy: () => 0, limit: () => 0, Timestamp: { fromMillis: x => x },
       getDocs: async q => { const d = /r2(comp|rank|dfs)$/.test(q.p) ? sdocs : docs; return { docs: d, size: 1, forEach: f => d.forEach(f) }; }, getDoc: async () => ({ exists: () => false, data: () => null }), getCountFromServer: async () => ({ data: () => ({ count: 7 }) }) }; })()`);
