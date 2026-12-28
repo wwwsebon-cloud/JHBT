@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="16"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.11"><meta name="jihoo-build" content="17"><meta name="color-scheme" content="only light"><style>:root { color-scheme:only light; }</style><!-- R4.9 build 7: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠했다 → 밝은 화면 전용 표시 --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -25268,7 +25268,7 @@ function rrAim(u, who) { const r = u.rr; if (r.shk && r.shk.el) r.shk.el.classLi
 function rrLiveFx(u, who) { /* R3.15 build 3: 실탄 이펙트 (총구 섬광 · 붉은 탄도 · 두 겹 충격파) */ if (ufxOn()) return ufLive2(u, who); const now = performance.now(); if (who !== u) FXC.beams.push({ x0: u.x, y0: u.y, x1: who.x, y1: who.y, t0: now, ms: 480, c1: 'rgba(255,40,30,.5)', w1: 26, c2: 'rgba(255,244,210,.98)', w2: 8 }); fxRing(u.x, u.y, 0.9 * CFG.CELL, 'rgba(255,220,120,.95)', 300, 8); fxRing(who.x, who.y, 2 * CFG.CELL, 'rgba(255,30,20,.95)', 650, 14); fxRing(who.x, who.y, 1 * CFG.CELL, 'rgba(255,236,170,.98)', 420, 9); }
 function rrFire(u, who, ult) { /* ult: 필살기 [규칙이고 나발이고] — 이번 칸이 실탄 · 맞으면 영구 소멸 */
   const r = u.rr, last = r.i === 5; if (ult) r.cyl[r.i] = 1; const live = r.cyl[r.i++]; rrDraw(u); if (live) { const ro = r; A.later(RR_RE, () => { if (u.alive && u.rr === ro) { rrLoad(u); if (!S.fast) dmgNum(u, '재장전', { crit: true }); } }); } /* R4.1 build 9: 실탄을 쏘면 1초 뒤 재장전 (예전: 6발을 다 쓰면) */
-  if (live) { if (!S.fast) { shake(true); sfx('death'); rrLiveFx(u, who); } if (who === u) { rrAim(u, null); instaKill(null, u, '💥 실탄!'); return; } instaKill(u, who, '💥 탕!'); if (ult) vanishUnit(who); if (last && !who.alive) ttAdd(u.side, 'thinking', true); }
+  if (live) { if (!S.fast) { shake(true); sfx('gun'); rrLiveFx(u, who); } if (who === u) { rrAim(u, null); instaKill(null, u, '💥 실탄!'); return; } instaKill(u, who, '💥 탕!'); if (ult) vanishUnit(who); if (last && !who.alive) ttAdd(u.side, 'thinking', true); }
   else if (!S.fast) { dmgNum(who, '찰칵… 공포탄', { crit: true }); if (ufxOn()) ufClick(u, who); }
   if (!u.alive) return; r.t = RR_T + (live ? RR_RE : 0);
   const toFoe = ult ? r.ph === 'self' : who === u || !!r.first; r.first = false; /* 필살기는 그 차례를 대신한다 · [선수필승] 첫 발 다음은 상대 차례 */
@@ -25841,7 +25841,7 @@ function forgeTry(side, t) {
   const p = S.place[side][t]; if (!p || p.id !== 'forge') return; const n = p.fg | 0; if (n >= FORGE_MAX) return;
   const R = S.net ? mulberry32(hashSeed(S.net.seed, 'forge', actKey(), side, String(n))) : rng, me = side === ME() && !S.fast, fx = S.fx || (S.fx = []); /* 친선전: 두 화면이 같은 결과 */
   if (R() < forgeP(n, side)) { p.fg = n + 1; forgeSync(side, p.fg); /* R3.4 build 8: 진영 공유 */ fx.push({ side, t, kind: 'merge', fg: 'ok', n: n + 1, txt: me ? `⚒ +${n + 1} 강화 성공!` : '' }); if (me) { sfx(n + 1 >= 7 ? 'gacha_legend' : 'merge'); if (n + 1 >= 5) banner(`⚒ 강화 지후 +${n + 1}!`); } return; }
-  if (R() < 0.3) { p.fg = 0; forgeSync(side, 0); /* 하나가 부서지면 모두 */ fx.push({ side, t, kind: 'drop', fg: 'break', txt: me ? '💥 검 파괴… +0' : '' }); if (me) { sfx('death'); if (n >= 3) banner(`💥 +${n} 검 파괴!`); } return; }
+  if (R() < 0.3) { p.fg = 0; forgeSync(side, 0); /* 하나가 부서지면 모두 */ fx.push({ side, t, kind: 'drop', fg: 'break', txt: me ? '💥 검 파괴… +0' : '' }); if (me) { sfx('break'); if (n >= 3) banner(`💥 +${n} 검 파괴!`); } return; }
   fx.push({ side, t, kind: 'drop', fg: 'fail', txt: me ? `강화 실패 (+${n})` : '' }); if (me) sfx('place');
 }
 function forgeHead(el, n) { if (!el) return; let b = el.querySelector('.xlv.fg'); if (!b) { b = document.createElement('span'); b.className = 'xlv fg'; el.appendChild(b); } b.textContent = '+' + n; }
@@ -28652,24 +28652,14 @@ const EMOTICONS = [
 const EMO_SHOW_MS = 3000, EMO_COOL_MS = 5000, EMO_SLOTS = 8, EMO_PRICE = 500; // 상점 매물 ◆500 (R2.10.2 · 예전 1,000)
 const emoDef = k => EMOTICONS.find(e => e.k === k) || null;
 const emoSrc = k => emoDef(k) ? `emo/${k}.${k.startsWith('gif') ? 'gif' : 'png'}` : '';
-const emoUi = { coolUntil: 0, raf: 0, audio: null, pick: -1 };
+const emoUi = { coolUntil: 0, raf: 0, pick: -1 };
 function emoImgFix(img) { // 움직이는 gif 를 못 받으면 정적 썸네일 → 그것도 안 되면 숨긴다
   const m = /emo\/(?:thumb\/)?([a-z]+_\d+)\./.exec(img.getAttribute('src') || '');
   if (m && !img.dataset.fb && /\.gif/.test(img.getAttribute('src'))) { img.dataset.fb = '1'; img.src = `emo/thumb/${m[1]}.png`; return; }
   img.style.visibility = 'hidden';
 }
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.offer.emo, .emo-card, .emo-owned, .emo-slots, .emo-sheet')) emoImgFix(t); }, true);
-function emoSound() { // 짧은 '뽁'
-  try {
-    const ctx = emoUi.audio = emoUi.audio || sfxCtx(); if (!ctx) return; // R2.16.1: 효과음과 같은 AudioContext (따로 만들면 처음 한 번 100ms 넘게 멈췄다)
-    if (ctx.state === 'suspended') ctx.resume();
-    const t = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(380, t); osc.frequency.exponentialRampToValueAtTime(1500, t + 0.05); osc.frequency.exponentialRampToValueAtTime(820, t + 0.1);
-    gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(0.28, t + 0.01); gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.14);
-  } catch (error) {}
-}
+function emoSound() { sfx('emo'); } // 짧은 '뽁'
 // ═════════ 시드 난수 (전투 · 친선전) ═════════
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rng = mulberry32(Date.now() & 0xffffffff);
@@ -30583,7 +30573,7 @@ const A = {
     return c;
   },
   later: (sec, fn, hold) => (S.timed || (S.timed = [])).push({ at: S.time + sec, fn, hold }), // hold: 끝날 때까지 라운드를 끝내지 않는다 (폭탄) // 전투 시간 기준 (두 화면이 같다 · 라운드가 끝나면 사라진다)
-  boom: (u, x, y, cells, dmg, kb) => { if (!S.fast) { fxAt('fx-boom', x, y, 650, { width: cells * 2 * CFG.CELL + 'px', height: cells * 2 * CFG.CELL + 'px' }); shake(true); } sfx('death'); // 폭발: 반경 안 적 모두
+  boom: (u, x, y, cells, dmg, kb) => { if (!S.fast) { fxAt('fx-boom', x, y, 650, { width: cells * 2 * CFG.CELL + 'px', height: cells * 2 * CFG.CELL + 'px' }); shake(true); } sfx('boom'); // 폭발: 반경 안 적 모두
     foes(u).filter(e => Math.hypot(e.x - x, e.y - y) <= cells * CFG.CELL + unitRadius(e)).forEach(e => { if (dealDamage(u, e, dmg, { skill: true, noCrit: true }) > 0) hitFx(u, e, true); if (kb && e.alive) A.knock(u, e, kb, e.x - x, e.y - y); }); }, // kb: 폭발 중심에서 밀어낸다
   portrait: (u, src) => { if (u.skin) { const k = SKINS[u.skin], n = k && k.forms && Object.keys(k.forms).find(f => u.def[f] === src); /* R3.10 build 9: 스킨은 모습을 바꾸지 않는다 · forms 에 있는 모습만 스킨 그림으로 */ src = n ? PORTRAITS[k.forms[n]] : k && k.forms && src === u.def.portrait ? k.portrait : ''; if (!src) return; } if (src) u._pic = src; /* R2.29 캔버스 */ const img = u.el && u.el.querySelector('.unit-icon img'); if (img && src) img.src = src; },
   headLv: (u, n) => { if (!u.el) return; let b = u.el.querySelector('.xlv'); if (!b) { b = document.createElement('span'); b.className = 'xlv'; u.el.appendChild(b); } b.textContent = 'LV.' + n; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); },
@@ -31622,7 +31612,7 @@ function df2Forge() { // 강화 지후 업그레이드 = 검 강화 (토큰 = �
   const cost = df2Cost('forge'); if (c.tok + 1e-9 < cost) { say(`🪙 ${cost} 이 필요해요`); return false; }
   c.tok = df2R1(c.tok - cost);
   if (rng() < forgeP(n)) { c.fg = n + 1; say(`⚒ +${n + 1} 강화 성공!`); if (!S.fast) sfx('merge'); }
-  else if (rng() < 0.3) { c.fg = 0; say('💥 검 파괴… +0'); if (!S.fast) sfx('death'); }
+  else if (rng() < 0.3) { c.fg = 0; say('💥 검 파괴… +0'); if (!S.fast) sfx('break'); }
   else { say(`강화 실패 (+${n})`); if (!S.fast) sfx('place'); }
   if ((c.fg | 0) !== n) c.ros.forEach(x => { if (x.id === 'forge' && df2Unit(x)) { const was = c.upU === x.uid; df2Reborn(x); if (was) c.upU = x.uid; } });
   if (!S.fast) { df2Render(); df2UpDraw(true); } return true;
@@ -32235,10 +32225,7 @@ function hfStop(ms, gap) { // 순간 멈춤: 친선전 · 관전 · 디펜스는
   const now = performance.now(); if (S.net || S.cw || (S.replay && S.replay.live) || S.phase !== 'combat' || now - HF.stopAt < gap) return;
   HF.stopAt = now; HF.holdTo = now + ms; S.fxHold = Math.max(S.fxHold || 0, now + ms); }
 function hfShake(a, dx, dy) { const now = performance.now(); if (now - HF.shAt < 450) return; HF.shAt = now; HF.sh = { t0: now, a, dx, dy }; } // 아주 살짝 · 0.45초에 한 번 (사용자: 흔들림이 과하다 · 2026-12-23)
-function hfThump(p) { // 묵직한 저음 (효과음 크기를 따른다)
-  if (sfxState.vol <= 0 || !inBattle()) return; const now = performance.now(); if (now - HF.thT < 80) return; HF.thT = now; const x = sfxCtx(); if (!x || x.state !== 'running') return;
-  const t = x.currentTime, o = x.createOscillator(), g = x.createGain(), D = 0.1 + 0.12 * p; o.type = 'sine'; o.frequency.setValueAtTime(130 + 50 * p, t); o.frequency.exponentialRampToValueAtTime(42, t + D);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, (0.16 + 0.34 * p) * sfxState.vol / 100), t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + D); o.connect(g).connect(x.destination); o.start(t); o.stop(t + D + 0.02); }
+function hfThump(p) { if (inBattle()) sfx('thump', 0.3 + 0.7 * p, 1.2 - 0.35 * p); } // 묵직한 저음 (센 한 방일수록 크고 낮게)
 function hfHit(src, t, d, crit) { // dealDamage 가 부른다 (지속 피해 제외)
   const k = hfK(); if (!k || !t._cv || d <= 0) return;
   let dx = src && src !== t ? t.x - src.x : (t.side === 'a' ? -1 : 1), dy = src && src !== t ? t.y - src.y : 0; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
@@ -32313,18 +32300,8 @@ function ufText(c, t, x, y, size, col, edge = '#14161d') { c.font = `800 ${size}
 function ufDebris(p, col, n, far, ms) { const L = Array.from({ length: n }, () => ({ a: Math.random() * 6.283, d: far * (0.35 + 0.65 * Math.random()), s: p.r * (0.07 + 0.13 * Math.random()), r: Math.random() * 6, v: (Math.random() - 0.5) * 9, c: Math.random() < 0.5 ? col : Math.random() < 0.5 ? '#fff' : '#1b1e27', up: p.r * Math.random() })); ufPush(ms, (c, q) => { const e = ufE.out(q); for (const o of L) { const x = p.x + Math.cos(o.a) * o.d * e, y = p.y + Math.sin(o.a) * o.d * 0.7 * e - o.up * 4 * q * (1 - q) * 1.6 + p.r * q * q; c.save(); c.translate(x, y); c.rotate(o.r + o.v * q); c.globalAlpha = 1 - q * q * q; c.fillStyle = o.c; const s = o.s * (1 - 0.5 * q); c.beginPath(); c.moveTo(-s, s * 0.8); c.lineTo(s * 1.2, 0); c.lineTo(-s * 0.4, -s); c.closePath(); c.fill(); c.restore(); } }); }
 /* ── 카메라 · 소리 ── */
 function ufZoom(p, kf, ms) { const w = $('fieldWrap'); w.style.transformOrigin = `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`; if (UFX.za) UFX.za.cancel(); UFX.za = w.animate(kf, { duration: ms, fill: 'forwards' }); const a = UFX.za; a.onfinish = () => { if (UFX.za === a && kf[kf.length - 1].scale === '1') { a.cancel(); UFX.za = null; } }; }
-function ufSnd(k) { if (sfxState.vol <= 0) return; const x = sfxCtx(); if (!x || x.state !== 'running') return; const t = x.currentTime, V = sfxState.vol / 100;
-  const no = (type, f0, f1, a, at, d, q = 1) => { const s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(); s.buffer = sfxNoise(x); s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t + at); f.frequency.exponentialRampToValueAtTime(f1, t + at + d); g.gain.setValueAtTime(0.0001, t + at); if (k === 'charge') g.gain.exponentialRampToValueAtTime(a * V, t + at + d * 0.92); else g.gain.exponentialRampToValueAtTime(a * V, t + at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + at + d); s.connect(f).connect(g).connect(x.destination); s.start(t + at); s.stop(t + at + d + 0.02); };
-  const os = (type, f0, f1, a, at, d) => { const o = x.createOscillator(), g = x.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + d); g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(a * V, t + at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + at + d); o.connect(g).connect(x.destination); o.start(t + at); o.stop(t + at + d + 0.02); };
-  if (k === 'charge') { const K = ufSpK(); no('bandpass', 260, 4200, 0.32, 0, 0.56 * K, 2.2); os('sine', 70, 260, 0.2, 0, 0.56 * K); os('triangle', 900, 700, 0.16, 0.13 * K, 0.12 * K); return; }
-  if (k === 'skill') { no('bandpass', 1400, 4200, 0.26, 0, 0.07, 1.4); os('triangle', 420, 880, 0.12, 0, 0.09); return; }
-  if (k.startsWith('sk_')) { const m = k.slice(3);
-    if (m === 'fire') { no('bandpass', 380, 1100, 0.5, 0, 0.3, 0.8); no('highpass', 3000, 5200, 0.12, 0.03, 0.18); os('sine', 120, 50, 0.4, 0, 0.18); } else if (m === 'ice') { [2350, 3140, 4180].forEach((f, i) => os('triangle', f, f * 0.98, 0.1, i * 0.028, 0.2)); no('highpass', 6500, 4200, 0.26, 0, 0.09); os('sine', 300, 110, 0.24, 0, 0.09); } else if (m === 'bolt') { [0, 0.05, 0.095].forEach(t2 => no('highpass', 5200, 1500, 0.4, t2, 0.045, 0.6)); os('sawtooth', 1500, 90, 0.13, 0, 0.13); os('sine', 140, 48, 0.42, 0, 0.17); }
-    else if (m === 'wave') { no('bandpass', 480, 2300, 0.42, 0, 0.26, 1.2); os('sine', 520, 240, 0.12, 0.04, 0.14); os('sine', 130, 62, 0.28, 0, 0.15); } else if (m === 'dark') { os('sawtooth', 210, 52, 0.2, 0, 0.34); no('lowpass', 1300, 170, 0.42, 0, 0.32); os('sine', 88, 40, 0.45, 0, 0.26); } else if (m === 'holy') { [784, 1175, 1568, 2349].forEach((f, i) => os('triangle', f, f, 0.12, i * 0.042, 0.34)); no('highpass', 7000, 5200, 0.1, 0, 0.16); }
-    else if (m === 'bullet') { [0, 0.085, 0.17].forEach((t2, i) => { const g = i === 2 ? 1.25 : 0.9; no('highpass', 6200, 1300, 0.55 * g, t2, 0.06, 0.6); no('lowpass', 2600, 240, 0.5 * g, t2, 0.13, 0.7); os('sine', 190, 46, 0.55 * g, t2, 0.12); }); [3350, 4300, 3900].forEach((f, i) => os('triangle', f, f * 0.985, 0.05, 0.34 + i * 0.075, 0.09)); } else if (m === 'pop') { os('square', 620, 1250, 0.09, 0, 0.07); os('triangle', 1250, 1880, 0.13, 0.06, 0.12); no('bandpass', 2600, 900, 0.34, 0, 0.05); } else { no('bandpass', 5200, 1200, 0.5, 0, 0.09, 0.9); no('highpass', 7000, 3000, 0.24, 0.07, 0.08); os('sine', 230, 62, 0.4, 0, 0.11); } return; }
-  if (k === 'cut') { no('highpass', 5200, 1800, 0.3, 0, 0.07, 0.8); os('sine', 260, 70, 0.36, 0, 0.1); return; }
-  os('sine', 150, 34, 0.95, 0, 0.55); os('square', 95, 40, 0.16, 0, 0.16); no('lowpass', 4200, 180, 0.6, 0, 0.42, 0.7); no('highpass', 6500, 2400, 0.42, 0, 0.07, 0.7);
-  if (k === 'buff') [523, 784, 1046, 1568].forEach((f, i) => os('triangle', f, f, 0.13, 0.08 + i * 0.055, 0.42)); if (k === 'cc') { os('square', 1250, 1180, 0.07, 0.05, 0.3); os('triangle', 2100, 1900, 0.1, 0.05, 0.26); } if (k === 'summon') os('sawtooth', 60, 130, 0.14, 0.03, 0.4); }
+function ufSnd(k) { if (k === 'charge') return sfx('uf_charge', 1, 1 / ufSpK()); if (k === 'skill' || k === 'cut') return sfx('uf_' + k);
+  if (k.startsWith('sk_')) return sfx(SFX[k] ? k : 'sk_slash'); sfx('uf_hit'); if (k !== 'hit') sfx('uf_' + k); } /* 터지는 소리 + 버프 · 방해 · 소환 */
 /* ── 필살기: 모으기 + 컷인 ── */
 function ufBegin(u, U) { const now = performance.now(), K = ufSpK(), T = UFX.CUT * K, p = ufPos(u), col = U.c || '#b04bff'; UFX.st = { u, U, col, t0: now, hit: now + T, lit: [u], end: 0 }; S.uq = u; S.fxHold = Math.max(S.fxHold || 0, now + T);
   ufSnd('charge'); if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
@@ -39910,14 +39887,10 @@ const fxUp = (p, d) => CAM.yaw === -90 ? [p.x + (flipView() ? -d : d), p.y] : [p
 // 놓은 순간을 PLC.L 에 기억하고, 전장을 새로 그릴 때마다 (renderField) 지난 시간만큼 건너뛰어 이어 그린다 → 다시 그려도 지워지지 않는다
 const PLC = { L: [], U: [] };
 const plcW = (id, side) => { const c = tokCost0(id, side); return c >= 4 ? 1 : c >= 3 ? 0.72 : c >= 2 ? 0.45 : 0.25; }; /* 비싼 지후일수록 묵직하게 */
-function plcThud(w, hi) { if (sfxState.vol <= 0) return; const x = sfxCtx(); if (!x || x.state !== 'running') return; const t = x.currentTime, V = sfxState.vol / 100, D = 0.07 + 0.1 * w;
-  { const c = x.createBufferSource(), p = x.createBiquadFilter(), q = x.createGain(); c.buffer = sfxNoise(x); p.type = 'bandpass'; p.Q.value = 0.8; p.frequency.setValueAtTime(3800 - 1200 * w, t); p.frequency.exponentialRampToValueAtTime(900, t + 0.03); q.gain.setValueAtTime((0.5 + 0.3 * w) * V, t); q.gain.exponentialRampToValueAtTime(0.0001, t + 0.035 + 0.015 * w); c.connect(p).connect(q).connect(x.destination); c.start(t); c.stop(t + 0.07); } /* 팍 */
-  const o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(320 - 110 * w, t); o.frequency.exponentialRampToValueAtTime(46, t + D); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((0.28 + 0.42 * w) * V, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + D); o.connect(g).connect(x.destination); o.start(t); o.stop(t + D + 0.02);
-  const n = x.createBufferSource(), f = x.createBiquadFilter(), h = x.createGain(); n.buffer = sfxNoise(x); f.type = 'lowpass'; f.frequency.setValueAtTime(2600 - 1300 * w, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.09); h.gain.setValueAtTime((0.16 + 0.2 * w) * V, t); h.gain.exponentialRampToValueAtTime(0.0001, t + 0.07 + 0.09 * w); n.connect(f).connect(h).connect(x.destination); n.start(t); n.stop(t + 0.2);
-  if (hi) [660, 990].forEach((q, i) => { const a = x.createOscillator(), b = x.createGain(), s = t + 0.05 + i * 0.07; a.type = 'triangle'; a.frequency.value = q; b.gain.setValueAtTime(0.0001, s); b.gain.exponentialRampToValueAtTime(0.13 * V, s + 0.006); b.gain.exponentialRampToValueAtTime(0.0001, s + 0.2); a.connect(b).connect(x.destination); a.start(s); a.stop(s + 0.22); }); }
+function plcThud(w, hi) { sfx(w >= 0.6 ? 'land_big' : 'land', 0.55 + 0.45 * w, 1.12 - 0.2 * w); if (hi) sfx('land_up'); } /* 비싼 지후일수록 크고 낮게 · 합체는 반짝 */
 function plcAdd(side, t, id, lv, kind) { const now = performance.now(), w = kind === 'move' ? 0.12 : kind === 'merge' ? Math.min(1, 0.5 + 0.14 * lv) : plcW(id, side), T = kind === 'move' ? 70 : kind === 'merge' ? 90 : 85 + 15 * w;
   PLC.L = PLC.L.filter(r => now - r.t0 < 1700 && !(r.side === side && r.t === t)); PLC.L.push({ side, t, id, lv, kind, w, T, t0: now, seed: (now * 7) % 97 });
-  if (side !== ME()) return; setTimeout(() => { if (!inBattle()) return; plcThud(w, kind === 'merge'); if (kind !== 'move' && navigator.vibrate) try { navigator.vibrate(kind === 'merge' ? [14, 34, 30] : Math.round(8 + 26 * w)); } catch (e) {} if (w >= 0.7) bfxShake(1.5 + 2 * w); }, T); }
+  if (side !== ME()) return; setTimeout(() => { if (inBattle()) plcThud(w, kind === 'merge'); }, Math.max(0, T - 35 - sfxLag())); /* 소리는 늦게 들리지 않게 조금 먼저 */ setTimeout(() => { if (!inBattle()) return; if (kind !== 'move' && navigator.vibrate) try { navigator.vibrate(kind === 'merge' ? [14, 34, 30] : Math.round(8 + 26 * w)); } catch (e) {} if (w >= 0.7) bfxShake(1.5 + 2 * w); }, T); }
 function plcRun() { const now = performance.now(); PLC.L = PLC.L.filter(r => now - r.t0 < 1700); for (const r of PLC.L) { const q = PLC.U.find(u => u.side === r.side && u.tile === r.t); if (q && q.id === r.id) try { plcDraw(r, q, now - r.t0); } catch (e) { console.error(e); } } }
 function plcDraw(r, u, age) { const { w, T, kind } = r, mg = kind === 'merge', el = u.el, col = kind === 'merge' ? '#ffc21a' : sigC(u.id) || '#333', R = unitRadius(u), rnd = i => { const v = Math.sin((i + 1) * 12.9898 + r.seed) * 43758.5453; return v - Math.floor(v); };
   const an = (e, kf, ms, o = {}) => { const a = e.animate(kf, { duration: ms, fill: 'backwards', ...o }); a.currentTime = age; return a; };
@@ -40159,7 +40132,7 @@ function runBoot(acc) { // R2.12.3: 단계마다 실제 일을 기다린다 · �
   const leave = () => { if (left || (window.__mtBlock && window.__mtBlock())) return; /* R3.12 build 3 점검 중이면 타이틀에서 못 들어감 */ left = true; removeEventListener('keydown', key); B.classList.add('b4o'); setTimeout(() => { if (!auto && !profile.comic && $('comic').hidden) showComic(() => setTimeout(updCheck, 200)); /* R3.4 build 6: 처음 켬 · 로그아웃 뒤 (기록이 비어 profile.comic 없음) → 로그인 화면보다 먼저 만화 */ B.classList.add('b4x'); setTimeout(() => B.remove(), 380); }, auto ? 0 : 650); };
   const key = e => { if (document.querySelector('#accModal.show, #dlg.show') || (e.target && e.target.tagName === 'INPUT')) return; /* 점검 중 로그인: 입력 · 버튼의 Enter 를 뺏지 않는다 */ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); leave(); } };
   const ready = () => { if (B.classList.contains('ready')) return; msg('준비 완료'); B.classList.add('ready'); if (auto) { leave(); return; } B.addEventListener('click', leave); addEventListener('keydown', key); };
-  const finish = fast => { if (over) return; over = true; clearInterval(creep); clearInterval(rot); clearTimeout(skT); pct = 100; draw(); if (fast) B.classList.add('fast');
+  const finish = fast => { if (over) return; over = true; sfxLoad(); /* 효과음을 미리 풀어 둔다 */ clearInterval(creep); clearInterval(rot); clearTimeout(skT); pct = 100; draw(); if (fast) B.classList.add('fast');
     const wait = () => { const g = window.__b4go; if (!g) { setTimeout(wait, 150); return; } setTimeout(ready, fast ? 0 : Math.max(250, g + (/\bp[tc]0(\s|$)/.test(document.documentElement.className) ? 1900 : 5200) - Date.now())); }; wait(); }; // 연출 (로딩 막대가 보이기까지) 이 끝난 뒤에 터치하여 시작
   let goT = Date.now(); const goF = () => { if (window.__b4go || over && left) return; if (window.__obHold && /\bp[tc]0(\s|$)/.test(document.documentElement.className)) goT = Date.now(); /* 세로: 언어를 고르는 시간은 빼고 센다 (등장 연출이 가려진 채 지나가지 않게) */ if (Date.now() - goT < 4000) { setTimeout(goF, 250); return; } window.__b4go = Date.now(); B.classList.add('go'); }; setTimeout(goF, 250); // 스튜디오 로고가 끝나지 않았으면 (없음 · 오류) 그냥 시작
   const skT = setTimeout(() => $('bootSkip').classList.add('on'), 3000); $('bootSkip').onclick = e => { e.stopPropagation(); finish(true); }; // R2.12.3: 3초 뒤 건너뛰기 → 바로 100% (accBoot 는 뒤에서 계속)
@@ -41779,79 +41752,53 @@ function showLevelUpOld(up) {
 }
 $('btnLvOk').addEventListener('click', () => { $('levelUp').classList.remove('show'); setTimeout(signNag, 350); }); $('btnRkOk').addEventListener('click', () => { $('rkUp').classList.remove('show'); setTimeout(signNag, 350); }); /* R3.13 build 11 랭크업 창 */ // R2.16: Lv.3 게스트 가입 권유
 
-// ═════════ 효과음 (전작 5.7.6) ═════════
-// sfx/<이름>.mp3 파일이 있으면 그걸 쓰고 (지금은 attack), 없으면 바로 만든 짧은 소리. 환경설정의 음량 (이 기기에 저장).
-const SFX = {
-  oc1: { gap: 0.2, vol: 0.75, notes: [[294, 0.11], [370, 0.11], [440, 0.11], [587, 0.34]] }, oc2: { gap: 0.2, vol: 0.75, notes: [[220, 0.11], [277, 0.11], [330, 0.11], [554, 0.34]] }, oc3: { gap: 0.2, vol: 0.75, notes: [[247, 0.11], [294, 0.11], [370, 0.11], [494, 0.34]] }, oc4: { gap: 0.2, vol: 0.75, notes: [[185, 0.11], [220, 0.11], [277, 0.11], [440, 0.34]] }, oc5: { gap: 0.2, vol: 0.75, notes: [[196, 0.11], [247, 0.11], [294, 0.11], [494, 0.34]] }, oc6: { gap: 0.2, vol: 0.75, notes: [[294, 0.11], [370, 0.11], [440, 0.11], [740, 0.34]] }, oc7: { gap: 0.2, vol: 0.75, notes: [[220, 0.11], [330, 0.11], [440, 0.11], [880, 0.34]] }, ocW: { gap: 0.4, vol: 0.6, notes: [[110, 0.16, 'sine'], [440, 0.22]] }, ocB: { gap: 0.1, vol: 0.7, notes: [[1200, 0.05, 'noise'], [587, 0.07], [392, 0.09], [262, 0.2]] }, // R4.0 build 6 오케스트라: 악장마다 화음 · 파동 · 악기가 부서짐
-  place: { gap: 0.08, vol: 0.9, notes: [[2400, 0.02, 'tk'], [230, 0.07, 'kn'], [500, 0.05, 'noise']] }, // R4.3 build 11 배치: 탁 + 쿵 (예전 띵 + 쿵)
-  rentdoor: { gap: 1, vol: 0.55, notes: [[190, 0.09, 'sawtooth'], [230, 0.1, 'sawtooth'], [205, 0.09, 'sawtooth'], [270, 0.14, 'sawtooth']] }, rentbell: { gap: 0.5, vol: 0.6, notes: [[2093, 0.09], [2637, 0.09], [2093, 0.3]] }, rentstamp: { gap: 0.2, vol: 1, notes: [[2200, 0.02, 'tk'], [150, 0.14, 'kn']] }, /* 지후 대여소: 문 · 종 · 도장 */
-  click: { gap: 0.04, vol: 0.7, notes: [[3200, 0.018, 'tk'], [900, 0.03, 'kn']] }, // R4.3 build 11 누르기: 틱
-  merge: { gap: 0.1, vol: 0.85, notes: [[3000, 0.02, 'tk'], [2200, 0.022, 'tk'], [420, 0.07, 'kn']] }, // R4.3 build 11 합체: 틱 틱 탁
-  battle_start: { gap: 1, vol: 0.9, notes: [[220, 0.12, 'sawtooth'], [330, 0.12, 'sawtooth'], [440, 0.2, 'sawtooth']] },
-  attack: { gap: 0.05, vol: 0.75, notes: [[1500, 0.025, 'tk'], [170, 0.05, 'kn']] }, // R4.3 build 11 맞는 소리: 탁 (예전 sfx/attack.mp3 삑)
-  swing: { gap: 0.07, vol: 0.55, notes: [[2400, 0.09, 'noise'], [900, 0.05, 'noise']] },          // 검 · 암살: 휘두르기
-  bash: { gap: 0.1, vol: 0.8, notes: [[120, 0.1, 'triangle'], [500, 0.08, 'noise']] },            // 쉴드: 방패 치기
-  fire: { gap: 0.1, vol: 0.6, notes: [[700, 0.16, 'noise'], [220, 0.1, 'sawtooth']] },             // 화염: 화르륵
-  ice: { gap: 0.1, vol: 0.6, notes: [[4200, 0.02, 'tk'], [1600, 0.03, 'kn'], [3000, 0.04, 'noise']] }, // R4.3 build 11 얼음: 짝 (예전 쨍 종소리)
-  shot: { gap: 0.07, vol: 0.55, notes: [[2600, 0.022, 'tk'], [480, 0.035, 'kn']] }, // R4.3 build 11 원거리 공격: 틱 (예전 띠링)
-  death: { gap: 0.12, vol: 0.5, notes: [[300, 0.06, 'triangle'], [160, 0.14, 'triangle']] },
-  round_win: { gap: 1, vol: 0.9, notes: [[659, 0.1], [880, 0.18]] },
-  round_lose: { gap: 1, vol: 0.9, notes: [[440, 0.12], [330, 0.2]] },
-  match_win: { gap: 1, vol: 1, notes: [[523, 0.1], [659, 0.1], [784, 0.1], [1046, 0.3]] },
-  match_lose: { gap: 1, vol: 1, notes: [[392, 0.16], [330, 0.16], [262, 0.34]] },
-  buy: { gap: 0.2, vol: 0.8, notes: [[988, 0.06, 'square'], [1319, 0.14, 'square']] },
-  levelup: { gap: 1, vol: 0.9, notes: [[523, 0.07], [659, 0.07], [784, 0.07], [1046, 0.07], [1319, 0.25]] },
-  mail: { gap: 1, vol: 0.8, notes: [[784, 0.08], [1046, 0.16]] }, // 친선전 신청
-  gacha_common: { gap: 0.15, vol: 0.7, notes: [[660, 0.1]] },
-  gacha_rare: { gap: 0.15, vol: 0.8, notes: [[660, 0.07], [990, 0.12]] },
-  gacha_epic: { gap: 0.15, vol: 0.9, notes: [[660, 0.07], [880, 0.07], [1320, 0.16]] },
-  gacha_legend: { gap: 0.15, vol: 1, notes: [[523, 0.08], [784, 0.08], [1046, 0.08], [1568, 0.3]] },
-  ev_tick: { gap: 0.03, vol: 0.45, notes: [[2600, 0.016, 'tk']] }, // R2.23 이벤트 카드 릴: 따다닥 (R4.3 build 11 삑 → 틱)
-  ev_flip: { gap: 0.05, vol: 0.55, notes: [[2600, 0.05, 'noise'], [900, 0.06, 'noise']] }, // R4.2 build 16 카드 뒤집기: 휙
-  ev_sel: { gap: 0.04, vol: 0.7, notes: [[2800, 0.02, 'tk'], [700, 0.04, 'kn']] }, // R4.2 build 15 이벤트 카드 고르기: 딸깍 (R4.3 build 11 띠링 → 틱 탁)
-  ev_land: { gap: 0.05, vol: 0.9, notes: [[150, 0.09, 'triangle'], [1500, 0.04, 'square'], [500, 0.06, 'noise']] }, // 카드가 멈출 때: 쿵
+// ═════════ 효과음 (R4.11 build 17: 코드로 만든 소리를 모두 녹음한 음원으로) ═════════
+// 파일은 sfx/<이름>.mp3 (n 이 있으면 <이름>_2 … 를 번갈아) · 만들기 tools/sfx/build.py · 출처 docs/sfx/README.md · 음량은 환경설정 (이 기기에 저장)
+// 늦지 않게: 로딩 때 모두 풀어 두고 (sfxLoad) · 파일 앞의 무음은 건너뛰고 (off) · 첫 터치에 소리 장치를 깨워 둔다 (sfxWake)
+const SFX = { // gap 같은 소리의 최소 간격 (초) · vol 크기 · n 가짓수 · pr 음높이 흔들기
+  click: { gap: 0.04, vol: 0.45 }, place: { gap: 0.08, vol: 0.7 }, merge: { gap: 0.1, vol: 0.7 }, buy: { gap: 0.2, vol: 0.75 }, mail: { gap: 1, vol: 0.6 }, emo: { gap: 0.05, vol: 0.7 },
+  ev_tick: { gap: 0.03, vol: 0.4, pr: 0.04 }, ev_flip: { gap: 0.05, vol: 0.55, pr: 0.05 }, ev_sel: { gap: 0.04, vol: 0.55 }, ev_land: { gap: 0.05, vol: 0.9 },
+  rentdoor: { gap: 1, vol: 0.6 }, rentbell: { gap: 0.5, vol: 0.6 }, rentstamp: { gap: 0.2, vol: 0.9 },
+  gacha_common: { gap: 0.15, vol: 0.6 }, gacha_rare: { gap: 0.15, vol: 0.7 }, gacha_epic: { gap: 0.15, vol: 0.8 }, gacha_legend: { gap: 0.15, vol: 0.95 },
+  battle_start: { gap: 1, vol: 0.85 }, round_win: { gap: 1, vol: 0.85 }, round_lose: { gap: 1, vol: 0.85 }, match_win: { gap: 1, vol: 1 }, match_lose: { gap: 1, vol: 0.9 }, levelup: { gap: 1, vol: 0.9 },
+  attack: { gap: 0.05, vol: 0.6, n: 4, pr: 0.07 }, swing: { gap: 0.07, vol: 0.5, n: 3, pr: 0.07 }, bash: { gap: 0.1, vol: 0.7, n: 2, pr: 0.06 }, fire: { gap: 0.1, vol: 0.55, n: 2, pr: 0.06 }, ice: { gap: 0.1, vol: 0.5, n: 3, pr: 0.06 }, shot: { gap: 0.07, vol: 0.45, n: 3, pr: 0.08 },
+  death: { gap: 0.12, vol: 0.6, n: 2, pr: 0.06 }, boom: { gap: 0.12, vol: 0.8, pr: 0.06 }, gun: { gap: 0.1, vol: 0.9, pr: 0.04 }, break: { gap: 0.2, vol: 0.8 }, thump: { gap: 0.08, vol: 0.8 },
+  land: { gap: 0.03, vol: 0.9, pr: 0.04 }, land_big: { gap: 0.03, vol: 1, pr: 0.03 }, land_up: { gap: 0.1, vol: 0.6 },
+  uf_charge: { gap: 0.05, vol: 0.8 }, uf_skill: { gap: 0.05, vol: 0.5, pr: 0.05 }, uf_cut: { gap: 0.05, vol: 0.8, pr: 0.05 }, uf_hit: { gap: 0.05, vol: 1.1, pr: 0.04 }, uf_buff: { gap: 0.05, vol: 0.7 }, uf_cc: { gap: 0.05, vol: 0.7 }, uf_summon: { gap: 0.05, vol: 0.7 },
+  sk_fire: { gap: 0.08, vol: 0.75, pr: 0.05 }, sk_ice: { gap: 0.08, vol: 0.65, pr: 0.05 }, sk_bolt: { gap: 0.08, vol: 0.8, pr: 0.05 }, sk_wave: { gap: 0.08, vol: 0.7, pr: 0.05 }, sk_dark: { gap: 0.08, vol: 0.75, pr: 0.05 }, sk_holy: { gap: 0.08, vol: 0.65 }, sk_bullet: { gap: 0.08, vol: 0.8, pr: 0.03 }, sk_pop: { gap: 0.08, vol: 0.65, pr: 0.06 }, sk_slash: { gap: 0.08, vol: 0.75, pr: 0.05 },
+  oc1: { gap: 0.2, vol: 0.85 }, oc2: { gap: 0.2, vol: 0.85 }, oc3: { gap: 0.2, vol: 0.85 }, oc4: { gap: 0.2, vol: 0.85 }, oc5: { gap: 0.2, vol: 0.85 }, oc6: { gap: 0.2, vol: 0.85 }, oc7: { gap: 0.2, vol: 0.85 }, ocW: { gap: 0.4, vol: 0.7 }, ocB: { gap: 0.1, vol: 0.8 }, // 오케스트라: 악장 · 파동 · 악기가 부서짐
 };
 const SFX_VOL_KEY = 'rejhbt-sfx-vol';
-const sfxState = { ctx: null, buf: {}, last: {}, missing: {}, vol: AI_TEST && !AI_SND ? 0 : (() => { try { const v = localStorage.getItem(SFX_VOL_KEY); return v == null ? 70 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 70; } })() };
-function sfxCtx() { if (!sfxState.ctx) { try { sfxState.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (sfxState.ctx.state !== 'running' && sfxState.ctx.state !== 'closed' /* iOS 의 interrupted 도 */ && !document.hidden) sfxState.ctx.resume().catch(() => {}); return sfxState.ctx; }
-function sfxFile(name) {
-  if (sfxState.buf[name] || sfxState.missing[name] || sfxState.buf[name] === 0 || location.protocol === 'file:') return;
-  const ctx = sfxCtx(); if (!ctx) return; sfxState.buf[name] = 0;
-  fetch(`sfx/${name}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(d => new Promise((ok, bad) => ctx.decodeAudioData(d, ok, bad))).then(b => { sfxState.buf[name] = b; }).catch(() => { sfxState.missing[name] = true; delete sfxState.buf[name]; });
+const sfxState = { ctx: null, buf: {}, req: {}, last: {}, pick: {}, all: null, vol: AI_TEST && !AI_SND ? 0 : (() => { try { const v = localStorage.getItem(SFX_VOL_KEY); return v == null ? 70 : clamp(Number(v) || 0, 0, 100); } catch (e) { return 70; } })() };
+function sfxCtx() { if (!sfxState.ctx) { const C = window.AudioContext || window.webkitAudioContext; try { sfxState.ctx = new C({ latencyHint: 'interactive' }); } catch (e) { return null; } } if (sfxState.ctx.state !== 'running' && sfxState.ctx.state !== 'closed' /* iOS 의 interrupted 도 */ && !document.hidden) sfxState.ctx.resume().catch(() => {}); return sfxState.ctx; }
+const sfxDecode = d => new Promise((ok, bad) => { const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, r = (sfxState.ctx && sfxState.ctx.sampleRate) || 48000; (C ? new C(1, 1, r) : sfxCtx()).decodeAudioData(d, ok, bad); }); // 터치하기 전에도 풀 수 있게 소리 장치와 따로
+function sfxFile(f) { // 받아서 풀어 둔다 (한 번만 · 실패하면 10초 뒤 다시)
+  if (sfxState.req[f] || location.protocol === 'file:') return sfxState.req[f];
+  return sfxState.req[f] = fetch(`sfx/${f}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(sfxDecode).then(b => { const x = b.getChannelData(0); let m = 0, i = 0; for (let k = 0; k < x.length; k++) { const a = Math.abs(x[k]); if (a > m) m = a; } while (i < x.length && Math.abs(x[i]) < m * 0.03) i++; b.off = Math.max(0, i / b.sampleRate - 0.001); sfxState.buf[f] = b; }).catch(() => { setTimeout(() => { delete sfxState.req[f]; }, 10000); });
 }
-function sfx(name, volMul = 1) {
-  const def = SFX[name]; if (!def || sfxState.vol <= 0) return false;
-  const now = performance.now() / 1000; if (now - (sfxState.last[name] || 0) < def.gap) return false; sfxState.last[name] = now;
+const sfxFiles = () => { const L = []; for (const k of ['place', 'land', 'land_big', 'attack', 'swing', 'shot', ...Object.keys(SFX)]) for (let i = 1; i <= (SFX[k].n || 1); i++) { const f = i > 1 ? k + '_' + i : k; if (!L.includes(f)) L.push(f); } return L; };
+function sfxLoad() { if (sfxState.all || sfxState.vol <= 0) return; const L = sfxState.all = sfxFiles(), go = () => { const f = L.shift(); if (f) Promise.resolve(sfxFile(f)).then(go); }; for (let i = 0; i < (window.__slow ? 1 : 6); i++) go(); }
+function sfxWake() { if (sfxState.vol <= 0 || document.hidden) return; sfxLoad(); if (!sfxState.ctx || sfxState.ctx.state !== 'running') sfxCtx(); }
+['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(k => addEventListener(k, sfxWake, { capture: true, passive: true }));
+const sfxLag = () => { const c = sfxState.ctx; return c ? clamp(((c.baseLatency || 0) + (c.outputLatency || 0)) * 1000, 0, 120) : 0; }; // 소리 장치가 늦는 만큼 (ms) · 화면에 맞춰 예약한 소리는 이만큼 먼저 튼다
+function sfx(name, volMul = 1, rate = 1) {
+  const def = SFX[name]; if (!def || sfxState.vol <= 0 || document.hidden) return false;
+  const now = performance.now(); if (now - (sfxState.last[name] || -1e9) < def.gap * 1000) return false; sfxState.last[name] = now;
   const ctx = sfxCtx(); if (!ctx) return false;
-  const v = def.vol * volMul * (sfxState.vol / 100) * 0.35;
-  if (def.file) { const b = sfxState.buf[name]; if (b) { const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = def.vol * volMul * (sfxState.vol / 100); src.buffer = b; src.connect(g).connect(ctx.destination); src.start(); return true; } sfxFile(name); }
-  let t = ctx.currentTime;
-  def.notes.forEach(([f, d, type]) => {
-    const hit = type === 'tk' || type === 'kn'; /* R4.3 build 11 타격음: 1.5ms 만에 올라옴 */
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + (hit ? 0.0015 : 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    if (type === 'tk') { /* 틱: 짧은 잡음 + 좁은 대역 */
-      const src = ctx.createBufferSource(), bf = ctx.createBiquadFilter(); src.buffer = sfxNoise(ctx); bf.type = 'bandpass'; bf.frequency.setValueAtTime(f, t); bf.Q.value = 3.5;
-      src.connect(bf).connect(g).connect(ctx.destination); src.start(t); src.stop(t + d + 0.02);
-    } else if (type === 'kn') { /* 탁: 나무 치는 몸통 (음높이가 빠르게 떨어짐) */
-      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * 0.5), t + d); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d + 0.02);
-    } else if (type === 'noise') { // 잡음: 휘두르기 · 불 · 쿵
-      const src = ctx.createBufferSource(), bf = ctx.createBiquadFilter(); src.buffer = sfxNoise(ctx); bf.type = 'bandpass'; bf.frequency.setValueAtTime(f, t); bf.frequency.exponentialRampToValueAtTime(Math.max(80, f * 0.4), t + d); bf.Q.value = 1.2;
-      src.connect(bf).connect(g).connect(ctx.destination); src.start(t); src.stop(t + d + 0.02);
-    } else { const o = ctx.createOscillator(); o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d + 0.02); }
-    t += hit ? d * 0.5 : d * 0.85; /* 틱 · 탁은 겹쳐서 한 번 치는 소리로 */
-  });
+  let i = 1; if (def.n > 1) { i = 1 + Math.floor(Math.random() * (def.n - 1)); if (i >= (sfxState.pick[name] || def.n)) i++; sfxState.pick[name] = i; } /* 같은 소리가 두 번 이어지지 않게 */
+  const f = i > 1 ? name + '_' + i : name, b = sfxState.buf[f]; if (!b) { sfxFile(f); return false; } /* 늦게 받은 소리를 뒤늦게 틀지 않는다 */
+  const play = () => { const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = def.vol * volMul * sfxState.vol / 100; s.buffer = b; s.playbackRate.value = rate * (1 + (def.pr || 0) * (Math.random() * 2 - 1)); s.connect(g).connect(ctx.destination); s.start(0, b.off); };
+  if (ctx.state === 'running') play(); else ctx.resume().then(() => { if (performance.now() - now < 150) play(); }).catch(() => {});
   return true;
 }
 const sfxBurst = [];
-let sfxNoiseBuf = null;
-function sfxNoise(ctx) { if (!sfxNoiseBuf) { sfxNoiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate); const d = sfxNoiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return sfxNoiseBuf; }
 function sfxRoom() { const now = performance.now(); while (sfxBurst.length && now - sfxBurst[0] > 150) sfxBurst.shift(); return sfxBurst.length < 6 ? now : 0; } // 한꺼번에 너무 많이 울리지 않게 (0.15초 안에 6개까지)
-function sfxAttack(u) { // 공격 소리: 지후마다 (화염 화르륵 · 얼음 쨍 · 검/암살 휘두르기 · 쉴드 쾅)
+function sfxAttack(u) { // 공격 소리: 지후마다 (불 · 얼음 · 휘두르기 · 방패 · 던지기)
   if (!inBattle()) return; const now = sfxRoom(); if (!now) return;
   if (sfx(u.def.sfx || (u.melee ? 'swing' : 'shot'), u.side === ME() ? 1 : 0.7)) sfxBurst.push(now);
 }
 function sfxHit(big) { if (!inBattle()) return; const now = sfxRoom(); if (!now) return; if (sfx('attack', big ? 1.4 : 0.8)) sfxBurst.push(now); }
-function sfxSetVolume(v) { sfxState.vol = clamp(Math.round(Number(v) || 0), 0, 100); try { localStorage.setItem(SFX_VOL_KEY, String(sfxState.vol)); } catch (e) {} }
+function sfxSetVolume(v) { sfxState.vol = clamp(Math.round(Number(v) || 0), 0, 100); try { localStorage.setItem(SFX_VOL_KEY, String(sfxState.vol)); } catch (e) {} sfxLoad(); }
 
 // ═════════ 햄버거 메뉴 (전작 메뉴 서랍): 코드 입력 · 패치노트 · 도움말 · 환경설정 ═════════
 const openModal = id => $(id).classList.add('show'), closeModal = id => $(id).classList.remove('show');
@@ -41996,7 +41943,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 랭크 50 확장 · 1월 1일 모집 값 변경', build: [1, 16], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '1월 1일 모집 값 변경', s: '10회 ◆3,000 · 보상 증가' }], sections: [
+  { v: 'R4.11', date: '2026.12.27', title: '필살기 A+ 해금 · 효과음 전면 교체 · 1월 1일 모집 값 변경', build: [1, 17], hl: [{ t: '필살기 A+ 해금', s: 'SSS → A+ · 63종' }, { t: '필살기 새 연출', s: '컷인 뒤 한 방' }, { t: '배치 · 타격 이펙트 새로', s: '모든 지후' }, { t: '1월 1일 모집 값 변경', s: '10회 ◆3,000 · 보상 증가' }], sections: [
     { k: 'rank', items: [
       { id: 'nuke', t: '방독면', s: '새 고유능력' },
       { id: 'tailwind', t: '맞바람', s: '새 고유능력' },
@@ -42017,6 +41964,7 @@ const PATCH_NOTES = [
       { tag: 'chg', t: '새 유저 유물 해금', s: '1월 1일부터 · 랭크 4 → 5' },
       { tag: 'chg', t: '필살기 있는 63종 랭크 순서', s: 'A+ 필살기 · S 능력치 · SS 고유능력 · SSS 능력치' },
       { tag: 'up', t: '필살기 49종 쿨타임 감소', s: '지후마다 다름' },
+      { tag: 'new', t: '효과음 전면 교체', s: '전투 · 필살기 · 모집 · 버튼 모두' },
       { tag: 'new', t: '필살기 · 스킬 · 총알 · 배치 새 연출', s: '특수 지후 12종은 전용' },
       { tag: 'chg', t: '필살기 · 고유능력 새 이름', s: '128개' },
       { tag: 'new', t: '필살기 카드 · 랭크 엠블럼 새 디자인', s: '카드를 꾹 누르면 정보' },

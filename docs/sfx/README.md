@@ -1,0 +1,23 @@
+# 효과음 (R4.11 build 17~)
+
+- 파일 `sfx/<이름>.mp3` (변형은 `_2` · `_3` …) · 표 `SFX` · 재생 `sfx(이름, 크기, 빠르기)` · 만들기 `python tools/sfx/build.py <음원 폴더> [이름,…]` → `python tools/sw_assets.py` + `sw.js` 의 `CACHE` 숫자 +1.
+- 소리 하나를 바꿀 때는 `tools/sfx/build.py` 의 `R` 표 한 줄 (어떤 원본을 어디서 잘라 겹치는지) 만 고친다. 크기는 저절로 맞춰지고 게임 안 비율은 `SFX` 의 `vol`.
+- 코드로 만든 소리 (oscillator · 잡음) 로 되돌리지 않는다 (사용자: AI 티가 난다).
+
+## 늦지 않게 (사용자 · 재생 지연이 거의 없게)
+- 로딩이 끝날 때 `sfxLoad` 가 모두 받아 풀어 둔다 · 첫 터치 · 키에 `sfxWake` 가 소리 장치를 켠다.
+- 파일 앞의 무음 (mp3 는 25ms 안팎이 붙는다) 은 `buf.off` 만큼 건너뛴다 · 타격음은 `pre` 로 가장 큰 순간이 앞에 오게 자른다.
+- 화면에 맞춰 예약하는 소리는 `sfxLag()` 만큼 먼저 튼다 (배치 `plcAdd`).
+- 아직 못 받은 소리는 뒤늦게 틀지 않고 건너뛴다. 압축기 (DynamicsCompressor) 를 끼우지 않는다 (그만큼 늦어진다).
+
+## 출처 (모두 CC0 · 표기 의무 없음 · OpenGameArt.org/content/…)
+| 묶음 | 만든 이 |
+|---|---|
+| interface-sounds · 50-rpg-sound-effects · 51-ui-sound-effects-buttons-switches-and-clicks · 54-casino-sound-effects-cards-dice-chips · 85-short-music-jingles · sci-fi-sounds | Kenney (kenney.nl) |
+| 100-cc0-sfx · 100-cc0-sfx-2 · 80-cc0-rpg-sfx · 75-cc0-breaking-falling-hit-sfx · 25-cc0-bang-firework-sfx · 40-cc0-water-splash-slime-sfx · 100-cc0-metal-and-wood-sfx | rubberduck |
+| 20-sword-sound-effects-attacks-and-clashes | StarNinjas |
+| 37-hitspunches (independent.nu) · punch · swish-bamboo-stick-weapon-swhoshes | qubodup |
+| ice-breakingshattering | IgnasD |
+| swishes-sound-pack · magic-spell-sfx · win-sound-effect · spell-sounds (CC0 / OGA-BY 중 CC0 로 씀) | 각 페이지 |
+
+- **쓰지 않은 것**: gunshot-sounds (페이지는 CC0 인데 묶음 안의 글은 CC-BY 3.0) · CC-BY · GPL 묶음. 새로 받을 때도 묶음 안의 라이선스 글까지 본다.
