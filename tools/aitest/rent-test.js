@@ -33,7 +33,7 @@ const T = {
     ok(h.casts > 0 && h.casts === gu.casts, `필살기가 실제로 나감 (${h.casts} · ${gu.casts}번 · ${h.time.toFixed(1)}초)`);
     ok(h.units === gu.units && h.units.length > 20, '두 화면의 전투 결과가 같음');
     ok(o.noUlt === true && o.casts === 0, '예전 버전과는 필살기 없음');
-    ok(h.tip === '온라인 필살기는 자동이에요' && h.tip2 === '친선전 필살기는 자동이에요', `누르면 안내 (${h.tip} · ${h.tip2})`);
+    ok(h.tip === '온라인 필살기는 자동입니다' && h.tip2 === '친선전 필살기는 자동입니다', `누르면 안내 (${h.tip} · ${h.tip2})`);
   },
   async rule(g) {
     await g.js(PREP);
