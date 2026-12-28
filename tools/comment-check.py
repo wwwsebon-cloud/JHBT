@@ -40,4 +40,14 @@ if os.path.basename(path) == 'index.html':
         for x in re.findall(r"'(\w+)'", ids): seen.setdefault(x, []).append(name)
     dup = [f'{x} ({" · ".join(n)})' for x, n in seen.items() if len(n) > 1]
     if dup: print('⚠ 컬렉션 두 곳에 있는 지후: ' + ' / '.join(dup)); bad += 1
+    # 2026-12-28: 칭호 · 이미지 · 테두리는 저마다 업적 조각 표 (ACG) 의 한 칸에 (새로 만들고 빼먹으면 조각이 안 나온다)
+    blk = lambda a, b: src[src.find(a):src.find(b, src.find(a))]
+    acg = blk('const ACG = {', '\n};') if 'const ACG = {' in src else ''
+    if acg:
+        have = {k: [x for m in re.findall(k + r": '([^']*)'", acg) for x in m.split()] for k in 'taf'}
+        need = {'t': re.findall(r"\{ id: '(\w+)'", blk('const TITLES = [', '\n];')), 'f': re.findall(r"\{ id: '(\w+)'", blk('const FRAMES = [', '\n];')),
+                'a': [m[0] for m in re.findall(r"\b(av_\w+): \{(.*?)(?=\bav_\w+: \{|$)", blk('const AVATARS = {', '\n};').replace('\n', ' ')) if 'title:' not in m[1]]}
+        miss = [f'{k}:{x}' for k in 'taf' for x in need[k] if have[k].count(x) != 1]
+        if miss or not all(need.values()): print('⚠ 업적 조각 표 ACG 에 한 번씩 있어야 하는 것: ' + ' '.join(miss or ['(목록을 못 읽음)'])); bad += 1
+        else: print('업적 조각 표 ' + ' · '.join(f'{n} {len(need[k])}' for k, n in (('t', '칭호'), ('a', '이미지'), ('f', '테두리'))))
 sys.exit(1 if bad else 0)
