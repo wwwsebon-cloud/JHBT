@@ -43,7 +43,7 @@ function patchNotes() {
   if (a < 0 || b < 0) die('index.html 에서 PATCH_NOTES 를 못 찾았어요');
   const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive || k === 'toString' ? () => '' : any), apply: () => any });
   const sb = new Proxy({}, { has: () => true, get: (t, k) => (k === Symbol.unscopables ? undefined : k in globalThis ? globalThis[k] : any) });
-  return new Function('sb', 'with (sb) { return (' + h.slice(a + 'const PATCH_NOTES = '.length, b + 2) + '); }')(sb).map(e => pnLegacy(e, h));
+  return new Function('sb', 'with (sb) { return (' + h.slice(a + 'const PATCH_NOTES = '.length, b + 2) + '); }')(sb).map((e, i) => pnLegacy(flag('day') && (args.find(x => /^R\d/.test(x)) ? args.includes(e.v) : !i) ? require('./info/day.js').dayMerge(e) : e, h)); /* 하루 총정리는 어제 → 지금 하나로 */
 }
 function pnLegacy(e, h) { // R3.13 패치노트 새 형식 (hl · k) → 글을 만드는 예전 모양 (title · items[name, tag, desc])
   if (!e.hl) return e;
@@ -51,7 +51,7 @@ function pnLegacy(e, h) { // R3.13 패치노트 새 형식 (hl · k) → 글을 
   const K = [['event', '이벤트'], ['char', '신규 지후'], ['rework', '리워크'], ['ult', '필살기'], ['rank', 'S랭크'], ['defense', '디펜스'], ['system', '시스템'], ['balance', '밸런스'], ['fix', '버그 수정']];
   const secs = (e.hl || []).length ? [{ title: '핵심', items: e.hl.map(x => ({ icon: '⭐', name: x.t, tag: 'new', desc: x.s || '' })) }] : [];
   K.forEach(([k, t]) => { const s = (e.sections || []).find(x => x.k === k); if (!s || !s.items.length) return;
-    secs.push({ title: t, items: s.items.map(it => k === 'balance' ? { name: nm(it.id), tag: (it.ch || []).some(c => c[0] === '+') ? 'buff' : 'nerf', desc: (it.ch || []).map(c => `${c[0] === '-' ? '▼' : '▲'} ${c[1]} ${c[2]}`.trim()).join(' · ') }
+    secs.push({ title: t, items: s.items.map(it => k === 'balance' ? { name: nm(it.id), tag: (L => L.every(c => c[0] === '+') ? 'buff' : L.every(c => c[0] === '-') ? 'nerf' : 'adjust')(it.ch || []), desc: (it.ch || []).map(c => `${c[0] === '-' ? '▼' : '▲'} ${c[1]} ${c[2]}`.trim()).join(' · ') }
       : it.id ? { name: nm(it.id), tag: k === 'rework' ? 'rework' : 'new', desc: [it.t === nm(it.id) ? '' : it.t, it.s].filter(Boolean).join(' · ') /* 신규 지후는 이름이 두 번 나오지 않게 */ }
       : { name: it.t, tag: k === 'fix' ? 'fix' : TG[it.tag] || 'adjust', desc: it.s || '' }) }); });
   return { ...e, sections: secs };
