@@ -75,7 +75,7 @@ const T = {
     ok(r.n === 108 && r.k === 0, `모든 크기 · 덱 수 (${r.n}가지) 에서 겹치거나 나가지 않음 (${JSON.stringify(r)})`);
   },
   async units(g) { // 2단계: 지후 탭 · 지후 정보 · 필터 (시안 docs/portrait/board/T2*.dc.html)
-    await g.js(`(() => { profile.level = 30; profile.gold = 24500; profile.shards.magic = 12; localStorage.removeItem('rejhbt-u5-sort'); u2Go('units'); })()`); await g.sleep(400);
+    await g.js(`(() => { ST.ok = true; ecoFlip(); profile.level = 30; profile.gold = 24500; profile.enh.magic = 2; profile.shards.magic = 17; /* A+ → S: 능력치가 오르는 랭크 (A+ 는 필살기) */ localStorage.removeItem('rejhbt-u5-sort'); u2Go('units'); })()`); await g.sleep(400);
     for (const [w, h] of SIZES) { await size(g, w, h); await g.sleep(250); const r = await fits(g); ok(r.pt && !r.bad.length, `지후 탭 ${w} 넘침 없음 (${JSON.stringify(r)})`); await shot(g, `units-${w}`); }
     await size(g, 412, 915); const n = await g.js(`document.querySelectorAll('.pt-un .cl').length`); ok(n >= 160, `지후 칸 (${n})`);
     const cl = nm => g.js(`(() => { const b = [...document.querySelectorAll('.pt-un .cl .cb')].find(e => e.getAttribute('aria-label') === '${nm}'); if (!b) return 0; b.scrollIntoView({ block: 'center' }); b.click(); return 1; })()`);
