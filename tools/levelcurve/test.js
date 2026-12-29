@@ -1,6 +1,6 @@
 // 레벨 곡선 시험 (2026-12-18 · docs/superpowers/plans/2026-12-18-level-curve.md)
 //   node tools/levelcurve/test.js eff     합체 효율표 도구 (지후 2명 · 두 번 돌려 같은지)
-//   node tools/levelcurve/test.js curve   레벨 곡선 (체력 +60% · 공격력 +80% 합연산 · 레벨 공격속도 0)
+//   node tools/levelcurve/test.js curve   레벨 곡선 (체력 ×1.5 복리 · 공격력 +50% 합연산 · 레벨 공격속도 0)
 'use strict';
 const assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const REPO = path.resolve(__dirname, '../..');
@@ -24,18 +24,18 @@ function testCurve() {
   const g = simOpen();
   const v = code => g.ev(code);
   const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 1e-9, `${msg}: ${x} ≠ ${y}`);
-  ok('lvHp(5) = 3.4', () => near(v('lvHp(5)'), 3.4, 'lvHp(5)'));
-  ok('lvAtk(5) = 4.2', () => near(v('lvAtk(5)'), 4.2, 'lvAtk(5)'));
+  ok('lvHp(5) = 5.0625', () => near(v('lvHp(5)'), 5.0625, 'lvHp(5)'));
+  ok('lvAtk(5) = 3', () => near(v('lvAtk(5)'), 3, 'lvAtk(5)'));
   ok('lvMult = lvAtk', () => near(v('lvMult(3)'), v('lvAtk(3)'), 'lvMult(3)'));
-  ok('makeUnit Lv5 체력 · 공격력', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'fire', 5, 0, 0); return [u.maxHp, u.atk, CHARS.fire.hp, CHARS.fire.atk]; })()`); assert.strictEqual(r[0], Math.round(r[2] * 3.4)); assert.strictEqual(r[1], Math.round(r[3] * 4.2)); });
-  ok('탱커 Lv5: 체력 5배 · 공격력 3.4배 · 디펜스 적은 아님', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'titanium', 5, 0, 0), w = makeUnit('a', 'titanium', 1, 0, 0), h = w.maxHp, a = w.atk; lvShift(w, 4); return [u.maxHp / h, u.atk / a, w.maxHp / h, w.atk / a, u.mult, lvHp(5, SUMMONS.hcBasic)]; })()`); [5, 3.4, 5, 3.4, 3.4, 3.4].forEach((x, i) => assert.ok(Math.abs(r[i] - x) < 0.01, `${i}: ${r[i]} ≠ ${x}`)); });
+  ok('makeUnit Lv5 체력 · 공격력', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'fire', 5, 0, 0); return [u.maxHp, u.atk, CHARS.fire.hp, CHARS.fire.atk]; })()`); assert.strictEqual(r[0], Math.round(r[2] * 5.0625)); assert.strictEqual(r[1], Math.round(r[3] * 3)); });
+  ok('탱커 Lv5 도 같은 곡선: 체력 5.06배 · 공격력 3배', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'titanium', 5, 0, 0), w = makeUnit('a', 'titanium', 1, 0, 0), h = w.maxHp, a = w.atk; lvShift(w, 4); return [u.maxHp / h, u.atk / a, w.maxHp / h, w.atk / a, u.mult, lvHp(5, SUMMONS.hcBasic)]; })()`); [5.0625, 3, 5.0625, 3, 3, 5.0625].forEach((x, i) => assert.ok(Math.abs(r[i] - x) < 0.01, `${i}: ${r[i]} ≠ ${x}`)); });
   ok('Lv5 공격속도 = Lv1', () => { const r = v(`(() => { S.arc = null; return [aspdRate(makeUnit('a', 'fire', 5, 0, 0)), aspdRate(makeUnit('a', 'fire', 1, 0, 0))]; })()`); near(r[0], r[1], 'aspdRate'); });
   ok('effMult 그대로 (1.1 복리)', () => near(v('effMult(5)'), Math.pow(1.1, 4), 'effMult(5)'));
-  ok('lvShift 1 → 3: 체력 2.2배 · 공격력 2.6배', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'fire', 1, 0, 0); const h = u.maxHp, a = u.atk; lvShift(u, 2); return [u.lv, u.maxHp / h, u.atk / a]; })()`); assert.strictEqual(r[0], 3); assert.ok(Math.abs(r[1] - 2.2) < 0.01, `체력 ${r[1]}`); assert.ok(Math.abs(r[2] - 2.6) < 0.01, `공격력 ${r[2]}`); });
+  ok('lvShift 1 → 3: 체력 2.25배 · 공격력 2배', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'fire', 1, 0, 0); const h = u.maxHp, a = u.atk; lvShift(u, 2); return [u.lv, u.maxHp / h, u.atk / a]; })()`); assert.strictEqual(r[0], 3); assert.ok(Math.abs(r[1] - 2.25) < 0.01, `체력 ${r[1]}`); assert.ok(Math.abs(r[2] - 2) < 0.01, `공격력 ${r[2]}`); });
   ok('beeSplit: Lv3 꿀벌 본체가 Lv1 값으로', () => { const r = v(`(() => { S.arc = null; const id = Object.keys(CHARS).find(k => CHARS[k].name === '꿀벌 지후'); if (!id) return null; S.units = []; const u = makeUnit('a', id, 3, 0, 0); S.units.push(u); u.beeN = 2; beeSplit(u); return [u.maxHp, u.atk, CHARS[id].hp, CHARS[id].atk]; })()`); assert.ok(r, '꿀벌 지후 없음'); assert.ok(Math.abs(r[0] - r[2]) <= 1, `체력 ${r[0]} ≠ ${r[2]}`); assert.ok(Math.abs(r[1] - r[3]) <= 1, `공격력 ${r[1]} ≠ ${r[3]}`); });
-  ok('lvStatHp: 체력 곡선 · noLvStat 이면 1', () => { near(v(`lvStatHp({}, 2)`), 1.6, 'lvStatHp'); near(v(`lvStatHp({ noLvStat: true }, 4)`), 1, 'noLvStat'); });
+  ok('lvStatHp: 체력 곡선 · noLvStat 이면 1', () => { near(v(`lvStatHp({}, 2)`), 1.5, 'lvStatHp'); near(v(`lvStatHp({ noLvStat: true }, 4)`), 1, 'noLvStat'); });
   ok('튜토리얼: 체력 · 공격력 1 + 0.6 × (lv − 1) · 공속 0', () => { const r = v(`(() => { const o = S.arc; S.arc = { kind: 'tutorial' }; const r = [lvHp(3), lvAtk(3), lvAspd({ lv: 3 })]; S.arc = o; return r; })()`); near(r[0], 2.2, 'lvHp'); near(r[1], 2.2, 'lvAtk'); near(r[2], 0, 'lvAspd'); });
-  ok('lvPow 가 유한한 숫자', () => { const x = v('lvPow(5)'); assert.ok(Number.isFinite(x) && Math.abs(x - Math.sqrt(3.4 * 4.2)) < 1e-9, `lvPow(5)=${x}`); });
+  ok('lvPow 가 유한한 숫자', () => { const x = v('lvPow(5)'); assert.ok(Number.isFinite(x) && Math.abs(x - Math.sqrt(5.0625 * 3)) < 1e-9, `lvPow(5)=${x}`); });
   ok('vbPow: Lv5 판도 유한한 숫자', () => { const x = v(`(() => { const L = Array(15).fill(null); L[0] = { id: 'fire', lv: 5 }; L[3] = { id: 'assassin', lv: 1 }; const r = vbPow(L); return JSON.stringify(r); })()`); assert.ok(!/NaN|null|Infinity/.test(x), `vbPow=${x}`); });
   ok('index.html 에 CFG.LEVEL_ADD 가 없다', () => { const s = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'); assert.strictEqual((s.match(/CFG\.LEVEL_ADD/g) || []).length, 0); });
   ok('vbRead 전열 체력이 체력 곡선 (예전 선형식 없음)', () => { const src = v('vbRead.toString()'); assert.ok(!/1 \+ 0\.25 \* \(\(q\.lv/.test(src), '예전 선형식이 남음'); assert.ok(/lvHp\(/.test(src), 'lvHp 를 안 씀'); });
