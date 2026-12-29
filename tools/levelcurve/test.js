@@ -28,6 +28,7 @@ function testCurve() {
   ok('lvAtk(5) = 5', () => near(v('lvAtk(5)'), 5, 'lvAtk(5)'));
   ok('lvMult = lvAtk', () => near(v('lvMult(3)'), v('lvAtk(3)'), 'lvMult(3)'));
   ok('makeUnit Lv5 체력 · 공격력', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'fire', 5, 0, 0); return [u.maxHp, u.atk, CHARS.fire.hp, CHARS.fire.atk]; })()`); assert.strictEqual(r[0], Math.round(r[2] * 3.4)); assert.strictEqual(r[1], Math.round(r[3] * 5)); });
+  ok('탱커 Lv5: 체력 5배 · 공격력 3.4배 · 디펜스 적은 아님', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'titanium', 5, 0, 0), w = makeUnit('a', 'titanium', 1, 0, 0), h = w.maxHp, a = w.atk; lvShift(w, 4); return [u.maxHp / h, u.atk / a, w.maxHp / h, w.atk / a, u.mult, lvHp(5, SUMMONS.hcBasic)]; })()`); [5, 3.4, 5, 3.4, 3.4, 3.4].forEach((x, i) => assert.ok(Math.abs(r[i] - x) < 0.01, `${i}: ${r[i]} ≠ ${x}`)); });
   ok('Lv5 공격속도 = Lv1', () => { const r = v(`(() => { S.arc = null; return [aspdRate(makeUnit('a', 'fire', 5, 0, 0)), aspdRate(makeUnit('a', 'fire', 1, 0, 0))]; })()`); near(r[0], r[1], 'aspdRate'); });
   ok('effMult 그대로 (1.1 복리)', () => near(v('effMult(5)'), Math.pow(1.1, 4), 'effMult(5)'));
   ok('lvShift 1 → 3: 체력 2.2배 · 공격력 3배', () => { const r = v(`(() => { S.arc = null; const u = makeUnit('a', 'fire', 1, 0, 0); const h = u.maxHp, a = u.atk; lvShift(u, 2); return [u.lv, u.maxHp / h, u.atk / a]; })()`); assert.strictEqual(r[0], 3); assert.ok(Math.abs(r[1] - 2.2) < 0.01, `체력 ${r[1]}`); assert.ok(Math.abs(r[2] - 3) < 0.01, `공격력 ${r[2]}`); });
