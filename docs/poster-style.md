@@ -1,7 +1,7 @@
 # 지후배틀 포스터 · 로딩 그림 취향 (2026-12-28 정리)
 
 포스터 · 로딩 화면 · 배너 그림을 만들기 전에 읽는다. **1번은 사용자가 직접 한 말**, 2번은 통과한 포스터에서 내가 뽑은 방식이라 새 부탁과 다르면 부탁이 먼저다.
-시안 일곱 장: https://claude.ai/artifact/VbRCk3E6K9eLP2wTsyHyvx (비공개) · 게임에 넣은 방법: `docs/portrait/07-first.md` 「로딩 포스터」
+시안 열 장: https://claude.ai/artifact/VbRCk3E6K9eLP2wTsyHyvx (비공개) · 게임에 넣은 방법: `docs/portrait/07-first.md` 「로딩 포스터」
 
 ## 1. 사용자가 한 말
 | 주제 | 말 |

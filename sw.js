@@ -2,7 +2,7 @@
 // 항상 네트워크를 먼저 쓰고, 연결이 없을 때만 받아 둔 사본을 보여준다 (새 버전 배포가 늦게 보이는 일이 없다).
 // R3.11 build 13 느린 인터넷: 설치할 때는 아무것도 받지 않는다 · 로비에 들어온 뒤 페이지가 'fill' 을 보내면 게임에 필요한 파일(CORE)을 천천히 받고 (끊기면 다음에 이어서), 배경음악 · 큰 이모티콘 · 글꼴처럼 큰 것은 한 번 쓸 때 받아 둔다 (RT).
 // 버전 확인 요청(?vc=)과 Firebase 는 건드리지 않는다. 파일을 더하면 python tools/sw_assets.py 로 CORE 목록을 다시 만든다.
-const CACHE = 'rejhbt-r2-core-45'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
+const CACHE = 'rejhbt-r2-core-47'; // 미리 받는 사본 (목록이 바뀌면 이름을 바꾼다 · 예전 사본은 지운다)
 const RT = 'rejhbt-r2-rt'; // 쓸 때 받아 두는 사본 (버전이 바뀌어도 남긴다)
 const G = 'rejhbt-r2-g'; /* 2026-12-21 배포 때 index.html 에서 뺀 큰 CSS · JS (g-<해시>.css / .js · tools/site/split.py) · 이름에 해시라 받아 둔 것부터 · 저장된 페이지가 쓰는 것만 남긴다 (savePage) */
 const isG = p => /^\/g-[0-9a-f]{12}\.(js|css)$/.test(p);
@@ -515,12 +515,38 @@ const CORE = [
   'icons/first/cloud1.webp',
   'icons/first/cloud2.webp',
   'icons/load/dj.txt',
+  'icons/load/lux.txt',
+  'icons/load/mono.txt',
   'icons/load/orc.txt',
   'icons/load/sea.txt',
   'icons/load/sky.txt',
   'icons/load/sky.webp',
   'icons/load/star.txt',
   'icons/load/star.webp',
+  'icons/load/th-dj.webp',
+  'icons/load/th-lament.webp',
+  'icons/load/th-lux.webp',
+  'icons/load/th-mono.webp',
+  'icons/load/th-orc.webp',
+  'icons/load/th-papar.webp',
+  'icons/load/th-sea.webp',
+  'icons/load/th-sky.webp',
+  'icons/load/th-star.webp',
+  'icons/load/th-thief.webp',
+  'icons/load/thief-ca.webp',
+  'icons/load/thief-ca2.webp',
+  'icons/load/thief-cb.webp',
+  'icons/load/thief-cb2.webp',
+  'icons/load/thief-dia.webp',
+  'icons/load/thief-guna.webp',
+  'icons/load/thief-gunb.webp',
+  'icons/load/thief-gunh.webp',
+  'icons/load/thief-wa.webp',
+  'icons/load/thief-wa2.webp',
+  'icons/load/thief-wb.webp',
+  'icons/load/thief-wb2.webp',
+  'icons/load/thief-ws.webp',
+  'icons/load/thief.txt',
   'icons/rune/art.svg',
   'icons/rune/astro.svg',
   'icons/rune/chem.svg',
