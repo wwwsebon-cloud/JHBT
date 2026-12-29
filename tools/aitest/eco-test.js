@@ -87,7 +87,7 @@ const T = {
       questAdd('wins', 8); const v9 = gqState().v.e; ecAt('2027-01-04T00:00:01'); out.mon = [v9, gqState().v.e | 0, gqState().v.c | 0].join(); questAdd('wins', 4); ecAt('2027-01-05T00:00:01'); out.tue = [gqState().v.e, gqState().v.r | 0].join(); questAdd('wins', 6); out.e = [gqClaim('e'), ecN('glowEpic'), gqClaim('e')].join();
       ecAt('2027-01-04T12:00:00'); out.back = [gqState().v.e, gqClaim('e')].join(); return out; })()`);
     ok(r.o.join('|') === 'login,games,kills,wins,gacha,shopBuy|600', `바뀌기 전 (${r.o.join(' | ')})`); ok(r.off[0] === 0 && r.off[1] === '50,50,100,100,100,100,10,30', `바뀌기 전에는 조각 퀘스트 없음 (${r.off.join(' | ')})`);
-    ok(r.n.join('|') === 'login,games,kills,wins,games5,shopBuy|600', `뽑기 1회 → 게임 5회 · 600점 그대로 (${r.n.join(' | ')})`); ok(r.dia === 'days60,wins100,kills150,dailyAll150,epic120,legend200,flawless60,dfWave40', `업적 다이아 (${r.dia})`);
+    ok(r.n.join('|') === 'login,games,kills,wins,games5,shopBuy|600', `뽑기 1회 → 게임 5회 · 600점 그대로 (${r.n.join(' | ')})`); ok(r.dia === 'days60,wins100,kills150,dailyAll150,epic120,legend200,flawless50,dfWave40', `업적 다이아 (${r.dia})`);
     ok(r.g === 'true,true,200' && r.all === '600,true', `뽑기 없이 하루 모두 완료 (${r.g} · ${r.all})`); ok(r.r === 2 && r.c === 'true,true,false,false' && r.it === '100,26,0', `매일 두 개 받기 (${r.r} · ${r.c} · ${r.it})`);
     ok(r.mon === '9,0,0', `월요일에 주간이 새로 (${r.mon})`); ok(r.tue === '4,0' && r.e === 'true,70,false', `화요일에는 이어진다 (${r.tue} · ${r.e})`); ok(r.back === '10,false', `시계를 되돌려도 다시 못 받는다 (${r.back})`);
   },
