@@ -27,7 +27,8 @@ function pairs(ids, n, seed, extra = []) { // 섞은 주머니에서 10기씩 (�
   for (let p = 0; p < n; p++) { const t = []; let guard = 0; while (t.length < 10 && guard++ < 1000) { if (!bag.length) refill(); const k = bag.findIndex(id => !t.includes(id)); if (k < 0) { refill(); continue; } t.push(bag.splice(k, 1)[0]); } out.push(t); }
   return out;
 }
-const jobsOf = (P, g0, seed0) => P.flatMap((t, p) => [0, 1].map(sw => { const g = g0 + p * 2 + sw; return { g, a: sw ? t.slice(5) : t.slice(0, 5), e: sw ? t.slice(0, 5) : t.slice(5), seed: seed0 + (g >> 1), rk: (g >> 1) & 1 ? 'A' : 'S' }; /* R4.2: 경기 짝마다 랭크 A · S 번갈아 (절반씩) */ }));
+const RKS = ['A', 'A+', 'SS'];
+const jobsOf = (P, g0, seed0) => P.flatMap((t, p) => [0, 1].map(sw => { const g = g0 + p * 2 + sw; return { g, a: sw ? t.slice(5) : t.slice(0, 5), e: sw ? t.slice(0, 5) : t.slice(5), seed: seed0 + (g >> 1), rk: RKS[(g >> 1) % 3] }; /* R4.11: 경기 짝마다 랭크 A · A+ · SS 번갈아 (1/3씩 · 필살기는 쓸 수 있을 때마다 = 게임 안 tlgMatch) */ }));
 const readL = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) : [];
 
 (async () => {
@@ -69,7 +70,7 @@ const readL = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').fil
     const say = m => { console.error('가져오기: ' + m); const o = { from: dir, changed: ids, n: 0, why: m }; fs.writeFileSync(RUF, JSON.stringify(o)); return o; };
     const ofp = path.join(dir, 'fp.json'); if (!fs.existsSync(ofp)) return say('지난 폴더에 fp.json 이 없어 전체를 잽니다');
     const old = JSON.parse(fs.readFileSync(ofp, 'utf8')), changed = ids.filter(id => old[id] !== FP[id]), same = new Set(ids.filter(id => old[id] === FP[id]));
-    const cand = readL(path.join(dir, 'pm.jsonl')).filter(x => x.r && x.r.w !== 'err' && x.rk /* R4.2: A · S 를 나눠 잰 경기만 (예전 폴더는 모두 S 라 못 씀) */ && x.a.concat(x.e).every(id => same.has(id)));
+    const oldRecs = readL(path.join(dir, 'pm.jsonl')), newRk = oldRecs.some(x => x.rk === 'SS'), cand = oldRecs.filter(x => x.r && x.r.w !== 'err' && RKS.includes(x.rk) && newRk /* R4.11: A · A+ · SS 로 나눠 잰 폴더만 (예전 A · S 폴더는 필살기 규칙이 달라 못 씀) */ && x.a.concat(x.e).every(id => same.has(id)));
     console.error(`가져오기: 바뀐 · 신규 지후 ${changed.length}기 (${changed.slice(0, 15).join(' ')}${changed.length > 15 ? ' …' : ''}) · 가져올 수 있는 경기 ${cand.length}`);
     if (cand.length < 200) return say('가져올 경기가 너무 적어 전체를 잽니다');
     const K = Math.min(60, cand.length), pick = [...Array(K)].map((_, i) => cand[Math.floor(i * cand.length / K)]); let eq = 0;

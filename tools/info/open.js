@@ -9,7 +9,7 @@ async function openSheet(pick) { // pick(g) → { data, ids } · 돌려주는 �
   try {
     if (!g.ready) throw new Error('게임이 켜지지 않았어요');
     const { data, ids } = await pick(g);
-    const chars = JSON.parse(await g.js(`JSON.stringify(Object.fromEntries(${JSON.stringify([...new Set(ids)])}.filter(id => CHARS[id]).map(id => [id, { n: CHARS[id].name.replace(/ 지후$/, ''), i: PORTRAITS[id] || '', c: SIG_C[id] || '' }])))`));
+    const chars = JSON.parse(await g.js(`JSON.stringify(Object.fromEntries(${JSON.stringify([...new Set(ids)])}.filter(id => CHARS[id]).map(id => [id, { n: CHARS[id].name.replace(/ 지후$/, ''), i: PORTRAITS[id] || CHARS[id].portrait || '', c: SIG_C[id] || '' }])))`));
     for (const c of Object.values(chars)) { if (c.i && !/^(data:|https?:|\/)/.test(c.i)) c.i = '/' + c.i; c.o = original(c.n); }
     await g.send('Page.navigate', { url: g.url.replace(/index\.html.*$/, 'tools/info/sheet.html') });
     for (let i = 0; i < 60; i++) { await g.sleep(100); if (await g.page('!!window.INFO && document.readyState === "complete"').catch(() => false)) break; }
