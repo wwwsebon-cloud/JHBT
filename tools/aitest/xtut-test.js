@@ -1,4 +1,4 @@
-// 확장 튜토리얼 시험 (랭크 3 랭크업 · 4 룬 · 5 유물) · node tools/aitest/xtut-test.js <glow|gift|lock> [412x915|1280x720] [사진 폴더]
+// 확장 튜토리얼 시험 (랭크 3 랭크업 · 4 룬 · 5 유물) · node tools/aitest/xtut-test.js <glow|gift|lock|show3|show4|show5|late> [412x915|1280x720] [사진 폴더]
 // ⚠️ 2026-12-28: 아직 한 번도 돌려 보지 않은 시험이다 (사용자가 직접 시험하기로 함)
 // AI 시험 모드 (?ai=1) 프로필만 쓴다 · 실서버 · 내 기록과 상관없음 · 날짜는 ST.off 로 옮긴다 · 갈래는 서로 독립 (동시에 5개까지)
 const path = require('path');
@@ -40,7 +40,13 @@ const T = {
     await both(async (o, sz) => { const m = await o.js(`(async () => { ${PREP}; const W = ms => new Promise(f => setTimeout(f, ms)); xtAcc({ r: 2 }); profile.owned.fire = 1; profile.shards = { fire: 9999 }; profile.gold = 1e6; UI2.st.uSub = 'list'; u2Go('units'); await W(400); u2Set({ u3sel: 'fire', u5inf: true, u5it: 'ab' }); await W(900); const b = [...document.querySelectorAll('#ui2 .pt-if .yb')].filter(e => e.getClientRects().length)[0]; return { t: b.innerText.replace(/\\s+/g, ' ').trim(), svg: !!b.querySelector('svg'), off: / off/.test(b.className) }; })()`);
       if (dir) await o.shot(path.join(dir, `lock-${sz}.png`)); ok(m.t === '랭크 3' && m.svg && m.off, `${sz} 랭크업 칸의 자물쇠 (${JSON.stringify(m)})`); });
   },
+  // 접속한 채로 랭크가 올라도 뜬다 (2026-12-29: 새 계정에 남은 e7Pop 표시가 접속 내내 막아 껐다 켜야 떴다)
+  show3: g => showAt(g, 3, {}, 'up'), show4: g => showAt(g, 4, { up: 2 }, 'rune'), show5: g => showAt(g, 5, { up: 2, rune: 2 }, 'art'),
+  async late(g) { /* 랭크 5 에서 밀린 것: 연달아 뜨지 않고 한 판 뒤에 다음 것 */ await showAt(g, 5, {}, 'up'); await g.js(`profile.xt.up = 2; delete profile.xt.at; TUT.dead = true; TUT.on = false; TUT.xk = ''; TUT.short = k => { window.__k = k; return true; }; $('tut').hidden = true; document.body.classList.remove('tut-on'); $('dlg').classList.remove('show'); 1`); await g.sleep(5000); ok(!(await g.js('window.__k || ""')), '바로 이어서 뜨지 않는다'); await g.js('profile.wins++; 1'); ok(await g.until(`window.__k === 'rune'`, 8000), `한 판 뒤 다음 것 (${await g.js('window.__k || ""')})`); },
 };
+async function showAt(g, r, xt, want) { await g.js(`(() => { ${PREP}; window.__adOk = 1; window.__digOk = 1; ST.ok = true; xtAcc({ r: ${r - 1}, late: 1 }); ecoFlip(); profile.mail = []; Object.assign(profile, { nick: '시험유저', wins: 5, losses: 3, signNag: 1, xt: ${JSON.stringify(xt)}, e7Pop: 1 }); profile.rune.inv = []; save(); u2Render(); setInterval(() => { try { if (TUT.on) return; const d = $('digest'); if (d) d.click(); else if ($('updModal').classList.contains('show')) updClaim(); else if ($('skinAd')) skinAdClose(); else if (UI2.st.u3e7 != null) u2Set({ u3e7: null, u3e7f: null }); else if (RKO.on) rkoNext(); } catch (e) { console.error('show', e); } }, 400); })()`);
+  await g.sleep(3000); ok(!(await g.js('TUT.on')), `랭크 ${r - 1} 에서는 아직`); await g.js(`profile.tro = rkTro(${r}) - 1; troSync(); 1`); await g.start(); await g.js('endMatch(true); 1'); await g.until('rzOpen()', 1500); await g.js(`if (rzOpen()) { S.phase = 'idle'; show('lobby'); u2Render(); } 1`);
+  const y = await g.until(`TUT.on && TUT.xk === '${want}'`, 20000); ok(y, `랭크 ${r}: 끄지 않아도 뜬다 (${await g.js("TUT.xk + ' / e7Pop ' + profile.e7Pop + ' / ' + S.phase")})`); }
 async function both(fn) { await Promise.all((size && size !== '-' ? [size] : ['412x915', '1280x720']).map(async sz => { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q: sz[0] === '4' ? 'pt=1' : '' }); try { await fn(o, sz); ok(!o.errors.length, `${sz} 오류 0 ${o.errors.join(' ').slice(0, 300)}`); } finally { o.close(); } })); }
 
 (async () => { if (!T[mode]) { console.log('갈래: ' + Object.keys(T).join(' ')); process.exit(2); }
