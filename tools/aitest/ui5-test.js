@@ -73,7 +73,7 @@ const T = {
     ok(await g.js('U5.fail | 0') === 0, 'ui4 로 떨어지지 않음');
   },
   async theme(g) { /* 전투 탭 테마 (2026-12-12): 기본 = 시즌 패스 길 · 환경설정에서 지후왕국 들판으로 */
-    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(st); } 1`);
+    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #toCv { display:none !important }'; document.head.appendChild(st); } 1`);
     await g.js(`(() => { profile.level = 12; const p = spGet(); p.xp = 480; p.cl = 1; u2Go('battle'); return 1; })()`); await g.sleep(600);
     ok(await g.js(`[document.querySelectorAll('#ui2 .u5-ps .nd').length, document.querySelectorAll('#ui2 .u5-ps .nd.on').length].join()`) === '5,2', '시즌 패스 길 다섯 칸 · 받을 것 둘');
     { const t = await g.tap('#ui2 .u5-ps'); await g.sleep(400); ok(t.ok && await g.js('!!UI2.st.sp') === true, '누르면 시즌 패스 창'); } await g.js('u2Set({ sp: false })'); await g.sleep(200);
@@ -83,7 +83,7 @@ const T = {
     ok((await g.tap('#ui2 .u5-go')).ok, '전투 시작 누를 수 있음');
   },
   async units(g, dir) { /* 지후 탭 왼쪽 판 (2026-12-12): 일곱 칸이 눌리고 화면이 바뀐다 · 가방에서도 나올 수 있다 */
-    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(st); } 1`);
+    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #toCv { display:none !important }'; document.head.appendChild(st); } 1`);
     await g.js(`profile.level = 12; u2Go('units')`); await g.sleep(600); ok(await g.js(`document.querySelectorAll('#ui2 .u5-unt > button').length`) === 7, '왼쪽 일곱 칸');
     for (const k of ['emo', 'list', 'inv', 'col', 'inv', 'list']) { const t = await g.tap('#ui2 .sd-' + k); await g.sleep(500); ok(t.ok && await g.js(`[...document.querySelectorAll('#ui2 .u5-unt > .on')].map(e => e.classList.contains('sd-${k}')).join()`) === 'true', '고른 칸 ' + k); }
     if (dir) await g.shot(require('path').join(dir, 'ui5-units.png'));
@@ -97,7 +97,7 @@ const T = {
   },
   async left(g, dir) { /* 15단계: 남은 창 (모드 · 덱 추천 · 시즌 패스 · 이모티콘 · 전투기록 · 커뮤니티 · 패치노트 · 매거진 · 유물 · 스킨 · 적 도감 · 계정) */
     const n = sel => g.js(`document.querySelectorAll(${JSON.stringify(sel)}).length`), shot = k => dir && g.shot(require('path').join(dir, `ui5-left-${k}.png`));
-    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(st); } 1`);
+    await g.page(`{ const st = document.createElement('style'); st.textContent = '#dlg, #toCv { display:none !important }'; document.head.appendChild(st); } 1`);
     if (process.env.MOB) await g.js(`{ const mm = window.matchMedia.bind(window); window.matchMedia = q => /coarse/.test(q) ? { matches: true, addEventListener() {}, addListener() {}, removeEventListener() {} } : mm(q); u3Fit(); }`);
     const tap = async (sel, name) => { const t = await g.tap(sel); ok(t.ok, '누르기 ' + name + (t.ok ? '' : ' · ' + JSON.stringify(t))); await g.sleep(350); };
     const X = '#ui2 .u5q-x, #ui2 .u5w-sp .u5q-x';
@@ -117,7 +117,7 @@ const T = {
   },
   async rest(g, dir) { /* 15단계 마지막 화면: 친구 · 친선전 방 · 신청 창 · 샌드박스 · 지후 TV · 관전 (가짜 자료 · 서버 안 씀) */
     const shot = async n => { if (dir) await g.shot(require('path').join(dir, `ui5-rest-${n}.png`)); }, has = async (e, n) => ok(await g.js(e) === true, n);
-    await g.page(`{ const s = document.createElement('style'); s.textContent = '#dlg, #twStack { display:none !important }'; document.head.appendChild(s); } 1`);
+    await g.page(`{ const s = document.createElement('style'); s.textContent = '#dlg, #toCv { display:none !important }'; document.head.appendChild(s); } 1`);
     if (process.env.MOB) await g.js(`{ const mm = window.matchMedia.bind(window); window.matchMedia = q => /coarse/.test(q) ? { matches: true, addEventListener() {}, addListener() {}, removeEventListener() {} } : mm(q); u3Fit(); }`);
     await g.js(`openSocial()`); await g.sleep(500); await has(`!!document.querySelector('#screen-social.u5f #socLogin.u5x-y') && $('u5fEdit').hidden`, '친구: 로그인 전'); await shot('out');
     await g.js(`(() => { accCode = () => '1234'; FB.auth = { currentUser: { uid: 'me', email: '1234@jihoo-battle.invalid' } }; window.__pr = { a: { on: true, where: 'battle', label: '일반전 경기 중' }, b: { on: true, where: 'lobby', label: '로비' } }; presenceOf = u => __pr[u] || { on: false, label: '3시간 전' };
