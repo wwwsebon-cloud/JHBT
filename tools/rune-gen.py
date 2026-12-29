@@ -69,7 +69,7 @@ FX = {
     'dimension:s0': ('[아공간] 안에서 공격력 +{v}%', 'dimension0', 20),
     'growth:s0': ('놓을 때 {v}% 확률로 Lv2', 'growth0', 20),
     'matrix:s0': ('[홀로그램] 지속 +{v}%', 'matrix0', 30),
-    'levelup:s0': ('합성할 때 {v}% 확률로 [레벨] 1 더', 'levelup0', 50),
+    'levelup:s0': ('[레벨]이 오를 때 {v}% 확률로 1 더', 'levelup0', 50),
     'combo:s0': ('{v}% 확률로 [콤보] 2번 쌓임', 'combo0', 50),
     'forge:s0': ('모든 강화 확률 +{v}%p', 'forge0', 2),
     'dice:s0': ('10번째 공격마다 최대 피해', 'dice0F', 1),
