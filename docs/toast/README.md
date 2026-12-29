@@ -1,4 +1,4 @@
-# 토스트 (R4.12 build 5 · 사용자 확정 2026-12-29)
+# 토스트 (R4.12 build 6 · 사용자 확정 2026-12-29)
 
 시안 캔버스: https://claude.ai/artifact/9HDrEAbQBAye6wLiDhJj6M (맨 윗줄 「시안 4」) · 코드: `index.html` 의 `/* to-begin */` ~ `/* to-end */` (`TO`)
 
