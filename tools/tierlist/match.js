@@ -9,13 +9,13 @@
   const TM = { on: false, res: null }, ORIG = { endRound, beginFinalMoment };
   endRound = function (w, timedOut) { if (!TM.on) return ORIG.endRound.apply(this, arguments); TM.res = { w, timed: !!timedOut }; S.phase = 'roundEnd'; }; // 라운드 결과만 받는다 (연출 · 타이머 없음)
   beginFinalMoment = function (w) { if (!TM.on) return ORIG.beginFinalMoment.apply(this, arguments); if (S.phase !== 'combat') return; TM.res = { w, timed: false }; S.phase = 'roundEnd'; };
-  const SW = ['place', 'tok', 'inc', 'rr', 'end', 'deck', 'placedOnce', 'evf'];
+  const SW = ['place', 'tok', 'inc', 'rr', 'end', 'put', 'deck', 'placedOnce', 'evf'];
   const swap = () => { for (const k of SW) { const o = S[k]; if (o && typeof o === 'object' && 'a' in o) { const t = o.a; o.a = o.e; o.e = t; } } }; // 봇 코드는 'e' 진영만 → A 진영은 바꿔 쓰고 되돌린다
   const bot = side => { if (side === 'e') return botTok(); swap(); try { return botTok(); } finally { swap(); } };
   const clone = L => L.map(p => p && { ...p });
   const IDS = Object.keys(CHARS), info = {}; IDS.forEach(id => { info[id] = { name: CHARS[id].name, rarity: CHARS[id].rarity, tok: tokCost(id) }; });
   function deploy() {
-    S.rk++; S.phase = 'deploy'; S.units = []; S.shots = []; S.lines = []; S.zones = []; S.deployN = 0; S.end = { a: false, e: false };
+    S.rk++; S.phase = 'deploy'; S.units = []; S.shots = []; S.lines = []; S.zones = []; S.deployN = 0; S.end = { a: false, e: false }; S.put = { a: 0, e: 0 };
     if (S.reTok) { const o = JSON.parse(S.reTok); S.tok = o.tok; S.inc = o.inc; S.rr = o.rr; S.reTok = null; }
     else ['a', 'e'].forEach(s => { S.tok[s] = r1(S.tok[s] + tokBase(S.round | 0) + (S.inc[s] | 0) + (S.bls ? blsV(s, 'tokR') : 0)); }); // tokRound 와 같다 (봇 추가 토큰 · 유물 없음)
     S.tokRS = JSON.stringify({ tok: S.tok, inc: S.inc, rr: S.rr });

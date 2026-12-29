@@ -11,7 +11,7 @@ const { aiOpen } = require('./ai.js');
   for (let k = 0; k < 900; k++) {
     const st = await g.js("({ ph: S.phase, r: S.round, cur: S.t3 && S.t3.order[S.t3.i], a: S.place.a.filter(Boolean).length, e: S.place.e.filter(Boolean).length, lv: S.lives.a + ':' + S.lives.e, ow: S.place.a.filter(Boolean).map(p => p.ow).join('') })");
     if (st.ph === 'idle') break;
-    if (st.ph === 'deploy' && st.cur === 0) { if (!shot && st.r === 2 && process.argv[2]) { await g.shot(process.argv[2]); shot = true; } await g.js("tokSkip()"); }
+    if (st.ph === 'deploy' && st.cur === 0) { if (!shot && st.r === 2 && process.argv[2]) { await g.shot(process.argv[2]); shot = true; } await g.js("(() => { const a = putNeed('a') && putAct('a'); a ? commitAct(a) : tokSkip(); })()"); }
     if (st.ph === 'combat' && log[log.length - 1] !== st.r) { log.push(st.r); console.log(`라운드 ${st.r} 전투 · 우리 ${st.a} (주인 ${st.ow}) · 상대 ${st.e} · 라이프 ${st.lv}`); }
     await new Promise(z => setTimeout(z, 400));
   }
