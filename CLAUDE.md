@@ -299,6 +299,13 @@
 - 시세와 오늘의 룬은 시드로 모든 화면이 같아야 한다 → `bmkFill` · `aucRune` · `aucNpc` 의 난수 순서를 바꾸지 않는다 · 시세를 보이는 곳은 `bmkTime()` 이 참일 때만.
 - 그림 `icons/bmk` 는 `python tools/bmk-art/art.py` → `node tools/bmk-art/render.js [이름 …]` · 취향 문서 (심플 · 두 색) 가 아니라 대여소처럼 공들인 가게 (사용자).
 
+## 경매 모드 (꺼 둠 · 설계 `docs/superpowers/specs/2026-12-30-auction-mode-design.md` · 남은 일은 계획서 맨 아래)
+- **`index.html` 의 `// aum-begin` ~ `// aum-end` 와 `/* aum-css-begin */` ~ `end` 는 직접 고치지 않는다**: 원본 `tools/auction/src/` (전투 10 · 규칙 20 · 봇 30 · 화면 40 · 미니게임 판정 50 · 미니게임 화면 60 · 온라인 70 · `aum.css`) 을 고치고 `python tools/auction/build.py`.
+- 스위치 `AUM_GO` (0 = 꺼 둠) · 판정 `aumOn()` · 들어가는 곳은 대전 창 · 직접 해 보기 `index.html?ai=1&aum=1` · 규칙은 지후배틀1 그대로 (사용자) · 미니게임은 박물관 톤 없이 명료하게 · 전장은 평소 톤에 바랜 체크 바닥 (사용자).
+- **네 진영 전투는 `S.ffa` ('farm' | 'dm')** 로만 갈라진다 (진영 `a e b c` · 금고 `v`) → 적을 고르거나 진영을 뒤집는 전투 코드를 새로 쓰면 `side === 'a' ? 'e' : 'a'` 로 쓰지 말고 `foes(u)` 처럼 있는 함수로 · 새 지후는 `node tools/auction/sim.js dm 0 45` · 기존 1대1 이 그대로인지는 `sim.js same <고치기 전 지문>`.
+- 진행은 방장만 계산하고 모든 행동은 `aumAct` → `aumHandle` 로 · 방은 Realtime Database `auc/<코드>` · 가려진 입찰가와 고른 것은 `aunPub` 이 빼고 보낸다 → 숨겨야 하는 값을 `AUM.G` 에 새로 넣으면 여기도 (비밀은 `AUM.sec`).
+- 시험 (갈래마다 동시에): `node tools/aitest/aum-test.js <pc|ph|sm> <ui|mini|run>` · `aum-net-test.js <room|play|drop>` (규칙 파일을 그대로 읽는 가짜 서버) · `tools/auction/sim.js <same|after|many|dm|farm|rule>`.
+
 ## 공중 유닛 (R3.9 build 4 · `// ── R3.9 build 4 신규 지후 도우미`)
 - 정의에 `air: true` → `makeUnit` 이 `u.dfFly = true` (디펜스 플라잉한철과 같은 표시) · `S.airN`. 역할군 글자는 `roleTxt(c)` (「딜러 / 공중」 · 로직의 `c.role` 은 그대로 · **역할군을 보여 주는 새 화면은 `roleTxt`**).
 - 사거리 6칸 (`DF2.FLY_R`) 미만이고 공중이 아닌 지후: `foes(u)` 에서 공중이 빠진다 (공격 · 스킬 · 범위 모두) · `canTarget` · `dealDamage` · `addStatus` (`artCur` 기준) 도 막는다 · 공중끼리는 서로 친다 · 공중과 땅은 서로 밀지 않는다 (`physSolvePair`).

@@ -1,6 +1,6 @@
 # 경매 모드 설계
 
-2026-12-30 · 상태: 화면은 사용자 확정 · 이 설계서는 승인 대기 · 구현 전
+2026-12-30 · 상태: 화면은 사용자 확정 · 설계서 승인 · 구현 끝 (스위치 꺼 둠 · 공개 전)
 시안 https://claude.ai/artifact/4zo8pLJN2rLvXZz5pcSPse · 시안 코드와 그림 `docs/auction-proto/`
 옛 코드 `git show origin/archive/v8.1:index.html` 의 33832 ~ 36060줄 (아래 「옛 코드」 는 모두 여기)
 

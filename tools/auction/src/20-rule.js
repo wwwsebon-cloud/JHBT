@@ -20,7 +20,7 @@ const AUM_IT = { /* 준비 시간에만 쓴다 · w 매물에 붙는 무게 · v
 var AUM = null; /* 지금 판 { G 상태, seat 내 자리, host 진행자, … } · var: 이 줄보다 먼저 불리는 곳이 있다 */
 const AUM_T = { now: () => Date.now(), set: (f, ms) => setTimeout(f, ms), clear: t => clearTimeout(t) }; /* 시험은 이것을 가짜 시계로 바꾼다 */
 const aumNow = () => AUM_T.now(), aumRnd = () => Math.random(); /* 진행 난수 (전투 난수 rng 와 따로) */
-const aumOn = () => !!(AUM_GO || (AI_TEST && /[?&]aum=1/.test(location.search)));
+function aumOn() { return !!(AUM_GO || (AI_TEST && /[?&]aum=1/.test(location.search))); } /* 모드 목록이 이 줄보다 먼저 묻는다: 함수 선언 */
 const aumAll = () => Object.keys(CHARS).filter(id => !AUM_NO.has(id) && !isLim(id)), aumPool = r => aumAll().filter(id => CHARS[id].rarity === r);
 const aumOf = L => L[Math.floor(aumRnd() * L.length)], aumPick = r => aumOf(aumPool(r)) || 'fire';
 function aumShuf(L) { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(aumRnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -31,7 +31,7 @@ const aumSc = id => (TIER_SC[id] != null ? TIER_SC[id] : 50) / 100;
 const aumPow = (id, lv) => ({ common: 1, rare: 1.35, epic: 1.75, legend: 2.3 }[CHARS[id].rarity] || 1) * (0.55 + 0.9 * aumSc(id)) * Math.pow(1.6, (lv || 1) - 1), aumFP = p => p.units.reduce((t, [id, lv]) => t + aumPow(id, lv), 0);
 function aumLater(ms, fn) { const a = AUM, t = AUM_T.set(() => { if (AUM === a) fn(); }, ms); a.tm.push(t); return t; }
 function aumPush(force) { if (!AUM || !AUM.host || !AUM.G) return; AUM.G.v++; if (AUM.net) AUM.net.push(force); if (AUM.draw) AUM.draw(); }
-function aumFx(k, d) { const G = AUM.G; G.fx.push(Object.assign({ id: ++G.fxN, k }, d)); if (G.fx.length > 12) G.fx.shift(); }
+function aumFx(k, d) { const G = AUM.G; G.fx.push(Object.assign({ id: ++G.fxN, k, pid: G.ph.id }, d)); if (G.fx.length > 12) G.fx.shift(); }
 function aumGo(k, d, ms, next) { /* 다음 단계 */ const G = AUM.G; AUM_T.clear(AUM.phT); G.ph = Object.assign({ k, id: ++G.pid, endsAt: ms ? aumNow() + ms : 0, ms: ms || 0 }, d || {}); if (ms && next) AUM.phT = aumLater(ms, next); aumPush(true); }
 function aumNew(o) { /* 판 만들기 · o.humans [{ uid, name, fr, ph }] (빈 자리는 봇) */
   AUM = { G: null, seat: o.seat != null ? o.seat : 0, host: true, tm: [], phT: 0, bots: {}, sec: {}, ui: {}, draw: null, net: null, fight: null };

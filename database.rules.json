@@ -42,6 +42,38 @@
         "$other": { ".validate": false }
       }
     },
+    "auc": {
+      "$r": {
+        ".write": "auth != null && $r.matches(/^[0-9]{6}$/) && ((!data.exists() && newData.child('h').val() === auth.uid) || data.child('h').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['h', 'b', 'at'])",
+        "h": { ".read": "auth != null", ".validate": "newData.val() === auth.uid" },
+        "b": { ".read": "auth != null", ".validate": "newData.isString() && newData.val().length <= 24" },
+        "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "g": { ".read": "auth != null", ".validate": "newData.isBoolean()" },
+        "s": { ".read": "auth != null", ".validate": "newData.isString() && newData.val().length <= 20000" },
+        "m": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('auc').child($r).child('h').exists())",
+            ".validate": "newData.hasChildren(['n', 'at'])",
+            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12" },
+            "fr": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{0,24}$/)" },
+            "ph": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{0,40}$/)" },
+            "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "i": {
+          ".read": "auth != null && data.parent().child('h').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('auc').child($r).child('m').child($uid).exists())",
+            "a": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
     "pg": { "$uid": { ".write": "auth != null && auth.uid === $uid", ".validate": false } },
     "admins": { "$uid": { ".read": "auth != null && auth.uid === $uid" } },
     "testers": {
