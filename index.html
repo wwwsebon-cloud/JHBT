@@ -29411,6 +29411,12 @@ function rentNorm(o) { /* d 빌린 날 · k 열림 열쇠 · ids 이번 열림�
   return { d: nn(x.d), k: st(x.k), sn: st(x.sn) /* 들어가 본 열림 */, ids: Array.isArray(x.ids) ? x.ids.filter(has).slice(0, 40) : [], pk: st(x.pk),
     cur: ok(x.cur) ? { ...rec(x.cur), i: Number.isInteger(x.cur.i) && x.cur.i >= 0 && x.cur.i < 5 ? x.cur.i : -1, t0: nn(x.cur.t0), k: st(x.cur.k) } : null, rc: ok(x.rc) ? { ...rec(x.rc), pu: !!x.rc.pu } : null, pu: ok(x.pu) ? { id: x.pu.id, t0: nn(x.pu.t0), n: nn(x.pu.n) } : null,
     al: Object.fromEntries(Object.entries(x.al && typeof x.al === 'object' && !Array.isArray(x.al) ? x.al : {}).filter(([id]) => has(id)).map(([id, v]) => [id, nn(v)])), ar: Array.isArray(x.ar) ? [...new Set(x.ar.filter(i => Number.isInteger(i) && i >= 0 && i < RENT.AL.length))] : [] }; }
+// 암시장의 상수와 기록 (설계 docs/superpowers/specs/2026-12-30-black-market-design.md · 나머지는 아래 「암시장」 구간)
+const BMK_GO = 0; /* 공개 스위치: 1 = 모두에게 (화면까지 끝난 뒤) · 개발 주소 ?ai=1&bmk=1 이면 켜진 모습 */
+const BMK = { T0: Date.parse('2026-12-28T00:00:00+09:00') /* 시세 100 에서 시작한 시각 · 바꾸면 산 주식의 칸 번호가 어긋난다 */, SLOT: 600000 /* 10분 */, DAY: 500 /* 하루 다이아 */, RATE: 1000 / 60 /* ◆60 = ●1,000 */, SD: 0.018, JP: 0.004, J: 0.25, LO: 20 /* 아래면 상장폐지 */, KMAX: 600000, ROWS: 200 };
+function bmkNorm(o) { /* st 산 주식 [{ k 산 칸, d 다이아 }] · d 마지막으로 산 날 · n 그날 쓴 다이아 */
+  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, nn = v => Math.max(0, Math.floor(Number(v) || 0)), pos = v => Number.isInteger(v) && v >= 0;
+  return { st: (Array.isArray(x.st) ? x.st : []).filter(t => t && pos(t.k) && pos(t.d) && t.d > 0).slice(0, BMK.ROWS).map(t => ({ k: t.k, d: t.d })), d: nn(x.d), n: nn(x.n) }; }
 const RUNE = { TAP: [0.3313, 0.1681, 0.1381, 0.0406, 0.0847, 0.015] /* R4.1 build 7: 일반 20 · 희귀 38.3 · 영웅 23 (전설부터 그대로) · build 2: 일반 25 · 희귀 36.3 · 영웅 20 · 전설 15.8 · 신화 2 · 불멸 0.8 · 초월 0.05% (예전 영웅 22.6 · 신화 3.7 · 불멸 1.2 · 초월 0.06) */, N: [1, 2, 3, 4, 4, 5, 6], PP: [1, 1.25, 1.5, 2, 2.4, 2.8, 3.2], DU: [1, 3, 5, 10, 20, 50, 100], EXP: [0, 0, 0.25, 0.5, 1, 1, 1], EXM: [0, 0, 0.35, 0.6, 1, 1.6, 2.2], U: [1.5, 2, 1, 2, 1.5, 0.3, 10, 10, 1, 10, 8, 8, 20, 4, 2.5, 2, 2], /* R3.19 일반 줄 (5 ~ 6 치명타 · 7 ~ 16 희귀 줄) · 값 = PP[등급] × 0.7 ~ 1.3 × U (12 는 등급과 상관없이 20% 안팎) */ STK: ['atk', 'hp', 'aspd', 'spd', 'sp', 'critP', 'critD', 'shD', 'leech', 'loA', 'loD', 'healR', 'tkD', 'atk', 'dcT', 'lvU', 'rfT'], STN: ['공격력', '체력', '공속', '이속', 'SP', '치명타 확률', '치명타 피해', '쉴드 가진 적에게 피해', '입힌 피해 회복', '체력 30% 미만 공격력', '체력 30% 미만 받는 피해', '받는 회복량', '{s} 지후 사망 시 토큰 +{t}', '모든 지후 공격력', '{s} 지후 설치 토큰', '레벨업 때 {s} 지후 Lv+1', '{s} 설치 토큰 환급'], RARE: 7 /* 이 번호부터 희귀 줄 */, RW: 0.5 /* 희귀 줄이 나올 무게 (기본 줄 1) */, WW: 0.2 /* 와일드는 더 희귀 */, TKL: 12, WILD: 13, TKV: [0.2, 0.2, 0.3, 0.3, 0.3, 0.4, 0.4] /* 사망 시 토큰 (등급) */, DCM: 50, RFM: 30 /* 설치 할인 · 환급 확률 합계 한도 % */, G: ['일반', '희귀', '영웅', '전설', '신화', '불멸', '초월'], C: ['#ffffff', '#2f7df6', '#8b3fd9', '#e0a800', '#ff5a1f', '#e0202a', '#ff2d9b'], FREE: 1 /* R4.1 build 2: 5 → 1 */, START: 5 /* 새 계정 별쪼가리 */, LAUNCH: 1 /* 잠수함: 10 → 1 */, INV: 100, BD: 5, DUST: 10, FAV: 0.6 /* R3.17 build 9: 0.4 → 0.6 */, FAVG: 4, PITY: 30 /* 천장: 관심 과목 신화 이상 없이 별 N개째면 신화 (관심 과목 신화 이상을 얻으면 초기화) */, POL: 400 /* R4.1 build 2: 연마제 최대 40 → 400 (별가루 1 = +0.1%) */, LSP: 0.1 /* 잠수함: 전설 전용 줄이 특수전용일 확률 */, BOT_HI: 0.02, BUY: 300, BUY_N: 5, KB: 0.08 /* R4.2: 열쇠 상자 별쪼가리 5 → 8% */ }; /* R3.17 룬 (설계 docs/superpowers/specs/2026-12-06-rune-design.md) */
 function runeNorm(r) { const o = r && typeof r === 'object' ? r : {}, N = v => Math.max(0, Math.floor(Number(v)) || 0), num = v => typeof v === 'number' && isFinite(v);
   const okR = x => x && Number.isInteger(x.id) && x.id > 0 && Number.isInteger(x.g) && x.g >= 0 && x.g <= 6 && Number.isInteger(x.sj) && x.sj >= 0 && x.sj < RSUBJ.length && Array.isArray(x.ln) && x.ln.length <= 6 && x.ln.every(l => Array.isArray(l) && Number.isInteger(l[0]) && l[0] >= 0 && l[0] < 40 /* 이 버전이 모르는 줄도 지우지 않는다 */ && num(l[1]))
@@ -29459,7 +29465,7 @@ function normProfile(p) {
   p.evOn = false; /* R4.3: 이벤트 모드 삭제 (일반전이 판마다 무작위) */ p.clsOn = p.clsOn === true; /* R4.3 클래식 모드 (켜 두면 일반전이 늘 클래식) */ // R2.36 build 5: 로비 이벤트 모드 토글 (켜 두면 일반전이 이벤트 모드)
   p.nw = p.nw && typeof p.nw === 'object' && !Array.isArray(p.nw) ? Object.fromEntries(Object.keys(p.nw).filter(k => CHARS[k]).slice(0, 300).map(k => [k, 1])) : {}; /* R4.2 build 10 NEW 딱지 */ p.updB = typeof p.updB === 'string' ? p.updB.slice(0, 24) : ''; p.updRw = typeof p.updRw === 'string' ? p.updRw.slice(0, 20) : ''; // 업데이트 보상을 받은 버전 (R2.7)
   p.items = Object.fromEntries(Object.entries(p.items && typeof p.items === 'object' ? p.items : {}).filter(([k]) => ITEMS[k]).map(([k, v]) => [k, nat(v)]));
-  p.rent = rentNorm(p.rent); /* 지후 대여소 */ p.rune = runeNorm(p.rune); /* R3.17 룬 */ p.e7s = e7sNorm(p.e7s); /* R3.17 build 10 별의 7일 */
+  p.rent = rentNorm(p.rent); /* 지후 대여소 */ p.bmk = bmkNorm(p.bmk); /* 암시장 */ p.rune = runeNorm(p.rune); /* R3.17 룬 */ p.e7s = e7sNorm(p.e7s); /* R3.17 build 10 별의 7일 */
   p.art = Object.fromEntries(Object.entries(p.art && typeof p.art === 'object' ? p.art : {}).filter(([k]) => /^[a-zA-Z0-9]{1,16}$/.test(k)).map(([k, v]) => [k, clamp(Math.floor(Number(v)) || 0, 0, 99)]).filter(([, v]) => v > 0)); // R3.4 build 6 유물 (id → 모은 개수)
   if (p.artL && typeof p.artL === 'object' && !Array.isArray(p.artL)) p.artL = Object.fromEntries(Object.entries(p.artL).filter(([k]) => /^[a-zA-Z0-9]{1,16}$/.test(k)).map(([k, v]) => [k, clamp(Math.floor(Number(v)) || 0, 0, 10)]).filter(([, v]) => v > 0)); else delete p.artL; // R4.9 build 3 유물 레벨 (id → 올린 레벨 · 없으면 artLvs 가 모은 개수로 한 번 만든다)
   if (!p.sx10) { Object.keys(p.shards).forEach(id => { p.shards[id] *= 10; }); if (p.items.glowLegend) p.items.glowLegend *= 10; p.sx10 = 1; } // R2.15: 조각 · 빛나는 전설조각 ×10 (딱 한 번 · 서버 기록도 불러올 때 같은 규칙)
@@ -51021,6 +51027,18 @@ function cuSync() { const n = CU_SEL.length, u5 = typeof u5Use === 'function' &&
 function cuDraw() { $('cuGrid').innerHTML = puList().map(id => `<button class="ccard r-legend${CU_SEL.includes(id) ? ' cu-on on' : ''}" data-cu="${id}"><div class="pic">${pic(id)}</div><b>${shortName(id)}</b></button>`).join(''); cuSync(); }
 $('cuGrid').addEventListener('click', e => { const b = e.target.closest('[data-cu]'); if (!b) return; const id = b.dataset.cu, i = CU_SEL.indexOf(id); if (i >= 0) CU_SEL.splice(i, 1); else if (CU_SEL.length < 5) CU_SEL.push(id); else return; b.classList.toggle('cu-on', i < 0); b.classList.toggle('on', i < 0); cuSync(); }); /* 다시 그리지 않는다 (카드 등장 애니메이션이 다시 돈다) */
 $('cuOk').onclick = () => { if (CU_SEL.length !== 5) return; profile.cuPick = CU_SEL.slice(); save(); closeModal('cuModal'); sfx('place'); if (window.__u2 && UI2.on) u2Render(); };
+// ═════════ 암시장 (환전소 스파이 지후 · 대장장이 마녀 지후 · 룬 경매장 괴도 지후)
+// 규칙만 있고 화면은 아직 없다 · 함수는 결과 객체만 돌려준다 (알림 · 그리기는 화면이)
+const bmkOn = () => (AI_TEST && /[?&]bmk=([01])(&|$)/.test(location.search) ? RegExp.$1 === '1' : BMK_GO === 1) && runeOpen();
+const bmkSlot = () => clamp(Math.floor((tNow() - BMK.T0) / BMK.SLOT), 0, BMK.KMAX);
+const BMKP = { px: [100], dead: [0] }; /* 칸마다의 시세 · 상장폐지된 칸의 마지막 값 (0 = 아님) */
+function bmkFill(k) { /* 모든 화면이 같은 값이어야 한다: 난수를 부르는 순서와 반올림을 바꾸지 않는다 (바꾸면 지난 시세까지 달라진다) */
+  const { px, dead } = BMKP;
+  for (let i = px.length; i <= k; i++) { const r = mulberry32(hashSeed('bmk', i));
+    let m = Math.exp(BMK.SD * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()) - BMK.SD * BMK.SD / 2);
+    if (r() < BMK.JP) m *= r() < 1 / 3 ? 1 + 1.6 * BMK.J : 1 - 0.8 * BMK.J; /* 평균 0 인 급등 · 급락 */
+    const p = Math.round(px[i - 1] * m * 100) / 100, out = p < BMK.LO; dead[i] = out ? p : 0; px[i] = out ? 100 : p; } }
+const bmkK = k => clamp(k | 0, 0, BMK.KMAX), bmkPx = k => { k = bmkK(k); bmkFill(k); return BMKP.px[k]; }, bmkDead = k => { k = bmkK(k); bmkFill(k); return BMKP.dead[k]; };
 // ═════════ 지후 대여소 (파파라치 지후의 가게 · 하루 1회 5분 · 일반전에서만)
 // 빌린 지후는 profile.deck · owned · enh 에 넣지 않는다 → 일반전을 시작할 때만 S.deck · S.enh 에 끼우고 그 판의 표시는 S.rent 하나
 function rentOpen() { /* 금 · 토 · 일 저녁과 신규 지후 픽업 기간 (한국 시간 · 서버 시각) */
