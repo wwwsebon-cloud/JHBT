@@ -29414,9 +29414,12 @@ function rentNorm(o) { /* d 빌린 날 · k 열림 열쇠 · ids 이번 열림�
 // 암시장의 상수와 기록 (설계 docs/superpowers/specs/2026-12-30-black-market-design.md · 나머지는 아래 「암시장」 구간)
 const BMK_GO = 0; /* 공개 스위치: 1 = 모두에게 (화면까지 끝난 뒤) · 개발 주소 ?ai=1&bmk=1 이면 켜진 모습 */
 const BMK = { T0: Date.parse('2026-12-28T00:00:00+09:00') /* 시세 100 에서 시작한 시각 · 바꾸면 산 주식의 칸 번호가 어긋난다 */, SLOT: 600000 /* 10분 */, DAY: 500 /* 하루 다이아 */, RATE: 1000 / 60 /* ◆60 = ●1,000 */, SD: 0.018, JP: 0.004, J: 0.25, LO: 20 /* 아래면 상장폐지 */, KMAX: 600000, ROWS: 200 };
-function bmkNorm(o) { /* st 산 주식 [{ k 산 칸, d 다이아 }] · d 마지막으로 산 날 · n 그날 쓴 다이아 */
-  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, nn = v => Math.max(0, Math.floor(Number(v) || 0)), pos = v => Number.isInteger(v) && v >= 0;
-  return { st: (Array.isArray(x.st) ? x.st : []).filter(t => t && pos(t.k) && pos(t.d) && t.d > 0).slice(0, BMK.ROWS).map(t => ({ k: t.k, d: t.d })), d: nn(x.d), n: nn(x.n) }; }
+const AUC = { WIN: 2, LOSE: 1, DAY: 10, MAX: 100, SELL: 10, MIN: 10 }; /* 지후코인: 일반전 승 · 패 · 하루 한도 · 보유 한도 (입찰 최고액도) · 전설 룬 팔기 · 최소 입찰 */
+function bmkNorm(o) { /* st 산 주식 [{ k 산 칸, d 다이아 }] · d 마지막으로 산 날 · n 그날 쓴 다이아 · c 지후코인 · cd 번 날 · cn 그날 번 수 · sw 룬을 판 주 · bid 낸 입찰 { day, v, u 낸 uid } · win 아직 안 받은 낙찰 룬 [{ day, v }] · rs 마지막 결과 */
+  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, nn = v => Math.max(0, Math.floor(Number(v) || 0)), pos = v => Number.isInteger(v) && v >= 0, bd = t => !!t && pos(t.day) && pos(t.v), T = x.rs && x.rs.top;
+  return { st: (Array.isArray(x.st) ? x.st : []).filter(t => t && pos(t.k) && pos(t.d) && t.d > 0).slice(0, BMK.ROWS).map(t => ({ k: t.k, d: t.d })), d: nn(x.d), n: nn(x.n), c: nn(x.c), cd: nn(x.cd), cn: nn(x.cn), sw: nn(x.sw),
+    bid: bd(x.bid) ? { day: x.bid.day, v: x.bid.v, u: String(x.bid.u || '').slice(0, 128) } : null, win: (Array.isArray(x.win) ? x.win : []).filter(bd).slice(0, 400).map(t => ({ day: t.day, v: t.v })),
+    rs: bd(x.rs) ? { day: x.rs.day, v: x.rs.v, win: !!x.rs.win, top: T && pos(T.v) ? { v: T.v, n: String(T.n || '').slice(0, 24), id: String(T.id || '').slice(0, 24) } : null } : null }; }
 const RUNE = { TAP: [0.3313, 0.1681, 0.1381, 0.0406, 0.0847, 0.015] /* R4.1 build 7: 일반 20 · 희귀 38.3 · 영웅 23 (전설부터 그대로) · build 2: 일반 25 · 희귀 36.3 · 영웅 20 · 전설 15.8 · 신화 2 · 불멸 0.8 · 초월 0.05% (예전 영웅 22.6 · 신화 3.7 · 불멸 1.2 · 초월 0.06) */, N: [1, 2, 3, 4, 4, 5, 6], PP: [1, 1.25, 1.5, 2, 2.4, 2.8, 3.2], DU: [1, 3, 5, 10, 20, 50, 100], EXP: [0, 0, 0.25, 0.5, 1, 1, 1], EXM: [0, 0, 0.35, 0.6, 1, 1.6, 2.2], U: [1.5, 2, 1, 2, 1.5, 0.3, 10, 10, 1, 10, 8, 8, 20, 4, 2.5, 2, 2], /* R3.19 일반 줄 (5 ~ 6 치명타 · 7 ~ 16 희귀 줄) · 값 = PP[등급] × 0.7 ~ 1.3 × U (12 는 등급과 상관없이 20% 안팎) */ STK: ['atk', 'hp', 'aspd', 'spd', 'sp', 'critP', 'critD', 'shD', 'leech', 'loA', 'loD', 'healR', 'tkD', 'atk', 'dcT', 'lvU', 'rfT'], STN: ['공격력', '체력', '공속', '이속', 'SP', '치명타 확률', '치명타 피해', '쉴드 가진 적에게 피해', '입힌 피해 회복', '체력 30% 미만 공격력', '체력 30% 미만 받는 피해', '받는 회복량', '{s} 지후 사망 시 토큰 +{t}', '모든 지후 공격력', '{s} 지후 설치 토큰', '레벨업 때 {s} 지후 Lv+1', '{s} 설치 토큰 환급'], RARE: 7 /* 이 번호부터 희귀 줄 */, RW: 0.5 /* 희귀 줄이 나올 무게 (기본 줄 1) */, WW: 0.2 /* 와일드는 더 희귀 */, TKL: 12, WILD: 13, TKV: [0.2, 0.2, 0.3, 0.3, 0.3, 0.4, 0.4] /* 사망 시 토큰 (등급) */, DCM: 50, RFM: 30 /* 설치 할인 · 환급 확률 합계 한도 % */, G: ['일반', '희귀', '영웅', '전설', '신화', '불멸', '초월'], C: ['#ffffff', '#2f7df6', '#8b3fd9', '#e0a800', '#ff5a1f', '#e0202a', '#ff2d9b'], FREE: 1 /* R4.1 build 2: 5 → 1 */, START: 5 /* 새 계정 별쪼가리 */, LAUNCH: 1 /* 잠수함: 10 → 1 */, INV: 100, BD: 5, DUST: 10, FAV: 0.6 /* R3.17 build 9: 0.4 → 0.6 */, FAVG: 4, PITY: 30 /* 천장: 관심 과목 신화 이상 없이 별 N개째면 신화 (관심 과목 신화 이상을 얻으면 초기화) */, POL: 400 /* R4.1 build 2: 연마제 최대 40 → 400 (별가루 1 = +0.1%) */, LSP: 0.1 /* 잠수함: 전설 전용 줄이 특수전용일 확률 */, BOT_HI: 0.02, BUY: 300, BUY_N: 5, KB: 0.08 /* R4.2: 열쇠 상자 별쪼가리 5 → 8% */ }; /* R3.17 룬 (설계 docs/superpowers/specs/2026-12-06-rune-design.md) */
 function runeNorm(r) { const o = r && typeof r === 'object' ? r : {}, N = v => Math.max(0, Math.floor(Number(v)) || 0), num = v => typeof v === 'number' && isFinite(v);
   const okR = x => x && Number.isInteger(x.id) && x.id > 0 && Number.isInteger(x.g) && x.g >= 0 && x.g <= 6 && Number.isInteger(x.sj) && x.sj >= 0 && x.sj < RSUBJ.length && Array.isArray(x.ln) && x.ln.length <= 6 && x.ln.every(l => Array.isArray(l) && Number.isInteger(l[0]) && l[0] >= 0 && l[0] < 40 /* 이 버전이 모르는 줄도 지우지 않는다 */ && num(l[1]))
@@ -35903,7 +35906,7 @@ function endMatch(win, note) { S.relLog = []; relUi(); /* 포기 · 끊김으로
   const pz = win && !S.quit ? (SKIN_P.WIN0 + Math.floor(er('pz') * (SKIN_P.WIN1 - SKIN_P.WIN0 + 1))) * bx : 0; if (pz) { alWhy('일반전 퍼즐 조각'); profile.pz = (profile.pz | 0) + pz; } /* R3.10 build 9 퍼즐 조각 (일반전 승리 10~30) */
   questAdd('games', 1); if (win) { questAdd('wins', 1); if (!net) profile.ach.wins++; /* R3.8 build 9: 온라인 대전 승리는 「봇전 승리」에서 뺀다 */ if (S.lives[me] >= (S.maxLives || CFG.LIVES)) profile.ach.flawless++; } sfx(win ? 'match_win' : 'match_lose'); if (win) profile.wins++; else profile.losses++;
   if (S.weak && !S.net) { if (win) { profile.nbW = (profile.nbW | 0) + 1; if (profile.nbW >= CFG.NEWBIE_WINS) profile.nbEnd = 1; } else profile.nbW = 0; } /* R3.14 build 11: 초보자 보호는 일반전 5연승하면 끝 */
-  rentCount(win); /* 지후 대여소 전적 */ const st0 = profile.streak | 0; profile.streak = win ? (profile.streak || 0) + 1 : 0; profile.bestStreak = Math.max(profile.bestStreak || 0, profile.streak); if (win) mqEvent('win'); save(); // 최고 연승 → 연승 테두리 업적 · 메인 퀘스트
+  rentCount(win); /* 지후 대여소 전적 */ aucEarn(win); /* 지후코인 */ const st0 = profile.streak | 0; profile.streak = win ? (profile.streak || 0) + 1 : 0; profile.bestStreak = Math.max(profile.bestStreak || 0, profile.streak); if (win) mqEvent('win'); save(); // 최고 연승 → 연승 테두리 업적 · 메인 퀘스트
   lbPush(); rtPush(); /* R3.13 build 11 랭크 시즌 */ // 리더보드 전적 갱신 (오프라인이면 조용히 건너뜀)
   if (!S.quit) cstatAdd({ norm: S.deck[me], nwins: win ? S.deck[me] : [] }); // 봇 학습: 일반전 덱 · 승리
   discordMatch(win, hist, xp, up);
@@ -39310,7 +39313,7 @@ async function opInvFind(n) {
 }
 function ivData(p) { /* 저장본 → 화면에 쓸 목록 (남이 저장한 값이라 모양을 믿지 않는다) */
   const O = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), L = x => (Array.isArray(x) ? x : []), own = O(p.owned), sh = O(p.shards), enh = O(p.enh), art = O(p.art), aL = p.artL && typeof p.artL === 'object' ? p.artL : null, rn = O(p.rune), arc = O(p.arc);
-  const cur = [['다이아', p.dia], ['골드', p.gold], ['열쇠', p.keys], ['별쪼가리', rn.sh], ['별가루', rn.du], ['퍼즐 조각', p.pz], ['훈장', p.md], ['아케이드 티켓', arc.t], ['아케이드 포인트', arc.p], ['마일리지', p.mile], ['번개', O(p.en).n], ['주식 (다이아)', bmkNorm(p.bmk).st.reduce((a, t) => a + t.d, 0)]].map(([n, v]) => [n, nat(v)]);
+  const cur = [['다이아', p.dia], ['골드', p.gold], ['열쇠', p.keys], ['별쪼가리', rn.sh], ['별가루', rn.du], ['퍼즐 조각', p.pz], ['훈장', p.md], ['아케이드 티켓', arc.t], ['아케이드 포인트', arc.p], ['마일리지', p.mile], ['번개', O(p.en).n], ['주식 (다이아)', bmkNorm(p.bmk).st.reduce((a, t) => a + t.d, 0)], ['지후코인', bmkNorm(p.bmk).c]].map(([n, v]) => [n, nat(v)]);
   const items = Object.keys(O(p.items)).map(k => [hasKey(ITEMS, k) ? ITEMS[k].name : k, nat(p.items[k])]).filter(x => x[1] > 0);
   const ids = [...new Set([...Object.keys(own), ...Object.keys(sh)])].filter(id => hasKey(CHARS, id) && (own[id] || nat(sh[id]) > 0)), deck = L(p.deck);
   const chars = ids.map(id => ({ id, n: shortName(id), r: CHARS[id].rarity, own: !!own[id], rk: clamp(nat(enh[id]) || 1, 1, 5), sh: nat(sh[id]), dk: deck.includes(id) })).sort((a, b) => b.own - a.own || b.rk - a.rk || b.sh - a.sh || a.n.localeCompare(b.n));
@@ -51064,6 +51067,15 @@ function smithGo(rar, dir) { /* 결과는 바로 저장된다 (취소 없음) ·
   const [to, cost, out] = row, I = profile.items; if ((I[GLOW_OF[rar]] | 0) < cost) return { ok: false, why: 'none' };
   alWhy('암시장 대장장이'); const need = er('smith') < 0.5 ? 2 : 3, coins = Array.from({ length: 5 }, () => (er('smith') < 0.5 ? 1 : 0)), res = smithRes(need, coins.reduce((a, b) => a + b, 0)), n = out[res];
   I[GLOW_OF[rar]] -= cost; itemAdd(GLOW_OF[to], n); saveNow(); return { ok: true, need, coins, res, to, n }; }
+// ── 지후코인: 룬 경매장에서만 쓴다 · 다이아 · 골드로 살 수 없다
+const aucWeek = () => Math.floor((stDay() + 3) / 7); /* 월요일에 바뀐다 */
+function aucEarn(win) { /* 일반전이 끝남 (endMatch · 저장은 부른 쪽) */
+  if (!bmkOn() || !ST.ok || S.quit || !(S.hist || []).length) return 0; const B = profile.bmk, t = stDay(); if (B.cd < t) { B.cd = t; B.cn = 0; }
+  const n = Math.max(0, Math.min(win ? AUC.WIN : AUC.LOSE, AUC.DAY - B.cn, AUC.MAX - B.c)); B.cn += n; B.c += n; return n; }
+function aucSellRune(id) { /* 안 끼우고 안 잠근 전설 룬 · 일주일에 하나 */
+  if (!ST.ok) return { ok: false, why: 'time' }; const R = profile.rune, B = profile.bmk, i = R.inv.findIndex(x => x.id === id), x = R.inv[i];
+  if (!x || x.g !== 3 || x.lk || R.bd.includes(id)) return { ok: false, why: 'no' }; if (B.sw >= aucWeek()) return { ok: false, why: 'week' }; if (B.c + AUC.SELL > AUC.MAX) return { ok: false, why: 'full' };
+  alWhy('암시장 룬 팔기'); R.inv.splice(i, 1); B.sw = aucWeek(); B.c += AUC.SELL; saveNow(); return { ok: true }; }
 // ═════════ 지후 대여소 (파파라치 지후의 가게 · 하루 1회 5분 · 일반전에서만)
 // 빌린 지후는 profile.deck · owned · enh 에 넣지 않는다 → 일반전을 시작할 때만 S.deck · S.enh 에 끼우고 그 판의 표시는 S.rent 하나
 function rentOpen() { /* 금 · 토 · 일 저녁과 신규 지후 픽업 기간 (한국 시간 · 서버 시각) */
