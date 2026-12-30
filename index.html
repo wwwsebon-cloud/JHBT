@@ -39310,7 +39310,7 @@ async function opInvFind(n) {
 }
 function ivData(p) { /* 저장본 → 화면에 쓸 목록 (남이 저장한 값이라 모양을 믿지 않는다) */
   const O = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), L = x => (Array.isArray(x) ? x : []), own = O(p.owned), sh = O(p.shards), enh = O(p.enh), art = O(p.art), aL = p.artL && typeof p.artL === 'object' ? p.artL : null, rn = O(p.rune), arc = O(p.arc);
-  const cur = [['다이아', p.dia], ['골드', p.gold], ['열쇠', p.keys], ['별쪼가리', rn.sh], ['별가루', rn.du], ['퍼즐 조각', p.pz], ['훈장', p.md], ['아케이드 티켓', arc.t], ['아케이드 포인트', arc.p], ['마일리지', p.mile], ['번개', O(p.en).n]].map(([n, v]) => [n, nat(v)]);
+  const cur = [['다이아', p.dia], ['골드', p.gold], ['열쇠', p.keys], ['별쪼가리', rn.sh], ['별가루', rn.du], ['퍼즐 조각', p.pz], ['훈장', p.md], ['아케이드 티켓', arc.t], ['아케이드 포인트', arc.p], ['마일리지', p.mile], ['번개', O(p.en).n], ['주식 (다이아)', bmkNorm(p.bmk).st.reduce((a, t) => a + t.d, 0)]].map(([n, v]) => [n, nat(v)]);
   const items = Object.keys(O(p.items)).map(k => [hasKey(ITEMS, k) ? ITEMS[k].name : k, nat(p.items[k])]).filter(x => x[1] > 0);
   const ids = [...new Set([...Object.keys(own), ...Object.keys(sh)])].filter(id => hasKey(CHARS, id) && (own[id] || nat(sh[id]) > 0)), deck = L(p.deck);
   const chars = ids.map(id => ({ id, n: shortName(id), r: CHARS[id].rarity, own: !!own[id], rk: clamp(nat(enh[id]) || 1, 1, 5), sh: nat(sh[id]), dk: deck.includes(id) })).sort((a, b) => b.own - a.own || b.rk - a.rk || b.sh - a.sh || a.n.localeCompare(b.n));
@@ -51056,6 +51056,14 @@ function bmkSell() { /* 가진 주식을 모두 판다 · dead = 그 전에 이�
   if (!ST.ok) return { ok: false, why: 'time' }; const dead = bmkSettle(), B = profile.bmk; if (!B.st.length) return { ok: false, why: 'none', dead };
   const p = bmkPx(bmkSlot()), now = bmkSlot(); let dia = 0, gold = 0; for (const t of B.st) { dia += t.d; gold += bmkGold(t.d, bmkPx(Math.min(t.k, now)), p); }
   alWhy('암시장 주식 팔기'); B.st = []; bmkPay(gold); saveNow(); return { ok: true, dia, gold, rate: gold / bmkGold(dia, 1, 1), dead }; }
+// ── 대장장이: 빛나는 조각의 등급을 바꾼다 · 필요한 앞면이 2 나 3 으로 정해지고 동전 5개를 던진다 · 개수는 [대성공, 성공, 실패, 대실패]
+const SMITH = { up: { common: ['rare', 100, [20, 10, 7, 3]], rare: ['epic', 100, [20, 10, 7, 3]], epic: ['legend', 60, [7, 5, 4, 3]] }, down: { rare: ['common', 10, [40, 20, 14, 8]], epic: ['rare', 10, [40, 20, 14, 8]], legend: ['epic', 10, [40, 20, 14, 8]] } };
+const smithRes = (need, heads) => { const d = heads - need; return d >= 2 ? 0 : d >= 0 ? 1 : d === -1 ? 2 : 3; };
+function smithGo(rar, dir) { /* 결과는 바로 저장된다 (취소 없음) · 화면은 coins 를 하나씩 보여 주기만 한다 */
+  const row = hasKey(SMITH, dir) && hasKey(SMITH[dir], rar) ? SMITH[dir][rar] : null; if (!row) return { ok: false, why: 'bad' };
+  const [to, cost, out] = row, I = profile.items; if ((I[GLOW_OF[rar]] | 0) < cost) return { ok: false, why: 'none' };
+  alWhy('암시장 대장장이'); const need = er('smith') < 0.5 ? 2 : 3, coins = Array.from({ length: 5 }, () => (er('smith') < 0.5 ? 1 : 0)), res = smithRes(need, coins.reduce((a, b) => a + b, 0)), n = out[res];
+  I[GLOW_OF[rar]] -= cost; itemAdd(GLOW_OF[to], n); saveNow(); return { ok: true, need, coins, res, to, n }; }
 // ═════════ 지후 대여소 (파파라치 지후의 가게 · 하루 1회 5분 · 일반전에서만)
 // 빌린 지후는 profile.deck · owned · enh 에 넣지 않는다 → 일반전을 시작할 때만 S.deck · S.enh 에 끼우고 그 판의 표시는 S.rent 하나
 function rentOpen() { /* 금 · 토 · 일 저녁과 신규 지후 픽업 기간 (한국 시간 · 서버 시각) */
