@@ -221,7 +221,7 @@
 ## ui5 (R4.0 부터 기본 화면 · 진행 기록 `docs/next.md` 「ui5 진행」 · 설계 `docs/superpowers/specs/2026-12-10-ui5-design.md`)
 - **R4.0 에서 켰다** (새 기능 멈춤 풀림) · **새 화면 · 고치는 화면은 ui5 로** (`ui5Tpl` · `u5Extra` · ui4 는 `?ui5=0` 로 돌아가는 길로만 남아 있다 · **ui3 는 로비 테마 「크림슨」으로 정식 (R4.6 · 지우지 않는다 · 아래 「최근 변경」) · ui2 는 지워도 된다**) · 레퍼런스 `C:\Users\User\Desktop\references\` (랜덤다이스 구버전 · 세로 UI 를 늘이지 말고 가로로 다시 짠다) · 시안은 Claude Design 캔버스 (몇 화면씩 묶어서) · 확정 값 `docs/ui5/README.md`.
 - **⚠️ ui4 를 떠올리게 하는 UI 는 최소한으로만 남긴다** (사용자 · 2026-12-11): ui4 화면에 색만 바꿔 씌우지 말고 레퍼런스 구조로 새로 짠다 · ui4 의 바랜 흰 바탕 · 격자 · 각진 검은 판 · 주황 사선 · ui4 이펙트를 남기지 않는다 · 애매하면 바꾸는 쪽으로.
-- 스위치 `?ui5=0` 이면 예전 화면 · `?ui5=1` 이면 다시 (`localStorage rejhbt-ui5` 가 `'0'` 만 아니면 켜짐 · `U5.on` · `u5Use()`) · **옮긴 화면만** `U5_DONE` 에 열쇠 (`u5Key` = `main` · 탭 이름 · 창은 `ov:<영문 머리말>`) → `ui5Tpl` · 값 `sc.u5 = u5Extra(sc)` (오류면 그 차례는 ui4 · `u5Fail`) · `#ui2.u5m` · `body.u5-on` · **다크 없음** (ui4 다크 설정은 남긴다).
+- 스위치 `?ui5=0` 이면 예전 화면 · `?ui5=1` 이면 다시 (`localStorage rejhbt-ui5` 가 `'0'` 만 아니면 켜짐 · `U5.on` · `u5Use()`) · **옮긴 화면만** `U5_DONE` 에 열쇠 (`u5Key` = `main` · 탭 이름 · 창은 `ov:<영문 머리말>`) → `ui5Tpl` · 값 `sc.u5 = u5Extra(sc)` (오류면 그 차례는 ui4 · `u5Fail`) · `#ui2.u5m` · `body.u5-on` · **다크는 R4.13 부터 자동 변환** (아래 「최근 변경」의 다크 모드).
 - CSS `/* u5-css-begin */` ~ `end` (`--u5-*` 변수 · `u5-` 클래스 · 인라인 색 금지) · JS `// u5-js-begin` ~ `end` · 글꼴 `fonts/u5/` (메이플스토리 Bold = 제목 · 외곽선 `.u5-ttl` · 강원교육 모두체 ExtraBold = 나머지 · 2026-12-11 사용자 확정 · 라이선스 `fonts/u5/LICENSE.md` · 파일을 고치지 않는다).
 - **아이콘은 임시 SVG** `U5_ICONS` (`use` · `size` · `core` 1 = 켜기 전에 그림 필요) · `u5Ic(id, px)` · 그림이 생기면 `icons/u5/<id>.webp` + `pic: 1` · **새 아이콘은 표에 한 줄** · 아이템 그림은 이름 표 `U5_NMI` 에도 한 줄 (`u5It`) · 목록 `python tools/ui5-icons.py` (`--core` · `--sheet`) → `docs/ui5-icons.md` (사용자에게 그릴 목록으로 준다).
 - 숫자 세기 (익명) `fnHit(단계)` → `funnel/<처음 온 날>` · 스위치 `config/collect.fun` (처음 꺼짐 · 사용자가 켠다).
@@ -310,7 +310,7 @@
 - 로스터 `c.ros` [{ id, lv (내부 1~6 = 보이는 Lv0~5 · `lvShow`), t, uid, dead }] · 소환 `df2Summon` · 업그레이드 `df2Up` (`df2UpCost` = 소환 비용 × `DF2.UP` · `df2MaxLv`) · 지후를 누르면 `df2UpTap` → 머리 위 `df2UpDraw` · 카드 고르기 `c.sum` (⚠️ `c.pick` 은 예전 정비 시간 = 시간이 멈춘다).
 - 준보스 (흑화) 스킬 `DF2.MUB` [3, 20] 두 번만 · 체력 비례 `pctD` ×0.25 (최대 체력 `DF2.BIG_HP` 3001 이상은 ×0.05 · 원자 전자는 `flatD` = 늘 ×0.25 · 비례가 아닌 피해는 `flatD`) · 최면 · 잠금 · 감속은 `DF2.CC` 셋과 준보스에게만 (`ccImm`) · 저주 · 사신의 [즉사] 는 한철에게 0 · 즉사 → 최대 체력 20% · 휴대용 주마등 (`artLast`) 은 디펜스에서 꺼짐 (디펜스는 라이프 1 로 시작).
 - **쌓인 효과는 10웨이브마다 초기화** (`df2Wipe` · 예외: 콤보 누적 `comboMult` 는 `df2Next` 에서 웨이브마다) · 웨이브가 바뀌면 쓰러진 지후만 다시 (`df2Reborn`) · 로스터 줄에 남기는 기록 (`ss` · `cbT0` · `wn` · `sm`) 을 더하면 `df2Wipe` 에서 지운다 · 배치 기록 `S.place` 는 비어 있으니 `smRec` 처럼 로스터 줄을 쓴다 · 검 강화 `c.fg` (`df2Forge`) · 개구리 · 솔렘라멘트 합체는 `df2Up`.
-- **리더보드는 시즌별** (R3.16 · `r2dfs/{시즌}_{uid}` · 시즌 = `compSeason` · `DFS.S1` 4 = 리워크로 기록 초기화 · 기기 기록 `profile.dfS` { s, w, rec } (`dfSGet` · `dfSUp`) · 탭 `df2` 이번 시즌 · `ds<n>` 지난 시즌 (`dfSTabs` · 아래 줄 `lbSubL` 은 옛 창 · 로비 둘 다) · 예전 `r2df2` 는 안 보임) · 개인 최고 기록 `profile.dfBeta` (예전 디펜스 `dfBest` · 리더보드 `r2def` 와 따로) · 열쇠 기록 `profile.df2Key` · 도감 `profile.dfSeen` · 측정 방법 `docs/defense-scores.md`.
+- **리더보드는 시즌별** (R3.16 · `r2dfs/{시즌}_{uid}` · 시즌 = `compSeason` · `DFS.S1` 4 = 리워크로 기록 초기화 · 기기 기록 `profile.dfS` { s, w, rec } (`dfSGet` · `dfSUp`) · 탭 `df2` 이번 시즌 · `ds<n>` 지난 시즌 (`dfSTabs` · 아래 줄 `lbSubL` 은 옛 창 · 로비 둘 다) · 예전 `r2df2` 는 안 보임) · 개인 최고 기록 `profile.dfBeta` (예전 디펜스 `dfBest` · 리더보드 `r2def` 와 따로) · 도감 `profile.dfSeen` · 측정 방법 `docs/defense-scores.md`.
 
 ## 협동 디펜스 (R3.9~ · `// ═════════ 협동 디펜스 (CO`)
 - 1단계 = 봇 동료 (지금) · 2단계 = 친구와 방 만들기 (온라인 · `docs/next.md`). 디펜스 엔진 (DF2) 위의 변형: `S.arc = { kind: 'defense', co: true, mate }` → `isDf()` · `S.cw.v2` 그대로 · `S.cw.co` 면 갈래.
@@ -321,7 +321,7 @@
 - 소환 비용 `df2SumCost` = `df2Cost` + 0.5 × 그 지후를 소환한 횟수 (`c.sc` · 나 · 동료 따로 · `CO_K` · 합체 · 10웨이브에도 안 줄어든다) · **비용을 보이거나 비교하는 곳은 `df2SumCost`**.
 - 머리 위 업그레이드는 없음 (`df2UpTap` · `df2Field` · 영구 업그레이드는 「디펜스」) · **합체는 손으로**: 카드를 안 고른 채 내 지후를 누르고 (`coTap` · `c.mgU` · 머리 위 안내 `coPickDraw`) 같은 지후 · 같은 레벨을 누르면 `coFuse` (누른 쪽 자리 · 자동 합체 아님 · 고른 카드와 **같은** 지후가 있는 칸은 새로 소환 · **다른** 지후를 누르면 카드를 풀고 합체 고르기 `coMergeTap`) · 봇은 `coBot` 이 짝을 찾아 `coFuse` · 처치 보상 · 클리어 보상은 **둘 다** 받는다 (`coKill`).
 - 방어 실패 (디펜스 · 협동): `cwEnd` → `dfFail` (2초 슬로우모션 `S.slowK` · `.df-fail`) → `cwEndGo` (phase `final` = 캔버스 그대로 · `cvEnd` 를 부르면 한철이 바닥에 눕는다) → 결과 화면 (`df2End` 에서 phase 정리).
-- 보급 `CO_BUFF` (`coBuff` · `c.coB` 쌓임 · 아군 공격력 · 공속 · 이속은 `c.k` → `dfA` / `dfK`) · 기록 `profile.coBest` · 열쇠 `profile.coKey` · 로비 `profile.coOn` (`coModeSet` · 다른 모드 고르면 끈다) → 매칭 창 `#coLobby` (`coOpen` · `coGo`) · HUD `#df2Base.co` (필드 게이지) · `#coMate` (왼쪽 가운데 · 화살표 `.com-t` 로 접기 · `localStorage rejhbt-co-mate`) · 보급 카드 `.co-drop` · 결과 `.coe`.
+- 보급 `CO_BUFF` (`coBuff` · `c.coB` 쌓임 · 아군 공격력 · 공속 · 이속은 `c.k` → `dfA` / `dfK`) · 기록 `profile.coBest` · 로비 `profile.coOn` (`coModeSet` · 다른 모드 고르면 끈다) → 매칭 창 `#coLobby` (`coOpen` · `coGo`) · HUD `#df2Base.co` (필드 게이지) · `#coMate` (왼쪽 가운데 · 화살표 `.com-t` 로 접기 · `localStorage rejhbt-co-mate`) · 보급 카드 `.co-drop` · 결과 `.coe`.
 - ⚠️ 새 창 CSS 가 남색으로 바뀌면 테마 자동 변환 (`u2DarkRules` 의 `SKIP`) 에 걸린 것 → 선택자를 `SKIP` 에 더한다.
 
 ## 세계관 (서사를 쓸 때)
@@ -477,6 +477,11 @@
 - 새 디펜스 최고 기록을 리더보드 (`r2def`) 에 올릴지 (지금은 예전 디펜스 기록만 · 정식 전환 때 따로 둠).
 
 ## 최근 변경 (R4.13 · 2026-12-30 · build 1) · 토큰 가격 개편 · 해금 랭크 14
+- **다크 모드** (환경설정 「라이트 모드」를 끄면 · `UK` · `ud…` · `localStorage rejhbt-ui-dark`): ui5 의 CSS 규칙을 그 자리에서 어두운 색으로 바꾸고 끄면 되돌린다 → 새 화면은 밝은 색으로만 만들면 된다 · 안 바꿀 선택자는 `UD_SKIP`, 색 변수까지 밝게 둘 화면은 `UK_KEEP` (전장 · PC 전투 HUD · 정산 · 겨울 이벤트 창), 그림 칸은 `UD_PIC`, 어긋난 곳만 `body.ui-dark …` · 바꾸는 방법을 고치면 `UK.V` +1 (바꿀 규칙 번호를 `rejhbt-ui-dkx` 에 적어 둔다).
+- **지후 정보** (`.ifx` · `if…` · 폰과 PC 공용): 능력 / 랭크업 / 서사 · 필살기와 고유능력은 랭크업 탭 · 랭크업 탭에 조각 수와 골드를 쓰지 않고 차분하게 (사용자) · 스크롤 없이 한 번에 들어오게 `ifFit` 이 글을 줄인다 (블루스크린처럼 아주 긴 지후만 예외).
+- **접속 시 이벤트 창** (`evpL()` 에 한 줄이면 배너가 는다 · `evPopAuto` · 「1일 동안 보지 않기」 `rejhbt-evp`) · 새 창 틀은 `nwOpen` (`.nwO`).
+- **디펜스 보상**: 열쇠는 판마다 (`DF2.KEY` · `dfKeyN` · 예전 `df2Key` · `coKey` 는 안 쓴다) · 웨이브 달성 보상 `DF_GOAL` 은 솔로만, 계정마다 한 번 (`profile.dfGl`).
+- **시즌 패스 단계 구매** ◆750 (`SP_BUY` · `spBuyLv` · 모으던 P 는 그대로) · 지후 매거진의 티어 시세표는 없앴다 (티어 점수 `TIER_SC` 는 봇과 덱 추천이 계속 쓴다).
 - **토큰 가격** (사용자 확정): 1 ~ 2토큰은 모두 3 · 2.5 ~ 3토큰은 3.5 · 4토큰 이상은 그대로 · 예외 선물 2.5 · 조커 2.5 · 축복 3 · `tok` 도 `TOK_COST` 도 없으면 3 · 디펜스 토큰은 그대로 · 저토큰 물량이 고토큰보다 늘 낫던 것을 잡으려는 것 → 새 지후 토큰은 3 부터 생각한다 · 티어표는 이 가격 전에 잰 것.
 - **진영 전체에 걸리는 효과 (스팸) 는 바뀌는 순간 그 진영 지후를 모두 다시 그린다** (`spmFx`): 효과 칩 (`_fxl`) 은 맞거나 때린 지후만 새로 고친다 → 새 진영 효과를 만들면 `fxList` 에 한 줄 + 이것처럼.
 - **파이썬으로 `index.html` 을 고친 뒤 `git diff --stat` 이 몇 만 줄이면** 홀로 남은 `\r` (`\r\r\n`) 이 있는 것이다 (git 이 줄바꿈을 안 바꿔 준다) → `\r\n` 으로.
