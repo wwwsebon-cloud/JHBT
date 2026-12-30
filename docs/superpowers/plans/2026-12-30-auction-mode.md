@@ -78,4 +78,5 @@
 - [ ] 사용자가 직접 해 보고 확인
 - [ ] `database.rules.json` 게시 (방 `auc`) → 서버에서 친구 방 확인
 - [ ] `AUM_GO` 1 · build · 패치노트 · `python tools/sw_assets.py` + `sw.js` `CACHE`
+- [x] 미니게임 10종 · 뽑기 · 순위 화면을 확정 시안 (https://claude.ai/artifact/5TSN151rzeCQTMgcbnpfsG) 대로 바꿈 (2026-12-31)
 - [x] 글꼴: 카페24 아네모네 (눈누 · `fonts/auction/` · 2026-12-31 사용자가 명조 말고 다른 글씨체로) · 금고는 손그림 테두리 + 「금고」 글씨 + 흐물흐물
