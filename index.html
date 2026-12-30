@@ -51097,7 +51097,7 @@ async function aucBid(v) { /* 코인을 먼저 빼고 저장한 뒤 보낸다 ·
   const B = profile.bmk, day = stDay(), u = AUCN.uid(); if (B.bid) return { ok: false, why: B.bid.day < day ? 'net' : 'done' }; if (B.c < v) return { ok: false, why: 'coin' }; if (!u) return { ok: false, why: 'net' };
   alWhy('암시장 입찰'); const bid = { day, v, u }; B.c -= v; B.bid = bid; saveNow();
   try { await AUCN.put(day, v); } catch (e) { let out = e && e.code === 'offline';
-    if (e && e.code === 'permission-denied') { try { out = !(await AUCN.mine(day)); } catch (x) {} } /* 다시 보낸 것이 거절됐을 뿐 이미 들어가 있을 수 있다 */
+    if (e && e.code === 'permission-denied') { try { out = !(await AUCN.mine(day)); } catch (x) { out = !!x && x.code === 'permission-denied'; /* 규칙 게시 전 */ } } /* 다시 보낸 것이 거절됐을 뿐 이미 들어가 있을 수 있다 */
     if (out) { if (aucSame(bid)) { profile.bmk.bid = null; profile.bmk.c += v; saveNow(); } return { ok: false, why: 'net' }; } }
   return { ok: true }; }
 async function aucSettle() { /* 마감된 내 입찰 하나를 정한다 · 목록을 못 읽으면 아무것도 하지 않고 다음에 다시 */

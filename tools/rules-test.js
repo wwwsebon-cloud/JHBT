@@ -281,6 +281,34 @@ test('접속 목록 dev 딱지 (운영자)', 'ALLOW', { method: 'create', p: '/p
 test('접속 목록 dev 딱지 (테스터)', 'DENY', { p: '/pres/u1', data: pr({ ro: 'dev' }), old: pr(), mocks: tsM('u1', true) });
 test('접속 목록 모르는 딱지', 'DENY', { p: '/pres/u1', data: pr({ ro: 'vip' }), old: pr(), mocks: tsM('u1', true) });
 
+// 암시장 룬 경매장 입찰 (aucBid/<날>_<uid>)
+const KD = Math.floor((Date.parse(NOW) + 32400000) / 86400000), AB = '/aucBid/' + KD + '_u1', ab = extra => ({ uid: 'u1', day: KD, n: 'abc', v: 30, at: 'x', ...extra });
+const abT = (name, exp, o) => test('입찰: ' + name, exp, { method: 'create', p: AB, mocks: opM(o.uid || 'u1'), ...o });
+abT('오늘 내 입찰', 'ALLOW', { data: ab() });
+abT('최소 10', 'ALLOW', { data: ab({ v: 10 }) });
+abT('최대 100', 'ALLOW', { data: ab({ v: 100 }) });
+abT('어제 날짜', 'DENY', { p: '/aucBid/' + (KD - 1) + '_u1', data: ab({ day: KD - 1 }) });
+abT('내일 날짜', 'DENY', { p: '/aucBid/' + (KD + 1) + '_u1', data: ab({ day: KD + 1 }) });
+abT('문서 이름과 날짜가 다름', 'DENY', { p: '/aucBid/' + (KD - 1) + '_u1', data: ab() });
+abT('남의 자리', 'DENY', { uid: 'u2', data: ab() });
+abT('내 자리에 남의 uid', 'DENY', { data: ab({ uid: 'u2' }) });
+abT('9', 'DENY', { data: ab({ v: 9 }) });
+abT('101', 'DENY', { data: ab({ v: 101 }) });
+abT('소수', 'DENY', { data: ab({ v: 30.5 }) });
+abT('글자', 'DENY', { data: ab({ v: '30' }) });
+abT('모르는 칸', 'DENY', { data: ab({ x: 1 }) });
+abT('빈 이름', 'DENY', { data: ab({ n: '' }) });
+abT('이미 낸 입찰 고치기', 'DENY', { method: 'update', data: ab({ v: 99 }), old: ab() });
+abT('지우기', 'DENY', { method: 'delete', old: ab() });
+abT('오늘 내 입찰 읽기', 'ALLOW', { method: 'get', old: ab() });
+abT('아직 안 낸 내 입찰 읽기 (없는 문서)', 'ALLOW', { method: 'get' }); abT('안 낸 남의 입찰 읽기 (없는 문서)', 'DENY', { method: 'get', uid: 'u2' });
+abT('오늘 남의 입찰 읽기', 'DENY', { method: 'get', uid: 'u2', old: ab() });
+abT('오늘 입찰 목록', 'DENY', { method: 'list', uid: 'u2', old: ab() });
+abT('오늘 입찰 목록 (운영자)', 'ALLOW', { method: 'list', uid: 'op', old: ab() });
+abT('지난 날 남의 입찰', 'ALLOW', { method: 'get', p: '/aucBid/' + (KD - 1) + '_u1', uid: 'u2', old: ab({ day: KD - 1 }) });
+abT('지난 날 목록', 'ALLOW', { method: 'list', p: '/aucBid/' + (KD - 1) + '_u1', uid: 'u2', old: ab({ day: KD - 1 }) });
+abT('정지된 계정', 'DENY', { data: ab(), mocks: [mock('exists', '/admins/u1', false), mock('exists', '/bans/u1', true), mock('get', '/bans/u1', { data: { until: 0 } })] });
+
 (async () => {
   const sa = loadKey(), tk = await accessToken(sa, 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/cloud-platform');
   const res = await call(tk, 'POST', `https://firebaserules.googleapis.com/v1/projects/${sa.project_id}:test`, { source: { files: [{ name: 'firestore.rules', content: src }] }, testSuite: { testCases: T.map(t => t.c) } });

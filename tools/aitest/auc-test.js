@@ -30,11 +30,12 @@ const T = {
   async settle(g) {
     const r = await g.js(`(async () => { const r = {}, N0 = { ...AUCN }, U0 = myUid, P = () => profile.bmk; let docs = [], mode = 'ok', gate = null; const err = c => Object.assign(new Error(c), { code: c });
       const z = (c, n) => { day(n || 0); profile.bmk = bmkNorm({ c }); profile.rune.inv = []; profile.rune.nid = 1; profile.rune.ag = 3; docs = []; mode = 'ok'; };
-      AUCN.uid = () => 'ME'; AUCN.put = async (day, v) => { if (mode === 'deny') throw err('permission-denied'); if (mode === 'late') throw err('늦음'); if (mode === 'offline') throw err('offline'); docs.push({ uid: 'ME', day, n: '나', v, at: 5 }); if (mode === 'twice') throw err('permission-denied'); };
-      AUCN.mine = async day => { if (mode === 'mineFail') throw err('늦음'); return docs.find(d => d.uid === 'ME' && d.day === day) || null; }; AUCN.list = async day => { if (gate) await gate; if (mode === 'listFail') throw err('x'); return docs.filter(d => d.day === day); };
+      AUCN.uid = () => 'ME'; AUCN.put = async (day, v) => { if (mode === 'deny' || mode === 'noRule' || mode === 'mineFail') throw err('permission-denied'); if (mode === 'late') throw err('늦음'); if (mode === 'offline') throw err('offline'); docs.push({ uid: 'ME', day, n: '나', v, at: 5 }); if (mode === 'twice') throw err('permission-denied'); };
+      AUCN.mine = async day => { if (mode === 'mineFail') throw err('늦음'); if (mode === 'noRule') throw err('permission-denied'); return docs.find(d => d.uid === 'ME' && d.day === day) || null; }; AUCN.list = async day => { if (gate) await gate; if (mode === 'listFail') throw err('x'); return docs.filter(d => d.day === day); };
       try { z(50); r.bad = [9, 101, 10.5, NaN].map(v => 0); for (const [i, v] of [9, 101, 10.5, NaN].entries()) r.bad[i] = (await aucBid(v)).why; r.poor = (await aucBid(60)).why; r.bid = await aucBid(30); r.coin = P().c; r.two = (await aucBid(30)).why; r.early = await aucSettle();
         z(50); { const [a, b] = await Promise.all([aucBid(20), aucBid(20)]); r.dbl = [a.ok, b.why, P().c, docs.length].join(); }
-        z(50); mode = 'deny'; r.deny = (await aucBid(30)).why; r.denyC = P().c; r.denyBid = P().bid; mode = 'offline'; r.offl = (await aucBid(30)).why + P().c; mode = 'twice'; r.twice = (await aucBid(30)).ok; r.twiceC = P().c;
+        z(50); mode = 'deny'; r.deny = (await aucBid(30)).why; r.denyC = P().c; r.denyBid = P().bid; mode = 'noRule'; r.noRule = (await aucBid(30)).why + P().c; mode = 'offline'; r.offl = (await aucBid(30)).why + P().c; mode = 'twice'; r.twice = (await aucBid(30)).ok; r.twiceC = P().c;
+        z(50); mode = 'mineFail'; r.mf = (await aucBid(30)).ok + ',' + P().c;
         z(50); mode = 'late'; r.late = (await aucBid(30)).ok; r.lateC = P().c; day(1); r.lateRes = await aucSettle(); r.lateAfter = P().c;
         z(50); await aucBid(30); docs.push({ uid: 'X', day: stDay(), n: '남', v: 99, at: 1 }); day(1); mode = 'listFail'; r.lf = await aucSettle(); r.lfBid = !!P().bid; mode = 'ok'; r.lose = await aucSettle(); r.loseC = P().c; r.rs = P().rs && P().rs.win === false && P().rs.top.n === '남';
         z(50); await aucBid(50); day(9); { let go; gate = new Promise(f => { go = f; }); const a = aucSettle(), b = aucSettle(); go(); const [x, y] = await Promise.all([a, b]); gate = null; r.won = (x || y).win; r.once = !(x && y); } r.wonC = P().c; r.runes = profile.rune.inv.length; r.same = JSON.stringify(profile.rune.inv[0].ln) === JSON.stringify(aucRune(stDay() - 9).ln); r.again = await aucSettle();
@@ -45,6 +46,7 @@ const T = {
       } finally { Object.assign(AUCN, N0); } return r; })()`);
     ok(r.bad.join() === 'bad,bad,bad,bad' && r.poor === 'coin' && r.time === 'time50', '금액 · 잔액 · 시각 거절'); ok(r.bid.ok && r.coin === 20 && r.two === 'done', '30 을 내면 코인이 줄고 하루 한 번'); ok(r.dbl === 'true,done,30,1', '연타해도 한 번 ' + r.dbl);
     ok(r.deny === 'net' && r.denyC === 50 && !r.denyBid && r.offl === 'net50', '규칙 거절 · 접속 안 됨은 바로 환불'); ok(r.twice === true && r.twiceC === 20, '거절됐어도 내 입찰이 서버에 있으면 유지');
+    ok(r.noRule === 'net50', '규칙을 게시하기 전이면 바로 환불 ' + r.noRule); ok(r.mf === 'true,20', '들어갔는지 모르면 남겨 둔다 ' + r.mf);
     ok(r.late && r.lateC === 20 && r.lateRes && !r.lateRes.win && r.lateAfter === 50, '시간 초과는 그대로 두었다가 문서가 없으면 전액 환불'); ok(r.early === null, '마감 전에는 정산하지 않는다');
     ok(r.lf === null && r.lfBid, '목록을 못 읽으면 입찰을 남겨 둔다'); ok(r.lose.win === false && r.loseC === 50 && r.rs, '지면 전액 환불 · 결과가 남음');
     ok(r.won && r.once && r.wonC === 0 && r.runes === 1 && r.same && r.again === null, '며칠 뒤에도 룬 하나 · 동시에 불러도 한 번만 (자동 분해를 켜도 안 갈림)');
