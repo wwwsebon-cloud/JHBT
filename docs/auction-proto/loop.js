@@ -1,0 +1,3 @@
+// 화면 없이 경매 1부터 결과까지 한 바퀴
+const fs=require('fs');global.DCLogic=class{constructor(p){this.props=p||{};this.state={}}setState(s){Object.assign(this.state,s)}};
+for(const f of['Main','Pc']){const h=fs.readFileSync(`out/local/${f}.dc.html`,'utf8'),js=h.match(/data-dc-script[^>]*>([\s\S]*?)<\/script>/)[1];const C=new Function('DCLogic',js+';return Component')(DCLogic),c=new C({scene:'auc1'});c.g();const L=[],log=[];let bad='';for(let i=0;i<2060&&!bad;i++){c.step(0.05);const v=c.renderVals(),id=c.id();if(L[L.length-1]!==id){L.push(id);log.push(id+' 골드 '+c._g.gold.join('/')+' 지후 '+c._g.units.map(u=>u.length).join('/'))}if(/NaN|undefined/.test(JSON.stringify(v)))bad=id+' '+c._g.t}console.log(f,bad||'이상 없음','\n  '+log.join('\n  '))}
