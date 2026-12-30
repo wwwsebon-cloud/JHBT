@@ -23867,7 +23867,7 @@ const CHARS = {
     onStart(u, A) { const p = u.tile != null && S.place[u.side][u.tile]; if (p && p.nk) { u.nkUsed = true; A.portrait(u, u.def.portraitUsed); } },
     tick(u, dt, A) { if (u.nkUsed && enh6(u) && !u.buffs.nkAf) A.buff(u, 'nkAf', { atk: 0.4, tk: -0.15 }, 1e9); /* R4.11 SS [발사 후 처리] */ if (u.nkUsed || S.time < 1 || blocked(u)) return; // 라운드 시작 1초 뒤 (밴 · 기절 중이면 풀린 뒤)
       u.nkUsed = true; const p = u.tile != null && S.place[u.side][u.tile]; if (p && p.id === 'nuke') p.nk = 1; // 배치 기록에 남겨 경기 내내 [핵 다씀]
-      A.portrait(u, u.def.portraitUsed); const op = u.side === 'a' ? 'e' : 'a', c = midXY(op), dmg = effAtk(u) * 999.99, dfN = !!(S.cw && S.cw.df); /* R3.2 build 10 디펜스: 적마다 최대 체력의 10% (build 9 현재 체력 50% · 예전 고정 500) */ u.nkAt = S.time + 28 - rnV(u, 'nuke0'); // R3.14 build 13: 30 → 28초 · R2.18: 27 → 30초
+      A.portrait(u, u.def.portraitUsed); const op = ffOp(u), c = midXY(op), dmg = effAtk(u) * 999.99, dfN = !!(S.cw && S.cw.df); /* R3.2 build 10 디펜스: 적마다 최대 체력의 10% (build 9 현재 체력 50% · 예전 고정 500) */ u.nkAt = S.time + 28 - rnV(u, 'nuke0'); // R3.14 build 13: 30 → 28초 · R2.18: 27 → 30초
       let mark = null, cd = null; if (!S.fast) { dmgNum(u, '☢ 핵 발사!', { crit: true, stamp: true }); shake(true); mark = fxAt('fx-nuke-mark', c.x, c.y, 28200); cd = fxAt('fx-nuke-cd', c.x, c.y, 28200); nukeCount(cd, u.nkAt); } // R2.18: 떨어질 자리에 남은 초
       A.later(28 - rnV(u, 'nuke0'), () => { ttAdd(u.side, 'boomer', true); if (mark) mark.remove(); if (cd) cd.remove(); if (!S.fast) { fxAt('fx-nuke', c.x, c.y, 1400); shake(true); setTimeout(() => shake(true), 300); }
         if (dfN) foes(u).forEach(e => { if (e.alive) dealDamage(u, e, Math.max(1, pctD(e, e.maxHp * DF.NUKE_P)), { skill: true, noCrit: true, lite: true }); }); else A.boom(u, c.x, c.y, 99, dmg); }); } },
@@ -23976,7 +23976,7 @@ const CHARS = {
     /* R3.1 build 4: 시동 중 피해 감소 삭제 · 돌진 중 무적 */
     immune(u) { return !!(u.bk && (u.bk.phase === 'rush' || rnV(u, 'biker0'))); }, // 돌진 중 모든 상태이상 면역
     gauge(u) { const b = u.bk; return !b ? 0 : b.phase === 'rev' ? clamp(1 - b.t / 2, 0, 1) : 1; },
-    onStart(u) { if (rnV(u, 'biker0')) u.st.inv = 99; const op = u.side === 'a' ? 'e' : 'a', c = midXY(op); u.bk = { phase: 'rev', t: 2, ang: Math.atan2(c.y - u.y, c.x - u.x) + (rnV(u, 'biker1') ? 0 : (rng() * 2 - 1) * 10 /* R4.1 build 9: 35 → 10° */ * Math.PI / 180), hit: new Set() };
+    onStart(u) { if (rnV(u, 'biker0')) u.st.inv = 99; const op = ffOp(u), c = midXY(op); u.bk = { phase: 'rev', t: 2, ang: Math.atan2(c.y - u.y, c.x - u.x) + (rnV(u, 'biker1') ? 0 : (rng() * 2 - 1) * 10 /* R4.1 build 9: 35 → 10° */ * Math.PI / 180), hit: new Set() };
       if (u.el) u.el.classList.add('bike-rev');
       if (ufxOn()) ufBikeRev(u); else if (!S.fast) { const el = document.createElement('div'); el.className = 'fx-bike-lane'; el.style.left = u.x + 'px'; el.style.top = u.y + 'px'; el.style.width = Math.hypot(FW(), FH()) + 'px'; el.style.height = unitRadius(u) * 2 + 'px'; el.style.transform = `translate(0,-50%) rotate(${u.bk.ang}rad)`; $('field').appendChild(el); (u.fx || (u.fx = [])).push(el); u.bk.lane = el; } },
     tick(u, dt) { const b = u.bk; if (!b) return;
@@ -24918,7 +24918,7 @@ const UL21 = { LN: 4, LNMX: 0.4, /* 고독한: 중첩 한도 · 추가 피해 �
 const lnK = u => (u.lnU && u.lnU === gfKey() ? 1 + u.lnN : 1); /* 고독한 [심연또한 너를]: 이번 라운드 (디펜스는 웨이브) 배율 */
 function ultLone(u) { const k = gfKey(); u.lnN = u.lnU === k ? Math.min(UL21.LN, u.lnN + 1) : 1; u.lnU = k; if (!S.fast) { fxRing(u.x, u.y, 2 * CFG.CELL, 'rgba(21,18,28,.95)', 700, 12); dmgNum(u, `🌑 ×${1 + u.lnN}`, { crit: true }); } }
 function ultGrav(u) { /* 반중력 [중력 역전]: 적만 적진 끝으로 끌려간다 · 시전자가 쓰러져도 이어진다 */
-  const o = { u, side: u.side === 'a' ? 'e' : 'a', realm: u.realm || 0, at: S.time, last: S.time, end: S.time + UL21.GT }; if (!S.fast) { fxRing(u.x, u.y, 4 * CFG.CELL, 'rgba(228,138,240,.95)', 700, 12, true); const f = njFx({ k: 'njgrv', x: u.x, y: u.y, ms: 1e8, o }); if (f) shake(false); } A.later(0, () => gravStep(o)); }
+  const o = { u, side: ffOp(u), realm: u.realm || 0, at: S.time, last: S.time, end: S.time + UL21.GT }; if (!S.fast) { fxRing(u.x, u.y, 4 * CFG.CELL, 'rgba(228,138,240,.95)', 700, 12, true); const f = njFx({ k: 'njgrv', x: u.x, y: u.y, ms: 1e8, o }); if (f) shake(false); } A.later(0, () => gravStep(o)); }
 function gravStep(o) {
   const dt = Math.max(0, S.time - o.last), d = backDir(o.side), v = UL21.GV * CFG.CELL * Math.min(1, (S.time - o.at) / 0.5) * dt; o.last = S.time;
   for (const e of S.units) { if (!e.alive || e.side !== o.side || (e.realm || 0) !== o.realm || e.coS != null || e.aud || e.yeetT > 0 || nwBoss(e) || !canKnock(e)) continue; /* 넉백이 안 통하는 적 · 보스 · 협동 길 위의 적은 안 끌린다 */
@@ -24937,7 +24937,7 @@ function ultC4(u) { /* C4 [시한폭탄]: 모두에게 붙이고 8초 뒤 한꺼
   A.later(UL21.CT, () => { u.c4U = 0; const L = foes(u).filter(e => c4Mine(u, e)); if (L.length) c4Blow(u, L, UL21.CK); }); }
 function ultMetal(u) { const h = Math.max(1, Math.round((u.maxHp - u.hp) * UL21.MH)); u.hp = Math.min(u.maxHp, u.hp + h); if (!S.fast) { dmgNum(u, h, { heal: true }); fxRing(u.x, u.y, 1.6 * CFG.CELL, 'rgba(200,206,218,.95)', 550, 9); } drawUnit(u); } /* 회복을 못 받는 지후라 heal 을 거치지 않는다 */
 function ultBurner(u) { u.brU = S.time + UL21.BT; if (!S.fast) fxRing(u.x, u.y, 2.2 * CFG.CELL, 'rgba(47,123,255,.95)', 650, 11); }
-function ultSnow(u) { const b = backDir(u.side === 'a' ? 'e' : 'a'), g = { ch: 1, u, t: 0, a: 0, hp0: u.hp, fx: b.x, fy: b.y, dx: b.x || 1, r: 6, R: snbR0(u, UL21.SD), x: u.x, y: u.y, done: false }; u.snU = g; clearTelegraph(u); if (!S.fast && CV.on) CVF.under.push({ k: 'njsnb', t0: performance.now(), ms: 1e8, x: u.x, y: u.y, b: g }); }
+function ultSnow(u) { const b = backDir(ffOp(u)), g = { ch: 1, u, t: 0, a: 0, hp0: u.hp, fx: b.x, fy: b.y, dx: b.x || 1, r: 6, R: snbR0(u, UL21.SD), x: u.x, y: u.y, done: false }; u.snU = g; clearTelegraph(u); if (!S.fast && CV.on) CVF.under.push({ k: 'njsnb', t0: performance.now(), ms: 1e8, x: u.x, y: u.y, b: g }); }
 function snbGrow(u, dt) { /* 만드는 중: 자기 앞에서 커진다 · 못 움직이게 되면 (기절 · 빙결) 그동안 멈춘다 */
   const g = u.snU; if (u.hp < g.hp0 - u.maxHp * UL21.SL - 1e-6) { u.snU = null; g.done = true; if (!S.fast) { dmgNum(u, '☃ 무산', { crit: true, stamp: true }); fxRing(g.x, g.y, g.r, 'rgba(160,215,245,.95)', 450, 8); sfx('ice'); } return; }
   if (!blocked(u)) { g.t += dt; g.a += dt * 3; } g.r = Math.max(6, g.R * Math.pow(clamp(g.t / UL21.ST, 0, 1), 0.7)); const f = g.r + unitRadius(u) * 0.6; g.x = u.x + g.fx * f; g.y = u.y + g.fy * f;
@@ -25029,7 +25029,7 @@ function ultIceAge(u) { const N = 7 + Math.max(0, (u.lv || 1) - 1);
 function iceDrop(u, x, y) { if (S.phase !== 'combat') return; const R = 1.6 * CFG.CELL, n = S.units.filter(e => e.alive && e.side === u.side && e.id === 'ice').length, dmg = effAtk(u) * 1.5 * (1 + 0.2 * n);
   if (!S.fast) fxRing(x, y, R, 'rgba(170,225,255,.95)', 450, 8);
   foes(u).forEach(e => { if (!e.alive || Math.hypot(e.x - x, e.y - y) > R + unitRadius(e)) return; dealDamage(u, e, dmg, { skill: true, lite: true }); if (e.alive && rng() < 0.5) A.status(e, 'freeze', 3); }); }
-function ultNuke(u) { const op = u.side === 'a' ? 'e' : 'a', c = midXY(op), dmg = effAtk(u) * 999.99, dfN = !!(S.cw && S.cw.df), at = S.time + 5; let mark = null, cd = null;
+function ultNuke(u) { const op = ffOp(u), c = midXY(op), dmg = effAtk(u) * 999.99, dfN = !!(S.cw && S.cw.df), at = S.time + 5; let mark = null, cd = null;
   if (!S.fast) { dmgNum(u, '🚨 공습경보! 공습경보!', { crit: true, stamp: true }); shake(true); mark = fxAt('fx-nuke-mark', c.x, c.y, 5200); cd = fxAt('fx-nuke-cd', c.x, c.y, 5200); nukeCount(cd, at); const sr = document.createElement('div'); sr.className = 'ult-siren'; document.body.appendChild(sr); setTimeout(() => sr.remove(), 2600); }
   A.later(5, () => { if (mark) mark.remove(); if (cd) cd.remove(); if (!S.fast) { fxAt('fx-nuke', c.x, c.y, 1400); shake(true); setTimeout(() => shake(true), 300); }
     if (dfN) foes(u).forEach(e => { if (e.alive) dealDamage(u, e, Math.max(1, pctD(e, e.maxHp * DF.NUKE_P)), { skill: true, noCrit: true, lite: true }); }); else A.boom(u, c.x, c.y, 99, dmg); }); }
@@ -25342,13 +25342,13 @@ function godRayEnd(u) { const g = u.gr; u.gr = null; if (g && g.el) { g.el.remov
 function rushEnd(u) { const r = u.rs; if (!r) return; r.ph = 'done'; u.ghost = false; u.xPrev = u.x; u.yPrev = u.y; if (r.lane) { r.lane.remove(); r.lane = null; } A.portrait(u, u.def.portrait); if (rnV(u, 'rush0') && u.alive) A.status(u, 'inv', rnV(u, 'rush0')); drawUnit(u); } // 돌격 지후: 돌진 끝
 // 괴도 지후 [예고장]: 레벨이 가장 높은 적 (같으면 무작위 · 이미 예고장이 있으면 다음) → 15초 뒤 그 칸의 배치 기록 레벨 −1 · 내 진영 무작위 칸 (자신 제외) +1 (경기 내내)
 const THF = { T: 18, LV: 1.5, /* R3.19: 16 → 20초 · 레벨마다 −1.5초 */ UT: 10, UN: 3, GONE: 0.25 }; /* 예고장 시간 · 필살기 [연속 예고] 시간 · 수 · 랭크 S [완전범죄] 영구 소멸 확률 */
-function thiefTargets(u) { const op = u.side === 'a' ? 'e' : 'a', P = S.place && S.place[op]; return P ? foes(u).filter(e => e.alive && e.side === op && e.tile != null && !e.card && P[e.tile] && P[e.tile].id === e.id && P[e.tile].lv >= 1) : []; } // R2.18: 레벨 1도 훔친다
+function thiefTargets(u) { const op = ffOp(u), P = S.place && S.place[op]; return P ? foes(u).filter(e => e.alive && e.side === op && e.tile != null && !e.card && P[e.tile] && P[e.tile].id === e.id && P[e.tile].lv >= 1) : []; } // R2.18: 레벨 1도 훔친다
 function thiefMark(u, t, sec) { const side = u.side, op = t.side, tile = t.tile, id = t.id, mine = u.tile;
   t.card = u; t.st.card = sec; drawUnit(t); if (!S.fast) { dmgNum(t, '📨 예고장', { crit: true, stamp: true }); const f = fxAt('fx-card', ...fxUp(t, unitRadius(t)), 900); f.textContent = '📨'; }
   A.later(sec, () => thiefSteal(side, op, tile, id, t, mine, u)); }
 function thiefCard(u) {
   const L = thiefTargets(u); if (!L.length) { if (!S.fast) dmgNum(u, '🎩 훔칠 레벨이 없다', { crit: true }); return; }
-  const P = S.place[u.side === 'a' ? 'e' : 'a'], top = Math.max(...L.map(e => P[e.tile].lv)), C = L.filter(e => P[e.tile].lv === top); thiefMark(u, C[Math.floor(rng() * C.length)], THF.T - THF.LV * (Math.max(1, u.lv | 0) - 1) - rnV(u, 'thief0'));
+  const P = S.place[ffOp(u)], top = Math.max(...L.map(e => P[e.tile].lv)), C = L.filter(e => P[e.tile].lv === top); thiefMark(u, C[Math.floor(rng() * C.length)], THF.T - THF.LV * (Math.max(1, u.lv | 0) - 1) - rnV(u, 'thief0'));
 }
 function ultHeist(u) { A.pick(thiefTargets(u), THF.UN).forEach(t => thiefMark(u, t, THF.UT)); }
 function thiefCancel(u) { S.units.forEach(t => { if (t.card !== u) return; t.card = null; t.st.card = 0; drawUnit(t); if (!S.fast && t.alive) dmgNum(t, '📨 예고장 취소', { crit: true }); }); } // 괴도가 쓰러지면 예고장 취소 (build 8)
@@ -25420,7 +25420,7 @@ function relDig(u, ult) { const s6 = enh6(u), hit = ult || rng() < DIG.P + (s6 ?
   if (u.el) { u.el.classList.add('digging'); u.el.classList.toggle('rare', !!rare); } if (!S.fast) njFx({ k: 'njdig', ms: 1e8, x: u.x, y: u.y, u, rare: false }); }
 function relGet(u) { const side = u.side, g = u.digG | 0;
   if (!g) { if (!S.fast) dmgNum(u, '꽝', { crit: true }); return; }
-  const L = RELICS[g - 1], i = Math.floor(rng() * L.length), it = L[i], f = it[2], Rl = S.rel || (S.rel = { a: {}, e: {} }), me = Rl[side] || (Rl[side] = {});
+  const L = RELICS[g - 1], i = Math.floor(rng() * L.length), it = L[i], f = it[2], Rl = S.rel || (S.rel = four(() => ({}))), me = Rl[side] || (Rl[side] = {});
   for (const k in f) me[k] = (me[k] || 0) + f[k];
   (S.relLog || (S.relLog = [])).push({ side, g, i }); relUi();
   if (!S.fast) { const col = g === 2 ? '#ff3b30' : '#ffc21a', el = fxAt('fx-relic g' + g, ...fxUp(u, unitRadius(u) * 2.4), 2600); el.style.setProperty('--c', col); el.innerHTML = `<i>${it[1]}</i><b>${it[0]}</b><small>${it[3]}</small>`; njFx({ k: 'njrelic', ms: g === 2 ? 1500 : 1000, x: u.x, y: u.y, col, g }); fxRing(u.x, u.y, (g === 2 ? 2.4 : 1.5) * CFG.CELL, col, 600, g === 2 ? 12 : 7); sfx(g === 2 ? 'gacha_legend' : 'merge'); if (g === 2) shake(true); } }
@@ -25709,7 +25709,7 @@ const bgBar = (x, on, k) => { if (!x.el) return; const w = x.el.querySelector('.
 const bgNm = sk => ((sk.desc || '').replace(/<[^>]+>/g, '').match(/\[([^\]]+)\]/) || [])[1] || '스킬';
 function bgEquip(u, def, need0, own) { const sk = def.skill, need = sk.type === 'cooldown' ? Math.max(1, Math.round(sk.cd)) : need0 || sk.need, hs = need ? Object.assign(Object.create(sk), { type: 'hit', need, once: false }) : sk; u.def = Object.assign(Object.create(u.def), burglarKit(def, u.def), { skill: hs }); u.sk = 0; u.bgOwn = own; bgPic(u); bgBar(u, true, hs.type === 'cooldown' ? 'cd' : 'sk'); return hs; } /* 훔친 스킬의 SP 는 공격으로만 · 쿨타임 스킬은 쿨타임 초만큼의 SP */
 function bgBegin() { // 라운드 시작 (시작 효과보다 먼저): 훔친 스킬을 쥐여 주고 주인의 스킬을 뺀다
-  if (S.cw || !S.place) return; const K = new Set(); ['a', 'e'].forEach(sd => S.place[sd].forEach(p => { if (p && p.id === 'burglar' && p.bgs) K.add(p.bgs.k); }));
+  if (S.cw || !S.place) return; const K = new Set(); SDS().forEach(sd => S.place[sd].forEach(p => { if (p && p.id === 'burglar' && p.bgs) K.add(p.bgs.k); }));
   S.units.forEach(u => { const p = ultPlace(u); if (!p) return;
     if (u.id === 'burglar') { if (p.bgs && CHARS[p.bgs.id] && CHARS[p.bgs.id].skill) bgEquip(u, CHARS[p.bgs.id], 0, { id: p.bgs.id, src: p.bgs.src }); return; }
     if (!p.bgl) return; if (!K.has(p.bgl)) { p.bgl = 0; return; } if (!u.def.skill) return;
@@ -26004,9 +26004,9 @@ function ocAura(u) { /* 0.5초마다: 2 · 3 · 7악장 효과 (악장이 넘어
   const m = u.oc.m; if (m < 2) return; const F = friends(u).filter(a => !a.aud && !a.def.castle), E = foes(u).filter(e => !e.def.castle);
   for (const a of F) if (a.def.inst == null && ocIn(a, u.x, u.y, OC.R2)) ocB(a, 'ocC', { atk: OC.D2 }); for (const e of E) { ocB(e, 'ocD', { atk: -OC.D2 }); if (m >= 3 && F.some(a => ocIn(e, a.x, a.y, OC.R3))) ocB(e, 'ocE', { aspd: -OC.D3, spd: -OC.D3 }); if (m >= 7) ocB(e, 'ocF', { aspd: -OC.D7, spd: -OC.D7 }); }
 }
-function ocMel(u) { const L = S.ocM && S.ocM[u.side === 'a' ? 'e' : 'a']; if (!L || u.st.charm > 0) return null; for (const c of L) if (c.alive && canTarget(u, c)) return c; return null; } /* 지금 노려야 할 악기 (놓인 차례) */
+function ocMel(u) { const L = S.ocM && S.ocM[ffOp(u)]; if (!L || u.st.charm > 0) return null; for (const c of L) if (c.alive && canTarget(u, c)) return c; return null; } /* 지금 노려야 할 악기 (놓인 차례) */
 function ocStart(u) {
-  if (u.oc) return; if (!S.ocM) S.ocM = { a: [], e: [] };
+  if (u.oc) return; if (!S.ocM) S.ocM = four(() => []);
   u.oc = { st: 'play', m: 1, n: 0, t: 0, at: S.time, q: 0, p: 0, sw: 1, ins: [], mel: true, ul: 0, pgT: performance.now() };
   const C = CFG.CELL, P = [{ x: u.x, y: u.y }]; /* R4.12 build 3: 상대 진영의 무작위 자리 */
   OC_SET.forEach(k => { let b = null, bd = -1; /* 무작위 · 서로 2칸 넘게 떨어진 자리 (12번 안에 없으면 가장 먼 자리) */
@@ -26164,12 +26164,12 @@ function lmnSell(u, x) { const L = u.ln;
 }
 // 포탈 지후: 라운드 시작에 적을 노리지 않고 적진의 무작위 빈 칸으로 가서 (빈 칸이 없거나 8초가 지나면 그 자리) 포탈 · 포탈은 30초 (체력 1500 이 줄어든다 · 노릴 수 없다) · 5초마다 차원체 지후 (체력 15% · 공격력 100%)
 // R3.5 랭크 6 [상설 포탈]: 연 포탈을 S.ptK[진영] 에 남긴다 (최대 5 · 경기 내내) · 라운드가 시작되면 랭크 6 포탈 지후가 남은 포탈을 다시 연다 (진영마다 한 번) · 포탈이 있는 칸에는 새로 열지 않는다
-function ptStart(u) { const op = u.side === 'a' ? 'e' : 'a', E = [], r6 = enh6(u), K = r6 ? ((S.ptK || (S.ptK = { a: [], e: [] }))[u.side]) : null;
+function ptStart(u) { const op = ffOp(u), E = [], r6 = enh6(u), K = r6 ? ((S.ptK || (S.ptK = four(() => [])))[u.side]) : null;
   if (K && K.length) { const R = S.ptKR || (S.ptKR = {}), key = (S.rk || 0) + ':' + S.round; if (R[u.side] !== key) { R[u.side] = key; K.forEach(p => ptOpen(u, p.x, p.y, true)); } }
   if (K && K.length >= 5) { u.pt = { ph: 'open' }; return; }
   for (let t = 0; t < TILES; t++) if (!(S.place && S.place[op] && S.place[op][t]) && !(K && K.some(p => p.t === t))) E.push(t);
   if (!E.length) return ptOpen(u, u.x, u.y); const ti = E[Math.floor(rng() * E.length)], c = tileXY(op, ti); u.pt = { ph: 'go', x: c.x, y: c.y, t: 0, ti }; }
-function ptSteer(u) { const p = u.pt; if (!p || p.ph !== 'go') return false; if (Math.hypot(p.x - u.x, p.y - u.y) <= 0.4 * CFG.CELL || p.t > 8) { const ti = p.ti; ptOpen(u, u.x, u.y); if (enh6(u) && ti != null) { const K = (S.ptK || (S.ptK = { a: [], e: [] }))[u.side]; if (K.length < 5 && !K.some(q => q.t === ti)) K.push({ t: ti, x: u.x, y: u.y }); } return false; } moveToward(u, p.x, p.y, 1); return true; }
+function ptSteer(u) { const p = u.pt; if (!p || p.ph !== 'go') return false; if (Math.hypot(p.x - u.x, p.y - u.y) <= 0.4 * CFG.CELL || p.t > 8) { const ti = p.ti; ptOpen(u, u.x, u.y); if (enh6(u) && ti != null) { const K = (S.ptK || (S.ptK = four(() => [])))[u.side]; if (K.length < 5 && !K.some(q => q.t === ti)) K.push({ t: ti, x: u.x, y: u.y }); } return false; } moveToward(u, p.x, p.y, 1); return true; }
 function ptTick(u, dt) { if (u.pt && u.pt.ph === 'go') u.pt.t += dt; }
 function ptOpen(u, x, y, re) { if (!re) u.pt = { ph: 'open' }; if (!S.fast && $('field')) { const el = document.createElement('div'); el.className = 'fx-portal'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--pr', (1.1 * CFG.CELL).toFixed(0) + 'px'); el.innerHTML = '<i></i><b></b>'; $('field').appendChild(el); const pk = S.rk, pr = S.round, gone = () => { if ((S.phase === 'combat' || S.phase === 'final') && S.rk === pk && S.round === pr && (u.alive || !S.cw)) setTimeout(gone, 1000); else el.remove(); }; setTimeout(gone, 1000); /* R3.14 build 13: 라운드 끝까지 */ if (!re) dmgNum(u, '🌀 포탈!', { crit: true, stamp: true }); }
   const iv = Math.max(3, 11 - rnV(u, 'portal0')); /* R3.15 build 3: 3.6 → 8초 · R3.14 build 13: 30초 → 라운드 끝까지 · 2.7 → 3.6초 */ let kids = []; /* R3.5: 포탈마다 6마리까지 (포탈이 여럿일 수 있다) */
@@ -26253,7 +26253,7 @@ const fishOk = (u, e) => e.alive && !e.def.immobile && !e.cwCastle && !e.def.cas
 function fishFree(u) { const f = u.fs; if (!f) return; if (f.prey && f.prey.fishBy === u) f.prey.fishBy = null; f.prey = null; if (f.el) { f.el.remove(); if (u.fx) u.fx = u.fx.filter(x => x !== f.el); f.el = null; } f.ph = 'wait'; f.t = FSH.RE / (1 + rnV(u, 'fisher0') / 100); } /* 줄을 거둔다 */
 function fishTick(u, dt) { // u.fs = { ph: wait 기다림 | cast 찌를 끌어옴 | hook 낚였다 | reel 당김, t, x, y, prey, el }
   const f = u.fs || (u.fs = { ph: 'wait', t: 0.2 }), sp = 1 + rnV(u, 'fisher0') / 100, C = CFG.CELL;
-  if (f.ph === 'wait') { f.t -= dt; if (f.t > 0 || blocked(u)) return; const op = u.side === 'a' ? 'e' : 'a', T = isCw() ? foes(u).filter(e => fishOk(u, e)) : []; let c;
+  if (f.ph === 'wait') { f.t -= dt; if (f.t > 0 || blocked(u)) return; const op = ffOp(u), T = isCw() ? foes(u).filter(e => fishOk(u, e)) : []; let c;
     if (T.length) { const t = T[Math.floor(rng() * T.length)]; c = { x: t.x, y: t.y }; } else c = tileXY(op, Math.floor(rng() * TILES)); /* 적진의 무작위 위치 · 디펜스는 적이 있는 곳 */
     f.x = clamp(c.x + (rng() - 0.5) * 1.6 * C, PHYS.WALL_PAD, FW() - PHYS.WALL_PAD); f.y = clamp(c.y + (rng() - 0.5) * 1.6 * C, PHYS.WALL_PAD, FH() - PHYS.WALL_PAD); f.ph = 'cast'; f.prey = null; f.rt = 0;
     if (!S.fast && $('field')) { const el = f.el = document.createElement('div'); el.className = 'fx-bobber'; $('field').appendChild(el); (u.fx || (u.fx = [])).push(el); fxRing(f.x, f.y, 0.9 * C, 'rgba(190,230,255,.95)', 420, 6); dmgNum(u, '🎣 휙!', { heal: true }); } }
@@ -26725,8 +26725,8 @@ function njStep(dt) { if (S.njF) njFarmStep(dt); if (S.njH && S.njH.length) njHo
 //   [밭 갈기] SP 4: 자기 자리에 정사각형 밭 (농부마다 3개 · 진영마다 10개 · 경기 내내) · 10초마다 빵 → 체력 비율이 가장 낮은 아군 최대 체력 30% 회복
 //   밭 주인은 번호 (fmId) 로 잇는다: 배치 기록 · 디펜스 로스터에 남아 다음 라운드의 농부도 자기 밭을 안다
 const FRM = { MAX: 10, EACH: 3, GROW: 10, SIZE: 1.4, WTOK: 0.1, BTOK: 0.1, UTOK: 0.6, HV: 0.5, HEAL: 0.18, WAVE_IV: 4, WAVE_R: 10, WAVE_K: 0.6, REACH: 0.4 }; /* R3.19 리워크: 밭 토큰 삭제 → 검기마다 토큰 WTOK · 랭크 S 빵마다 BTOK · 필살기 밭마다 UTOK · 밭은 농부마다 EACH · 진영마다 MAX */
-function njFarm() { return S.njF || (S.njF = { a: { L: [] }, e: { L: [] } }); } /* 50:50 재경기에도 남게 배치 (S.place) 와 잇지 않는다 · matchBase 에서 비운다 */
-function njFarmStep(dt) { for (const s of ['a', 'e']) for (const f of S.njF[s].L) { if (!f.rip) { f.g += dt; if (f.g >= FRM.GROW - 1e-6) { f.g = 0; f.rip = true; } } } }
+function njFarm() { return S.njF || (S.njF = four(() => ({ L: [] }))); } /* 50:50 재경기에도 남게 배치 (S.place) 와 잇지 않는다 · matchBase 에서 비운다 */
+function njFarmStep(dt) { for (const s of SDS()) for (const f of S.njF[s].L) { if (!f.rip) { f.g += dt; if (f.g >= FRM.GROW - 1e-6) { f.g = 0; f.rip = true; } } } }
 function fmId(u) { const r = u.summoner ? null : S.cw && S.cw.v2 ? df2Row(u) : u.tile != null && S.place && S.place[u.side] && S.place[u.side][u.tile]; const o = r && r.id === 'farmer' ? r : u; return o.fmId || (o.fmId = S.fmSeq = (S.fmSeq | 0) + 1); }
 function fmCan(u) { const L = njFarm()[u.side].L; if (L.length >= FRM.MAX) return false; const id = fmId(u); return L.filter(f => f.o === id).length < FRM.EACH; }
 function fmPlant(u) { if (!fmCan(u)) return; const h = unitRadius(u) * FRM.SIZE;
@@ -26873,7 +26873,7 @@ function njEll(W, x, y, r) { const X = W.x(x, y), Y = W.y(x, y); return [X, Y, M
 function njUnderDraw(c, W, now) {
   if (S.njZ) for (const z of S.njZ) { const [X, Y, rx, ry] = njEll(W, z.x, z.y, z.r); c.globalAlpha = 0.13; c.fillStyle = '#39d2ff'; c.beginPath(); c.ellipse(X, Y, rx, ry, 0, 0, Math.PI * 2); c.fill();
     c.globalAlpha = 0.75; c.strokeStyle = '#39d2ff'; c.lineWidth = 2.5; c.setLineDash([12, 9]); c.lineDashOffset = -now / 40; c.stroke(); c.setLineDash([]); }
-  const F = S.njF; if (F) for (const s of ['a', 'e']) for (const f of F[s].L) { const h = f.h, q = (a, b) => [W.x(f.x + a * h, f.y + b * h), W.y(f.x + a * h, f.y + b * h)], box = k => { c.beginPath(); [[-k, -k], [k, -k], [k, k], [-k, k]].forEach((v, i) => { const z = q(v[0], v[1]); i ? c.lineTo(z[0], z[1]) : c.moveTo(z[0], z[1]); }); c.closePath(); }; /* R3.12 build 7: 정사각형 밭 */
+  const F = S.njF; if (F) for (const s of SDS()) for (const f of F[s].L) { const h = f.h, q = (a, b) => [W.x(f.x + a * h, f.y + b * h), W.y(f.x + a * h, f.y + b * h)], box = k => { c.beginPath(); [[-k, -k], [k, -k], [k, k], [-k, k]].forEach((v, i) => { const z = q(v[0], v[1]); i ? c.lineTo(z[0], z[1]) : c.moveTo(z[0], z[1]); }); c.closePath(); }; /* R3.12 build 7: 정사각형 밭 */
     c.globalAlpha = 1; c.lineJoin = 'round'; box(1); c.fillStyle = '#5b3a1e'; c.fill(); c.strokeStyle = s === ME() ? '#2f7de1' : '#e5322d'; c.lineWidth = 2.5; c.stroke(); box(0.86); c.fillStyle = '#85582f'; c.fill();
     c.strokeStyle = '#65411f'; c.lineWidth = 4; c.beginPath(); for (let r = -0.6; r <= 0.61; r += 0.4) { const a = q(-0.8, r), b = q(0.8, r); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); } c.stroke();
     const p = f.rip ? 1 : clamp(f.g / FRM.GROW, 0, 1), th = Math.abs(q(1, 0)[0] - q(-1, 0)[0]) * 0.2 * (0.3 + 0.9 * p), gold = p > 0.65; c.lineWidth = 2.2; c.strokeStyle = gold ? '#e5b93a' : '#69b241';
@@ -27265,8 +27265,8 @@ function snbDig(u) {
 }
 function snbHit(u, t) { if (!t.alive) return; A.status(t, 'freeze', SNB.FZ); t.snbN = (t.snbN | 0) + 1; A.buff(t, 'snbV', { tk: SNB.TK * t.snbN }, 999); }
 function snbRoll(u, G) { /* G: 필살기로 만든 눈덩이 */
-  const o = u.side === 'a' ? 'e' : 'a', bk = backDir(o), fx = bk.x, fy = bk.y, t = nearestFoe(u); let dx = t ? t.x - u.x : fx, dy = t ? t.y - u.y : fy; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-  if (!coMap()) { let f = dx * fx + dy * fy, p = dy * fx - dx * fy; if (f < Math.SQRT1_2) { f = Math.SQRT1_2; p = p < 0 ? -Math.SQRT1_2 : Math.SQRT1_2; } dx = f * fx - p * fy; dy = f * fy + p * fx; } /* 늘 적진 쪽으로 (45° 안) · 협동 디펜스는 적을 향해 전장 끝까지 */
+  const o = ffOp(u), bk = backDir(o), fx = bk.x, fy = bk.y, t = nearestFoe(u); let dx = t ? t.x - u.x : fx, dy = t ? t.y - u.y : fy; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+  if (!sqMap()) { let f = dx * fx + dy * fy, p = dy * fx - dx * fy; if (f < Math.SQRT1_2) { f = Math.SQRT1_2; p = p < 0 ? -Math.SQRT1_2 : Math.SQRT1_2; } dx = f * fx - p * fy; dy = f * fy + p * fx; } /* 늘 적진 쪽으로 (45° 안) · 협동 디펜스는 적을 향해 전장 끝까지 */
   const r0 = snbR0(u, G ? UL21.SD : 1), b = { u, m: G ? UL21.SD : 1, k: G ? UL21.SK : 1, side: u.side, realm: u.realm || 0, x: G ? G.x : u.x, y: G ? G.y : u.y, dx, dy, fx, fy, co: coMap(), r0, r: r0, t: 0, at: S.time, a: 0, n: 0, max: G ? UL21.SN : (enh6(u) ? SNB.N6 : SNB.N) + rnV(u, 'snowball0'), k6: !!enh6(u), in: [], hit: new Set(), done: false };
   if (!S.fast) { dmgNum(u, '☃ 눈덩이!', { crit: true, stamp: true }); if (CV.on) CVF.under.push({ k: 'njsnb', t0: performance.now(), ms: 1e8, x: b.x, y: b.y, b }); }
   A.later(0, () => snbStep(b));
@@ -27535,7 +27535,7 @@ function gvHit(u, t) {
 function gvCast(u) {
   const T = GV.T + rnV(u, 'gravj0'); u.gvN = S.time + GV.NO; clearTelegraph(u);
   if (!S.fast) { dmgNum(u, '🌑 과중력', { crit: true, stamp: true }); fxRing(u.x, u.y, 5 * CFG.CELL, 'rgba(90,40,140,.9)', 700, 10, true); shake(false); }
-  for (const e of sideIx()[u.side === 'a' ? 'e' : 'a'].slice()) {
+  for (const e of sideIx()[ffOp(u)].slice()) {
     if (!e.alive || e.def.castle || (e.realm || 0) !== (u.realm || 0) || e.st.dive > 0 || e.yeetT > 0) continue;
     if (!gvGround(e, T)) A.status(e, 'lock', T);
     if (immune(e) || nwBoss(e)) continue; e.gvT = S.time + T; A.buff(e, 'gvW', { atk: GV.ATK }, T);
@@ -27953,13 +27953,13 @@ function fjNorm(v) { /* 저장 · 상대에게 받은 것 검사 → 틀리면 n
   if (v.m === 'eq' && typeof v.e === 'string') { const s = fjClean(v.e); return fjEq(s).err ? null : { m: 'eq', e: s }; } return null;
 }
 const fjH = () => (isEW() ? FH() : FW()) / CFG.CELL, fjW = () => (isEW() ? FW() : FH()) / CFG.CELL;
-function fjAx(o, E) { /* 축: 앞 (fx, fy) · 위 (ux, uy) */ if (coMap() && E.length) { const e = fjNear(o, E), d = Math.hypot(e.x - o.x, e.y - o.y) || 1, x = (e.x - o.x) / d, y = (e.y - o.y) / d; return { fx: x, fy: y, ux: y, uy: -x }; } const b = backDir(o.side); return isEW() ? { fx: -b.x, fy: 0, ux: 0, uy: -1 } : { fx: 0, fy: -b.y, ux: 1, uy: 0 }; }
+function fjAx(o, E) { /* 축: 앞 (fx, fy) · 위 (ux, uy) */ if (sqMap() && E.length) { const e = fjNear(o, E), d = Math.hypot(e.x - o.x, e.y - o.y) || 1, x = (e.x - o.x) / d, y = (e.y - o.y) / d; return { fx: x, fy: y, ux: y, uy: -x }; } const b = backDir(o.side); return isEW() ? { fx: -b.x, fy: 0, ux: 0, uy: -1 } : { fx: 0, fy: -b.y, ux: 1, uy: 0 }; }
 const fjNear = (o, E) => { let b = null, bd = Infinity; for (const e of E) { const d = (e.x - o.x) * (e.x - o.x) + (e.y - o.y) * (e.y - o.y); if (d < bd) { bd = d; b = e; } } return b; };
 const fjAbs = (side, x, y) => (isEW() ? [(side === 'a' ? x : FW() - x) / CFG.CELL, (FH() - y) / CFG.CELL] : [(side === 'a' ? FH() - y : y) / CFG.CELL, x / CFG.CELL]), fjUn = (side, X, Y) => (isEW() ? { x: side === 'a' ? X * CFG.CELL : FW() - X * CFG.CELL, y: FH() - Y * CFG.CELL } : { x: Y * CFG.CELL, y: side === 'a' ? FH() - X * CFG.CELL : X * CFG.CELL }); /* 세계 ↔ 점의 칸 좌표 */
 function fjPoly(P) { /* (0, 0) 과 점들을 지나는 다항식 (뉴턴 = 라그랑주와 같은 식) */ const X = [0, ...P.map(p => p[0])], c = [0, ...P.map(p => p[1])], n = X.length; for (let k = 1; k < n; k++) for (let i = n - 1; i >= k; i--) c[i] = (c[i] - c[i - 1]) / (X[i] - X[i - k]); return x => { let v = c[n - 1]; for (let i = n - 2; i >= 0; i--) v = v * (x - X[i]) + c[i]; return v; }; }
 function fjPts(o, ax, p) { /* 찍은 점 → 지금 자리 기준 · 뒤에 있거나 x 가 같은 점은 뺀다 */ const L = []; for (const q of p) { const w = fjUn(o.side, q[0], q[1]), dx = (w.x - o.x) / CFG.CELL, dy = (w.y - o.y) / CFG.CELL, x = dx * ax.fx + dy * ax.fy, y = dx * ax.ux + dy * ax.uy; if (x > 0.2 && !L.some(z => Math.abs(z[0] - x) < 0.05)) L.push([x, y]); } return L; }
 function fjGraph(o, ax, f, t, xm) { /* xm: 여기까지만 그린다 (점 찍기) · 길이는 전장 안에 있는 부분만 센다 */ /* y = f(x) → 점 G [[x, y] | null …] · 길이 L · 끊긴 곳 brk */
-  const far = Math.max(1, coMap() ? fjW() : ((isEW() ? (ax.fx > 0 ? FW() - o.x : o.x) : (ax.fy > 0 ? FH() - o.y : o.y)) / CFG.CELL)), h = Math.max(FJ.H, far / FJ.N), n = Math.min(FJ.N, Math.floor(Math.min(far, xm || far) / h + 1e-6)), hi = coMap() ? fjH() : (isEW() ? o.y : FW() - o.x) / CFG.CELL, lo = hi - fjH() * (coMap() ? 2 : 1), top = FJ.TOP * fjH(), G = []; let L = 0, brk = 0, seg = 0, pr = null, hole = false;
+  const far = Math.max(1, sqMap() ? fjW() : ((isEW() ? (ax.fx > 0 ? FW() - o.x : o.x) : (ax.fy > 0 ? FH() - o.y : o.y)) / CFG.CELL)), h = Math.max(FJ.H, far / FJ.N), n = Math.min(FJ.N, Math.floor(Math.min(far, xm || far) / h + 1e-6)), hi = coMap() ? fjH() : (isEW() ? o.y : FW() - o.x) / CFG.CELL, lo = hi - fjH() * (coMap() ? 2 : 1), top = FJ.TOP * fjH(), G = []; let L = 0, brk = 0, seg = 0, pr = null, hole = false;
   for (let i = 0; i <= n; i++) { const x = i * h; let y = f(x, t); if (typeof y !== 'number' || !Number.isFinite(y)) { if (!hole) brk++; hole = true; pr = null; G.push(null); continue; } hole = false; y = clamp(Math.round(y * 1e6) / 1e6, -top, top); const q = [x, y, 0]; if (pr) { const d = Math.abs(y - pr[1]); if (d > FJ.JMP) brk++; else { q[2] = 1; seg++; const m = (y + pr[1]) / 2; if (m >= lo && m <= hi) L += Math.sqrt(h * h + d * d); } } G.push(q); pr = q; }
   return { G, L, brk, seg, h, fn: 1 };
 }
@@ -28000,7 +28000,7 @@ function fjCast(u) {
 function fjArea(u, o, B) { /* 그래프와 x 축 사이 (도형은 안쪽) 장판: 2초 · 1초마다 공격력 20% · 넓이 12칸² 까지 */
   const { g, ax } = B, C = CFG.CELL, W = [], pl = (x, y) => [o.x + (x * ax.fx + y * ax.ux) * C, o.y + (x * ax.fy + y * ax.uy) * C]; let inz;
   if (g.fn) {
-    const hi = coMap() ? fjH() : (isEW() ? o.y : FW() - o.x) / C, lo = coMap() ? -fjH() : -(isEW() ? FH() - o.y : o.x) / C, Y = g.G.map(q => (q ? clamp(q[1], lo, hi) : null)); let ar = 0, end = 0; for (let i = 1; i < Y.length; i++) { if (Y[i] == null) continue; ar += Math.abs(Y[i]) * g.h; if (ar > FJ.AR) break; end = i; } if (end < 2) return;
+    const hi = sqMap() ? fjH() : (isEW() ? o.y : FW() - o.x) / C, lo = sqMap() ? -fjH() : -(isEW() ? FH() - o.y : o.x) / C, Y = g.G.map(q => (q ? clamp(q[1], lo, hi) : null)); let ar = 0, end = 0; for (let i = 1; i < Y.length; i++) { if (Y[i] == null) continue; ar += Math.abs(Y[i]) * g.h; if (ar > FJ.AR) break; end = i; } if (end < 2) return;
     inz = (x, y, r) => { const i = Math.round(x / g.h); if (i < 0 || i > end || Y[i] == null) return false; return y >= Math.min(0, Y[i]) - r * 0.5 && y <= Math.max(0, Y[i]) + r * 0.5; };
     let run = []; const flush = () => { if (run.length > 1) W.push([pl(run[0][0], 0), ...run.map(q => pl(q[0], q[1])), pl(run[run.length - 1][0], 0)]); run = []; }; for (let i = 0; i <= end; i++) { if (Y[i] == null) flush(); else if (i % 3 === 0 || i === end) run.push([i * g.h, Y[i]]); } flush();
   } else {
@@ -28160,7 +28160,7 @@ function tmPick(u) { const L = tmTabs(nwRec(u), lvShow(u)), n = u.tmI | 0; for (
 function tmCast(u) {
   const k = tmPick(u); if (k < 0) return; u.tmI = (u.tmI | 0) + 1; if (!S.fast) dmgNum(u, TM_TAB[k], { crit: true, stamp: true });
   if (k === 0) { const t = tmTop(u, tmHideOk); t.yeetT = TMJ.HIDE; t.yeetGhost = !t.ghost; t.ghost = true; t.tmHid = true; t._yf = null; t.vx = t.vy = t.desVx = t.desVy = 0; t.kb = null; t._engaged = false; clearTelegraph(t); tmSay(t, 'display: none', '#7fd0ff'); }
-  else if (k === 1) { (S.tmB || (S.tmB = [])).push({ side: u.side === 'a' ? 'e' : 'a', T: S.time + TMJ.TRAP, by: u }); tmSay(u, '중단점', '#ffd23a'); }
+  else if (k === 1) { (S.tmB || (S.tmB = [])).push({ side: ffOp(u), T: S.time + TMJ.TRAP, by: u }); tmSay(u, '중단점', '#ffd23a'); }
   else if (k === 2) { for (const e of foes(u).slice()) A.status(e, 'silence', TMJ.SIL); if (!S.fast) fxRing(u.x, u.y, 4 * CFG.CELL, 'rgba(47,174,74,.9)', 600, 9); }
   else { const t = tmTop(u, tmHas); for (const b in t.buffs) if (tmGood(t.buffs[b])) delete t.buffs[b]; if (t.shield > 0) { t.shield = 0; t.guardSh = false; t.shBr = (t.shBr | 0) + 1; } t._fxT = null; tmSay(t, 'Clear storage', '#7fd0ff'); if (!S.fast) fxRing(t.x, t.y, 1.1 * CFG.CELL, 'rgba(127,208,255,.95)', 420, 7); drawUnit(t); }
 }
@@ -28344,7 +28344,7 @@ function rmDraw(c, e, p, now, W) {
 const SPM = { MAX: 10, ACC: 0.1, CAP: 0.7, PEN: 0.1, PT: 5, PMAX: 0.9, AUTO: 4, DEP: 1, SP: 12, CAP0: 0.2, CAP6: 0.15, TOP: 6 }; /* 캡차 확률 20% · 랭크 S 35% · 최대 10개 · SP 12 (R4.1 build 9) */
 const SPM_Q = [['지후배틀은 재밌나요?', 1], ['지금 당장 공짜 다이아를 받으시겠습니까?', 0]]; /* R4.4 build 5: 일반 스팸은 두 가지만 */
 const SPU = { L: [], el: null, W: new Map(), at: 0, k: 0 };
-const spmQ = side => (S.spm || (S.spm = { a: { L: [], pen: [], w: 0 }, e: { L: [], pen: [], w: 0 } }))[side];
+const spmQ = side => (S.spm || (S.spm = four(() => ({ L: [], pen: [], w: 0 }))))[side];
 const spmOp = side => (side === 'a' ? 'e' : 'a');
 const spmMiss = side => { const n = S.spm ? S.spm[side].L.length : 0; return n ? Math.min(SPM.CAP + rnS(spmOp(side), 'spamj', 'spamj1') / 100, n * SPM.ACC) : 0; };
 const spmSlow = side => { const n = S.spm ? S.spm[side].pen.length : 0; return n ? Math.min(SPM.PMAX, n * (SPM.PEN + rnS(spmOp(side), 'spamj', 'spamj0') / 100)) : 0; };
@@ -28363,10 +28363,10 @@ function spmBegin() { /* beginCombat 맨 앞 (리플레이 저장 전) */
   if (S.replay) return; S.spmA = !!(S.fast || S.net); const has = side => S.place[side].filter(p => p && p.id === 'spamj').length; if (!S.spm && !has('a') && !has('e')) return;
   for (const side of ['a', 'e']) { const q = spmQ(side); if (S.spmA) q.L = Array.from({ length: Math.min(SPM.MAX, has(spmOp(side)) * SPM.DEP) }, (_, i) => ({ k: -1 - i, q: 0, c: 0, x: 0, y: 0, b: 0 })); else q.L.forEach(m => { m.b = 0; }); }
 }
-function spmFx() { /* R4.13: 스팸 개수 · 오답 벌칙은 진영 전체에 걸린다 → 바뀌면 그 진영 지후의 효과 칩을 모두 다시 (예전에는 맞거나 때린 지후만 바뀌었다) */ for (const side of ['a', 'e']) { const q = S.spm[side], k = S.rk + ':' + q.L.length + '/' + q.pen.length; if (SPU['v' + side] === k) continue; SPU['v' + side] = k; S.units.forEach(u => { if (u.side === side && u.alive && u.el) { u._fxT = null; drawUnit(u); } }); } }
+function spmFx() { /* R4.13: 스팸 개수 · 오답 벌칙은 진영 전체에 걸린다 → 바뀌면 그 진영 지후의 효과 칩을 모두 다시 (예전에는 맞거나 때린 지후만 바뀌었다) */ for (const side of SDS()) { const q = S.spm[side], k = S.rk + ':' + q.L.length + '/' + q.pen.length; if (SPU['v' + side] === k) continue; SPU['v' + side] = k; S.units.forEach(u => { if (u.side === side && u.alive && u.el) { u._fxT = null; drawUnit(u); } }); } }
 function spmStep(dt) {
   if (!S.spm) return; if (!S.fast) spmFx(); const me = ME();
-  for (const side of ['a', 'e']) { const q = S.spm[side]; if (q.pen.length) q.pen = q.pen.map(t => t - dt).filter(t => t > 0); if (S.spmA) { if (q.L.length) q.L = q.L.filter(m => S.time < m.b + SPM.AUTO); } else if (side !== me) spmBot(q, dt, rng); }
+  for (const side of SDS()) { const q = S.spm[side]; if (q.pen.length) q.pen = q.pen.map(t => t - dt).filter(t => t > 0); if (S.spmA) { if (q.L.length) q.L = q.L.filter(m => S.time < m.b + SPM.AUTO); } else if (side !== me) spmBot(q, dt, rng); }
   const Q = S.replay && S.replay.rec && S.replay.rec.rounds[S.replay.i] && S.replay.rec.rounds[S.replay.i].sp; if (Q) while ((S.spQi | 0) < Q.length && S.time >= Q[S.spQi | 0][0] - 1e-9) { const e = Q[S.spQi | 0]; S.spQi = (S.spQi | 0) + 1; spmAns(S.spm[me], e[2], !!e[1]); }
 }
 const spmList = () => (S.net ? SPU.L : S.spm && !S.replay && !S.fast && S.spm[ME()] ? S.spm[ME()].L : []);
@@ -30730,7 +30730,7 @@ let uidSeq = 0;
 const WS = CFG.CELL / 45; // 전작 WORLD_SCALE: 45px 격자 기준 수치 → 지금 격자 (유닛 반지름 · 몸 간격도 같은 비율)
 // 전장 방향 (R3.0): 가로 전장 (나는 왼쪽 · 상대는 오른쪽) · 릴스만 예전 세로 정사각형 전장 (R2.12 ~ R2.37 은 모든 모드 세로)
 function isEW() { return !reelsOn(); }
-const flatDf = () => PVW || !!(S.arc && S.arc.kind === 'defense' && (S.arc.co || !ptOn())) || b2dOn(); /* 세로 디펜스 (혼자) 는 전장을 돌려 3D 로 · 협동은 정사각형이라 평면 그대로 */ function b2dOn() { if (ptOn()) return false; /* 세로는 늘 3D */ try { if (u8On()) return true; /* 지후배틀1 테마는 2D 고정 */ } catch (e) {} try { return !!BSET.flat2d; } catch (e) { return false; } } /* 2026-12-11 2D 모드 (전투 설정 · 그리기만 · BSET 은 아래에서 정의) */ /* 전투 미리보기도 평면 */ /* R3.9 build 3: 디펜스 · 협동 디펜스는 평면 (2D) */
+const flatDf = () => !!S.ffa || PVW || !!(S.arc && S.arc.kind === 'defense' && (S.arc.co || !ptOn())) || b2dOn(); /* 세로 디펜스 (혼자) 는 전장을 돌려 3D 로 · 협동은 정사각형이라 평면 그대로 */ function b2dOn() { if (ptOn()) return false; /* 세로는 늘 3D */ try { if (u8On()) return true; /* 지후배틀1 테마는 2D 고정 */ } catch (e) {} try { return !!BSET.flat2d; } catch (e) { return false; } } /* 2026-12-11 2D 모드 (전투 설정 · 그리기만 · BSET 은 아래에서 정의) */ /* 전투 미리보기도 평면 */ /* R3.9 build 3: 디펜스 · 협동 디펜스는 평면 (2D) */
 const TILT = () => (isEW() && !flatDf() ? Math.cos(CFG.TILT_DEG * Math.PI / 180) : 1); /* R3.0 3D: 눕힌 바닥의 세로 비율 (카메라 맞춤 · 따라가기용 근사) */ // R3.0 2.5D: 바닥을 세로로 누른다 (그리기만 · 세계 좌표 · 전투 계산은 평면 그대로 · 릴스는 평면)
 const depthS = y => 1; // R3.0 3D: 깊이 배율은 원근이 정한다 (캔버스는 proj3 의 s · DOM 은 CSS 3D)
 const camV = (x, y) => { let X = mx(x), Y = y; const a = CAM.yaw || 0; if (a) { const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), dx = X - FW() / 2, dy = Y - FH() / 2; X = FW() / 2 + dx * c - dy * s; Y = FH() / 2 + dx * s + dy * c; } return [X + SKW() * y, Y * TILT()]; }; // R3.0: 세계 → 카메라 보기 좌표 (반전 · 회전 카메라 · 눕힌 바닥)
@@ -30739,15 +30739,15 @@ function proj3(x, y) { const m = P3.m; if (!m) return { x, y, s: 1 }; const w = 
 const SKW = () => (isEW() && !PVW ? CFG.SKEW : 0), vX0 = () => Math.min(0, SKW() * FH()), vX1 = () => FW() + Math.max(0, SKW() * FH()); // R3.0: 보기 좌표 x = 세계 x (반전 뒤) + 세계 y × SKEW · 전장의 보기 폭 vX0 ~ vX1 // R3.0: 뒤쪽 (화면 위) 일수록 살짝 작게 그린다
 const rowKind = row => CFG.ROW_KIND[row], tileKind = t => CFG.ROW_KIND[Math.floor(t / CFG.COLS)], rowGap = (row, kind) => { let d = 9; for (let r = 0; r < CFG.ROWS; r++) if (CFG.ROW_KIND[r] === kind) d = Math.min(d, Math.abs(r - row)); return d; }; // R3.0: 줄 종류 (0 전열 · 1 중열 · 2 후열) · 그 종류의 줄까지 거리
 const midXY = side => { const a = tileXY(side, Math.floor((CFG.ROWS - 1) / 2) * CFG.COLS + 1), b = tileXY(side, Math.ceil((CFG.ROWS - 1) / 2) * CFG.COLS + 1); /* R3.2 build 12: 줄 수에 맞춰 가운데 */ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }; // R3.0: 진영 한가운데 (중열 두 줄 사이 · 예전 7번 칸)
-const backDir = side => (isEW() ? { x: side === 'a' ? -1 : 1, y: 0 } : { x: 0, y: side === 'a' ? 1 : -1 }); // 자기 진영 뒤쪽 (소환 · 분열 자리)
+const backDir = side => (S.ffa ? ffBack(side) : isEW() ? { x: side === 'a' ? -1 : 1, y: 0 } : { x: 0, y: side === 'a' ? 1 : -1 }); // 자기 진영 뒤쪽 (소환 · 분열 자리)
 function reelsOn() { return !!(S.arc && S.arc.kind === 'reels'); } // 릴스 모드 (R2.10.5 · 샌드박스 안 · reels.js)
 const sandboxLike = () => !!(S.arc && (S.arc.kind === 'sandbox' || S.arc.kind === 'reels')); // 보상 · 전적 · 배치 없는 한 라운드 싸움
 const CO = { MAP: [1160, 1160], DX: 150, DY: 124, PX: 455, PY: 455, ROAD: 92, WAVE: 15, FIRST: 6, N: 12, SPI: 1, LOSE: 50, /* R3.10 build 11: 30 → 50 */ UP: [5, 10, 15, 20], UPK: 0.25, /* R3.10 build 11 영구 업그레이드: Lv1 → 5 비용 · 레벨마다 공격력 · 체력 +25% */ HP: 200, BOSS0: 10000, BOSSK: 1.5, QCAP: 30, SPD3: 3, TOKUP: 0.5, FAST: { P: 0.3, HP: 0.75, SP: 2 /* R3.10 build 11: 4 → 2 */ }, THICK: { FROM: 10, N: 25, HP: 3 }, MU: { FROM: 20, N: 20, HP: 2 }, NEC: 0.5, BOSS2: 50 }; /* R3.9 build 3: 체력 100 → 200 · 3배속 · 소환 비용 +0.5 · 빠른 / 두꺼운 / 준보스 · 네크로 소환 0.5배 · 50웨이브부터 보스 둘 */ /* 협동 디펜스: 정사각형 전장 · 칸 간격 · 길 (가운데에서 PX · PY) · 웨이브 15초 · 첫 웨이브 6초 · 12마리 1초 간격 · 50마리 패배 · 한철 체력 200 × 웨이브 · 보스 1만 × 1.5 · 충격파 기준 30 */
-const coMap = () => !!(S.arc && S.arc.co); // 협동 디펜스 전장
-const FW = () => (PVW ? CFG.MAP_PV : reelsOn() ? CFG.MAP_REELS : coMap() ? CO.MAP : isEW() ? CFG.MAP_EW : CFG.MAP_NS)[0], FH = () => (PVW ? CFG.MAP_PV : reelsOn() ? CFG.MAP_REELS : coMap() ? CO.MAP : isEW() ? CFG.MAP_EW : CFG.MAP_NS)[1];
+const sqMap = () => coMap() || !!S.ffa; const coMap = () => !!(S.arc && S.arc.co); // 협동 디펜스 전장
+const FW = () => (PVW ? CFG.MAP_PV : reelsOn() ? CFG.MAP_REELS : S.ffa || coMap() ? CO.MAP : isEW() ? CFG.MAP_EW : CFG.MAP_NS)[0], FH = () => (PVW ? CFG.MAP_PV : reelsOn() ? CFG.MAP_REELS : S.ffa || coMap() ? CO.MAP : isEW() ? CFG.MAP_EW : CFG.MAP_NS)[1];
 const TILES = CFG.COLS * CFG.ROWS;
 // 배치 칸 중심: tile = row * COLS + col · row 0 = 전열(가운데 쪽) · 나는 왼쪽 (R3.0 · 릴스는 아래)
-function tileXY(side, t) {
+function tileXY(side, t) { if (S.ffa) return ffSpot(FF_S.indexOf(side), t, 15);
   if (coMap()) { const t2 = t % TILES, c2 = t2 % CFG.COLS, r2 = Math.floor(t2 / CFG.COLS), up = side !== ME() || t >= TILES; return { x: FW() / 2 + (r2 - (CFG.ROWS - 1) / 2) * CO.DX, y: FH() / 2 + (up ? -1 : 1) * (CO.DY / 2 + c2 * CO.DY) }; } /* 협동 디펜스: 아래 = 나 · 위 = 동료 (동료 로스터 칸은 TILES 를 더한 번호) */
   const col = t % CFG.COLS, row = Math.floor(t / CFG.COLS);
   const across = CFG.ACROSS[0] + (col + 0.5) * (CFG.ACROSS[1] - CFG.ACROSS[0]) / CFG.COLS;
@@ -30770,7 +30770,7 @@ function lvPow(lv, def) { return Math.sqrt(lvHp(lv, def) * lvAtk(lv, def)); } /*
 function lvMult(lv, def) { return lvAtk(lv, def); } /* 스킬 피해 · 소환체 공격력 (u.mult) 은 공격력 곡선 · R4.12 build 7: 쉴드 · 회복 · 소환체 체력은 lvHp */   // 체력 · 공격력: 레벨마다 기본의 +80% (선형 · Lv2 ×1.8 · Lv3 ×2.6 · Lv4 ×3.4 · Lv5 ×4.2 · 갓지후 Lv6 ×5 · R2.18 build 10)
 function effMult(lv) { return Math.pow(CFG.EFFECT_MULT, lv - 1); } // 쉴드 등 효과 (전작 EFFECT_MULT)
 const PHYS = { STEP: 1 / 60, SKIN: 3.2, RESTITUTION: 0.045, FRICTION: 0.22, DRAG: 4.4, STEER: 16, WALL_PAD: 30, SOLVER_ITERS: 4, POS_CORR: 0.78, SLOP: 0.55 };
-function unitRadius(u) { return (u && u.big ? CFG.UNIT_R * 1.6 : u && u.bgd ? CFG.UNIT_R * (u.bgd > 1 ? 1.5 : 1.25) /* 대형견 · 초대형견 */ : u && (u.small || u.def && u.def.tiny) ? 17.5 : CFG.UNIT_R) * WS; } /* R2.33 big: 성 */ // small: 분열한 슬라임 · R2.2: 레벨이 올라도 몸 크기는 그대로
+function unitRadius(u) { return (u && u.vault ? CFG.UNIT_R * 1.3 /* 경매 금고: 근접이 닿게 */ : u && u.big ? CFG.UNIT_R * 1.6 : u && u.bgd ? CFG.UNIT_R * (u.bgd > 1 ? 1.5 : 1.25) /* 대형견 · 초대형견 */ : u && (u.small || u.def && u.def.tiny) ? 17.5 : CFG.UNIT_R) * WS; } /* R2.33 big: 성 */ // small: 분열한 슬라임 · R2.2: 레벨이 올라도 몸 크기는 그대로
 function bodySeparation(a, b) { return unitRadius(a) + unitRadius(b) + 6 * WS; } // 원이 겹치지 않는 최소 중심 거리
 function attackDist(u) { return u.melee ? Math.max(u.range + 6, unitRadius(u) * 2 + 12) : u.range + 6; } // 공격 가능 거리 (사거리 + 아주 작은 여유)
 const ENGAGE_HYST = 0.25 * CFG.CELL; // 공격 상태를 놓는 여유 (R2.12): 사거리 + 0.25칸까지 밀려나도 계속 때린다 (경계에서 떨지 않게)
@@ -30795,12 +30795,24 @@ function makeUnit(side, id, lv, x, y) {
   return u;
 }
 // 진영별 살아 있는 유닛 (R2.12 최적화): S.units 순서 그대로 · 유닛 수가 바뀌거나 누가 쓰러지면 (killUnit 이 S.deaths +1) 다시 만든다
+// ── 경매 모드: 네 진영 난투 (S.ffa 'dm' 데스매치 · 'farm' 금고) · S.ffa 가 없으면 아무것도 바뀌지 않는다 ──
+const FF_S = ['a', 'e', 'b', 'c'], SDS = () => (S.ffa ? FF_S : ['a', 'e']), four = f => (S.ffa ? { a: f(), e: f(), b: f(), c: f(), v: f() } : { a: f(), e: f() });
+function ffIx() { const o = { ref: S.units, n: S.units.length, d: S.deaths, a: [], e: [], b: [], c: [], v: [], f: { a: [], e: [], b: [], c: [], v: [] } };
+  for (const u of S.units) if (u.alive) { o[u.side].push(u); if (S.ffa === 'farm') { if (u.side === 'v') for (const k of FF_S) o.f[k].push(u); } else for (const k of FF_S) if (k !== u.side) o.f[k].push(u); }
+  return (S._ix = o); }
+function ffOp(u) { /* 상대 진영 하나가 필요한 능력: 가장 가까운 적의 진영 */ if (!S.ffa) return u.side === 'a' ? 'e' : 'a'; if (S.ffa === 'farm') return 'v';
+  let b = null, d = 1e9; for (const x of sideIx().f[u.side]) { const q = Math.hypot(x.x - u.x, x.y - u.y); if (q < d) { d = q; b = x; } } return b ? b.side : FF_S.find(k => k !== u.side); }
+const ffAng = i => Math.PI * 3 / 4 + i * Math.PI / 2; /* 자리 0 = 왼쪽 아래 → 시계 방향 */
+const ffBack = side => { const i = FF_S.indexOf(side); return i < 0 ? { x: 0, y: -1 } : { x: Math.cos(ffAng(i)), y: Math.sin(ffAng(i)) }; };
+function ffSpot(i, k, n) { /* 자리 i 의 k 번째 지후 (모두 n 기): 모서리에 줄지어 */ const W = FW(), H = FH(); if (i < 0) return { x: W / 2, y: H / 2 };
+  const a = ffAng(i), c = Math.cos(a), s = Math.sin(a), C = n > 20 ? 8 : 5, g = n > 20 ? 62 : 80, R = W * 0.4, row = Math.floor(k / C), left = Math.min(C, n - row * C), col = k % C - (left - 1) / 2;
+  return { x: clamp(W / 2 + c * (R - row * g) - s * col * g, 40, W - 40), y: clamp(H / 2 + s * (R - row * g) + c * col * g, 40, H - 40) }; }
 function sideIx() {
   const ix = S._ix; if (ix && ix.ref === S.units && ix.n === S.units.length && ix.d === S.deaths) return ix;
-  const a = [], e = []; for (const u of S.units) if (u.alive) (u.side === 'a' ? a : e).push(u);
+  if (S.ffa) return ffIx(); /* 경매 모드: 네 진영 */ const a = [], e = []; for (const u of S.units) if (u.alive) (u.side === 'a' ? a : e).push(u);
   return (S._ix = { ref: S.units, n: S.units.length, d: S.deaths, a, e });
 }
-const foeList = u => { const L = sideIx()[u.st.charm > 0 ? u.side : u.side === 'a' ? 'e' : 'a']; if (!S.vdN || u.st.charm > 0) return L; const V = sideIx()[u.side].filter(v => v.vdOn && v !== u); return V.length ? L.concat(V) : L; }; /* R3.2 build 3 부두술사: 사슬 동안 아군의 적 */ // [매혹]: 자기 아군을 노린다 (자신은 빼고 써야 한다)
+const foeList = u => { const L = S.ffa ? (u.st.charm > 0 ? sideIx()[u.side] : sideIx().f[u.side]) : sideIx()[u.st.charm > 0 ? u.side : u.side === 'a' ? 'e' : 'a']; if (!S.vdN || u.st.charm > 0) return L; const V = sideIx()[u.side].filter(v => v.vdOn && v !== u); return V.length ? L.concat(V) : L; }; /* R3.2 build 3 부두술사: 사슬 동안 아군의 적 */ // [매혹]: 자기 아군을 노린다 (자신은 빼고 써야 한다)
 function foes(u) { const r = u.realm || 0, uf = !!u.dfFly, am = u.agAir && u.melee; return foeList(u).filter(e => e.alive && e !== u && !e.aud && (e.realm || 0) === r && !(e.dfFly && !uf && airNo(u, e)) && !(am && !e.dfFly)); } /* R3.15 build 3: 반중력으로 뜬 근접 지후는 공중만 */ /* R3.9 build 4 공중 유닛: 사거리 6칸 미만은 공중을 못 본다 (공격 · 스킬) */ // R2.25 아공간: 같은 층만
 function targets(u) { return foes(u).filter(e => !(e.st.stealth > 0) && !(e.st.dive > 0) && !(e.yeetT > 0)); } // [은신]은 노리지 못한다 (범위 공격에는 맞는다) · [잠수]는 아무것도 닿지 않는다
 function friends(u) { const r = u.realm || 0; return sideIx()[u.side].filter(e => e.alive && (e.realm || 0) === r && !e.def.castle); } /* R2.33: 성은 아군 버프 · 회복 대상이 아니다 */
@@ -30819,7 +30831,8 @@ function pickFoe(u) {
 function blocked(u) { return u.st.pkg > 0 /* 배달 [포장] */ || u.st.stun > 0 || u.st.freeze > 0 || u.st.ban > 0 || u.st.sleep > 0; } // [수면] (R2.10) // [밴] (랜덤 이벤트): 아무것도 못 한다
 function buffSum(u, k) { let n = 0; const rv = u.def.stainless, dk = dbK(u); for (const key in u.buffs) { let v = u.buffs[key][k] || 0; if (dk < 1 && (k === 'tk' || k === 'taken' ? v > 0 : v < 0)) v *= dk; /* R3.17 build 7 [디버프 감소] */ n += rv && v < 0 && k !== 'taken' && k !== 'tk' ? -v : v; } return n; } /* R3.5: 받는 피해 감소 (tk 음수) 는 뒤집지 않는다 */ // R2.30 스테인리스: 깎는 버프는 반대로 (공격력 · 공격속도 · 이동속도 감소 → 증가 · 받는 피해는 stRev 가 이미 반대로)
 function effAtk(u) { return u.atk * Math.max(0.05, Math.max(0, 1 + buffSum(u, 'atk')) * (u.st.frost > 0 ? 1 - 0.1 * dbK(u) : 1) * (u.st.drowsy > 0 ? 1 - 0.3 * dbK(u) : 1) * (u.st.vweak > 0 ? 1 - 0.15 * dbK(u) : 1) /* R3.17 build 7 [디버프 감소] */ * (u.vAtk ? 1 - 0.005 * u.vAtk : 1)) * (1 + 0.1 * (u.wn || 0) + 0.02 * (u.wn6 || 0) + 0.01 * (u.wnL || 0)) /* R2.37 build 3: 와인 공격력 8 → 10% */ * (u.st.rage > 0 ? 1.5 : 1) /* 잠수함: 2 → 1.5 (롤백) */ * burnK(u) * (u.def.atkMult ? u.def.atkMult(u) : 1) * (u.comboMult || 1) * (1 + relV(u.side, 'atk')) * dfK(u, 'atk') * (S.art ? artAtkM(u) : 1) * (S.bls ? blsAtk(u) : 1) * (u.rnM ? runeAtk(u) : 1) * (u.rnL && u.rnL.la && u.hp < u.maxHp * 0.3 ? 1 + u.rnL.la : 1) * (S.tlS && S.tlS.g ? TLJ.GA : 1) /* R3.17 build 7 신호등 초록불 */; /* R3.4 build 6 유물 · R3.9 build 5 축복 · R3.17 룬 */ } // R2.8: 공격력 감소는 최대 95% · R2.17 유물
-function aspdRate(u) { if (u.def.fixAspd) return 1; if (u.def.noLvAspd) return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0) + (u.rnM ? runeAsp(u) : 0) - (S.spm ? spmSlow(u.side) : 0)); /* R3.14 build 13 포식: 레벨 공격속도 없음 · build 14: 늘리고 낮추는 효과 모두 받는다 */ /* R2.36 build 7: 랜턴 · 빔 지후는 공격속도가 어떤 경우에도 변하지 않는다 */ return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + lvAspd(u) + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0) + (u.rnM ? runeAsp(u) : 0) - (S.spm ? spmSlow(u.side) : 0) /* R3.19 스팸 오답 */); /* R3.17 룬 */ }
+function aspdRate(u) { const r = aspdRate0(u); return S.ffa ? Math.min(r, u.atkSpeed / 0.1) : r; } /* 경매 모드: 공격 간격 0.1초 아래로 안 내려간다 */
+function aspdRate0(u) { if (u.def.fixAspd) return 1; if (u.def.noLvAspd) return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0) + (u.rnM ? runeAsp(u) : 0) - (S.spm ? spmSlow(u.side) : 0)); /* R3.14 build 13 포식: 레벨 공격속도 없음 · build 14: 늘리고 낮추는 효과 모두 받는다 */ /* R2.36 build 7: 랜턴 · 빔 지후는 공격속도가 어떤 경우에도 변하지 않는다 */ return Math.max(0.1, 1 + buffSum(u, 'aspd') + dfA(u, 'aspd') + lvAspd(u) + (S.art ? artAspd(u) : 0) + (S.bls ? blsAsp(u) : 0) + (u.rnM ? runeAsp(u) : 0) - (S.spm ? spmSlow(u.side) : 0) /* R3.19 스팸 오답 */); /* R3.17 룬 */ }
 const lvAspd = u => S.arc && S.arc.kind === 'tutorial' ? 0 : CFG.LV_ASPD * Math.max(0, (u.lv || 1) - 1); // R2.37 build 3: 레벨마다 공격속도 +25% // 공격속도 버프: 쿨이 그만큼 빨리 준다
 function baseInterval(u) { const a = u.def.ivOf ? u.def.ivOf(u) : u.atkSpeed; /* R3.4 build 8 솔렘라멘트 [장례] · [구원] */ return u.st.rage > 0 && !u.def.fixAspd ? a / 1.8 : a; } // [광폭화] 공격 속도 +80% (R3.12 build 7) · 예전 +70% (R3.1 build 4 · 예전 30%) (R2.11.4 · 예전 간격 0.65초)
 // 코인 지후 시세 (R2.22.1 리워크): 10분 칸마다 시세 배율 0.3 ~ 4배 · 진짜 코인처럼 — 장세 (상승 · 하락 · 횡보 · 광기) 가 몇 시간씩 이어지고 · 비율로 오르내리고 (복리) · 칸마다 1% 펌핑 (+30~80%) / 떡락 (−30~60%) · 기준 0.85 쪽으로 약하게 끌려온다 (5년 시뮬 평균 1.00배 · 중간값 0.83 · 2배 이상 6.6% · 0.5배 이하 12%)
@@ -30850,7 +30863,7 @@ const dexAtk = c => c.coin ? Math.round((c.atk || 0) * coinMult()) : c.atk; // R
 function recut(t) { const f = Math.min(0.9, t.cuts.reduce((n, c) => n + c.f, 0)); t.cutFrac = f; t.maxHp = Math.max(1, Math.round(t.baseMaxHp * (1 - f))); if (t.hp > t.maxHp) t.hp = t.maxHp; drawUnit(t); }
 
 // ── 피해 · 회복 · 상태이상 ──
-function dealDamage(src, t, amount, opts = {}) {
+function dealDamage(src, t, amount, opts = {}) { if (S.ffa === 'farm' && t !== src && src && src.side !== t.side && !t.vault) return 0;
   if (!t.alive || amount <= 0 || t.aud) return 0; if (t.ocU) { S.lastDmgAt = S.time; if (t.ocU === 2) heal(t, t, amount * 0.5); return 0; } if (src && src.st && src.st.smel > 0 && src.side !== t.side) amount *= OC.MEL; /* R4.0 build 6 오케스트라: 관객 · 피날레 · 앙코르 (1) · 다카포 (2) · [신성한 선율] */
   if (t.dfFly && src && src.side !== t.side && !src.dfFly && airNo(src, t) && !opts.dot) return 0; if (src && src.st && src.st.hack > 0 && src !== t && src.side !== t.side && !opts.skill && !opts.dot) { heal(src, t, effHeal(src) * BSOD.HEAL); return 0; } /* R3.9 build 4 공중끼리는 맞는다 · 블루스크린 [해킹]: 피해 대신 맞은 상대를 회복 */ // R3.6 플라잉한철: 사거리 6칸 미만 지후의 공격 · 스킬을 받지 않는다
   if (t.dfFly && src && src !== t && src.side !== t.side && src.range >= DF2.AIR_KR * CFG.CELL) amount *= DF2.AIR_K; /* R3.15 build 3: 사거리 6칸 이상 지후가 공중 유닛을 치면 +25% */
@@ -30890,7 +30903,7 @@ function dealDamage(src, t, amount, opts = {}) {
   d = Math.max(1, Math.round(Math.max(d, amount * 0.1))); // R2.8: 받는 피해 감소는 최대 90% · 최소 1 피해
   if (t.nbD > 0) { t.nbD--; d += 30; if (t.nbD <= 0) t.st.nbdead = 0; if (!S.fast) dmgNum(t, '🖤 +30', { crit: true }); } // 솔렘라멘트 [죽은나비]: 처음 받는 피해 +30 (R2.18 · 중첩 하나마다 한 번)
   if (t.st.corr > 0 && !opts.dot) { const a = (t.st.corrX && t.st.corrX.amt) || 100; t.st.corr = 0; d = Math.max(1, Math.round(d + (t.def.stainless ? -a : a))); if (!S.fast) dmgNum(t, (t.def.stainless ? '🔁 −' : '🧪 +') + Math.round(a), { crit: true }); } // R2.30 [부식]: 처음 받는 피해 +100 (스테인리스는 −)
-  if (t.def.castle && d > t.maxHp * 0.05) d = Math.round(t.maxHp * 0.05); // R2.33 성: 한 번에 최대 체력의 5% 까지 (핵미사일 같은 한 방)
+  if (t.vault) return ffVault(src, t, d, opts); /* 경매 모드: 금고 */ if (t.def.castle && d > t.maxHp * 0.05) d = Math.round(t.maxHp * 0.05); // R2.33 성: 한 번에 최대 체력의 5% 까지 (핵미사일 같은 한 방)
   let hgAbs = 0, hgPop = false; if (t.hg && t.hg.v > 0) { hgAbs = Math.min(t.hg.v, d); t.hg.v -= hgAbs; if (t.hg.v <= 0) hgPop = true; } // R2.22 수은 보호막이 먼저 막는다
   let pxPop = false; if (t.phx && t.phx.v > 0) { const px = Math.min(t.phx.v, d - hgAbs); t.phx.v -= px; hgAbs += px; if (t.phx.v <= 0) pxPop = true; } // R2.24 불사조 쉴드 (수은 다음 · 일반 쉴드보다 먼저)
   if (t.satSh > 0) { const sa = Math.min(t.satSh, d - hgAbs); t.satSh -= sa; hgAbs += sa; if (t.satSh <= 0 && !S.fast) dmgNum(t, '🛰 쉴드 깨짐', { crit: true }); } /* R3.9 build 5 인공위성 쉴드 (따로 계산) */
@@ -32626,7 +32639,7 @@ function stepWorld(dt) {
 function stepJudge(t0, dt) {
   if (S.tl) tlScan(); /* R3.17 build 7 신호등: 효과 상태 · 빨간불 움직임 판정 */ spxCk(t0); /* R4.3 build 6 관전 검산 + 보정 */
   oddsSample();
-  if (S.cw) return cwStep(dt); // R2.33 성뿌수기: 라운드 끝 · 60초 판정 대신 웨이브
+  if (S.ffa) return ffJudge(dt); /* 경매 모드 */ if (S.cw) return cwStep(dt); // R2.33 성뿌수기: 라운드 끝 · 60초 판정 대신 웨이브
   const a = S.units.some(u => u.alive && u.side === 'a'), e = S.units.some(u => u.alive && u.side === 'e');
   if ((!a || !e) && !(S.timed || []).some(q => q.hold)) return beginFinalMoment(a ? 'a' : e ? 'e' : 'draw'); // 폭탄 폭발을 기다린다
   if (S.airN) { const w = airWin(); if (!w) S.airW = null; else if (!S.airW || S.airW.w !== w || S.airW.t > S.time) S.airW = { w, t: S.time }; else if (S.time - S.airW.t >= 1.5 && !(S.timed || []).some(q => q.hold)) return beginFinalMoment(w); } /* R3.9 build 4: 한쪽은 공중 유닛만 · 다른 쪽은 공중을 못 치는 지후만 1.5초 남으면 공중 쪽 승리 */
@@ -34434,7 +34447,7 @@ function matchBase(extra) { // 봇전 · 친선전 공통 경기 상태
   if (!(extra && extra.replay)) { RP.rounds = []; S.replay = null; document.body.classList.remove('replaying'); }
   ENG.use(ENG.b); Object.assign(S, { eng: ENG.b, phase: 'intro', round: 1, rk: 0, maxLives: CFG.LIVES, lives: { a: CFG.LIVES, e: CFG.LIVES }, place: { a: emptyPlace(), e: emptyPlace() },
     spm: null, spmA: false, units: [], shots: [], lines: [], zones: [], time: 0, pool: [], pick: null, moveSel: null, ops: [], speed: 1, speedManual: false, hist: [], stats: [], net: null, coinSlot: Math.floor(Date.now() / 600000) /* R2.29: 봇전도 경기 시작 시세로 고정 (리플레이가 다시 볼 때 시세로 바뀌던 것) */, dmShown: false, fast: false, specWinner: null, loan: null, kn: null, vcK: null, vAsh: [], vLava: [], pzK: null, pz: [], tgQ: null, tax: null, /* 태극 · 세금도 · 화산재 · 용암 · 극지방 바닥은 라운드 열쇠 (rk:round) 로 지우는데 새 경기는 다시 1:1 → 지난 경기 화산재가 첫 6초 남았다 */
-    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, tokSp: { a: 0, e: 0 }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, vu: null, quitE: false, /* R3.17 build 10 가상 유저 */ _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ scU: null, /* R3.13 build 4 강령술사 필살기 영혼 피해 누적 { 진영: 값 } */ qjn: null, qjN: false, qjo: null, ulk: null, rnB: null, put: null, bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, rn: null /* R3.17 룬 */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, botPlus: false, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, ttPc: null, t3: null /* 3:3 팀 경쟁전 */, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
+    arc: null, enh: null, quit: false, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, evf: { a: { ban: [], fuse: 0 }, e: { ban: [], fuse: 0 } }, tokSp: { a: 0, e: 0 }, evRound: 0, evCards: null, evPending: false, bench: null, weak: false, botD: 0, vu: null, quitE: false, /* R3.17 build 10 가상 유저 */ _pe: null, clover: { a: 0, e: 0 }, rel: null, ptK: null, ptKR: null, /* R3.5 포탈 랭크 6 */ cw: null, skin: null, resDrops: null, /* R3.10 build 9 스킨 · 결과 보상 칸 */ scU: null, /* R3.13 build 4 강령술사 필살기 영혼 피해 누적 { 진영: 값 } */ qjn: null, qjN: false, qjo: null, ulk: null, rnB: null, put: null, ffa: null, ffX: null, bls: null /* R3.10: 축복은 경기 안에서만 (다음 판에 남아 쌓이던 문제) */, rn: null /* R3.17 룬 */, cheap: null /* R3.11 대박 세일도 경기 안에서만 */, botPlus: false, njF: null, fmSeq: 0, /* 농부 밭 */ artB: null, artLs: 0, artLsB: 0 /* R3.12 build 7 봇 유물 */, airN: false, airW: null, ttHr: 0, ttPc: null, t3: null /* 3:3 팀 경쟁전 */, boost: false /* R3.11 */, tok: { a: 0, e: 0 }, inc: { a: 0, e: 0 } /* R3.4 build 7: 업그레이드 단계 */, rr: { a: TOK.RR, e: TOK.RR }, end: { a: false, e: false }, reTok: null, tokRS: null, placedOnce: { a: {}, e: {} } }, extra); blsUi(); /* R3.10: 지난 판의 [축복] 버튼 숨김 */ /* R3.1 build 2 토큰제 */ // ev: 얻은 랜덤 이벤트 · evc: 개수 · evf: 다음 이벤트 · 밴 · 합체 수
 }
 function evRollMode() { /* R4.3: 일반전 (봇) 은 판마다 클래식 / 이벤트 무작위 · 계정 순번 er 라 새로고침으로 다시 뽑을 수 없다 · 클래식 모드 · 튜토리얼 뒤 첫 판은 클래식 */
   EV_SPIN = false; if (!CFG.EV_ENABLED) return false; if (EV_NEXT) return true; if (profile.clsOn || !evModeOk() || (profile.tutGo | 0) > 0) return false; EV_SPIN = true; /* R4.3 build 2: 룰렛을 보여 줄 판 */ return er('evmode') * 100 < CFG.EV_RATE;
@@ -47754,7 +47767,7 @@ function tlgBag(ids, seed, extra = []) { // 고르게 뽑기 (run.js schedule �
 function tlgFight(A, E, seed, lv) { // harness.js fight 와 같다 (+ 레벨 · 정체 판정은 바로 예상 우세로)
   rng = mulberry32(seed >>> 0); TLG.fin = null;
   { const f = $('field'); if (f) for (const el of [...f.children]) if (!el.classList.contains('tile') && !el.classList.contains('rowlab')) el.remove(); }
-  Object.assign(S, { spm: null, spmA: true, phase: 'combat', time: 0, started: false, lastDmgAt: 0, stallEnded: false, odds: [], timed: [], units: [], shots: [], lines: [], zones: [], barriers: [], fast: true, rn: null, tl: null, tlS: null, loan: null, kn: null, vcK: null, vAsh: [], vLava: [], pzK: null, pz: [], tgQ: null, tax: null, net: null, replay: null, rel: null, relLog: [], relAcc: 0, clover: { a: 0, e: 0 }, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, scU: null, qjn: null, qjN: false, qjo: null, ulk: null, rnB: null, put: null, bls: null, cheap: null, njF: null, airN: false, airW: null /* R3.10 */, speed: 1, deaths: 0, place: { a: [], e: [] }, roundStart: null, prop: { a: [], e: [] }, deck: { a: A.slice(), e: E.slice() }, enh: null, weak: false, arc: { kind: 'sandbox' }, cw: null, paused: false });
+  Object.assign(S, { ffa: null, ffX: null, spm: null, spmA: true, phase: 'combat', time: 0, started: false, lastDmgAt: 0, stallEnded: false, odds: [], timed: [], units: [], shots: [], lines: [], zones: [], barriers: [], fast: true, rn: null, tl: null, tlS: null, loan: null, kn: null, vcK: null, vAsh: [], vLava: [], pzK: null, pz: [], tgQ: null, tax: null, net: null, replay: null, rel: null, relLog: [], relAcc: 0, clover: { a: 0, e: 0 }, evOn: false, ev: { a: [], e: [] }, evc: { a: {}, e: {} }, scU: null, qjn: null, qjN: false, qjo: null, ulk: null, rnB: null, put: null, bls: null, cheap: null, njF: null, airN: false, airW: null /* R3.10 */, speed: 1, deaths: 0, place: { a: [], e: [] }, roundStart: null, prop: { a: [], e: [] }, deck: { a: A.slice(), e: E.slice() }, enh: null, weak: false, arc: { kind: 'sandbox' }, cw: null, paused: false });
   const TID = new Map();
   for (const [side, ids] of [['a', A], ['e', E]]) for (const [id, t] of tlgPlace(ids)) { const q = tileXY(side, t), u = makeUnit(side, id, lv, q.x, q.y); u.tile = t; S.place[side][t] = { id, lv }; S.units.push(u); TID.set(u.uid, id); }
   let win = null, timed = false;
@@ -53485,6 +53498,48 @@ function benchFrame(frameMs, simMs) {
 function benchHud(on) { BENCH.on = on; BENCH.hist = []; window.__bench = BENCH; let el = $('benchHud'); if (!el) { el = document.createElement('div'); el.id = 'benchHud'; el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99999;background:rgba(0,0,0,.75);color:#7f7;font:12px/1.4 monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(el); } el.hidden = !on; }
 { const bn = DEV_HOST && new URLSearchParams(location.search).get('bench'); if (bn) setTimeout(() => benchStart(+bn || 50), 1500); } // 개발 주소에서만 (R2.12 핵 방지)
 setInterval(() => { if (AUTH.ok && !document.hidden && S && S.phase !== 'combat' && !S.replay) { titleCheck(); avCheck(); try { cqCheck(); cqEnd(); } catch (e) {} /* R4.4 */ } }, 3000); /* R3.8 build 12: 프로필로 아는 칭호 */
+// aum-begin
+// ═════════ 경매 모드 (지후배틀1 이식 · 설계 docs/superpowers/specs/2026-12-30-auction-mode-design.md) ═════════
+// 이 구간은 tools/auction/src/ 의 파일을 tools/auction/build.py 가 넣은 것 → 여기서 고치지 말고 src 를 고친다
+const AUM_GO = 0; /* 공개 스위치 */
+const AUM_C = {
+  GOLD: 100, UNIT: 'gun', ROUNDS: 4, AUCS: [2, 2, 2, 4], BID: 5, SEC: 15, OPEN: 10, SOLD: 5000,
+  FARM_SEC: 15, FARM_X: 2, FARM_PER: 400, FARM_G: 5, FARM_CAP: 150, FARM_CR: 0.05, FARM_CX: 5, FARM_IMM: 10000, /* 때린 피해 FARM_PER 마다 5골드 · 한 방이 FARM_IMM 을 넘으면 무효 (즉사 · 체력 비례) */
+  PREP: 8, DM_PREP: 10, DM_SEC: 100, MAXLV: 5, MG_G: [40, 30, 20, 10], BJ: 10000, DIA: [200, 100, 50, 10], DAY: 300
+};
+const AUM_NO = new Set(['slot', 'nuke', 'loan', 'taxj']); /* 안 나오는 지후: 혼자 판을 끝내거나 토큰을 다룬다 */
+// ── 전투: 전장을 만들고 결과만 돌려준다 (경매는 모른다) ──
+function ffVault(src, t, d, o) { /* 금고가 맞음: 소환체 · 지속 피해도 주인 진영 몫 */
+  const X = S.ffX; S.lastDmgAt = S.time; if (!src || !X || !(src.side in X.dmg)) return 0;
+  if (d > AUM_C.FARM_IMM) { if (!o.dot) dmgNum(t, '무효', { crit: true }); return 0; }
+  const cr = rng() < AUM_C.FARM_CR, v = Math.round(d * (cr ? AUM_C.FARM_CX : 1)); X.dmg[src.side] += v; X.hit = S.time; src.dmgDealt = (src.dmgDealt || 0) + v;
+  dmgNum(t, v, { critHit: cr, stamp: cr, dot: o.dot }); if (!S.fast && !o.dot) hitFlash(t, o.skill); return v; }
+const ffSum = (side, f) => S.units.reduce((n, u) => n + (u.side === side ? f(u) : 0), 0);
+const ffDealt = side => ffSum(side, u => u.dmgDealt || 0);
+function ffOrder(X) { /* 지금 순위: 남은 체력 + 쉴드 → 준 피해 → 자리 · 그 뒤로 늦게 전멸한 순 */
+  const hp = k => ffSum(k, u => (u.alive ? Math.max(0, u.hp) + Math.max(0, u.shield || 0) : 0));
+  return FF_S.filter(k => !X.elim.includes(k)).sort((a, b) => hp(b) - hp(a) || ffDealt(b) - ffDealt(a) || FF_S.indexOf(a) - FF_S.indexOf(b)).concat(X.elim.slice().reverse()); }
+function ffJudge() {
+  const X = S.ffX; if (!X || X.done) return; const v = X.v; if (v) { v.hp = v.maxHp; v.x = FW() / 2; v.y = FH() / 2; }
+  if (S.ffa === 'farm') { if (S.time >= AUM_C.FARM_SEC * AUM_C.FARM_X - 1e-9) ffDone({ dmg: X.dmg }); return; }
+  const live = FF_S.filter(k => !X.elim.includes(k)), dead = live.filter(k => !S.units.some(u => u.alive && u.side === k));
+  if (dead.length) dead.sort((a, b) => ffDealt(a) - ffDealt(b) || FF_S.indexOf(b) - FF_S.indexOf(a)).forEach(k => X.elim.push(k)); /* 같은 순간이면 피해를 적게 준 쪽이 아래 */
+  if (live.length - dead.length <= 1 && !(S.timed || []).some(q => q.hold)) return ffDone({ order: ffOrder(X), timedOut: false });
+  if (S.time >= AUM_C.DM_SEC - 1e-9 || S.time - (S.lastDmgAt || 0) >= CFG.STALL) ffDone({ order: ffOrder(X), timedOut: true }); }
+function ffDone(res) { const X = S.ffX; X.done = true; X.res = res; S.phase = 'roundEnd'; if (X.end) X.end(res); }
+function aumBuffs(sd, b) { /* 준비 시간에 쓴 아이템 { awaken, tough, power: [번호], shield: [번호] } */
+  const M = S.units.filter(u => u.side === sd && u.aumI != null), n = {}; (b.shield || []).forEach(i => { n[i] = (n[i] || 0) + 1; });
+  M.forEach(u => { const k = Math.pow(0.5, n[u.aumI] || 0); if (k < 1) A.buff(u, 'aumS', { tk: k - 1 }, 999); if (b.tough) A.buff(u, 'aumT', { tk: -0.35 * k }, 5); if (b.awaken) A.buff(u, 'aumA', { atk: 0.2, aspd: 0.2 }, 5); });
+  const p = {}; (b.power || []).forEach(i => { p[i] = (p[i] || 0) + 1; }); for (const i in p) { const u = M.find(x => x.aumI === +i); if (u) A.buff(u, 'aumP', { atk: 0.5 * p[i] }, 999); } }
+function aumField(teams, kind, seed, buffs, end) { /* teams: 자리 순서대로 [[지후, 레벨], …] 네 개 */
+  rng = mulberry32(seed >>> 0); uidSeq = 1; S.ffa = kind; /* four() 가 본다 */
+  Object.assign(S, { ffa: kind, ffX: { dmg: { a: 0, e: 0, b: 0, c: 0 }, elim: [], done: false, end: end || null, v: null, hit: -9 }, arc: { kind: 'aum' }, eng: 2, phase: 'combat', time: 0, started: false, lastDmgAt: 0, stallEnded: false, odds: [], timed: [], units: [], shots: [], lines: [], zones: [], barriers: [], deaths: 0, _ix: null,
+    spm: null, spmA: false, loan: null, kn: null, vcK: null, vAsh: [], vLava: [], pzK: null, pz: [], tgQ: null, tax: null, tl: null, tlS: null, dvL: null, tmB: null, tmN: 0, vdN: 0, rn: null, rel: null, relLog: [], relAcc: 0, clover: four(() => 0), evOn: false, ev: four(() => []), evc: four(() => ({})), scU: null, qjn: null, qjN: false, qjo: null, ulk: null, rnB: null, put: null, bls: null, cheap: null, njF: null, ptK: null, ocM: null, airN: false, airW: null, art: null, artB: false, enh: null, weak: false, cw: null, t3: null, net: null, replay: null, skin: null, paused: false, coinSlot: 0, lastDeath: null, placedOnce: null, roundStart: null, prop: four(() => []), deck: four(() => []), place: four(() => []) });
+  ENG.use(2);
+  FF_S.forEach((sd, i) => { const L = teams[i] || []; L.forEach(([id, lv], k) => { if (!CHARS[id]) return; const q = ffSpot(i, k, L.length), u = makeUnit(sd, id, lv, q.x, q.y); u.tile = k; u.aumI = k; S.place[sd][k] = { id, lv }; S.units.push(u); }); });
+  if (kind === 'farm') { const u = makeUnit('v', 'castle', 1, FW() / 2, FH() / 2); u.vault = true; u.big = true; u.atk = 0; u.range = 0; u.maxHp = u.hp = u.baseMaxHp = 1e9; S.units.push(u); S.ffX.v = u; }
+  (buffs || []).forEach((b, i) => b && aumBuffs(FF_S[i], b)); }
+// aum-end
 if (DEV_HOST) window.__rejhbt = { ...(AI_TEST ? { ev: c => eval(c) } : {}), /* 잠수함: AI 시험 모드 — 게임 안 코드 실행 (S · profile · CHARS …) */ coOpen, coGo, coAs, coBuff, COL, /* 협동 디펜스 시험 */ TITLES, titleGive, titleCheck, titleEquip, ttAdd, u2Set, supOpen, SUP, DEV, nickRule, updMail, claimMail, updClaim, updDue, testUpd: (v, b) => { pendingUpdateVersion = v; pendingUpdateBuild = b; showUpdateOverlay(); }, rtbqAdd, rtbqClaim, rtbqDone, evOpen, EVH, rtbCheck, rtbOn, rtbTake, rtbOpen, rtbDaily, pCost, rtbGacha, pfHtml, ST, fastSpeed, stDay, updCheck, popCur, openAccount, backupNow, syncAfterLogin, er, replayStart, netClean, pull, useItem, useKitAll, keyBox, capPull, artPull, redeemCode, shopOffers, ensureDaily, evGive, /* R3.8 build 4 보안 시험 */ NEWS, newsItem, newsLine, presLeave, /* R3.7 build 8 소식 시험 */ df2Up, df2UpDraw, df2UpPos, df2Wipe, dfWaveGive, df2Next, showUpdateOverlay, puToday, lbShow: () => lbTab, lbMock: (t, rows, me) => { lbTab = t; lbShow(rows, me, t === 'hall'); }, u2Go, u2Set, /* 리더보드 시험 */ cur: () => S, /* R3.7 시험 */ placeAt, packPlace, unpackPlace, mutKey, newMatch, /* R3.7 변이 지후 시험 */ df2Start, df2Summon, prof: () => profile, njFarm, /* R3.6 build 3 신규 지후 시험 */ DEV, DF2, DF2_FOES, df2Plan, df2Hp, df2Put, df2Spawn, df2Pull, /* R3.6 새 디펜스 시험 */ BOT_D, BOT_LV_C, MMR, mmr, mmrUpdate, mmrInit, botDPick, botStylePick, botTierDeck, botEff, TIER_SC, tierOf, /* R3.5 build 6 봇 난이도 시험 */ updDraw, PATCH_NOTES, bcShow, ultInit, ultCast, ULT, rkN, /* R3.5 build 2 시험 */ /* R3.5 운영자 메시지 시험 */ artOpen, artPull, artList, artNow, ART, artS: () => S, /* R3.4 build 6 시험 */ uInfoHtml, charDetail, A, botTierDeck, tierOf, /* build 7 */ ruAdd, /* build 9 */ U4, showComic, comicGo, CVF, ddDrawFx, CV, renderBlock, evOpen, evt, EVT, EVH, bgFlip, capPull, lotShow, lotPick, evNoteShow, evhDraw, evBuy, LOT, alOpen, alShow, AL, liveOpen, liveDraw, LIVE, opOpen, opTab, OP, ST, DEV, visitMark, VS, /* R3.3 시험 */ tlgOpen, TLG, tlgRun, tlgAgg, tlgFight, lmnDefect, openCredits, puRoll, puToday, puNew, puSpOn, cuPick, cuOpen, GR, u2Set, UI2, showReveal, grClose, grClear, pull10Go, DF_RW, /* R3.2 build 15 시험 */ TUT, u2Go, dfQk, useItem, keyBox, KB_EXTRA, /* R3.2 build 11 시험 */ forgeTry, forgeFx, ME, /* R3.2 build 3 시험 */ nickStep, mmShow, /* R3.1 build 4 시험 */ GL, GLC, /* R3.0 build 3 WebGL */ r3Skill, r3Round, r3Result, /* R3.0 연출 시험 */ luSet, luUp, godBeam, p10Free, pull10Go, overSet, aspdRate, lvShift, /* R2.37 build 3 시험 */ iceSlow, icePick, skulP, skulDown, gunqRay, phaseGo, colList, colView, colClaim, colReady, useKitAll, r6Grow, buffSum, /* R2.36 build 5 시험 */ keyBox, dfGo, DF, botRanks, evBotPick, /* R2.36 build 3 */ dfKw, dfExp, /* R2.35 build 2 */ dfStart, enSync, EN, e7Add, e7Day, e7Ready, openE7, renderRs, useItem, /* R2.35 build 6 */ FB, lbDef: () => { lbTab = 'def'; return lbLoad(); }, /* R2.35 build 8 시험 */ evRoll, evShow, dfUp, dfKeys, fastSpeed, /* R2.36 시험 */ DF_EV, dfInstant, dfPickOpen, dfTake, prof: () => profile, /* R2.34 */ botJoker, adjScore, botTile, BOT_P, cpParts, cpTotal, lbShow, ARC_SHOP, arcBuy, arcLeft, arcDay, bgm, bgmTick, BGM_MUL, nbLeft, u2Render, rollOne, normProfile, grDone, grClose, grClear, gachaLast: () => gachaLast, save, show, CAM, monoFire, bkState, syncAfterLogin, backupNow, useProfile, renderAccount, openAccount, guestLoginOk, FB, ACC, botDeckRamp, prophecyResolve, botDeployOne, levelUp, moveTile, frogEvolve, djBlast, setRng: f => { rng = f; }, addMail, claimMail, rewardText, giftOk, attAuto, attReady, buyPack, grGroup, TIER_SC, hasBad, nickBad, censorText, badNorm, nickPurge, showReveal, lifeFx, openTower, renderTower, replayStart, replayExit, rpJump, rpOpenLink, rpShare, rpShareSheet, rpCard, rpCardFill, RPM, u2Set, enhUp, enhGlow, enhLv, enhOf, enhHtml, dealDamage, enh6, coinMult, coinState, dexAtk, enhStat, SOC, renderChat, CHU, signNag, joinReward, frSheet, PATCH_NOTES, rpSave, rpLoad, RP, setSeed: s => { rng = mulberry32(s >>> 0); }, openCustom, openTab, openQs, openSocial, UI2, S, TUT, pendingEquip: () => pendingEquip, CHARS, CFG, A, EVENTS, evRoll, evTake, evDeal, evShow, evRecount, evInstant, evRoundWin, evTaken, evMerge, deployChances, levelUp, renderLives, profile: () => profile, newMatch, endMatch, mqEvent, mqClaim, useBoost, startRound, choosePick, tapTile, autoPlace, beginCombat, pull, rollRarity, makeUnit, stepCombat, effAtk, rotK, tgLines, tgPower, instaKill, renderField, charDetail, emoShow, CW, cwStart, cwSummon, cwBot, newMatch, tileXY, allyOdds, unitEl, serverNewer, shopOffers, buyShopItem, buyOffer, ensureDaily, SHOP_ITEMS, enhGlow, dragonTouch, lbLoad, lbPush, fbInit, lbShow, importR1, startFriendly, netOnMessage, applyAct }; // 테스트용 (콘솔)
 })();
 </script>
