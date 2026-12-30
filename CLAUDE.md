@@ -292,6 +292,12 @@
 - 특종 픽업 열쇠 `rt` 는 **마일리지 샵 `MILE` 에 넣지 않는다** (빌려서 띄우고 반값에 바꾸는 길이 된다).
 - 시험 `node tools/aitest/rent-test.js <ult|rule|match|pickup>` · 화면 `rent-test.js ui <412x915|360x640|820x1180|1280x720> [사진 폴더]`.
 
+## 암시장 (`// ═════════ 암시장` · 설계 `docs/superpowers/specs/2026-12-30-black-market-design.md` · 시안 https://claude.ai/artifact/GM9Xu2N8yDwpFWCbNcRWXe)
+- **공개 스위치 `BMK_GO`** (0 = 꺼짐 · 켜기 전에 `firestore.rules` 의 `aucBid` 게시) · 판정은 `bmkOn()` 하나 (룬이 열리는 랭크부터) · 직접 해 보기 `index.html?ai=1&play=1&bmk=1` + `&bv=up` 떡상 · `out` 상장폐지 · `win` 낙찰 · `lose` 놓침 (`bmDev` · 서버 없이).
+- 규칙 함수 (`bmk…` · `smith…` · `auc…`) 는 결과 객체만 돌려주고 화면 (`bm…` · 창 하나 `#bmkO` · 상태 `BMU`) 이 그린다 · 보기마다 함수 하나 `[배경, 내용]` · 폰 자리는 `bmQ()` (0 = 915 높이 · 1 = 360 × 640) 로 줄인다 · PC 는 1280 × 720.
+- 시세와 오늘의 룬은 시드로 모든 화면이 같아야 한다 → `bmkFill` · `aucRune` · `aucNpc` 의 난수 순서를 바꾸지 않는다 · 시세를 보이는 곳은 `bmkTime()` 이 참일 때만.
+- 그림 `icons/bmk` 는 `python tools/bmk-art/art.py` → `node tools/bmk-art/render.js [이름 …]` · 취향 문서 (심플 · 두 색) 가 아니라 대여소처럼 공들인 가게 (사용자).
+
 ## 공중 유닛 (R3.9 build 4 · `// ── R3.9 build 4 신규 지후 도우미`)
 - 정의에 `air: true` → `makeUnit` 이 `u.dfFly = true` (디펜스 플라잉한철과 같은 표시) · `S.airN`. 역할군 글자는 `roleTxt(c)` (「딜러 / 공중」 · 로직의 `c.role` 은 그대로 · **역할군을 보여 주는 새 화면은 `roleTxt`**).
 - 사거리 6칸 (`DF2.FLY_R`) 미만이고 공중이 아닌 지후: `foes(u)` 에서 공중이 빠진다 (공격 · 스킬 · 범위 모두) · `canTarget` · `dealDamage` · `addStatus` (`artCur` 기준) 도 막는다 · 공중끼리는 서로 친다 · 공중과 땅은 서로 밀지 않는다 (`physSolvePair`).
