@@ -5,7 +5,7 @@
 import os, re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-DIRS = ['icons', 'icons/fx', 'icons/art', 'icons/att', 'icons/av', 'icons/pt', 'icons/tut', 'icons/first', 'icons/load', 'icons/rune', 'icons/u5', 'icons/u8', 'icons/oc', 'icons/ev', 'icons/rent', 'icons/bn', 'icons/toast', 'fonts/toast', 'sfx', 'comic', 'emo/thumb']  # R3.5 build 2: 유물 그림 · R3.17 룬 과목 아이콘 · R4.2 이벤트 카드 아이콘
+DIRS = ['icons', 'icons/fx', 'icons/art', 'icons/att', 'icons/av', 'icons/pt', 'icons/tut', 'icons/first', 'icons/load', 'icons/rune', 'icons/u5', 'icons/u8', 'icons/oc', 'icons/ev', 'icons/rent', 'icons/bmk', 'icons/bn', 'icons/toast', 'fonts/toast', 'sfx', 'comic', 'emo/thumb']  # R3.5 build 2: 유물 그림 · R3.17 룬 과목 아이콘 · R4.2 이벤트 카드 아이콘
 EXT = ('.png', '.jpg', '.webp', '.gif', '.mp3', '.svg', '.txt', '.woff2')  # .txt = 로딩 포스터 조각 (icons/load)
 
 files, html = [], open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
