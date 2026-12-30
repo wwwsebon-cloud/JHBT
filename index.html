@@ -51039,6 +51039,23 @@ function bmkFill(k) { /* 모든 화면이 같은 값이어야 한다: 난수를 
     if (r() < BMK.JP) m *= r() < 1 / 3 ? 1 + 1.6 * BMK.J : 1 - 0.8 * BMK.J; /* 평균 0 인 급등 · 급락 */
     const p = Math.round(px[i - 1] * m * 100) / 100, out = p < BMK.LO; dead[i] = out ? p : 0; px[i] = out ? 100 : p; } }
 const bmkK = k => clamp(k | 0, 0, BMK.KMAX), bmkPx = k => { k = bmkK(k); bmkFill(k); return BMKP.px[k]; }, bmkDead = k => { k = bmkK(k); bmkFill(k); return BMKP.dead[k]; };
+// ── 환전소: 다이아로 주식을 사고 나중에 팔아 골드를 받는다 · 서버 시각을 모르면 (오프라인 포함) 닫힌다 (기기 시계를 돌려 앞날 시세로 파는 것을 막는다)
+const bmkGold = (d, p0, p1) => Math.floor(d * BMK.RATE * p1 / p0 + 1e-6);
+const bmkLeft = () => { const B = profile.bmk; return Math.max(0, BMK.DAY - (B.d >= stDay() ? B.n : 0)); };
+const bmkPay = n => { while (n > 0) { const s = Math.min(n, CUR_STEP.gold); profile.gold += s; n -= s; } }; /* 한 번에 CUR_STEP 을 넘기면 핵 흔적으로 적힌다 */
+function bmkBuy(d) {
+  if (!ST.ok) return { ok: false, why: 'time' }; if (!Number.isInteger(d) || d <= 0 || d % 10) return { ok: false, why: 'bad' };
+  bmkSettle(); if (d > bmkLeft()) return { ok: false, why: 'day' }; if (profile.dia < d) return { ok: false, why: 'dia' };
+  const B = profile.bmk, k = bmkSlot(), row = B.st.find(t => t.k === k); if (!row && B.st.length >= BMK.ROWS) return { ok: false, why: 'full' };
+  alWhy('암시장 주식 사기'); const left = bmkLeft(); profile.dia -= d; diaUse(d); if (row) row.d += d; else B.st.push({ k, d }); B.n = BMK.DAY - left + d; B.d = stDay(); saveNow(); return { ok: true }; }
+function bmkSettle() { /* 산 칸 다음부터 처음 상장폐지된 칸의 값으로 자동으로 팔린다 */
+  if (!ST.ok) return []; const B = profile.bmk, now = bmkSlot(), out = [];
+  B.st = B.st.filter(t => { for (let k = t.k + 1; k <= now; k++) { const p = bmkDead(k); if (p) { out.push({ gold: bmkGold(t.d, bmkPx(t.k), p), dead: p }); return false; } } return true; });
+  if (out.length) { alWhy('암시장 상장폐지'); bmkPay(out.reduce((a, x) => a + x.gold, 0)); saveNow(); } return out; }
+function bmkSell() { /* 가진 주식을 모두 판다 · dead = 그 전에 이미 상장폐지된 줄 */
+  if (!ST.ok) return { ok: false, why: 'time' }; const dead = bmkSettle(), B = profile.bmk; if (!B.st.length) return { ok: false, why: 'none', dead };
+  const p = bmkPx(bmkSlot()), now = bmkSlot(); let dia = 0, gold = 0; for (const t of B.st) { dia += t.d; gold += bmkGold(t.d, bmkPx(Math.min(t.k, now)), p); }
+  alWhy('암시장 주식 팔기'); B.st = []; bmkPay(gold); saveNow(); return { ok: true, dia, gold, rate: gold / bmkGold(dia, 1, 1), dead }; }
 // ═════════ 지후 대여소 (파파라치 지후의 가게 · 하루 1회 5분 · 일반전에서만)
 // 빌린 지후는 profile.deck · owned · enh 에 넣지 않는다 → 일반전을 시작할 때만 S.deck · S.enh 에 끼우고 그 판의 표시는 S.rent 하나
 function rentOpen() { /* 금 · 토 · 일 저녁과 신규 지후 픽업 기간 (한국 시간 · 서버 시각) */
