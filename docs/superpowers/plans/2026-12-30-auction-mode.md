@@ -78,4 +78,4 @@
 - [ ] 사용자가 직접 해 보고 확인
 - [ ] `database.rules.json` 게시 (방 `auc`) → 서버에서 친구 방 확인
 - [ ] `AUM_GO` 1 · build · 패치노트 · `python tools/sw_assets.py` + `sw.js` `CACHE`
-- [ ] 명조 글꼴 (Noto Serif KR) 을 받아 넣을지 (지금은 기기에 있는 명조)
+- [x] 글꼴: 카페24 아네모네 (눈누 · `fonts/auction/` · 2026-12-31 사용자가 명조 말고 다른 글씨체로) · 금고는 손그림 테두리 + 「금고」 글씨 + 흐물흐물

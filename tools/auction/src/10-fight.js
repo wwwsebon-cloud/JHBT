@@ -12,7 +12,9 @@ function ffVault(src, t, d, o) { /* 금고가 맞음: 소환체 · 지속 피해
   const X = S.ffX; S.lastDmgAt = S.time; if (!src || !X || !(src.side in X.dmg)) return 0;
   if (d > AUM_C.FARM_IMM) { if (!o.dot) dmgNum(t, '무효', { crit: true }); return 0; }
   const cr = rng() < AUM_C.FARM_CR, v = Math.round(d * (cr ? AUM_C.FARM_CX : 1)); X.dmg[src.side] += v; X.hit = S.time; src.dmgDealt = (src.dmgDealt || 0) + v;
-  dmgNum(t, v, { critHit: cr, stamp: cr, dot: o.dot }); if (!S.fast && !o.dot) hitFlash(t, o.skill); return v; }
+  dmgNum(t, v, { critHit: cr, stamp: cr, dot: o.dot }); if (!S.fast && !o.dot) sfxHit(!!o.skill); return v; }
+function ffVaultDraw(c, u, D) { /* 금고: 동그라미에 넣지 않고 손그림 그대로 · 맞으면 흔들린다 */ const im = cvImg(u.picSrc || ''); if (!im.complete || !im.naturalWidth) return; const p = clamp((S.time - ((S.ffX && S.ffX.hit) || -9)) / .22, 0, 1), W = D * 1.55, x = Math.sin(p * 12.6) * 4 * (1 - p); c.drawImage(im, x - W / 2, -W / 2, W, W); }
+function ffVaultTop(c, W) { /* 불꽃 위에 금고 선만 한 번 더 (곱하기 = 흰 바탕은 비친다) */ const u = S.ffX && S.ffX.v; if (!u || !u.alive) return; const s = P3.m ? proj3(u.x, u.y).s : 1; c.save(); c.translate(W.x(u.x, u.y), W.y(u.x, u.y)); c.scale(s, s); c.globalAlpha = 1; c.globalCompositeOperation = 'multiply'; ffVaultDraw(c, u, cvD(u)); c.restore(); }
 const ffSum = (side, f) => S.units.reduce((n, u) => n + (u.side === side ? f(u) : 0), 0);
 const ffDealt = side => ffSum(side, u => u.dmgDealt || 0);
 function ffOrder(X) { /* 지금 순위: 남은 체력 + 쉴드 → 준 피해 → 자리 · 그 뒤로 늦게 전멸한 순 */
