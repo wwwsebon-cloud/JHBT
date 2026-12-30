@@ -16,12 +16,12 @@ const eq = (a, b, m) => { const c = JSON.stringify(a) === JSON.stringify(b); con
     eq(await g.js(`[30,31,35,36,40,41,45,46,50,60].map(r => rkTier(r).name)`), ['다이아', '석영', '석영', '플래티넘', '플래티넘', '운석', '운석', '오팔', '오팔', '오팔'], '메달 이름');
     await g.js(`profile.rkr = null; profile.ul = undefined; 1`);
     const up = (t, n) => g.js(`(() => { profile.tro = ${t}; troSync(); const d = profile.dia; addXp(${n}); return [profile.tro, profile.dia - d, rankOf(profile.level)]; })()`);
-    eq(await up(0, 100), [10, 500, 2], '첫 승에 랭크 2 · 다이아 500');
-    eq(await up(0, 400), [40, 200, 3], '한 판에 랭크 3 · 랭크 2 의 선물은 이미 받아서 랭크 3 것만');
+    eq(await up(0, 100), [10, 1000, 2], '첫 승에 랭크 2 · 다이아 1,000');
+    eq(await up(0, 400), [40, 400, 3], '한 판에 랭크 3 · 랭크 2 의 선물은 이미 받아서 랭크 3 것만');
     eq(await up(34, -60), [33, 0, 3], '져도 랭크 시작 트로피 아래로 안 내려감');
     eq(await g.js(`(() => { const q = normProfile({ ...JSON.parse(JSON.stringify(profile)), level: 43, xp: 0, tro: 1281, dia: 777 }); return [q.tro, q.dia, q.level, rankOf(q.level)]; })()`), [1281, 777, 43, 20], '기존 프로필은 트로피 · 다이아 그대로');
     eq(await g.js(`[rkRow({ tr: 1281, rk: 11 }).rk, rkRow({ tr: 0, rk: 1 }).rk, rkRow({ rk: 5 }).rk]`), [20, 1, 1], '예전 순위 문서도 트로피로 랭크 계산');
-    eq(await g.js(`(() => { const p = rkPip(1281), e = document.createElement('div'); e.innerHTML = rkEmbC(p.r, 40); return [e.firstChild.getAttribute('aria-label'), p.a, p.b, p.f.toFixed(3)]; })()`), ['랭크 20 · 흑요석', 1230, 1386, '0.327'], '메달과 다음 랭크까지의 막대');
+    eq(await g.js(`(() => { const p = rkPip(1281), e = document.createElement('div'); e.innerHTML = rkEmbC(p.r, 40); return [e.firstChild.getAttribute('aria-label'), p.a, p.b, p.f.toFixed(3)]; })()`), ['랭크 20 / 흑요석', 1230, 1386, '0.327'], '메달과 다음 랭크까지의 막대');
     eq(g.errors, [], '화면 오류 없음');
   } finally { g.close(); }
   process.exit(fail ? 1 : 0);

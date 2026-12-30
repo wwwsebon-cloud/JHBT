@@ -16,7 +16,7 @@ const { aiOpen } = require('./ai.js');
     return { o, t0 };
   })()`);
   await g.until("S.phase === 'deploy'", 5000);
-  const r2 = await g.js(`(() => { const o = {}; o.tokBefore = S.tok.a; tokSkip(); return o; })()`);
+  const r2 = await g.js(`(() => { const o = {}; /* R4.13: 화염 3토큰이라 1만 남으면 차례가 저절로 끝나 있다 */ const me = t3Cur() === 0; o.tokBefore = me ? S.tok.a : S.t3.p[0].tok; if (me) tokSkip(); return o; })()`);
   await g.until("S.phase === 'deploy' && t3Cur() === 1", 5000).catch(() => {});
   const r3 = await g.js(`(() => {
     const o = { cur: t3Cur(), tok: S.tok.a, p0: S.t3.p[0].tok };
@@ -28,7 +28,7 @@ const { aiOpen } = require('./ai.js');
   ok(r3.moveBlocked, '남의 유닛 옮기기 막힘');
   await g.until("S.phase === 'deploy'", 5000).catch(() => {});
   const r4 = await g.js(`({ ow: S.place.a.find(p => p && p.id === 'fire').ow, lv: S.place.a.find(p => p && p.id === 'fire').lv })`);
-  ok(r4.ow === 0 && r4.lv === 2 && r3.paid === 2, `합성 주인 그대로 · Lv2 · 낸 토큰 ${r3.paid}`);
+  ok(r4.ow === 0 && r4.lv === 2 && r3.paid === 3, `합성 주인 그대로 · Lv2 · 낸 토큰 ${r3.paid}`);
   /* 남은 사람 모두 완료 → 전투 → 2라운드 첫 사람 1 */
   for (let i = 0; i < 4; i++) { await g.js("S.phase === 'deploy' && tokSkip()"); await new Promise(z => setTimeout(z, 400)); }
   try { await g.until("S.round === 2 && S.phase === 'deploy'", 120000); const o = await g.js("({ cur: t3Cur(), p0: S.t3.p[0].tok, order: S.t3.order.join() })");

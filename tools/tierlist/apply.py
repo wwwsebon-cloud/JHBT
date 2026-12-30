@@ -40,11 +40,11 @@ step = lambda x: (ORDER.index(x['prev']) - ORDER.index(x['tier'])) if x['prev'] 
 mv = lambda x: '' if not x['prev'] or (os.environ.get('LEGACY_PREV') and x['prev'] == 'S' and x['tier'] == 'SS') else (
      'up2' if step(x) >= 2 else 'up' if step(x) == 1 else 'down2' if step(x) <= -2 else 'down' if step(x) == -1 else '')
 src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-TOKC = {}  # 지후 토큰 값: CHARS 의 tok 이 먼저 · 없으면 TOK_COST · 그것도 없으면 2
+TOKC = {}  # 지후 토큰 값: CHARS 의 tok 이 먼저 · 없으면 TOK_COST · 그것도 없으면 3
 m = re.search(r'const TOK_COST = \{([^}]*)\}', src)
 if m:
-    for k, v in re.findall(r'([a-z0-9_]+):\s*(\d+)', re.sub(r'/\*.*?\*/', '', m.group(1))): TOKC[k] = int(v)
-for k, v in re.findall(r"\n  ([a-z0-9_]+): \{ name: '[^']*'[^\n]*?\btok: (\d+)", src): TOKC[k] = int(v)
+    for k, v in re.findall(r'([a-z0-9_]+):\s*(\d+(?:\.\d+)?)', re.sub(r'/\*.*?\*/', '', m.group(1))): TOKC[k] = float(v) if '.' in v else int(v)
+for k, v in re.findall(r"\n  ([a-z0-9_]+): \{ name: '[^']*'[^\n]*?\btok: (\d+(?:\.\d+)?)", src): TOKC[k] = float(v) if '.' in v else int(v)
 def split_s(L):  # S 를 두 무리로 (1차원 k-평균 · 위 = S · 아래 = A+)
     if len(L) < 6: return L, []
     w = [x['wr'] for x in L]; c1, c2 = max(w), min(w)
@@ -57,7 +57,7 @@ def split_s(L):  # S 를 두 무리로 (1차원 k-평균 · 위 = S · 아래 = 
     cut = (c1 + c2) / 2
     return [x for x in L if x['wr'] > cut], [x for x in L if x['wr'] <= cut]
 card = lambda x: {'id': x['id'], 'name': info.get(x['id'], {}).get('name', x['id']), 'rarity': info.get(x['id'], {}).get('rarity', ''), 'wr': x['wr'],
-                  'mv': mv(x) or ('new' if not x['prev'] else ''), 'unsure': x['stab'] is not None and x['stab'] < UNSURE, 'tok': TOKC.get(x['id'], 2)}
+                  'mv': mv(x) or ('new' if not x['prev'] else ''), 'unsure': x['stab'] is not None and x['stab'] < UNSURE, 'tok': TOKC.get(x['id'], 3)}
 known = [x for x in rows if x['id'] not in UNKNOWN]
 tiers = []
 for t in ORDER:
