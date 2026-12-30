@@ -51082,6 +51082,34 @@ function aucNpc(day) { /* 금액을 먼저 뽑는다 (신규 지후가 들어온
   const r = mulberry32(hashSeed('aucnpc', day)), v = Array.from({ length: 4 }, () => 10 + Math.floor(r() * 31)), L = pubIds(); return v.map(x => ({ id: L.splice(Math.floor(r() * L.length), 1)[0], v: x })); }
 function aucWinner(day, bids) { /* 금액 → 유저가 지후보다 먼저 → 먼저 낸 사람 → uid */
   return [...bids, ...aucNpc(day)].sort((a, b) => b.v - a.v || !!b.uid - !!a.uid || (a.uid ? a.at - b.at || (a.uid < b.uid ? -1 : 1) : 0))[0]; }
+// ── 봉투 입찰 · 정산 (서버 규칙 aucBid: 하루 한 번 만들기만 · 마감 전에는 남의 것을 못 읽는다)
+const AUCN = { /* 서버와 닿는 곳은 여기뿐 (시험에서 바꿔 끼운다) */
+  uid: () => myUid(),
+  async go() { if (!(await fbInit()) || !myUid()) throw Object.assign(new Error('offline'), { code: 'offline' }); return FB.sdk; },
+  async put(day, v) { const k = await AUCN.go(), uid = myUid(); await bkTimed(k.setDoc(k.doc(FB.db, 'aucBid', day + '_' + uid), { uid, day, n: String(profile.nick || '손님').slice(0, 24), v, at: k.serverTimestamp() })); },
+  async mine(day) { const k = await AUCN.go(), s = await bkTimed(k.getDoc(k.doc(FB.db, 'aucBid', day + '_' + myUid()))); return s.exists() ? s.data() : null; },
+  async list(day) { const k = await AUCN.go(), q = await bkTimed(k.getDocs(k.query(k.collection(FB.db, 'aucBid'), k.where('day', '==', day)))), L = [];
+    q.forEach(d => { const x = d.data(); if (x && typeof x.uid === 'string' && Number.isInteger(x.v)) L.push({ uid: x.uid, n: String(x.n || '').slice(0, 24), v: x.v, at: x.at && x.at.toMillis ? x.at.toMillis() : 0 }); }); return L; } };
+const AUCS = { busy: false }, aucSame = b => { const c = profile.bmk.bid; return !!c && !!b && c.day === b.day && c.v === b.v && c.u === b.u; }; /* 기다리는 동안 계정 기록이 바뀌었을 수 있다 */
+async function aucBid(v) { /* 코인을 먼저 빼고 저장한 뒤 보낸다 · 확실히 안 들어갔을 때만 바로 환불 · 모르면 마감 뒤 문서를 보고 정한다 */
+  if (!ST.ok) return { ok: false, why: 'time' }; if (!Number.isInteger(v) || v < AUC.MIN || v > AUC.MAX) return { ok: false, why: 'bad' };
+  if (profile.bmk.bid && profile.bmk.bid.day < stDay()) await aucSettle();
+  const B = profile.bmk, day = stDay(), u = AUCN.uid(); if (B.bid) return { ok: false, why: B.bid.day < day ? 'net' : 'done' }; if (B.c < v) return { ok: false, why: 'coin' }; if (!u) return { ok: false, why: 'net' };
+  alWhy('암시장 입찰'); const bid = { day, v, u }; B.c -= v; B.bid = bid; saveNow();
+  try { await AUCN.put(day, v); } catch (e) { let out = e && e.code === 'offline';
+    if (e && e.code === 'permission-denied') { try { out = !(await AUCN.mine(day)); } catch (x) {} } /* 다시 보낸 것이 거절됐을 뿐 이미 들어가 있을 수 있다 */
+    if (out) { if (aucSame(bid)) { profile.bmk.bid = null; profile.bmk.c += v; saveNow(); } return { ok: false, why: 'net' }; } }
+  return { ok: true }; }
+async function aucSettle() { /* 마감된 내 입찰 하나를 정한다 · 목록을 못 읽으면 아무것도 하지 않고 다음에 다시 */
+  const bid = profile.bmk.bid; if (!ST.ok || AUCS.busy || !bid || bid.day >= stDay()) return null; AUCS.busy = true;
+  try { const L = await AUCN.list(bid.day); if (!aucSame(bid)) return null;
+    const B = profile.bmk, me = L.find(x => x.uid === bid.u), top = aucWinner(bid.day, L), win = !!me && top.uid === bid.u, pay = win ? me.v : 0;
+    alWhy('암시장 경매 정산'); B.c = Math.max(0, B.c + bid.v - pay); B.bid = null; if (win) B.win.push({ day: bid.day, v: pay }); B.rs = { day: bid.day, v: bid.v, win, top: { v: top.v, n: top.n || '', id: top.id || '' } };
+    if (!aucClaim()) saveNow(); return B.rs;
+  } catch (e) { return null; } finally { AUCS.busy = false; } }
+function aucClaim() { /* 낙찰 룬을 보관함 자리만큼 넣는다 (runeKeep 은 자동 분해 · 가득 차면 갈아 버려서 쓰지 않는다) */
+  const B = profile.bmk, R = profile.rune; let n = 0; while (B.win.length && !runeFull()) { const w = B.win.shift(); if (!n) alWhy('암시장 낙찰 룬'); R.inv.push({ id: R.nid++, ...aucRune(w.day), lk: 0 }); n++; } if (n) saveNow(); return n; }
+setInterval(() => { if (!bmkOn()) return; const B = profile.bmk; if (B.win.length && !runeFull()) aucClaim(); if (B.bid) aucSettle(); }, 60000);
 // ═════════ 지후 대여소 (파파라치 지후의 가게 · 하루 1회 5분 · 일반전에서만)
 // 빌린 지후는 profile.deck · owned · enh 에 넣지 않는다 → 일반전을 시작할 때만 S.deck · S.enh 에 끼우고 그 판의 표시는 S.rent 하나
 function rentOpen() { /* 금 · 토 · 일 저녁과 신규 지후 픽업 기간 (한국 시간 · 서버 시각) */
