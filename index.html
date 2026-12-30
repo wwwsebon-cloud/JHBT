@@ -51033,6 +51033,7 @@ $('cuOk').onclick = () => { if (CU_SEL.length !== 5) return; profile.cuPick = CU
 // ═════════ 암시장 (환전소 스파이 지후 · 대장장이 마녀 지후 · 룬 경매장 괴도 지후)
 // 규칙만 있고 화면은 아직 없다 · 함수는 결과 객체만 돌려준다 (알림 · 그리기는 화면이)
 const bmkOn = () => (AI_TEST && /[?&]bmk=([01])(&|$)/.test(location.search) ? RegExp.$1 === '1' : BMK_GO === 1) && runeOpen();
+const bmkTime = () => ST.ok && ST.at > 0 && Math.abs((Date.now() - ST.at) - (performance.now() - ST.pat)) < 60000; /* 서버 시각을 믿을 수 있나: ST.ok 만 보면 화면을 숨겼다 온 뒤 끊긴 채 기기 시계를 돌려 앞날 시세를 볼 수 있다 · 시세를 보여 주는 화면도 이것을 본다 */
 const bmkSlot = () => clamp(Math.floor((tNow() - BMK.T0) / BMK.SLOT), 0, BMK.KMAX);
 const BMKP = { px: [100], dead: [0] }; /* 칸마다의 시세 · 상장폐지된 칸의 마지막 값 (0 = 아님) */
 function bmkFill(k) { /* 모든 화면이 같은 값이어야 한다: 난수를 부르는 순서와 반올림을 바꾸지 않는다 (바꾸면 지난 시세까지 달라진다) */
@@ -51047,16 +51048,16 @@ const bmkGold = (d, p0, p1) => Math.floor(d * BMK.RATE * p1 / p0 + 1e-6);
 const bmkLeft = () => { const B = profile.bmk; return Math.max(0, BMK.DAY - (B.d >= stDay() ? B.n : 0)); };
 const bmkPay = n => { while (n > 0) { const s = Math.min(n, CUR_STEP.gold); profile.gold += s; n -= s; } }; /* 한 번에 CUR_STEP 을 넘기면 핵 흔적으로 적힌다 */
 function bmkBuy(d) {
-  if (!ST.ok) return { ok: false, why: 'time' }; if (!Number.isInteger(d) || d <= 0 || d % 10) return { ok: false, why: 'bad' };
-  bmkSettle(); if (d > bmkLeft()) return { ok: false, why: 'day' }; if (profile.dia < d) return { ok: false, why: 'dia' };
-  const B = profile.bmk, k = bmkSlot(), row = B.st.find(t => t.k === k); if (!row && B.st.length >= BMK.ROWS) return { ok: false, why: 'full' };
-  alWhy('암시장 주식 사기'); const left = bmkLeft(); profile.dia -= d; diaUse(d); if (row) row.d += d; else B.st.push({ k, d }); B.n = BMK.DAY - left + d; B.d = stDay(); saveNow(); return { ok: true }; }
+  if (!bmkTime()) return { ok: false, why: 'time' }; if (!Number.isInteger(d) || d <= 0 || d % 10) return { ok: false, why: 'bad' };
+  const dead = bmkSettle(); if (d > bmkLeft()) return { ok: false, why: 'day', dead }; if (profile.dia < d) return { ok: false, why: 'dia', dead };
+  const B = profile.bmk, k = bmkSlot(), row = B.st.find(t => t.k === k); if (!row && B.st.length >= BMK.ROWS) return { ok: false, why: 'full', dead };
+  alWhy('암시장 주식 사기'); const left = bmkLeft(); profile.dia -= d; diaUse(d); if (row) row.d += d; else B.st.push({ k, d }); B.n = BMK.DAY - left + d; B.d = stDay(); saveNow(); return { ok: true, dead }; }
 function bmkSettle() { /* 산 칸 다음부터 처음 상장폐지된 칸의 값으로 자동으로 팔린다 */
-  if (!ST.ok) return []; const B = profile.bmk, now = bmkSlot(), out = [];
+  if (!bmkTime()) return []; const B = profile.bmk, now = bmkSlot(), out = [];
   B.st = B.st.filter(t => { for (let k = t.k + 1; k <= now; k++) { const p = bmkDead(k); if (p) { out.push({ gold: bmkGold(t.d, bmkPx(t.k), p), dead: p }); return false; } } return true; });
   if (out.length) { alWhy('암시장 상장폐지'); bmkPay(out.reduce((a, x) => a + x.gold, 0)); saveNow(); } return out; }
 function bmkSell() { /* 가진 주식을 모두 판다 · dead = 그 전에 이미 상장폐지된 줄 */
-  if (!ST.ok) return { ok: false, why: 'time' }; const dead = bmkSettle(), B = profile.bmk; if (!B.st.length) return { ok: false, why: 'none', dead };
+  if (!bmkTime()) return { ok: false, why: 'time' }; const dead = bmkSettle(), B = profile.bmk; if (!B.st.length) return { ok: false, why: 'none', dead };
   const p = bmkPx(bmkSlot()), now = bmkSlot(); let dia = 0, gold = 0; for (const t of B.st) { dia += t.d; gold += bmkGold(t.d, bmkPx(Math.min(t.k, now)), p); }
   alWhy('암시장 주식 팔기'); B.st = []; bmkPay(gold); saveNow(); return { ok: true, dia, gold, rate: gold / bmkGold(dia, 1, 1), dead }; }
 // ── 대장장이: 빛나는 조각의 등급을 바꾼다 · 필요한 앞면이 2 나 3 으로 정해지고 동전 5개를 던진다 · 개수는 [대성공, 성공, 실패, 대실패]
@@ -51065,15 +51066,15 @@ const smithRes = (need, heads) => { const d = heads - need; return d >= 2 ? 0 : 
 function smithGo(rar, dir) { /* 결과는 바로 저장된다 (취소 없음) · 화면은 coins 를 하나씩 보여 주기만 한다 */
   const row = hasKey(SMITH, dir) && hasKey(SMITH[dir], rar) ? SMITH[dir][rar] : null; if (!row) return { ok: false, why: 'bad' };
   const [to, cost, out] = row, I = profile.items; if ((I[GLOW_OF[rar]] | 0) < cost) return { ok: false, why: 'none' };
-  alWhy('암시장 대장장이'); const need = er('smith') < 0.5 ? 2 : 3, coins = Array.from({ length: 5 }, () => (er('smith') < 0.5 ? 1 : 0)), res = smithRes(need, coins.reduce((a, b) => a + b, 0)), n = out[res];
+  alWhy('암시장 대장장이'); const lane = 'smith:' + dir + ':' + rar /* 갈래마다 순번을 따로: 싼 변환으로 나쁜 차례를 넘기지 못하게 */, need = er(lane) < 0.5 ? 2 : 3, coins = Array.from({ length: 5 }, () => (er(lane) < 0.5 ? 1 : 0)), res = smithRes(need, coins.reduce((a, b) => a + b, 0)), n = out[res];
   I[GLOW_OF[rar]] -= cost; itemAdd(GLOW_OF[to], n); saveNow(); return { ok: true, need, coins, res, to, n }; }
 // ── 지후코인: 룬 경매장에서만 쓴다 · 다이아 · 골드로 살 수 없다
 const aucWeek = () => Math.floor((stDay() + 3) / 7); /* 월요일에 바뀐다 */
 function aucEarn(win) { /* 일반전이 끝남 (endMatch · 저장은 부른 쪽) */
-  if (!bmkOn() || !ST.ok || S.quit || !(S.hist || []).length) return 0; const B = profile.bmk, t = stDay(); if (B.cd < t) { B.cd = t; B.cn = 0; }
+  if (!bmkOn() || !bmkTime() || S.quit || !(S.hist || []).length) return 0; const B = profile.bmk, t = stDay(); if (B.cd < t) { B.cd = t; B.cn = 0; }
   const n = Math.max(0, Math.min(win ? AUC.WIN : AUC.LOSE, AUC.DAY - B.cn, AUC.MAX - B.c)); B.cn += n; B.c += n; return n; }
 function aucSellRune(id) { /* 안 끼우고 안 잠근 전설 룬 · 일주일에 하나 */
-  if (!ST.ok) return { ok: false, why: 'time' }; const R = profile.rune, B = profile.bmk, i = R.inv.findIndex(x => x.id === id), x = R.inv[i];
+  if (!bmkTime()) return { ok: false, why: 'time' }; const R = profile.rune, B = profile.bmk, i = R.inv.findIndex(x => x.id === id), x = R.inv[i];
   if (!x || x.g !== 3 || x.lk || R.bd.includes(id)) return { ok: false, why: 'no' }; if (B.sw >= aucWeek()) return { ok: false, why: 'week' }; if (B.c + AUC.SELL > AUC.MAX) return { ok: false, why: 'full' };
   alWhy('암시장 룬 팔기'); R.inv.splice(i, 1); B.sw = aucWeek(); B.c += AUC.SELL; saveNow(); return { ok: true }; }
 // ── 오늘의 룬 · 지후들의 입찰: 날짜로 정해져 모든 화면이 같다
@@ -51087,12 +51088,12 @@ const AUCN = { /* 서버와 닿는 곳은 여기뿐 (시험에서 바꿔 끼운�
   uid: () => myUid(),
   async go() { if (!(await fbInit()) || !myUid()) throw Object.assign(new Error('offline'), { code: 'offline' }); return FB.sdk; },
   async put(day, v) { const k = await AUCN.go(), uid = myUid(); await bkTimed(k.setDoc(k.doc(FB.db, 'aucBid', day + '_' + uid), { uid, day, n: String(profile.nick || '손님').slice(0, 24), v, at: k.serverTimestamp() })); },
-  async mine(day) { const k = await AUCN.go(), s = await bkTimed(k.getDoc(k.doc(FB.db, 'aucBid', day + '_' + myUid()))); return s.exists() ? s.data() : null; },
-  async list(day) { const k = await AUCN.go(), q = await bkTimed(k.getDocs(k.query(k.collection(FB.db, 'aucBid'), k.where('day', '==', day)))), L = [];
+  async mine(day) { const k = await AUCN.go(), s = await bkTimed(k.getDocFromServer(k.doc(FB.db, 'aucBid', day + '_' + myUid()))); return s.exists() ? s.data() : null; },
+  async list(day) { /* 꼭 FromServer: 그냥 getDocs 는 끊겼을 때 실패하지 않고 빈 목록을 줘서 낙찰을 잃는다 */ const k = await AUCN.go(), q = await bkTimed(k.getDocsFromServer(k.query(k.collection(FB.db, 'aucBid'), k.where('day', '==', day)))), L = [];
     q.forEach(d => { const x = d.data(); if (x && typeof x.uid === 'string' && Number.isInteger(x.v)) L.push({ uid: x.uid, n: String(x.n || '').slice(0, 24), v: x.v, at: x.at && x.at.toMillis ? x.at.toMillis() : 0 }); }); return L; } };
 const AUCS = { busy: false }, aucSame = b => { const c = profile.bmk.bid; return !!c && !!b && c.day === b.day && c.v === b.v && c.u === b.u; }; /* 기다리는 동안 계정 기록이 바뀌었을 수 있다 */
 async function aucBid(v) { /* 코인을 먼저 빼고 저장한 뒤 보낸다 · 확실히 안 들어갔을 때만 바로 환불 · 모르면 마감 뒤 문서를 보고 정한다 */
-  if (!ST.ok) return { ok: false, why: 'time' }; if (!Number.isInteger(v) || v < AUC.MIN || v > AUC.MAX) return { ok: false, why: 'bad' };
+  if (!bmkTime()) return { ok: false, why: 'time' }; if (!Number.isInteger(v) || v < AUC.MIN || v > AUC.MAX) return { ok: false, why: 'bad' };
   if (profile.bmk.bid && profile.bmk.bid.day < stDay()) await aucSettle();
   const B = profile.bmk, day = stDay(), u = AUCN.uid(); if (B.bid) return { ok: false, why: B.bid.day < day ? 'net' : 'done' }; if (B.c < v) return { ok: false, why: 'coin' }; if (!u) return { ok: false, why: 'net' };
   alWhy('암시장 입찰'); const bid = { day, v, u }; B.c -= v; B.bid = bid; saveNow();
@@ -51101,7 +51102,7 @@ async function aucBid(v) { /* 코인을 먼저 빼고 저장한 뒤 보낸다 ·
     if (out) { if (aucSame(bid)) { profile.bmk.bid = null; profile.bmk.c += v; saveNow(); } return { ok: false, why: 'net' }; } }
   return { ok: true }; }
 async function aucSettle() { /* 마감된 내 입찰 하나를 정한다 · 목록을 못 읽으면 아무것도 하지 않고 다음에 다시 */
-  const bid = profile.bmk.bid; if (!ST.ok || AUCS.busy || !bid || bid.day >= stDay()) return null; AUCS.busy = true;
+  const bid = profile.bmk.bid; if (!bmkTime() || AUCS.busy || !bid || bid.day >= stDay()) return null; AUCS.busy = true;
   try { const L = await AUCN.list(bid.day); if (!aucSame(bid)) return null;
     const B = profile.bmk, me = L.find(x => x.uid === bid.u), top = aucWinner(bid.day, L), win = !!me && top.uid === bid.u, pay = win ? me.v : 0;
     alWhy('암시장 경매 정산'); B.c = Math.max(0, B.c + bid.v - pay); B.bid = null; if (win) B.win.push({ day: bid.day, v: pay }); B.rs = { day: bid.day, v: bid.v, win, top: { v: top.v, n: top.n || '', id: top.id || '' } };

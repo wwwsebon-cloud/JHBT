@@ -3,7 +3,7 @@
 const { aiOpen } = require('./ai.js');
 let fail = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
-const PREP = `(() => { window.day = n => { ST.off = Date.parse('2027-01-04T12:00:00+09:00') /* 월요일 */ + n * 86400000 - Date.now(); ST.ok = true; }; day(0); profile.tro = rkTro(10); troSync(); S.hist = [1]; S.quit = false; profile.bmk = bmkNorm(null); })()`;
+const PREP = `(() => { window.day = n => { ST.off = Date.parse('2027-01-04T12:00:00+09:00') /* 월요일 */ + n * 86400000 - Date.now(); ST.ok = true; ST.at = Date.now(); ST.pat = performance.now(); }; day(0); profile.tro = rkTro(10); troSync(); S.hist = [1]; S.quit = false; profile.bmk = bmkNorm(null); })()`;
 const RN = `window.rn = (id, g, lk) => ({ id, g, sj: 0, ln: [[0, 1]], ex: null, lk: lk ? 1 : 0 });`;
 
 const T = {
@@ -19,6 +19,15 @@ const T = {
     ok(r.eq.why === 'no' && r.lk.why === 'no' && r.myth.why === 'no' && r.no.why === 'no' && r.full.why === 'full', '낀 룬 · 잠근 룬 · 신화 · 한도 거절');
     ok(r.sell.ok && r.gone && r.plus === 10 && r.again.why === 'week' && r.sun === 'week' && r.mon, '전설 룬 하나 → 10, 일요일까지 거절, 월요일에 다시');
     ok(r.norm[0] === r.norm[1] && r.norm[0] === r.norm[2] && r.keep, '망가진 칸만 버린다'); ok(r.iv && r.iv[1] === 33, '운영자 인벤토리');
+  },
+  async cache(g) { /* 끊겼을 때 getDocs · getDoc 은 실패하지 않고 받아 둔 것 (빈 목록) 을 준다 → 서버에서만 읽어야 한다 */
+    const r = await g.js(`(async () => { const go = AUCN.go, no = async () => { throw new Error('unavailable'); }, r = {}; AUCN.go = async () => ({ collection() {}, doc() {}, query() {}, where() {}, getDocs: async () => [], getDoc: async () => ({ exists: () => false }), getDocsFromServer: no, getDocFromServer: no });
+      try { day(1); profile.bmk = bmkNorm({ c: 0, bid: { day: stDay() - 1, v: 100, u: 'ME' } }); r.res = await aucSettle(); r.bid = !!profile.bmk.bid; r.c = profile.bmk.c; r.mine = await AUCN.mine(stDay()).then(() => 'ok', () => 'err'); } finally { AUCN.go = go; } return r; })()`);
+    ok(r.res === null && r.bid && r.c === 0, '끊긴 동안에는 정산하지 않고 입찰을 지킨다'); ok(r.mine === 'err', '내 입찰도 서버에서만 확인');
+  },
+  async clock(g) {
+    const r = await g.js(`(async () => { const r = {}, D0 = Date.now; ${RN} day(0); profile.bmk = bmkNorm({ c: 50 }); profile.rune.inv = [rn(1, 3)]; Date.now = () => D0() + 3 * 86400000; try { r.v = [aucEarn(true), aucSellRune(1).why, (await aucBid(20)).why, profile.bmk.c].join(); } finally { Date.now = D0; } return r; })()`);
+    ok(r.v === '0,time,time,50', '기기 시계를 돌리면 벌기 · 룬 팔기 · 입찰이 닫힌다 ' + r.v);
   },
   async draw(g) {
     const r = await g.js(`(() => { const D = 20820, J = x => JSON.stringify(x), rn0 = J(profile.rn), a = aucRune(D), r = { a: J(a), b: J(aucRune(D)), c: J(aucRune(D + 1)) }; r.rn = J(profile.rn) === rn0; r.ln = a.ln.length; r.want = RUNE.N[3];
