@@ -1,7 +1,7 @@
 // 홍보 사이트: 홈 (about/index.html) · 업데이트 소식 (about/news/index.html) — 순수 함수
 'use strict';
 const SITE = 'https://jihoobattle.kr', PLAY = 'https://jihoobattle.kr/';
-const LINKS = [['디스코드', 'https://discord.gg/W28zEPEhej'], ['Threads', 'https://www.threads.com/@1sbeon'], ['인스타그램', 'https://www.instagram.com/sebonstudio']];
+const LINKS = [['디스코드', 'https://discord.gg/W28zEPEhej'], ['Threads', 'https://www.threads.com/@1sbeon'], ['오픈채팅', 'https://open.kakao.com/o/gSAqjaDh']];
 const TEASER = ['fire', 'water', 'bknight', 'loan', 'tlight', 'scale'];
 const BATTLE = [['fire', 'water', 'bknight', 'scale', 'tlight'], ['loan', 'joker', 'reaper', 'taxj', 'wknight']];
 const plainT = s => String(s || '').replace(/<[^>]*>/g, '');

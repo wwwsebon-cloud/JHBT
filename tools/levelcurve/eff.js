@@ -1,7 +1,7 @@
 // 합체 효율표 (2026-12-18 · docs/superpowers/plans/2026-12-18-level-curve.md)
 //   지후마다
 //     k    = 본전 수: Lv5 X 1기 (a) vs Lv1 X k기 (e) 에서 e 가 시드 4개 중 2판 이상 이기는 가장 작은 k (1~15 · 이분 탐색 · 끝까지 못 이기면 16 · 16 = 토큰 본전)
-//     spam = 물량 상대 승률: Lv5 X 1기 vs 고정 물량 덱 3개 (토큰 2 이하 지후 8기 · mulberry32(1|2|3) · X 제외) · 진영 바꿔 한 판씩 = 6판
+//     spam = 물량 상대 승률: Lv5 X 1기 vs 고정 물량 덱 3개 (토큰 3 이하 지후 8기 · mulberry32(1|2|3) · X 제외) · 진영 바꿔 한 판씩 = 6판
 //   node tools/levelcurve/eff.js [--ids a,b] [--w N (기본 3 · 최대 5)] [--out 경로]
 //   게임 코드는 바꾸지 않는다: tlgFight 를 진영마다 레벨을 받게 고친 복사본 effFight 와 15칸을 다 쓰는 배치 effPlace 를 일꾼 안에 넣는다.
 'use strict';
@@ -28,7 +28,7 @@ const SETUP = `(() => {
   rep('makeUnit(side, id, lv,', "makeUnit(side, id, side === 'a' ? LA : LE,");
   rep('S.place[side][t] = { id, lv }', "S.place[side][t] = { id, lv: side === 'a' ? LA : LE }");
   globalThis.effFight = eval('(' + s + ')');
-  const pool = Object.keys(CHARS).filter(id => tokCost(id) <= 2);
+  const pool = Object.keys(CHARS).filter(id => tokCost(id) <= 3);
   globalThis.effDeck = (d, x) => { const r = mulberry32(d >>> 0), L = pool.filter(id => id !== x); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L.slice(0, 8); };
   globalThis.effOne = x => {
     const eWins = k => { let n = 0; for (const sd of ${JSON.stringify(SEEDS)}) if (effFight([x], Array(k).fill(x), sd, 5, 1).w === 'e') n++; return n >= 2; };
