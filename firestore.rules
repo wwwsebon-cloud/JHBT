@@ -459,6 +459,19 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 암시장 룬 경매장: aucBid/{한국 날짜}_{uid} · 하루 한 번 만들기만 (고치기 · 지우기 없음) · 마감 (밤 12시) 전에는 본인과 운영자만 읽는다
+    match /aucBid/{id} {
+      allow get: if isAdmin() || (request.auth != null && (id == string(kstDay()) + '_' + request.auth.uid || resource.data.uid == request.auth.uid || resource.data.day < kstDay()));
+      allow list: if isAdmin() || (request.auth != null && resource.data.day < kstDay());
+      allow create: if request.auth != null && !banned() && id == string(kstDay()) + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'day', 'n', 'v', 'at']) && request.resource.data.keys().hasAll(['uid', 'day', 'n', 'v', 'at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.day == kstDay()
+        && request.resource.data.v is int && request.resource.data.v >= 10 && request.resource.data.v <= 100
+        && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 24 && cleanName(request.resource.data.n)
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+
     // 개발자의 답장 (R3.11 build 12): supReplies/{l_편지 id | r_리뷰 uid} · 쓰기는 운영자만 · 읽기는 받는 사람 (to · 게스트였다가 가입한 계정까지 2개) 과 운영자
     // 편지 · 리뷰 문서를 바꾸지 않으니 예전에 온 것에도 답장할 수 있다 · q = 받은 글 (받는 사람이 무엇에 대한 답인지 본다)
     // 잠수함 푸시 알림: 운영자가 쓰면 운영자 PC (tools/push-jobs.js · 서비스 계정) 가 보낸다 · 화면에서는 기다리는 것만 취소할 수 있다 (보냄 표시는 서비스 계정만)
