@@ -89,7 +89,7 @@ test('경쟁전 지난 시즌', 'DENY', { method: 'create', p: `/r2comp/${SEASON
 /* R4.14 신년 달 랭킹 */
 { const M = '/r2moon/ny27_u1', on = '2027-01-05T03:00:00Z', mo = x => ({ ...df(), ev: 'ny27', best: 2184, ...x }), t = (n, e, q) => test('달 랭킹 ' + n, e, { method: q.old ? 'update' : 'create', p: M, time: on, ...q });
   t('첫 기록 (칸 모두)', 'ALLOW', { data: mo() }); t('더 멀리 (칸 모두)', 'ALLOW', { data: mo({ best: 3000 }), old: mo() }); t('같은 거리', 'DENY', { data: mo(), old: mo() }); t('더 가까이', 'DENY', { data: mo({ best: 100 }), old: mo() });
-  t('1800.0m', 'ALLOW', { data: mo({ best: 18000 }) }); t('1800.1m', 'DENY', { data: mo({ best: 18001 }) }); t('0m', 'DENY', { data: mo({ best: 0 }) }); t('소수', 'DENY', { data: mo({ best: 10.5 }) }); t('다른 이벤트', 'DENY', { data: mo({ ev: 'ny28' }) }); t('모르는 칸', 'DENY', { data: mo({ x: 1 }) });
+  t('700.0m', 'ALLOW', { data: mo({ best: 7000 }) }); t('700.1m', 'DENY', { data: mo({ best: 7001 }) }); t('0m', 'DENY', { data: mo({ best: 0 }) }); t('소수', 'DENY', { data: mo({ best: 10.5 }) }); t('다른 이벤트', 'DENY', { data: mo({ ev: 'ny28' }) }); t('모르는 칸', 'DENY', { data: mo({ x: 1 }) });
   t('남의 문서', 'DENY', { data: mo(), p: '/r2moon/ny27_u2' }); t('시작 1초 전', 'DENY', { data: mo(), time: '2026-12-31T14:59:59Z' }); t('시작한 순간', 'ALLOW', { data: mo(), time: '2026-12-31T15:00:00Z' }); t('마지막 날 밤', 'ALLOW', { data: mo(), time: '2027-01-15T14:59:00Z' }); t('1월 16일', 'DENY', { data: mo(), time: '2027-01-15T15:20:00Z' });
   t('내 기록 지우기', 'ALLOW', { method: 'delete', old: mo() }); t('남의 기록 지우기', 'DENY', { method: 'delete', old: mo(), uid: 'u2' }); t('읽기', 'ALLOW', { method: 'list', old: mo(), uid: 'u2' }); }
 /* R3.16 디펜스 시즌 리더보드 */

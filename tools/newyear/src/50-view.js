@@ -80,7 +80,7 @@ NY_V.home = { bg: 'hub', html(pt) {
 /* ── 퀘스트와 상자 ── */
 function nyRw(r) { /* 보상 한 줄씩: [그림, 이름, 개수] */
   const L = [], it = k => { const n = ITEMS[k].name.replace(/ \(.*\)/, ''), m = U5_NMI.find(x => x[0].test(n)); return ['u:' + (m ? m[1] === 'puzzle' ? 'p10' : m[1] : 'bgo'), n]; }; if (r.sb) L.push(['env', '세뱃돈', r.sb]); if (r.dia) L.push(['u:gem', '다이아', r.dia]); if (r.gold) L.push(['u:gpile', '골드', r.gold]); if (r.keys) L.push(['u:keybox', '열쇠', r.keys]); if (r.pz) L.push(['puz', '퍼즐 조각', r.pz]);
-  Object.entries(r.items || {}).forEach(([k, n]) => L.push([...it(k), n])); (r.slot || []).forEach(k => L.push([k === 'frShop' ? 'bun1' : 'bun0', NY_SLN[k], 1])); if (r.title) L.push(['u:trophy', `칭호 ${TITLE[r.title].n}`, 1]); return L;
+  Object.entries(r.items || {}).forEach(([k, n]) => L.push([...it(k), n])); (r.slot || []).forEach(k => L.push([{ skinMoon: 'gd-moon', skinShop: 'gd-skin', frShop: 'gd-frame', avBox: 'gd-av' }[k], NY_SLN[k], 1])); if (r.title) L.push(['u:trophy', `칭호 ${TITLE[r.title].n}`, 1]); return L;
 }
 const nyRwPop = (t, r, st, act) => () => { const h = NYH, L = nyRw(r), H = 74 + L.length * 52 + (act ? 78 : 8), pt = NYV.pt, x = pt ? 46 : 480, y = (pt ? 915 : 720) / 2 - H / 2;
   return h.s(x, y, 320, H, `<span class="ny-pc" style="padding:20px 24px 0">${h.t(t, 25)}<small>${st || ''}</small></span>${L.map(q => `<span class="ny-pr2">${h.ic(q[0], 40)}<span>${q[1]}</span>${h.t(h.n(q[2]), 23, h.RD)}</span>`).join('')}`, { r: -1, tape: true, at: 'data-ny="nop"' }) + (act ? h.b(act[0], x + 60, y + H - 66, 200, 54, act[1], { sz: 23 }) : ''); };
@@ -97,7 +97,7 @@ NY_V.quest = { bg: 'quest', html(pt) {
 } };
 NY_A.box = i => { const e = ny(), b = NY_BOX[i]; if (!e.box[i] && e.bok >= b[0]) { if (nyBox(+i)) sfx('gacha_legend'); return nyRender(); } NYV.pop = nyRwPop(`복주머니 ${b[0]} 상자`, b[1], e.box[i] ? '받음' : `복주머니 ${b[0] - e.bok} 모자람`); nyRender(); };
 /* ── 세뱃돈 상점 ── */
-const NY_GD = { skin: ['bun0', '한정 스킨'], frame: ['bun1', '한정 테두리'], lr: ['u:tklr', '전설 모집권'], pz: ['puz', '퍼즐 조각 100'], pick: ['u:pick', '곡괭이'], dia: ['u:gem', '다이아 30'], gold: ['u:gpile', '골드 5,000'], horse: ['j:lament', '말 하나'] };
+const NY_GD = { skin: ['gd-skin', '배달 스킨'], frame: ['gd-frame', '적양 테두리'], lr: ['u:tklr', '전설 모집권'], pz: ['puz', '퍼즐 조각 100'], pick: ['u:pick', '곡괭이'], dia: ['u:gem', '다이아 30'], gold: ['u:gpile', '골드 5,000'], horse: ['j:lament', '말 하나'] };
 NY_V.shop = { bg: 'shop', html(pt) {
   const h = NYH, e = ny(), left = YT_ID.filter(id => !e.own.includes(id));
   const goods = (id, cx, y, w) => { const o = NY_SHOP.find(q => q.id === id), [p, n] = NY_GD[id], c = o ? o.c : NY.horse, lim = o ? o.lim : left.length, bt = o ? e.sh[id] | 0 : 0, out = o ? bt >= lim : !left.length, wait = !!o && nyWait(o), tw = pt ? 114 : 176, pic = id === 'horse' && left.length ? 'j:' + left[0] : p, fs = pt ? 16 : 21;

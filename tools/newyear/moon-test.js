@@ -1,15 +1,15 @@
 // 달 비행 규칙과 윷 AI 시험 · node --test tools/newyear/moon-test.js
 const { test } = require('node:test'), A = require('assert');
-Object.assign(global, require('./src/10-yut.js')); const { moNew, moNeedle, moBase, moBoost, moPay, moPhase, moRed } = require('./src/30-moon.js'), { ytBot, ytDeck } = require('./src/20-yutbot.js');
+Object.assign(global, require('./src/10-yut.js')); const { moNew, moNeedle, moBase, moBoost, moPay, moPhase, moRed, moHot } = require('./src/30-moon.js'), { ytBot, ytDeck } = require('./src/20-yutbot.js');
 const S = []; for (let i = 1; i <= 2000; i++) S.push(moNew(i * 7919)); const mid = a => a.sort((x, y) => x - y)[a.length >> 1], avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-const at = (lo, hi) => { const o = []; for (const f of S) for (let t = 100; t < f.T; t += 35) { const v = moNeedle(f, t); if (v >= lo && v < hi) o.push(moBoost(f, t)); } return o; };
 test('바늘은 3 ~ 10초 안에 꼭 끝에 닿고 그 전엔 안 닿는다', () => { for (const f of S) { A.ok(f.T >= 3000 && f.T <= 10000); A.strictEqual(moNeedle(f, f.T), 1); A.strictEqual(moNeedle(f, f.T + 500), 1); for (let t = 0; t < f.T; t += 10) { const v = moNeedle(f, t); A.ok(v >= 0 && v < 1, v + ''); } } });
 test('같은 시드면 늘 같다', () => { const a = moNew(12345), b = moNew(12345); A.deepStrictEqual(a, b); A.strictEqual(moNeedle(a, 1234), moNeedle(b, 1234)); });
 test('바늘은 갑자기 순간이동하지 않는다', () => { for (const f of S.slice(0, 400)) for (let t = 16; t < f.T; t += 16) A.ok(Math.abs(moNeedle(f, t) - moNeedle(f, t - 16)) < .12); });
-test('폭발 거리', () => { for (const f of S) { const d = moBase(f, f.T); A.ok(d >= 600 && d <= 1500 && Number.isInteger(d)); A.strictEqual(d, f.b0); } });
-test('끝에 가까울수록 멀리', () => { const a = [[.25, .35], [.65, .75], [.86, .93], [.97, 1]].map(q => avg(at(...q))); A.ok(a[0] < a[1] && a[1] < a[2] && a[2] < a[3], a.join(' ')); const m = mid(at(.7, .9)); A.ok(m >= 1500 && m <= 4000, '빨간 구간 ' + m); const t = mid(at(.97, 1)); A.ok(t >= 6000, '직전 ' + t); });
-test('부스트는 폭발 거리보다 짧지 않다', () => { for (const f of S) for (let t = 0; t < f.T; t += 90) A.ok(moBoost(f, t) >= f.b0); });
-test('1,000m 를 넘는 것은 직전 부스트의 3 ~ 15%', () => { const t = at(.94, 1), p = t.filter(d => d > 10000).length / t.length; A.ok(p >= .03 && p <= .15, p + ''); });
+const all = [], hotD = [], early = [], boomD = S.map(f => f.b0); for (const f of S) for (let t = 100; t < f.T; t += 35) { const d = moBoost(f, t); all.push(d); (t >= f.H ? hotD : early).push(d); }
+test('뜸: 바늘이 끝에 붙은 뒤 0.8 ~ 3.6초 사이 무작위로 터진다', () => { const L = S.map(f => f.T - f.H); A.ok(Math.min(...L) >= 800 && Math.max(...L) <= 3600); A.ok(L.filter(x => x < 1400).length > 300 && L.filter(x => x > 3000).length > 300); for (const f of S) { A.ok(moNeedle(f, f.H - 20) < .94); for (let t = f.H; t < f.T; t += 25) A.ok(moNeedle(f, t) >= .939); } });
+test('폭발은 안 터지고 쓴 부스트의 절반쯤', () => { for (const f of S) { A.strictEqual(moBase(f, f.T), f.b0); for (const [t, lo, hi] of [[f.H - 300, .45, .85], [f.H + 100, .45, .55], [f.T - 1, .33, .55]]) { const q = f.b0 / moBoost(f, t); A.ok(q > lo && q < hi, q + ''); } } });
+test('편차: 부스트는 가장 짧은 10% 와 긴 10% 가 두 배 안쪽', () => { const p = (a, q) => a.sort((x, y) => x - y)[Math.floor(a.length * q)]; A.ok(p(all, .9) / p(all, .1) < 2.1, p(all, .9) / p(all, .1) + ''); A.ok(p(boomD, .99) / p(boomD, .01) < 1.7); A.ok(all.reduce((x, y) => Math.max(x, y), 0) < 7000, '규칙의 상한'); });
+test('버틸수록 멀리', () => { for (const f of S) { let q = 0; for (let t = f.H + 1; t < f.T; t += 50) { const d = moBoost(f, t); A.ok(d >= q); q = d; } } A.ok(avg(hotD) > avg(early) * 1.25); });
 test('세뱃돈', () => { A.strictEqual(moPay(1060, false), 20); A.strictEqual(moPay(1060, true), 40); A.strictEqual(moPay(99999, false), 110); });
 test('달', () => { A.ok(moPhase(0) > .1 && moPhase(0) < .2); A.strictEqual(moPhase(14), 1); for (let i = 1; i < 15; i++) A.ok(moPhase(i) > moPhase(i - 1)); A.strictEqual(moRed, .7); });
 const mk = (a, e, L) => { const g = ytNew(['a', 'b', 'c', 'd'], ['w', 'x', 'y', 'z'], 0); a.forEach((p, i) => g.P[0][i].p = p); e.forEach((p, i) => g.P[1][i].p = p); g.L = L; g.q = 0; return g; }, best = () => 1;
