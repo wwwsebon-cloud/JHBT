@@ -45,7 +45,7 @@ function aumPrep(to) { const G = AUM.G; if (to === 'farm' && !G.ps.some(p => aum
 function aumFight(k) { const G = AUM.G; G.fight++; aumGo(k, {}, 0); if (AUM.fight) AUM.fight(k); }
 const aumGain = d => Math.min(AUM_C.FARM_CAP, Math.floor((d || 0) / AUM_C.FARM_PER) * AUM_C.FARM_G);
 function aumFightDone(k, r) { /* 전투 결과 (진행자 화면 기준) */ const G = AUM.G; if (G.ph.k !== k) return; G.ps.forEach(p => { p.buffs = {}; });
-  if (k === 'farm') { const dmg = {}, gain = {}; G.ps.forEach(p => { dmg[p.side] = Math.round(r.dmg[p.side] || 0); gain[p.side] = aumGain(dmg[p.side]); p.gold += gain[p.side]; }); aumGo('farmres', { dmg, gain }, 3000, aumMgRoll); }
+  if (k === 'farm') { const dmg = {}, gain = {}; G.ps.forEach(p => { dmg[p.side] = Math.round(r.dmg[p.side] || 0); gain[p.side] = aumGain(dmg[p.side]); p.gold += gain[p.side]; }); aumGo('farmres', { dmg, gain }, 3400, aumMgRoll); }
   else { r.order.forEach((s, i) => { const p = aumP(s); if (p) p.rank = i + 1; }); aumGo('over', { order: r.order, timedOut: !!r.timedOut }, 0); } }
 function aumRollLot(pg) { /* 매물 · pg 0 ~ 1 = 경매가 얼마나 진행됐나 */ const lg = 0.27 + 0.15 * clamp(pg, 0, 1), re = (1 - lg) / 3, R = () => aumWt([['common', re], ['rare', re], ['epic', re], ['legend', lg]]);
   const units = Array.from({ length: aumRnd() < 0.3 ? 2 : 1 }, () => { const r = R(), x = aumRnd(); return { r, id: aumRnd() < 0.22 ? null : aumPick(r), lv: x < 0.03 ? 3 : x < 0.15 ? 2 : 1 }; }), ex = [];
@@ -81,7 +81,7 @@ function aumUse(p, key, to) { /* 아이템 쓰기 · 됐으면 true */ const G =
 function aumMgRoll() { const G = AUM.G, L = Object.keys(AUM_MG).filter(k => k !== 'portal' || G.round > 1), k = AUM.sec.force || aumOf(L); aumGo('mgroll', { pick: k, r: aumRnd() }, 4400, () => AUM_MG[k].start()); }
 function aumMgEnd(ranks, fixed) { /* 순위 골드 40 · 30 · 20 · 10 (공동은 높은 쪽) · fixed 는 정해진 골드 */ const G = AUM.G, mg = G.ph.mg, gain = {}; if (!mg || mg.ended) return; mg.ended = true;
   if (fixed) G.ps.forEach(p => { p.gold += gain[p.side] = Math.max(0, Math.floor(fixed[p.side] || 0)); }); else if (ranks) G.ps.forEach(p => { const r = ranks[p.side]; if (r) p.gold += gain[p.side] = AUM_C.MG_G[r - 1] || 0; });
-  aumGo('mgres', { mg, ranks, gain }, 2800, aumAuction); }
+  aumGo('mgres', { mg, ranks, gain }, 3800, aumAuction); }
 const aumRank = (L, better) => { const o = {}; L.forEach(s => { o[s] = 1 + L.filter(x => x !== s && better(x, s)).length; }); return o; }; /* 나보다 확실히 잘한 사람 수 + 1 */
 const aumMgOk = mg => !!mg && AUM && AUM.G && AUM.G.ph.mg === mg && !mg.ended;
 function aumMgT(ph, sec) { return (aumNow() - (ph.endsAt - sec * 1000)) / 1000; } /* 시작부터 흐른 초 (준비 중이면 음수) */

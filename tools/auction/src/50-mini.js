@@ -4,9 +4,9 @@ const AUM_QUIZ_SEC = 30, AUM_QUIZ_N = 3, AUM_QUIZ_CHO = 6000, AUM_QUIZ_SYL = 400
 const AUM_RR = { turnSec: 12, shotMs: 1800, capSec: 180, chambers: 6 };
 const AUM_NUNCHI_SEC = 12;
 const AUM_NUNCHI_SETS = [[25, 30, 35, 40], [10, 20, 40, 80], [15, 25, 45, 60], [5, 30, 50, 70], [20, 25, 30, 100], [10, 35, 55, 65], [30, 40, 50, 60], [5, 15, 45, 90], [20, 40, 60, 80], [10, 15, 20, 120]];
-const AUM_CROSS = { cols: 11, lanes: 10, sec: 40, ready: 3, cd: 100 };
+const AUM_CROSS = { cols: 11, lanes: 10, sec: 40, ready: 4, cd: 100 };
 const AUM_CROSS_COL0 = [2, 4, 6, 8];
-const AUM_AI = { W: 760, H: 560, npc: 46, speed: 150, r: 19, bat: 56, cd: 5, sec: 30, ready: 3 };
+const AUM_AI = { W: 760, H: 560, npc: 46, speed: 150, r: 19, bat: 56, cd: 5, sec: 30, ready: 4 };
 const AUM_AI_D8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].map(([x, y]) => { const m = Math.hypot(x, y); return [x / m, y / m]; });
 function aumBjStart() {
   const G = AUM.G, hands = {};
@@ -84,7 +84,7 @@ function aumQuizStart() {
   AUM.sec.quiz = aumShuf(stems).slice(0, AUM_QUIZ_N);
   aumGo('mg', { mg: { k: 'quiz', q: -1, of: AUM_QUIZ_N, pts: {}, solved: {}, miss: {}, disp: [], stage: 'ask', ans: null } }, 1, null);
   AUM.G.ps.forEach(p => { AUM.G.ph.mg.pts[p.side] = 0; });
-  aumQuizAsk(0);
+  aumLater(900, () => aumQuizAsk(0)); /* 장면 전환이 열릴 때 첫 문제 */
 }
 function aumQuizAsk(q) {
   const G = AUM.G, mg = G.ph.mg; if (!aumMgOk(mg)) return;
@@ -204,9 +204,9 @@ function aumCupsPlan(seed) {
 }
 function aumCupsStart() {
   const G = AUM.G, seed = Math.floor(aumRnd() * 2147483647), plan = aumCupsPlan(seed);
-  aumGo('mg', { mg: { k: 'cups', seed, stage: 'show', picks: {} } }, 1800, null);
+  aumGo('mg', { mg: { k: 'cups', seed, stage: 'show', picks: {} } }, 2900, null); /* 앞 1.1초는 장면 전환에 가린다 */
   const mg = G.ph.mg;
-  aumLater(1800, () => {
+  aumLater(2900, () => {
     if (!aumMgOk(mg)) return;
     mg.stage = 'shuffle'; G.ph.endsAt = aumNow() + plan.dur + 300; aumPush(true);
     aumLater(plan.dur + 500, () => {
