@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.13"><meta name="jihoo-build" content="11"><meta name="color-scheme" content="light dark"><style>:root { color-scheme:light dark; } html { background:#e4e5e8; color:#15171a; } body { color-scheme:only light; }</style><!-- R4.13: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠한다 · only light 는 삼성 인터넷이 듣지 않는다 (삼성 문서: 「light dark」 를 적은 페이지는 스스로 다크를 갖춘 것으로 보고 건드리지 않음) → 페이지는 둘 다 지원한다고 적고, 안쪽 (body) 은 밝은 색으로 고정 (크롬은 여기서 막힌다) --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.13"><meta name="jihoo-build" content="12"><meta name="color-scheme" content="light dark"><style>:root { color-scheme:light dark; } html { background:#e4e5e8; color:#15171a; } body { color-scheme:only light; }</style><!-- R4.13: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠한다 · only light 는 삼성 인터넷이 듣지 않는다 (삼성 문서: 「light dark」 를 적은 페이지는 스스로 다크를 갖춘 것으로 보고 건드리지 않음) → 페이지는 둘 다 지원한다고 적고, 안쪽 (body) 은 밝은 색으로 고정 (크롬은 여기서 막힌다) --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -38531,10 +38531,9 @@ const SP_XP = { win: 40, lose: 0, arcWin: 30, arcLose: 0, friendly: 10, friendly
 function spGet() { const p = profile.sp, se = compSeason().number; if (p.s !== se) Object.assign(p, { s: se, xp: 0, cl: 0, bx: 0, gl: 0 }); return p; }
 const spTier = () => Math.min(SP_N, Math.floor(spGet().xp / SP_STEP));
 const spBonusN = () => Math.max(0, Math.floor((spGet().xp - SP_N * SP_STEP) / SP_BONUS)) - spGet().bx;
-/* R4.11 build 14: 시즌 6 부터 빛나는 전설조각 45개를 원래 보상에 얹는다 (3단계마다 4 · 30단계 9) · 받은 단계와 따로 센다 (gl = 이번 시즌에 준 수 · gs = 그 시즌 · 옛 화면으로 먼저 받은 사람도 나중에 받는다) */
+/* R4.11 build 14: 시즌 6 부터 빛나는 전설조각 45개를 원래 보상에 얹는다 (3단계마다 4 · 30단계 9) · R4.13 build 12: 그 단계를 처음 받을 때 한 번만 (따로 세던 gl · gs 가 normProfile 에서 지워져 껐다 켤 때마다 또 받았다) */
 const spGlow = n => (compSeason().number < 6 || n % 3 || n < 1 || n > SP_N ? 0 : n === SP_N ? 9 : 4);
-const spGlowDue = () => { const p = spGet(); let n = 0; for (let i = 1; i <= p.cl; i++) n += spGlow(i); return Math.max(0, n - (p.gs === p.s ? p.gl || 0 : 0)); };
-const spReady = () => (Math.max(0, spTier() - spGet().cl) || (spGlowDue() ? 1 : 0)) + Math.max(0, spBonusN());
+const spReady = () => Math.max(0, spTier() - spGet().cl) + Math.max(0, spBonusN());
 const spRwLabel = r => r.gold ? `● ${r.gold.toLocaleString()}` : r.dia ? `◆ ${r.dia}` : ITEMS[r.item].name.replace(' (임시 운빨 테스트기)', '');
 const spRwIcon = r => r.gold ? ['●', '#ffc94a'] : r.dia ? ['◆', '#7cc8ff'] : [ITEMS[r.item].icon, r.item === 'legendRand' ? '#ffd34d' : '#c89bff'];
 function spAdd(n, why, wait = 0) { /* R4.7: 점수는 바로 · 알림만 wait ms 뒤 (늦게 넣으면 바로 새로고침할 때 사라졌다) */ if (!(n > 0) || !profile.nick) return; const p = spGet(), t0 = spTier(); p.xp += n; save(); const t1 = spTier(), say = () => { if (t1 > t0) banner(`🎖 시즌 패스 ${t1}단계 달성! 로비에서 보상 받기`); else if (why) banner(`🎖 시즌 패스 +${n} PP / ${why}`); }; if (wait) setTimeout(say, wait); else say(); }
@@ -38543,10 +38542,10 @@ function spMatch(kind, win) { // 경기 끝 (전투기록과 같은 자리)
   if (kind === 'friendly') { if (!win) return; const p = spGet(), d = todayKey(); if (p.fd !== d) { p.fd = d; p.fn = 0; } if (p.fn >= SP_XP.friendlyCap) return; p.fn++; return spAdd(SP_XP.friendly, '친선전'); }
   if (!win) return; // 지면 PP 없음
   const n = (kind === 'normal' ? SP_XP.win : SP_XP.arcWin) * boostX(); spAdd(n, kind === 'normal' ? (win ? '일반전 승리' : '일반전') : '아케이드', 900); }
-function spClaim(upto) { const p = spGet(), last = Math.min(upto, spTier()); let n = 0;
-  for (let i = p.cl; i < last; i++) { const r = SP_RW[i]; if (r.gold) profile.gold += r.gold; if (r.dia) profile.dia += r.dia; if (r.item) profile.items[r.item] = (profile.items[r.item] || 0) + 1; n++; }
+function spClaim(upto) { const p = spGet(), last = Math.min(upto, spTier()); let n = 0, g = 0;
+  for (let i = p.cl; i < last; i++) { const r = SP_RW[i]; g += spGlow(i + 1); if (r.gold) profile.gold += r.gold; if (r.dia) profile.dia += r.dia; if (r.item) profile.items[r.item] = (profile.items[r.item] || 0) + 1; n++; }
   if (last > p.cl) p.cl = last; const b = upto > SP_N ? Math.max(0, spBonusN()) : 0; if (b) { profile.dia += 50 * b; p.bx += b; }
-  const g = spGlowDue(); if (g) { profile.items.glowLegend = (profile.items.glowLegend || 0) + g; p.gl = (p.gs === p.s ? p.gl || 0 : 0) + g; p.gs = p.s; }
+  if (g) profile.items.glowLegend = (profile.items.glowLegend || 0) + g;
   if (!n && !b && !g) return; save(); sfx('buy'); renderMoney(); renderInv(); return { n, b, g, last }; }
 // 출석부: 신규 출석부 (7일 · 한 번) 가 끝난 다음 날부터 30일 출석부가 이어진다 (R4.13 · 다 채우면 다시 1일부터 · 하루 한 칸 · 빠진 날은 그냥 다음 칸) · 빛나는 전설조각은 마지막 날에만
 const ATT_30 = [[['dia', 100]], [['gold', 2000]], [['rsh', 3]], [['glowRare', 30]], [['pull10', 1]],
@@ -43000,7 +42999,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.13', date: '2026.12.30', title: '암시장 · 출석부 개편 · 토큰 가격 개편', build: [1, 11], hl: [{ t: '암시장', s: '환전소 / 룬 경매장 / 대장장이' }, { t: '신규 출석부 개편', s: '모든 유저 1일부터' }, { t: '지후 토큰 가격 개편', s: '134종' }, { t: '다크 모드', s: '라이트 모드를 끄면' }, { t: '디펜스 웨이브 보상' }, { t: '지후 해금', s: '랭크 7 → 11까지' }], sections: [
+  { v: 'R4.13', date: '2026.12.30', title: '암시장 · 출석부 개편 · 토큰 가격 개편', build: [1, 12], hl: [{ t: '암시장', s: '환전소 / 룬 경매장 / 대장장이' }, { t: '신규 출석부 개편', s: '모든 유저 1일부터' }, { t: '지후 토큰 가격 개편', s: '134종' }, { t: '다크 모드', s: '라이트 모드를 끄면' }, { t: '디펜스 웨이브 보상' }, { t: '지후 해금', s: '랭크 7 → 11까지' }], sections: [
     { k: 'rework', items: [
       { b: 3, id: 'typhoon', t: '폼 3단계 · 칼바람 / 마엘스트롬', s: '라운드마다 강풍 · 초강풍' },
     ] },
@@ -43060,6 +43059,7 @@ const PATCH_NOTES = [
       { b: 2, id: 'melody', ch: [['-', '체력', '1,400 → 900']] },
     ] },
     { k: 'fix', items: [
+      { b: 12, t: '시즌 패스 전설조각 반복 지급' },
       { b: 11, t: '사람과 만난 일반전의 라이프가 3이던 것', s: '3 → 4' },
       { b: 8, t: '암시장 건물이 눌리지 않던 것' },
       { b: 3, t: 'PC 디펜스에서 달성 보상 판이 필살기 카드를 가림' },

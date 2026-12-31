@@ -15,15 +15,14 @@ const T = {
       ecAt('2026-12-30T00:00:01'); out.s6 = [compSeason().number, sum(), spGlow(3), spGlow(4), spGlow(27), spGlow(30)];
       ecAcc(); sp({ xp: 4500 }); const c = spClaim(30); out.all = [ecN('glowLegend'), ecN('pull10'), ecN('legendRand'), c.g]; const c2 = spClaim(30); out.again = [ecN('glowLegend'), !!c2];
       ecAcc(); sp({ xp: 450 }); spClaim(2); out.two = ecN('glowLegend'); spClaim(3); out.three = ecN('glowLegend');
-      ecAcc(); sp({ xp: 4500, cl: 30 }); out.miss = spReady(); const c3 = spClaim(30); out.fix = [ecN('glowLegend'), ecN('pull10'), c3 && c3.g, spReady()];
-      ecAcc(); sp({ xp: 4500, cl: 30 }); out.fixAll = (spClaim(SP_N + 1), ecN('glowLegend'));
-      ecAt('2027-01-13T00:00:01'); const p = spGet(); out.s7 = [p.s, p.gl || 0, p.cl, sum()]; return out; })()`);
+      ecAcc(); sp({ xp: 4500 }); spClaim(SP_N + 1); out.re = [ecN('glowLegend')]; for (let i = 0; i < 3; i++) { profile = normProfile(JSON.parse(JSON.stringify(profile))); out.re.push(spReady()); spClaim(SP_N + 1); out.re.push(ecN('glowLegend')); }
+      ecAt('2027-01-13T00:00:01'); const p = spGet(); out.s7 = [p.s, p.xp, p.cl, sum()]; return out; })()`);
     ok(r.s5.join() === '5,0' && r.old === 0, `시즌 5 는 그대로 (${r.s5} · ${r.old})`);
     ok(r.s6.join() === '6,45,4,0,4,9', `시즌 6 은 45개 (${r.s6})`);
     ok(r.all.join() === '45,3,1,45', `모두 받기: 전설조각 45 · 원래 보상 그대로 (${r.all})`);
     ok(r.again.join() === '45,false', `두 번은 안 준다 (${r.again})`);
     ok(r.two === 0 && r.three === 4, `3단계에서 4개 (${r.two} · ${r.three})`);
-    ok(r.miss >= 1 && r.fix.join() === '45,0,45,0' && r.fixAll === 45, `옛 화면으로 먼저 받은 사람도 빠진 45개를 받는다 (${r.miss} · ${r.fix} · ${r.fixAll})`);
+    ok(r.re.join() === '45,0,45,0,45,0,45', `껐다 켜도 또 안 준다 (${r.re})`);
     ok(r.s7.join() === '7,0,0,45', `시즌 7 은 처음부터 (${r.s7})`);
     for (const [sz, q] of [['412x915', 'pt=1'], ['1280x720', '']]) { const o = await aiOpen({ size: sz, mob: sz[0] === '4', q }); try {
       const m = await o.js(`(async () => { ${PREP}; ecAt('2026-12-27T12:00:00'); ecAcc(); profile.sp = { s: 6, xp: 1000, cl: 2, bx: 0 }; u2Set({ sp: true }); await new Promise(f => setTimeout(f, 900)); const L = [...document.querySelectorAll('#u5SpTr .gx')].map(e => e.textContent.trim()); return { n: L.length, t: [...new Set(L)].join('/') }; })()`);
