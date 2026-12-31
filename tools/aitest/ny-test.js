@@ -1,4 +1,4 @@
-// 신년 이벤트 시험: node tools/aitest/ny-test.js <state|pc|ph|sm|rank> [사진 폴더]  (서로 독립 · 동시에 돌린다)
+// 신년 이벤트 시험: node tools/aitest/ny-test.js <state|rank|pc|ph|sm|tab> 또는 갈래마다 <pc-menu|pc-moon|pc-yut|pc-hit> [사진 폴더]  (서로 독립 · 동시에 돌린다)
 const { aiOpen } = require('./ai.js'); let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? '  ok  ' : '실패  ') + t); };
 const [kind = 'state', dir] = process.argv.slice(2);
 async function state(g) {
@@ -23,5 +23,5 @@ async function state(g) {
   ok(await g.js('__w0 === __wn()'), '겨울 이벤트 기록은 그대로');
 }
 (async () => {
-  const g = await aiOpen({ q: kind === 'state' ? 'ny=0' : 'ny=2' }); try { if (kind === 'state') await state(g); else await require('./ny-ui.js')(g, kind, dir, ok); ok(!g.errors.length, '오류 없음 ' + g.errors.slice(0, 3)); } catch (e) { ok(false, '멈춤 ' + (e.stack || e).toString().slice(0, 500)); } finally { g.close(); console.log(bad ? `실패 ${bad}` : '모두 통과 ' + kind); process.exit(bad ? 1 : 0); }
+  const g = await aiOpen(kind === 'state' ? { q: 'ny=0' } : { size: { pc: '1556x815', ph: '412x915', sm: '360x640', tab: '820x1180' }[kind.split('-')[0]] || '412x915', mob: !/^pc/.test(kind), q: 'ny=9' + (!/^pc/.test(kind) ? '&pt=1' : '') }); try { if (kind === 'state') await state(g); else await require('./ny-ui.js')(g, kind, dir, ok); ok(!g.errors.length, '오류 없음 ' + g.errors.slice(0, 3)); } catch (e) { ok(false, '멈춤 ' + (e.stack || e).toString().slice(0, 500)); } finally { g.close(); console.log(bad ? `실패 ${bad}` : '모두 통과 ' + kind); process.exit(bad ? 1 : 0); }
 })();

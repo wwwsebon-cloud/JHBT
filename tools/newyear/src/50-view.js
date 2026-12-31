@@ -1,0 +1,113 @@
+/* ── 신년 5. 창 #nyO: 첫 화면, 퀘스트, 상점 (시안 https://claude.ai/artifact/QNdiqmJVkabXCH82nUey2K) ──
+   무대는 폰 412 × 915 · PC 1280 × 720 을 통째로 줄여 맞춘다 (nyFit) · 배경 그림은 무대보다 넓다 (폰 좌우 160, 위아래 60 · PC 170, 90)
+   화면 하나 = NY_V[이름] = { bg 배경, html(pt), on(el) 그린 뒤, off() 떠날 때 } · 누르는 것은 data-ny="일:값" → NY_A[일](값, 요소) */
+const NYV = { on: false, v: 'home', el: null, pop: null, pt: true, k: 1, busy: 0, say: '', st: 0, tm: [] }, NY_V = {}, NY_A = {};
+const NYH = (() => {
+  const BR = '#36200f', RD = '#c02a20', P = n => (n[1] === ':' ? (n[0] === 'j' ? 'icons/ny/j/' : 'icons/u5/') + n.slice(2) : 'icons/ny/' + n) + '.webp';
+  let z = 1; const rnd = () => (z = z * 16807 % 2147483647) / 2147483647, u = (a, b) => (a + rnd() * (b - a)).toFixed(1);
+  const i = (n, x, y, w, ex = '', al = '') => `<img src="${P(n)}" alt="${al}" draggable="false" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;${ex}">`;
+  const f = (n, x, y, w, h, ex = '', al = '') => `<img src="${P(n)}" alt="${al}" draggable="false" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;object-fit:contain;object-position:50% 100%;${ex}">`;
+  const ic = (n, w, ex = '') => `<img src="${P(n)}" alt="" draggable="false" style="width:${w}px;height:${w}px;object-fit:contain;flex:none;${ex}">`;
+  const a = (x, y, b, ex = '') => `<div class="ny-a" style="position:absolute;left:${x}px;top:${y}px;${ex}">${b}</div>`;
+  const t = (s, sz, c = BR, ex = '') => `<span class="ny-t" style="font-size:${sz}px;color:${c};${ex}">${s}</span>`;
+  const o = (s, sz, c = '#fff', ol = BR, w = 0, ex = '') => `<span class="ny-t" style="font-size:${sz}px;color:${c};-webkit-text-stroke:${w || Math.max(4, Math.round(sz * .22))}px ${ol};paint-order:stroke fill;${ex}">${s}</span>`;
+  /* 기운 종이 한 장: 모서리가 조금씩 다르다 (자리마다 늘 같은 모양) */
+  const s = (x, y, w, h, b = '', q = {}) => { z = Math.abs(Math.round(x * 31 + y * 17 + w)) % 9999 + 7; const e = () => u(0, 2.2), pc = (k, v) => `calc(${k}% - ${v}px)`, tag = q.act ? 'button' : 'div';
+    const pl = `${e()}px ${e()}px,50% ${e()}px,${pc(100, e())} ${e()}px,${pc(100, e())} 50%,${pc(100, e())} ${pc(100, e())},45% ${pc(100, e())},${e()}px ${pc(100, e())},${e()}px 40%`;
+    return `<${tag} ${q.act ? `type="button" data-ny="${q.act}"` : ''} ${q.at || ''} class="ny-s ${q.cls || ''}" style="${q.flow ? 'position:relative;' : `position:absolute;left:${x}px;top:${y}px;`}width:${w}px;${h ? `height:${h}px;` : ''}transform:rotate(${q.r || 0}deg);${q.ex || ''}"><span class="p" style="background:${q.c || '#fbf3dc'};clip-path:polygon(${pl})"></span><span class="b">${b}</span>${q.tape ? `<span class="tp" style="left:${w / 2 - 22}px"></span>` : ''}</${tag}>`; };
+  const b = (s0, x, y, w, h, act, q = {}) => `<button type="button" class="ny-b ${q.k || 'y'}${q.off ? ' off' : ''}" data-ny="${act}" ${q.off ? 'aria-disabled="true"' : ''} ${q.at || ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${q.ex || ''}">${o(s0, q.sz || 22, '#fff', q.off ? '#5a5148' : BR)}${q.sub || ''}</button>`;
+  const hit = (act, al, x, y, w, h, ex = '') => `<button type="button" class="ny-h" data-ny="${act}" aria-label="${al}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${ex}"></button>`;
+  const ring = (cx, cy, rx, ry, w = 5, sd = 1, c = '#d0281e') => { z = sd * 77 + 5; const L = []; for (let n = 0; n < 27; n++) { const q = -1.9 + n * 2 * Math.PI / 23, k = 1 + (rnd() * .07 - .035) - n / 27 * .05; L.push([cx + Math.cos(q) * rx * k, cy + Math.sin(q) * ry * k]); } return `<path d="M${L[0].map(v => v.toFixed(1)).join(' ')}${L.slice(1, 26).map((p, n) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${((p[0] + L[n + 2][0]) / 2).toFixed(1)} ${((p[1] + L[n + 2][1]) / 2).toFixed(1)}`).join('')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" pathLength="100" class="rg"/>`; };
+  const svg = (s0, w, h, ex = '') => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;pointer-events:none;overflow:visible;${ex}" aria-hidden="true">${s0}</svg>`;
+  const chk = (w = 26, c = '#d0281e', ex = 'flex:none') => `<svg width="${w}" height="${w}" viewBox="0 0 26 26" style="${ex}" aria-hidden="true"><path d="M3 13Q8 17 10 22Q14 9 24 3" fill="none" stroke="${c}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const dot = (x, y) => `<i class="ny-d" style="left:${x}px;top:${y}px"></i>`;
+  const n = v => Math.round(v).toLocaleString('en-US'), m = d => (d / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'm', km = d => Math.floor(d / 10).toLocaleString('en-US') + 'm';
+  /* 위 줄: 뒤로, 제목, 세뱃돈 */
+  const back = (act = 'back', s0 = '뒤로', X = 26) => (NYV.pt ? b(s0, 14, 14, 76, 44, act, { k: 'w', sz: 18 }) : b(s0, X, 22, 100, 52, act, { k: 'w', sz: 22 }));
+  const head = (s0, y) => (NYV.pt ? a(0, y == null ? 17 : y, o(s0, 26), 'width:412px;text-align:center') : a(0, y == null ? 20 : y, o(s0, 36), 'width:1280px;text-align:center'));
+  const money = () => { const q = o(n(ny().n), NYV.pt ? 21 : 26); return `<div class="ny-m" style="${NYV.pt ? 'right:14px;top:14px;height:44px' : 'right:30px;top:20px;height:52px'}">${ic('env', NYV.pt ? 36 : 44, 'transform:rotate(-8deg)')}${q}</div>`; };
+  return { BR, RD, P, i, f, ic, a, t, o, s, b, hit, ring, svg, chk, dot, n, m, km, back, head, money };
+})();
+const nyMoon = (x, y, w, ex = '') => NYH.i('m' + (clamp(nyD(), 0, NY.days - 1) + 1), x, y, w, ex); /* 오늘의 달 (그림 360 안에 반지름 110) */
+function nyFit() {
+  const el = NYV.el; if (!el || el.hidden) return; const pt = ptOn(), W = pt ? 412 : 1280, H = pt ? 915 : 720, c = getComputedStyle(el.querySelector('.ny-pr')), sa = pt ? parseFloat(c.paddingTop) || 0 : 0, sb = pt ? parseFloat(c.paddingBottom) || 0 : 0, h = innerHeight - sa - sb, k = Math.min(innerWidth / W, h / H);
+  if (NYV.pt !== pt) { NYV.pt = pt; NYV.k = k; return nyRender(); } NYV.k = k; const x = (innerWidth - W * k) / 2, y = sa + (h - H * k) / 2, r = el.querySelector('.ny-st'); r.style.cssText = `width:${W}px;height:${H}px;transform:translate(${x}px,${y}px) scale(${k})`; Object.assign(NYV, { x, y, L: -x / k, T: -y / k, R: (innerWidth - x) / k, B: (innerHeight - y) / k }); /* L T R B = 화면 가장자리의 무대 좌표 */
+  const V = NY_V[NYV.v]; if (V && V.fit) V.fit(r);
+}
+function nyMake() {
+  let el = $('nyO'); if (el) return el; el = document.createElement('div'); el.id = 'nyO'; el.hidden = true; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', NY.n); el.innerHTML = '<div class="ny-pr"></div><div class="ny-st"></div><div class="ny-fl"></div>'; document.body.appendChild(el);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-ny]'); if (!b || NYV.busy > performance.now() || b.getAttribute('aria-disabled') === 'true') return; const [a, x] = b.dataset.ny.split(':'); if (NY_A[a]) NY_A[a](x, b); });
+  el.addEventListener('keydown', e => { if (e.key !== 'Escape') return; e.stopPropagation(); if (NYV.pop) { NYV.pop = null; return nyRender(); } const b = el.querySelector('[data-ny="back"]'); if (b) b.click(); else if (el.querySelector('[data-ny="close"]')) nyClose(); });
+  addEventListener('resize', () => { if (NYV.on) nyFit(); }); return el;
+}
+function nyRender() { /* 지금 화면을 다시 그린다 (스크롤은 그대로) */
+  const el = NYV.el, V = NY_V[NYV.v]; if (!NYV.on || !el || !V) return; const r = el.querySelector('.ny-st'), T = [...r.querySelectorAll('.ny-l')].map(x => x.scrollTop); el.dataset.v = NYV.v; el.classList.toggle('nypc', !NYV.pt);
+  r.innerHTML = `<img class="ny-bg" src="${NYH.P(NYV.pt ? V.bg + '-ph' : (V.bp || V.bg) + '-pc')}" alt="" draggable="false">${V.html(NYV.pt)}${NYV.pop ? `<div class="ny-pp" data-ny="popx">${NYV.pop()}</div>` : ''}`; r.querySelectorAll('.ny-l').forEach((x, i) => { x.scrollTop = T[i] || 0; });
+  nyFit(); if (V.on) V.on(r); nyLeftT(); ptBarGo(500);
+}
+function nyShow(v, now) { /* 어두워졌다가 다음 장면 */
+  if (!NYV.on || !NY_V[v]) return; const go = () => { const V = NY_V[NYV.v]; if (V && V.off) V.off(); NYV.pop = null; NYV.v = v; NYV.el.querySelector('.ny-st').classList.remove('sc'); nyRender(); }, fl = NYV.el.querySelector('.ny-fl'); if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+  NYV.busy = performance.now() + 200; fl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, fill: 'forwards' }); setTimeout(() => { if (NYV.on) go(); fl.getAnimations().forEach(a => a.cancel()); fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 230 }); }, 180);
+}
+function nyPre() { const p = ptOn() ? '-ph' : '-pc'; (nyPre[p] = nyPre[p] || ['hub' + p, 'hill' + p, 'yut' + p, 'quest' + p, 'shop' + p, 'hall' + p, 'dash' + p, 'env', 's0', 's1', 'sb', 'tok0', 'tok1', 'cu1', 'mini', 'ramp', 'pine', 'j:biker'].concat(YT_ID.map(k => 'j:' + k)).map(n => { const i = new Image(); i.src = NYH.P(n); return i; })); }
+function nyEnter(v) {
+  if (NYV.on || TUT.on || (S && S.phase && S.phase !== 'idle')) return; if (!runeOpen()) return u2Toast(`계정 랭크 ${rkOpen()} 부터 열립니다`); if (!nyOpen()) return u2Toast('진행 중인 이벤트가 없습니다'); ny(); nyTick(); nyPre(); const el = NYV.el = nyMake(); Object.assign(NYV, { on: true, pop: null, busy: 0, v: v || 'home', pt: ptOn(), f0: document.activeElement }); el.hidden = false; nyRender(); el.focus({ preventScroll: true }); el.querySelector('.ny-fl').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320 });
+}
+function nyClose() { const V = NY_V[NYV.v]; if (V && V.off) V.off(); NYV.on = false; NYV.pop = null; NYV.tq = []; if (NYV.el) { NYV.el.hidden = true; NYV.el.querySelector('.ny-st').innerHTML = ''; } ptBarGo(500); u2Render(); if (NYV.f0 && NYV.f0.isConnected && NYV.f0.focus) NYV.f0.focus({ preventScroll: true }); }
+const nyTil = () => { const s = Math.max(0, Math.floor(((stDay() + 1) * ST_DAY - ST_KST - tNow()) / 1000)), p = v => String(v).padStart(2, '0'); return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
+function nyLeftT() { if (!NYV.el) return; const put = (q, t) => NYV.el.querySelectorAll(q).forEach(e => { if (e.textContent !== t) e.textContent = t; }); put('.ny-til', nyTil()); put('.ny-left', nyLeft()); }
+setInterval(() => { if (!NYV.on || document.hidden) return; const d = nyD(); if (NYV.d !== d) { const f = NYV.d != null; NYV.d = d; if (f && !nyOpen()) return nyClose(); if (f && NYV.v !== 'moon' && NYV.v !== 'yut') { ny(); return nyRender(); } } nyLeftT(); if (NYV.tq && NYV.tq.length && NYV.v !== 'fly' && !(NYV.v === 'yut' && YV.play)) nySay(NYV.tq.shift()); }, 500);
+Object.assign(NY_A, { back: () => { if (NYV.v === 'home') nyClose(); else nyShow('home'); }, close: nyClose, go: v => { if ((v === 'moon' || v === 'deck' || v === 'yut') && !(nyLive() && NY[v === 'moon' ? 'moon' : 'yut'])) return u2Toast(nyLive() ? '점검하는 중입니다' : '놀이는 끝났습니다. 상점만 열려 있습니다'); nyShow(v === 'yut' ? nyYutV() : v); }, popx: (x, b) => { if (b.classList.contains('ny-pp')) { NYV.pop = null; nyRender(); } }, pno: () => { NYV.pop = null; nyRender(); }, nop: () => {} });
+const nyYutV = () => { const e = ny(); return e.pk ? 'win' : e.yg && e.yg.w < 0 ? 'yut' : 'deck'; };
+/* ── 첫 화면 ── */
+const nyFig = (n, cx, by, w, team, ex = '', cls = '') => `<div class="ny-p ${team} ${cls}" style="left:${cx - w / 2}px;top:${by - w * .98}px;width:${w}px;height:${w}px;${ex}"><i></i>${NYH.f('j:' + n, 0, 0, w, w)}</div>`;
+NY_V.home = { bg: 'hub', html(pt) {
+  const h = NYH, e = ny(), lv = nyLive(), dq = NY_BOX.some((b, i) => !e.box[i] && e.bok >= b[0]), dm = lv && NY.moon && e.go > 0 || NY_MILE.some((b, i) => !e.mm[i] && e.md >= b[0]), dy = lv && NY.yut && (e.yut > 0 || !!e.pk), wd = '#fff3d6', w = x => `width:${x}px;text-align:center;`;
+  if (pt) return nyMoon(196, 54, 208) + h.back() + h.head(NY.n) + h.a(0, 50, `<span class="ny-left">${nyLeft()}</span>`, 'width:412px;text-align:center;font-size:16px;color:#cfe0ff') + h.money()
+    + h.i('j:biker', 196, 350, 92, 'transform:rotate(-19deg) scaleX(-1)') + h.a(8, 357, h.t('달 갈꺼니까~', 21, wd), w(132) + 'transform:rotate(-3deg)') + h.i('mini', 146, 562, 126)
+    + nyFig('fire', 132, 640, 58, 'a') + nyFig('shield', 138, 694, 54, 'a') + nyFig('reaper', 296, 640, 58, 'e') + nyFig('coin', 300, 692, 56, 'e') + nyFig('train', 246, 682, 44, 'e') + h.a(262, 515, h.t('지후 윷놀이', 20, wd), w(136) + 'transform:rotate(2deg)')
+    + h.f('j:spy', 58, 776, 82, 66, 'clip-path:inset(0 0 4px 0)') + h.i('u:tklr', 30, 802, 34) + h.i('u:gpile', 134, 804, 34) + h.a(6, 846, h.t('세뱃돈 상점', 21, wd), w(188)) + h.i('u:bxh', 316, 764, 58) + h.a(310, 824, h.t('퀘스트', 22, wd), w(72))
+    + h.hit('go:moon', '달 갈꺼니까', 0, 90, 412, 352) + h.hit('go:yut', '지후 윷놀이', 86, 500, 326, 208) + h.hit('go:shop', '세뱃돈 상점', 0, 724, 204, 166) + h.hit('go:quest', '퀘스트', 212, 720, 200, 170) + (dm ? h.dot(130, 344) : '') + (dy ? h.dot(390, 500) : '') + (dq ? h.dot(386, 750) : '');
+  return nyMoon(780, -14, 330) + h.back() + h.a(150, 24, h.o(NY.n, 38)) + h.a(352, 36, `<span class="ny-left">${nyLeft()}</span>`, 'font-size:20px;color:#cfe0ff') + h.money()
+    + h.i('j:biker', 420, 262, 150, 'transform:rotate(-19deg) scaleX(-1)') + h.a(66, 311, h.t('달 갈꺼니까~', 31, wd), w(196) + 'transform:rotate(-3deg)') + h.i('mini', 610, 484, 190)
+    + nyFig('fire', 580, 580, 82, 'a') + nyFig('shield', 604, 668, 80, 'a') + nyFig('reaper', 838, 574, 84, 'e') + nyFig('coin', 844, 664, 82, 'e') + nyFig('train', 756, 650, 66, 'e') + h.a(742, 433, h.t('지후 윷놀이', 27, wd), w(170) + 'transform:rotate(2deg)')
+    + h.f('j:spy', 172, 558, 114, 92, 'clip-path:inset(0 0 4px 0)') + h.i('u:tklr', 132, 594, 48) + h.i('u:gpile', 278, 596, 48) + h.a(97, 655, h.t('세뱃돈 상점', 30, wd), w(267)) + h.i('u:bxh', 1106, 544, 80) + h.a(1096, 628, h.t('퀘스트', 30, wd), w(100))
+    + h.hit('go:moon', '달 갈꺼니까', 40, 90, 1100, 300) + h.hit('go:yut', '지후 윷놀이', 490, 416, 440, 270) + h.hit('go:shop', '세뱃돈 상점', 76, 486, 308, 224) + h.hit('go:quest', '퀘스트', 960, 480, 276, 226) + (dm ? h.dot(250, 292) : '') + (dy ? h.dot(902, 418) : '') + (dq ? h.dot(1206, 516) : '');
+} };
+/* ── 퀘스트와 상자 ── */
+function nyRw(r) { /* 보상 한 줄씩: [그림, 이름, 개수] */
+  const L = [], it = k => { const n = ITEMS[k].name.replace(/ \(.*\)/, ''), m = U5_NMI.find(x => x[0].test(n)); return ['u:' + (m ? m[1] === 'puzzle' ? 'p10' : m[1] : 'bgo'), n]; }; if (r.sb) L.push(['env', '세뱃돈', r.sb]); if (r.dia) L.push(['u:gem', '다이아', r.dia]); if (r.gold) L.push(['u:gpile', '골드', r.gold]); if (r.keys) L.push(['u:keybox', '열쇠', r.keys]); if (r.pz) L.push(['puz', '퍼즐 조각', r.pz]);
+  Object.entries(r.items || {}).forEach(([k, n]) => L.push([...it(k), n])); (r.slot || []).forEach(k => L.push([k === 'frShop' ? 'bun1' : 'bun0', NY_SLN[k], 1])); if (r.title) L.push(['u:trophy', `칭호 ${TITLE[r.title].n}`, 1]); return L;
+}
+const nyRwPop = (t, r, st, act) => () => { const h = NYH, L = nyRw(r), H = 74 + L.length * 52 + (act ? 78 : 8), pt = NYV.pt, x = pt ? 46 : 480, y = (pt ? 915 : 720) / 2 - H / 2;
+  return h.s(x, y, 320, H, `<span class="ny-pc" style="padding:20px 24px 0">${h.t(t, 25)}<small>${st || ''}</small></span>${L.map(q => `<span class="ny-pr2">${h.ic(q[0], 40)}<span>${q[1]}</span>${h.t(h.n(q[2]), 23, h.RD)}</span>`).join('')}`, { r: -1, tape: true, at: 'data-ny="nop"' }) + (act ? h.b(act[0], x + 60, y + H - 66, 200, 54, act[1], { sz: 23 }) : ''); };
+function nyQRows(e, L, big) { const h = NYH; return L.map(([t, d, now, pay]) => `<div class="ny-q${d ? ' nyd' : ''}"><span class="tt">${t}</span>${d ? h.chk(28) : `<span class="nw">${now}</span>${pay}`}</div>`).join(''); }
+NY_V.quest = { bg: 'quest', html(pt) {
+  const h = NYH, e = ny(), nb = NY_BOX.findIndex((b, i) => !e.box[i]);
+  const box = NY_BOX.map(([p], i) => { const got = !!e.box[i], can = !got && e.bok >= p, w = (i === 6 ? 88 : 68) * (pt ? 1 : 1.42), x = pt ? (i < 4 ? 28 + i * 94 : 70 + (i - 4) * 104 - (i === 6 ? 10 : 0)) : 96 + i * 162 - (i === 6 ? 14 : 0), y = pt ? (i < 4 ? 152 : 264) : 208, n = 'u:' + (i < 3 ? 'bxl' : i < 5 ? 'bxm' : 'bxh'), tw = pt ? 46 : 66;
+    return `<span class="ny-sd" style="left:${x + 4}px;top:${y - 7}px;width:${w - 8}px"></span><span class="ny-bx${can ? ' can' : got ? ' got' : ''}" style="left:${x}px;top:${y - w + 2}px;width:${w}px;height:${w}px">${h.f(n, 0, 0, w, w)}${got ? h.chk(w * .48, '#fff3d6', 'position:absolute;left:26%;top:34%') : ''}</span>` + h.s(x + w / 2 - tw / 2, y + 3, tw, pt ? 22 : 30, `<span class="ny-c" style="font-size:${pt ? 16 : 22}px;line-height:${pt ? 22 : 30}px;color:${can ? h.RD : h.BR}">${p}</span>`, { r: (i * 7 % 5) - 2, c: can ? '#ffd35a' : '#fbf3dc' }) + h.hit('box:' + i, `복 ${p} 상자${can ? ' 열기' : got ? ' 받음' : ''}`, x - 8, y - w - 4, w + 16, w + (pt ? 32 : 40)); }).join('');
+  const pay = (y, b) => `<span class="ny-pay">${h.t('복' + b, 17, '#a8620a')}${y ? `<img src="${h.P('s1')}" alt="윷" style="height:30px;transform:rotate(30deg);margin:0 2px 0 8px">${h.t(y, 20)}` : ''}</span>`;
+  const day = NY_Q.map(([k, need, y, t], i) => [t, !!e.qg[i], need > 1 ? `${Math.min(need, e.q[k] | 0)} / ${need}` : '', pay(y, 10)]), ch = NY_CH.map(([k, need, t], i) => { const v = Math.min(need, nat(e.ch[k])), q = k === 'far' || k === 'sum'; return [t, !!e.chg[i], q ? `${h.n(v / 10)} / ${h.n(need / 10)}` : need > 1 ? `${v} / ${need}` : '', pay(0, 20)]; }).sort((a, b) => a[1] - b[1]);
+  const P1 = q => h.s(0, 0, q.w, 0, `<div class="ny-ph"><span>${h.t('오늘 할 일', 25)}</span><small class="ny-til">${nyTil()}</small></div>${nyLive() ? nyQRows(e, day) : '<div class="ny-q"><span class="tt">퀘스트는 끝났습니다</span></div>'}<div style="height:14px"></div>`, { flow: true, r: q.r, tape: true, ex: q.ex }), P2 = q => h.s(1, 9, q.w, 0, `<div class="ny-ph">${h.t('도전', 25)}</div>${nyQRows(e, ch)}<div style="height:14px"></div>`, { flow: true, r: q.r, c: '#f3e6c4', tape: true, ex: q.ex });
+  const bok = pt ? h.a(262, 20, h.o('복 ' + e.bok, 23, '#ffd84a'), 'width:136px;text-align:right') : h.a(1000, 24, h.o('복 ' + e.bok, 34, '#ffd84a'), 'width:250px;text-align:right');
+  return h.back() + h.head('퀘스트') + bok + box + (pt ? `<div class="ny-l" style="left:0;top:292px;width:412px;height:623px"><div style="padding:16px 0 40px">${P1({ w: 356, r: -.8, ex: 'margin:0 auto 26px;' })}${P2({ w: 340, r: 1, ex: 'margin:0 auto;' })}</div></div>` : `<div style="position:absolute;left:78px;top:286px">${P1({ w: 540, r: -.8 })}</div><div class="ny-l" style="left:648px;top:262px;width:580px;height:458px"><div style="padding:24px 20px 40px">${P2({ w: 530, r: .6 })}</div></div>`);
+} };
+NY_A.box = i => { const e = ny(), b = NY_BOX[i]; if (!e.box[i] && e.bok >= b[0]) { if (nyBox(+i)) sfx('gacha_legend'); return nyRender(); } NYV.pop = nyRwPop(`복 ${b[0]} 상자`, b[1], e.box[i] ? '받음' : `복 ${b[0] - e.bok} 모자람`); nyRender(); };
+/* ── 세뱃돈 상점 ── */
+const NY_GD = { skin: ['bun0', '한정 스킨'], frame: ['bun1', '한정 테두리'], lr: ['u:tklr', '전설 모집권'], pz: ['puz', '퍼즐 조각 100'], pick: ['u:pick', '곡괭이'], dia: ['u:gem', '다이아 30'], gold: ['u:gpile', '골드 5,000'], horse: ['j:lament', '말 하나'] };
+NY_V.shop = { bg: 'shop', html(pt) {
+  const h = NYH, e = ny(), left = YT_ID.filter(id => !e.own.includes(id));
+  const goods = (id, cx, y, w) => { const o = NY_SHOP.find(q => q.id === id), [p, n] = NY_GD[id], c = o ? o.c : NY.horse, lim = o ? o.lim : left.length, bt = o ? e.sh[id] | 0 : 0, out = o ? bt >= lim : !left.length, wait = !!o && nyWait(o), tw = pt ? 114 : 176, pic = id === 'horse' && left.length ? 'j:' + left[0] : p, fs = pt ? 16 : 21;
+    return `<span class="ny-sd" style="left:${cx - w * .42}px;top:${y - 6}px;width:${w * .84}px"></span>` + h.f(pic, cx - w / 2, y - w + 3, w, w, out ? 'filter:brightness(.5) saturate(.4)' : '')
+      + h.s(cx - tw / 2, y + 7, tw, pt ? 47 : 70, `<span class="ny-c" style="font-size:${fs}px;line-height:${pt ? 23 : 32}px;padding-top:${pt ? 3 : 5}px">${n}</span><span class="ny-c ny-r" style="height:${pt ? 18 : 28}px">${out ? h.t('품절', pt ? 18 : 24, '#8a7550') : wait ? h.t('준비 중', pt ? 17 : 23, '#8a7550') : h.ic('env', pt ? 19 : 28) + h.t(h.n(c), pt ? 19 : 25, h.RD)}</span>`, { r: (cx * 7 % 5 - 2) * .7 }) + h.hit('buy:' + id, `${n} 세뱃돈 ${c}`, cx - tw / 2, y - w, tw, w + (pt ? 56 : 80)); };
+  if (pt) return h.back() + h.a(100, 122, h.o('세뱃돈 상점', 30, '#fff3d6'), 'width:212px;text-align:center') + h.money() + goods('skin', 112, 342, 140) + goods('frame', 300, 342, 140) + goods('lr', 76, 496, 78) + goods('pz', 206, 496, 78) + goods('dia', 336, 496, 78) + goods('gold', 76, 642, 76) + goods('pick', 206, 642, 76) + goods('horse', 336, 642, 84)
+    + h.f('j:coin', 30, 716, 148, 138, 'clip-path:inset(0 0 6px 0)') + h.s(196, 744, 186, 72, `<span style="display:block;padding:13px 0 0 16px;font-size:18px;line-height:24px">1월 18일 폐점<br>외상 안 받음</span>`, { r: 2, tape: true });
+  return h.back() + h.a(0, 118, h.o('세뱃돈 상점', 40, '#fff3d6'), 'width:1280px;text-align:center') + h.money() + goods('skin', 150, 358, 176) + goods('frame', 376, 358, 176) + goods('lr', 602, 358, 128) + goods('horse', 828, 358, 136) + goods('pz', 150, 572, 116) + goods('dia', 376, 572, 116) + goods('gold', 602, 572, 116) + goods('pick', 828, 572, 116)
+    + h.f('j:coin', 1010, 386, 236, 226, 'clip-path:inset(0 0 8px 0)') + h.s(1000, 632, 230, 78, `<span style="display:block;padding:12px 0 0 22px;font-size:21px;line-height:27px">1월 18일 폐점<br>외상 안 받음</span>`, { r: 1.4 });
+} };
+NY_A.buy = id => { const e = ny(), o = NY_SHOP.find(q => q.id === id), h = NYH; if (id === 'horse') { if (!YT_ID.some(k => !e.own.includes(k))) return u2Toast('말을 모두 모았습니다'); NYV.pop = nyHorsePop; return nyRender(); } if (!o) return; if ((e.sh[id] | 0) >= o.lim) return u2Toast('모두 샀습니다'); if (nyWait(o)) return u2Toast('준비 중입니다');
+  NYV.pop = nyRwPop(o.t, o.rw, `${o.lim - (e.sh[id] | 0)}개 남음`, [`${h.n(o.c)}에 사기`, 'buyok:' + id]); nyRender(); };
+NY_A.buyok = id => { const e = ny(), n = e.n, r = nyBuy(id); if (r) sfx('buy'); const o = NY_SHOP.find(q => q.id === id); if (!r) return; if (!o || (e.sh[id] | 0) >= o.lim || e.n < o.c || n === e.n) NYV.pop = null; nyRender(); };
+function nyHorsePop() { const h = NYH, e = ny(), L = YT_ID.filter(k => !e.own.includes(k)), pt = NYV.pt, W = pt ? 372 : 760, H = pt ? 640 : 560, x = ((pt ? 412 : 1280) - W) / 2, y = ((pt ? 915 : 720) - H) / 2, q = NYV.hs && L.includes(NYV.hs) ? NYV.hs : '';
+  return h.s(x, y, W, H, `<span class="ny-pc" style="padding:20px 24px 6px">${h.t('데려올 말 하나', 25)}</span><div class="ny-l ny-hg" style="left:10px;top:62px;width:${W - 20}px;height:${H - 208}px">${L.map(k => `<button type="button" class="${k === q ? 'on' : ''}" data-ny="hs:${k}">${h.ic('j:' + k, 62)}<span>${YT_NM(k)}</span></button>`).join('')}</div><span class="ny-ht" style="top:${H - 138}px">${q ? YT_TX[q] : ''}</span>`, { r: -.6, tape: true, at: 'data-ny="nop"' }) + h.b(`${NY.horse}에 데려오기`, x + W / 2 - 130, y + H - 76, 260, 56, 'buyok:' + q, { sz: 23, off: !q }); }
+NY_A.hs = id => { NYV.hs = id; nyRender(); };

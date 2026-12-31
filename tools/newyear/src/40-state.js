@@ -22,7 +22,7 @@ function nyCheck(e) { /* 이룬 퀘스트와 도전은 그 자리에서 들어�
   const T = []; NY_Q.forEach(([k, need, y, t], i) => { if (e.qg[i] || (e.q[k] | 0) < need) return; e.qg[i] = 1; e.yut += y; e.bok += 10; T.push([t, y, 10]); }); NY_CH.forEach(([k, need, t], i) => { if (e.chg[i] || nat(e.ch[k]) < need) return; e.chg[i] = 1; e.bok += 20; T.push([t, 0, 20]); });
   for (const [t, y, b] of T) if (t !== '접속하기' && runeOpen()) setTimeout(() => nySay(`${t} / ${y ? `윷 ${y}, ` : ''}복 ${b}`), 900); return T.length;
 }
-function nySay(t) { try { if (S.phase === 'idle') u2Toast(t); else banner(t); } catch (er) {} }
+function nySay(t) { try { if (NYV.on) return void (NYV.tq = NYV.tq || []).push(t); /* 창이 연출이 없을 때 하나씩 보여 준다 */ if (S.phase === 'idle') u2Toast(t); else banner(t); } catch (er) {} }
 function nyEv(type, n = 1, max) { if (type === 'login' || S.replay || !nyLive()) return; const e = ny(), q = NY_Q.find(x => x[0] === type); if (!q) return; e.q[type] = max ? Math.max(e.q[type] | 0, n) : (e.q[type] | 0) + n; nyCheck(e); }
 function nyCh(e, k, n, max) { e.ch[k] = max ? Math.max(nat(e.ch[k]), n) : nat(e.ch[k]) + n; }
 function nyMatch(g, wave) { if (!g || !nyLive() || S.replay || S.quit || TUT.on || (wave != null && !(wave > 0))) return; if (g !== 'normal') nyEv('other'); }
@@ -34,7 +34,7 @@ function nyGive(r) {
   (r.slot || []).forEach(k => { const ok = nySlot(k); if (!ok) e.owe.push(k); if (ok && k.startsWith('skin')) setTimeout(() => skinReveal(NY_SLOT[k], true), 700); g.T.push(['🎁', NY_SLN[k] + (ok ? '' : ' (준비되면 지급)')]); }); if (r.title) { titleGive(r.title); g.T.push(['🏷', `칭호 「${TITLE[r.title].n}」`]); } return g;
 }
 const nyNo = () => { if (needOnline('🌐 신년 이벤트는 온라인 연결이 필요합니다')) return true; if (!dayReady()) { stSync(); u2Toast('서버 시간을 확인하는 중입니다'); return true; } return false; };
-function nyDone(g) { evDone(g, g.res.length ? 'late' : undefined); return g; }
+function nyDone(g) { evDone(g, u5GOk() ? false : g.res.length ? 'late' : undefined); return g; } /* 획득 연출이 있으면 알림은 띄우지 않는다 */
 function nyBox(i) { const b = NY_BOX[i]; if (nyNo() || !b || !nyOpen()) return null; const e = ny(); if (e.box[i] || e.bok < b[0]) return null; e.box[i] = 1; alWhy(`신년 상자 ${i + 1}`); return nyDone(nyGive(b[1])); }
 function nyMile(i) { const b = NY_MILE[i]; if (nyNo() || !b || !nyOpen()) return null; const e = ny(); if (e.mm[i] || e.md < b[0]) return null; e.mm[i] = 1; alWhy(`달 거리 보상 ${b[0] / 10}m`); return nyDone(nyGive(b[1])); }
 const nyWait = o => (o.rw.slot || []).some(k => !NY_SLOT[k]);
