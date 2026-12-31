@@ -1,0 +1,13 @@
+// 신년 시뮬 · node tools/newyear/sim.js yut <판수> [둘째 수 비율] [시드] · moon <횟수>
+Object.assign(global, require('./src/10-yut.js')); const M = require('./src/30-moon.js'), B = require('./src/20-yutbot.js'); Object.assign(global, B); const [mode, n0, a2, a3] = process.argv.slice(2), N = +n0 || 1000;
+const mid = a => a.slice().sort((x, y) => x - y), pc = (a, q) => mid(a)[Math.min(a.length - 1, Math.floor(a.length * q))], r2 = x => Math.round(x * 100) / 100;
+if (mode === 'yut') {
+  const slip = a2 === undefined ? B.YT_SLIP : +a2, r = M.moRnd(+a3 || 1), bot = (g, sl) => { const m = ytMoves(g); if (!m.length) return null; const R = m.map(x => [ytScore(g, x), x]).sort((x, y) => y[0] - x[0]); return R.length > 1 && R[0][0] < 1e6 && r() < sl ? R[1][1] : R[0][1]; };
+  let win = 0, fw = 0; const thr = [], per = {}; YT_ID.forEach(i => per[i] = [0, 0]); const st = { hit: 0, goal: 0 };
+  for (let i = 0; i < N; i++) { const A = ytDeck(r), E = ytDeck(r), g = ytNew(A, E, i % 2); let t = 0, z = 0; while (g.w < 0 && z++ < 600) { let paid = 1; if (g.s === 0) t++; for (;;) { while (g.q > 0) ytPut(g, ytThrow(r)); const m = bot(g, g.s ? slip : .08); if (!m) break; const ev = ytDo(g, m); for (const e of ev) if (st[e.t] !== undefined) st[e.t]++; if (g.w >= 0) break; } if (g.w < 0) ytEnd(g); } if (g.w === 0) win++; if (g.w === i % 2) fw++; thr.push(t); A.forEach(x => { per[x][0]++; per[x][1] += g.w === 0; }); E.forEach(x => { per[x][0]++; per[x][1] += g.w === 1; }); }
+  /* 말마다: 그 말이 든 편의 승률 (편 유불리를 뺀 것 = 양쪽 평균) */
+  console.log(JSON.stringify({ N, slip, win: r2(win / N * 100), first: r2(fw / N * 100), yut: [pc(thr, .1), pc(thr, .5), pc(thr, .9)], avg: r2(thr.reduce((a, b) => a + b, 0) / N), hits: r2(st.hit / N), per: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, r2(v[1] / v[0] * 100 - 50)]).sort((a, b) => b[1] - a[1])) }));
+} else {
+  const r = M.moRnd(5), D = [], boom = []; const fly = th => { const f = M.moNew(Math.floor(r() * 4294967296)); let t = 0; while (t < f.T && M.moNeedle(f, t) < th) t += 8; t += (r() * 2 - 1) * 120; return t >= f.T ? (boom.push(1), f.b0) : M.moBoost(f, Math.max(0, t)); };
+  for (const th of [.6, .75, .85, .92, .96]) { const a = []; boom.length = 0; for (let i = 0; i < N; i++) a.push(fly(th)); const days = []; for (let i = 0; i + 45 <= N; i += 45) { let s = 0, d = 0; while (d < 45 && s < 80000) s += a[i + d++]; days.push(s >= 80000 ? Math.ceil(d / 3) : 99); } console.log('바늘', th, '평균 m', r2(a.reduce((x, y) => x + y, 0) / N / 10), '중앙', pc(a, .5) / 10, '90%', pc(a, .9) / 10, '최고', pc(a, 1) / 10, '폭발 %', r2(boom.length / N * 100), '8,000m 도착일', pc(days, .1), pc(days, .5), pc(days, .9), '세뱃돈', r2(a.reduce((x, y) => x + M.moPay(y), 0) / N)); }
+}
