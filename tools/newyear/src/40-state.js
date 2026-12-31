@@ -1,11 +1,11 @@
 /* ── 신년 4. 기간 · 상태 · 퀘스트 · 상자 · 상점 · 보상 (설계 docs/superpowers/specs/2026-12-31-newyear-event-design.md) ──
-   상태 profile.ny { s 이벤트 · day 오늘 · n 세뱃돈 · bok 복 · yut 윷 · go 출발권 · q / qg 오늘 퀘스트 · ch / chg 도전 · box 상자 · sh 상점 · own 가진 말 · deck 장착 · yg 윷판 · pk 고를 말 · yw / yl 승패 · md 쌓은 거리 · mb 최고 거리 · mm 누적 보상 · fl 날고 있는 차 · owe 나중에 줄 것 · end 정산 }
+   상태 profile.ny { s 이벤트 · day 오늘 · n 세뱃돈 · bok 복주머니 · yut 윷 · go 출발권 · q / qg 오늘 퀘스트 · ch / chg 도전 · box 상자 · sh 상점 · own 가진 말 · deck 장착 · yg 윷판 · pk 고를 말 · yw / yl 승패 · md 쌓은 거리 · mb 최고 거리 · mm 누적 보상 · fl 날고 있는 차 · owe 나중에 줄 것 · end 정산 }
    거리는 0.1m 정수 · yut / moon 을 0 으로 하면 그 놀이만 닫힌다 · 그림이 없는 한정 보상은 NY_SLOT 에 id 를 넣으면 nyOwe 가 준다 */
 const NY = { id: 'ny27', n: '신년 대잔치', t0: Date.UTC(2026, 11, 31, 15), days: 15, shop: 3, yut: 1, moon: 1, go: 3, snG: 15, yutG: 50, goG: 100, goal: { sb: 30, gold: 1000 }, win: { sb: 150, dia: 50 }, miss: 50, horse: 200 };
 if (AI_TEST && /[?&]ny=-?\d+/.test(location.search)) NY.t0 = (stDay() - Number(/[?&]ny=(-?\d+)/.exec(location.search)[1])) * ST_DAY - ST_KST; /* 시험 모드: ?ai=1&ny=<며칠째 (0부터)> */
 const NY_SLOT = { skinMoon: '', skinShop: '', frShop: '', avBox: '' }, NY_SLN = { skinMoon: '달 도착 한정 스킨', skinShop: '신년 한정 스킨', frShop: '신년 한정 테두리', avBox: '신년 한정 프로필 이미지' };
-const NY_Q = [['login', 1, 3, '접속하기'], ['games', 3, 3, '게임 3판 하기'], ['wins', 1, 2, '게임 1번 이기기'], ['moon', 1, 1, '달로 한 번 출발'], ['other', 1, 1, '디펜스나 아케이드 1판'], ['dailyAll', 1, 2, '일일 퀘스트 모두 완료']]; /* [종류, 목표, 윷, 글] · 하나에 복 10 */
-const NY_CH = [['far', 1000, '한 번에 100m'], ['far', 3000, '한 번에 300m'], ['sum', 20000, '쌓은 거리 2,000m'], ['edge', 1, '터지기 직전 부스트'], ['boom', 5, '폭발 5번'], ['goal', 1, '말 하나 완주'], ['hit', 3, '상대 말 3번 잡기'], ['up', 1, '말 업기'], ['mo', 1, '모 던지기'], ['win', 1, '윷놀이 첫 승리']]; /* 하나에 복 20 */
+const NY_Q = [['login', 1, 3, '접속하기'], ['games', 3, 3, '게임 3판 하기'], ['wins', 1, 2, '게임 1번 이기기'], ['moon', 1, 1, '달로 한 번 출발'], ['other', 1, 1, '디펜스나 아케이드 1판'], ['dailyAll', 1, 2, '일일 퀘스트 모두 완료']]; /* [종류, 목표, 윷, 글] · 하나에 복주머니 10 */
+const NY_CH = [['far', 1000, '한 번에 100m'], ['far', 3000, '한 번에 300m'], ['sum', 20000, '쌓은 거리 2,000m'], ['edge', 1, '터지기 직전 부스트'], ['boom', 5, '폭발 5번'], ['goal', 1, '말 하나 완주'], ['hit', 3, '상대 말 3번 잡기'], ['up', 1, '말 업기'], ['mo', 1, '모 던지기'], ['win', 1, '윷놀이 첫 승리']]; /* 하나에 복주머니 20 */
 const NY_BOX = [[60, { dia: 150, gold: 5000, items: { testKit: 3 } }], [150, { dia: 200, keys: 100, items: { epicTicket: 1 } }], [240, { dia: 250, gold: 8000, items: { pull10: 1 } }], [330, { dia: 300, keys: 150, pz: 100 }], [420, { dia: 300, items: { kitPro: 2, r6Epic: 1 } }], [510, { dia: 350, pz: 200, items: { legendRand: 1 } }], [600, { dia: 450, items: { legendPick: 1 }, slot: ['avBox'] }]];
 const NY_SHOP = [{ id: 'skin', c: 1200, lim: 1, t: '신년 한정 스킨', rw: { slot: ['skinShop'] } }, { id: 'frame', c: 400, lim: 1, t: '신년 한정 테두리', rw: { slot: ['frShop'] } }, { id: 'lr', c: 500, lim: 1, t: '랜덤 전설 모집권', rw: { items: { legendRand: 1 } } }, { id: 'pz', c: 100, lim: 3, t: '퍼즐 조각 100', rw: { pz: 100 } }, { id: 'pick', c: 80, lim: 5, t: '곡괭이', rw: { items: { pickaxe: 1 } } }, { id: 'dia', c: 25, lim: 20, t: '다이아 30', rw: { dia: 30 } }, { id: 'gold', c: 80, lim: 5, t: '골드 5,000', rw: { gold: 5000 } }];
 const NY_MILE = [[10000, { gold: 3000 }], [25000, { pz: 50 }], [40000, { dia: 100 }], [60000, { items: { pull10: 1 } }], [80000, { slot: ['skinMoon'], title: 'moonrun' }]], NY_START = ['fire', 'shield', 'heal', 'kickr'];
@@ -17,18 +17,20 @@ const NYS = { fl: 0 }; /* 이 화면에서 날고 있는 차의 시드 */
 function ny() {
   if (nySoon()) return NYS.pv = NYS.pv || { s: NY.id, n: 0, bok: 0, yut: 0, go: 0, yw: 0, yl: 0, md: 0, mb: 0, q: {}, qg: {}, ch: {}, chg: {}, box: {}, sh: {}, mm: {}, owe: [], own: NY_START.slice(), deck: NY_START.slice() }; /* 미리 보기는 빈 기록 하나를 돌려쓰고 프로필에는 아무것도 남기지 않는다 */
   let e = profile.ny; if (!e || typeof e !== 'object' || e.s !== NY.id) e = profile.ny = { s: NY.id, owe: e && Array.isArray(e.owe) ? e.owe : [], own: NY_START.slice(), deck: NY_START.slice() };
-  ['n', 'bok', 'yut', 'go', 'yw', 'yl', 'md', 'mb'].forEach(k => { e[k] = nat(e[k]); }); ['q', 'qg', 'ch', 'chg', 'box', 'sh', 'mm'].forEach(k => { if (!e[k] || typeof e[k] !== 'object' || Array.isArray(e[k])) e[k] = {}; });
+  ['n', 'bok', 'yut', 'go', 'yw', 'yl', 'md', 'mb', 'dr'].forEach(k => { e[k] = nat(e[k]); }); ['q', 'qg', 'ch', 'chg', 'box', 'sh', 'mm'].forEach(k => { if (!e[k] || typeof e[k] !== 'object' || Array.isArray(e[k])) e[k] = {}; });
   ['owe', 'own', 'deck'].forEach(k => { if (!Array.isArray(e[k])) e[k] = []; }); NY_START.forEach(id => { if (!e.own.includes(id)) e.own.push(id); }); if (new Set(e.deck.filter(id => e.own.includes(id))).size !== 4 || e.deck.length !== 4) e.deck = NY_START.slice();
-  const d = nyD(); if (nyLive() && dayReady() && !(e.day >= d)) { e.day = d; e.q = { login: 1 }; e.qg = {}; e.go += NY.go; if (NY_RICH) { e.go += 30; e.yut += 60; e.n += 3000; } nyCheck(e); save(); } return e;
+  const d = nyD(); if (nyLive() && dayReady() && !(e.day >= d)) { e.day = d; e.q = { login: 1 }; e.qg = {}; e.dr = 0; e.go += NY.go; if (NY_RICH) { e.go += 30; e.yut += 60; e.n += 3000; } nyCheck(e); save(); } return e;
 }
 function nyCheck(e) { /* 이룬 퀘스트와 도전은 그 자리에서 들어온다 */
   const T = []; NY_Q.forEach(([k, need, y, t], i) => { if (e.qg[i] || (e.q[k] | 0) < need) return; e.qg[i] = 1; e.yut += y; e.bok += 10; T.push([t, y, 10]); }); NY_CH.forEach(([k, need, t], i) => { if (e.chg[i] || nat(e.ch[k]) < need) return; e.chg[i] = 1; e.bok += 20; T.push([t, 0, 20]); });
-  for (const [t, y, b] of T) if (t !== '접속하기' && runeOpen()) setTimeout(() => nySay(`${t} / ${y ? `윷 ${y}, ` : ''}복 ${b}`), 900); return T.length;
+  for (const [t, y, b] of T) if (t !== '접속하기' && runeOpen()) setTimeout(() => nySay(`${t} / ${y ? `윷 ${y}, ` : ''}복주머니 ${b}`), 900); return T.length;
 }
 function nySay(t) { try { if (NYV.on) return void (NYV.tq = NYV.tq || []).push(t); /* 창이 연출이 없을 때 하나씩 보여 준다 */ if (S.phase === 'idle') u2Toast(t); else banner(t); } catch (er) {} }
 function nyEv(type, n = 1, max) { if (type === 'login' || S.replay || !nyLive()) return; const e = ny(), q = NY_Q.find(x => x[0] === type); if (!q) return; e.q[type] = max ? Math.max(e.q[type] | 0, n) : (e.q[type] | 0) + n; nyCheck(e); }
 function nyCh(e, k, n, max) { e.ch[k] = max ? Math.max(nat(e.ch[k]), n) : nat(e.ch[k]) + n; }
-function nyMatch(g, wave) { if (!g || !nyLive() || S.replay || S.quit || TUT.on || (wave != null && !(wave > 0))) return; if (g !== 'normal') nyEv('other'); }
+const NY_DROP = { p: .3, max: 5 }; /* 일반전을 이기면 윷 1개 · 하루 max 개까지 (e.dr 오늘 얻은 수) */
+function nyMatch(g, wave, win) { S.nyGain = 0; if (!g || !nyLive() || S.replay || S.quit || TUT.on || (wave != null && !(wave > 0))) return; if (g !== 'normal') return nyEv('other');
+  const e = ny(); if (!win || !NY.yut || !dayReady() || e.dr >= NY_DROP.max || er('nydrop') >= NY_DROP.p) return; e.dr++; e.yut++; S.nyGain = 1; save(); }
 // 보상
 function nySlot(k) { const id = NY_SLOT[k]; if (!id) return false; if (k.startsWith('skin')) { if (!hasKey(SKINS, id)) return false; skinGive(id); return true; } if (k.startsWith('av')) { if (!hasKey(AVATARS, id)) return false; avGive(id); return true; } if (!hasKey(FRAME, id)) return false; if (!profile.frames.includes(id)) profile.frames.push(id); return true; }
 function nyOwe() { const e = profile.ny; if (!e || typeof e !== 'object' || !Array.isArray(e.owe) || !e.owe.length) return; const L = e.owe.filter(k => { alWhy('신년 이벤트 / ' + (NY_SLN[k] || k)); return !nySlot(k); }); if (L.length !== e.owe.length) { e.owe = L; save(); nySay('신년 이벤트 한정 보상이 도착했습니다'); u2Render(); } }
