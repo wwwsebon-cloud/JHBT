@@ -33,7 +33,7 @@ function auCutOf(a, ph) { /* 앞 장면 a 에서 ph 로 갈 때 */ const k = ph.
   if (k === 'mgres') return { k: 'ir', c: '#4d423d', pre: 620, say: ['끝', 'end'] }; if (k === 'over') { const p = aumP(ph.order[0]); return { k: 'cu', pre: 1500, say: [`<small>1등</small><span style="font-size:${Math.min(1, 6 / Math.max(1, (p ? p.name : '').length)).toFixed(2)}em">${esc(p ? p.name : '')}</span>`, 'win'], hold: 120 }; } return { k: 'cu', hold: 60 }; }
 function auCutGo(ph) { /* aumDraw 가 새 단계를 그리기 전에 묻는다 · true = 덮는 중이라 아직 그리지 않는다 */ if (AUV.cv && AUV.cv.o.out) return true; if (AUV.cid === ph.id) return !!AUV.cv; if (ph.k === 'over') aumPay(); /* 보상은 바로 · 연출만 늦게 */ const c = auCutOf(AUV.k0, ph); if (!c && AUV.cv) return true; AUV.cid = ph.id; if (!c) return false;
   if (c.say) { auSay(c.say[0], c.say[1], c.pre + 330); sfx(c.say[1] === 'win' ? 'ev_land' : 'thump'); }
-  const swap = o => { const p = AUV.on && AUM && AUM.G.ph; if (!p) return aumDraw(); if (p.id !== ph.id) AUV.cid = 0; aumDraw(); if (AUV.fq) { const q = AUV.fq; AUV.fq = ''; if (AUM && AUM.G.ph.k === q) auFight(q, (o && o.hold || 0) + 150); } };
+  const swap = o => { const p = AUV.on && AUM && AUM.G.ph; if (!p) return aumDraw(); if (p.id !== ph.id) AUV.cid = 0; aumDraw(); if (AUV.fq) { const q = AUV.fq; AUV.fq = ''; if (AUM && AUM.G.ph.k === q) auFight(q, (o && o.hold || 0) + 560); } };
   if (c.bye) { if (auCuShut()) return false; const s = AUV.el.querySelector('.au-sc'), cv = AUV.cv = { o: c }; s.classList.add('bye'); setTimeout(() => { if (AUV.cv !== cv) return; AUV.cv = null; swap(); }, auCalm() ? 0 : 300); return true; }
   auCut(c, swap); return true; }
 // ── 날아다니는 것: 동전 · 아이템 ──
