@@ -8,7 +8,7 @@ RE : 지후배틀 (RE:JHBT) — 이 파일 하나가 게임 전체입니다 (빌
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
-<meta name="jihoo-version" content="R4.13"><meta name="jihoo-build" content="12"><meta name="color-scheme" content="light dark"><style>:root { color-scheme:light dark; } html { background:#e4e5e8; color:#15171a; } body { color-scheme:only light; }</style><!-- R4.13: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠한다 · only light 는 삼성 인터넷이 듣지 않는다 (삼성 문서: 「light dark」 를 적은 페이지는 스스로 다크를 갖춘 것으로 보고 건드리지 않음) → 페이지는 둘 다 지원한다고 적고, 안쪽 (body) 은 밝은 색으로 고정 (크롬은 여기서 막힌다) --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
+<meta name="jihoo-version" content="R4.13"><meta name="jihoo-build" content="13"><meta name="color-scheme" content="light dark"><style>:root { color-scheme:light dark; } html { background:#e4e5e8; color:#15171a; } body { color-scheme:only light; }</style><!-- R4.13: 폰이 다크 모드면 브라우저가 게임을 멋대로 어둡게 칠한다 · only light 는 삼성 인터넷이 듣지 않는다 (삼성 문서: 「light dark」 를 적은 페이지는 스스로 다크를 갖춘 것으로 보고 건드리지 않음) → 페이지는 둘 다 지원한다고 적고, 안쪽 (body) 은 밝은 색으로 고정 (크롬은 여기서 막힌다) --><style>input, textarea, select { font-family:var(--font-input) !important; font-synthesis:weight; } /* 입력 칸은 읽기 쉬운 글꼴 (R2.12.3) */</style><!-- 잠수함 패치(버전 그대로)마다 build +1 → 열려 있는 화면도 새로고침을 받는다 · 태그 이름은 지후배틀(R1)과 같다 (예전 화면도 새 버전을 알아본다) -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RE : 지후배틀 - 지후끼리 야차까는겜</title>
 <script>
@@ -30038,7 +30038,7 @@ async function claimNick() { // 로그인한 계정의 지금 닉네임을 등�
 // 서버 저장은 순번 (rev) 으로 한 줄만 이어진다 (R3.8 build 4 · 아래 bkSend) · 규칙이 낡은 창 · 기기의 저장을 거절한다
 // 서버 이력 r2_backups/<uid>/hist/<slot>: 3시간마다 한 칸 (t0~t7 = 하루) · 버린 기록 x0~x3 · 운영 도구 「기록 보기」에서 사라진 지후를 찾는다 (규칙을 게시하기 전이면 조용히 끈다)
 // 실패하면 이유를 계정 창에 · 1분 넘게 실패하면 메뉴 「JHBT 계정」에 점 · 기록이 크면 받은 우편 · 전투기록을 줄인다 (bkFit)
-const BK_SLOT = 3 * 3600e3, BK_MAX = 100000;
+const BK_SLOT = 3 * 3600e3, BK_MAX = 100000, BK_GAP = [15000, 60000]; /* 서버 저장 사이 간격: 로비 · 경기 중 */
 const newWid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 function bkParse(d) { const p = lvMove(JSON.parse(d.payload)); /* R3.7 build 5: 새 레벨 공식으로 맞춘 뒤 비교 */ const led = d.led && typeof d.led === 'object' ? d.led : null; if (led) { p.dia = nat(led.dia); p.gold = nat(led.gold); } /* R3.8 build 4: 다이아 · 골드는 서버 장부 값 */ return { p, at: Number(d.savedAt) || 0, wid: (p && p.bkWid) || '', rev: nat(d.rev), raw: d.payload }; }
 const bkHasProg = p => (p.pulls | 0) > (p.tutPull ? 10 : 0) || (p.wins | 0) + (p.losses | 0) > 0 || (p.level | 0) > 1; // 지키고 싶은 진행이 있는가 (튜토리얼 10회 뽑기만은 아님)
@@ -30057,7 +30057,7 @@ const bkWarn = () => isMember() && !!ACC.bkErr && ACC.failAt > 0 && Date.now() -
 function bkShow() { try { if ($('accModal').classList.contains('show') && !ACC.busy && !$('accModal').contains(document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null)) renderAccount(); if ($('setModal').classList.contains('show') && $('setAcc')) renderSetAcc(); } catch (e) {} }
 function queueBackup() { // R2.12.2: 모아서 보내되 처음 바뀐 뒤 4초 안에는 꼭 (계속 저장해도 미뤄지지 않게)
   if (!FB.on || !isMember() || ACC.restoring || ACC.kicked || ACC.synced !== myUid()) return; const now = Date.now(); if (!ACC.pendAt) ACC.pendAt = now;
-  clearTimeout(ACC.timer); ACC.timer = setTimeout(backupSafe, Math.max(0, Math.min(1200, 4000 - (now - ACC.pendAt)))); }
+  clearTimeout(ACC.timer); ACC.timer = setTimeout(backupSafe, Math.max(0, Math.min(1200, 4000 - (now - ACC.pendAt)), (ACC.lastAt || 0) + (S.phase === 'idle' ? BK_GAP[0] : BK_GAP[1]) - now)); } /* R4.13 build 13: 지난 저장에서 BK_GAP 만큼 띄운다 (한 판에 30번씩 써서 하루 쓰기 한도 2만 번을 다 썼다 = 모두의 저장이 멈춤) · 이 기기에는 바로 저장 · 모집 · 상자 (saveNow) 와 앱을 내릴 때 (backupFlush) 는 바로 보낸다 */
 async function backupSafe() { // 실패하면 2 · 4 · 8 … 최대 60초 뒤 다시
   if (ACC.bkBusy) { ACC.again = true; return; } ACC.bkBusy = true; ACC.pendAt = 0;
   try { await backupNow(); ACC.fail = 0; ACC.bkErr = ''; ACC.failAt = 0; ACC.econ = econSig(); } catch (e) { ACC.fail = (ACC.fail || 0) + 1; ACC.bkErr = bkErrText(e); if (!ACC.failAt) ACC.failAt = Date.now(); clearTimeout(ACC.retry); ACC.retry = setTimeout(backupSafe, Math.min(60000, 2000 * 2 ** (ACC.fail - 1))); }
@@ -42999,7 +42999,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.13', date: '2026.12.30', title: '암시장 · 출석부 개편 · 토큰 가격 개편', build: [1, 12], hl: [{ t: '암시장', s: '환전소 / 룬 경매장 / 대장장이' }, { t: '신규 출석부 개편', s: '모든 유저 1일부터' }, { t: '지후 토큰 가격 개편', s: '134종' }, { t: '다크 모드', s: '라이트 모드를 끄면' }, { t: '디펜스 웨이브 보상' }, { t: '지후 해금', s: '랭크 7 → 11까지' }], sections: [
+  { v: 'R4.13', date: '2026.12.30', title: '암시장 · 출석부 개편 · 토큰 가격 개편', build: [1, 13], hl: [{ t: '암시장', s: '환전소 / 룬 경매장 / 대장장이' }, { t: '신규 출석부 개편', s: '모든 유저 1일부터' }, { t: '지후 토큰 가격 개편', s: '134종' }, { t: '다크 모드', s: '라이트 모드를 끄면' }, { t: '디펜스 웨이브 보상' }, { t: '지후 해금', s: '랭크 7 → 11까지' }], sections: [
     { k: 'rework', items: [
       { b: 3, id: 'typhoon', t: '폼 3단계 · 칼바람 / 마엘스트롬', s: '라운드마다 강풍 · 초강풍' },
     ] },
@@ -43059,6 +43059,7 @@ const PATCH_NOTES = [
       { b: 2, id: 'melody', ch: [['-', '체력', '1,400 → 900']] },
     ] },
     { k: 'fix', items: [
+      { b: 13, t: '서버 저장이 막히던 오류' },
       { b: 12, t: '시즌 패스 전설조각 반복 지급' },
       { b: 11, t: '사람과 만난 일반전의 라이프가 3이던 것', s: '3 → 4' },
       { b: 8, t: '암시장 건물이 눌리지 않던 것' },
