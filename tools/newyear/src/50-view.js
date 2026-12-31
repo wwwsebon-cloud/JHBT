@@ -3,7 +3,7 @@
    화면 하나 = NY_V[이름] = { bg 배경, html(pt), on(el) 그린 뒤, off() 떠날 때 } · 누르는 것은 data-ny="일:값" → NY_A[일](값, 요소) */
 const NYV = { on: false, v: 'home', el: null, pop: null, pt: true, k: 1, busy: 0, say: '', st: 0, tm: [] }, NY_V = {}, NY_A = {};
 const NYH = (() => {
-  const BR = '#36200f', RD = '#c02a20', P = n => (n[1] === ':' ? (n[0] === 'j' ? 'icons/ny/j/' : 'icons/u5/') + n.slice(2) : 'icons/ny/' + n) + '.webp';
+  const BR = '#36200f', RD = '#c02a20', P = n => (n[1] === ':' ? (n[0] === 'q' || (n[0] === 'j' && !YT_ID.includes(n.slice(2))) ? 'icons/ny/j/' : n[0] === 'j' ? 'icons/ny/k/' /* 윷말은 스티커 (art/sticker.py) · q: 는 선을 따라 오린 원래 그림 */ : 'icons/u5/') + n.slice(2) : 'icons/ny/' + n) + '.webp';
   let z = 1; const rnd = () => (z = z * 16807 % 2147483647) / 2147483647, u = (a, b) => (a + rnd() * (b - a)).toFixed(1);
   const i = (n, x, y, w, ex = '', al = '') => `<img src="${P(n)}" alt="${al}" draggable="false" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;${ex}">`;
   const f = (n, x, y, w, h, ex = '', al = '') => `<img src="${P(n)}" alt="${al}" draggable="false" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;object-fit:contain;object-position:50% 100%;${ex}">`;
@@ -69,12 +69,12 @@ NY_V.home = { bg: 'hub', html(pt) {
   if (pt) return nyMoon(196, 54, 208) + cd + h.back() + h.head(NY.n) + h.a(0, 50, nySoon() ? '' : `<span class="ny-left">${nyLeft()}</span>`, 'width:412px;text-align:center;font-size:16px;color:#cfe0ff') + h.money()
     + h.i('j:biker', 196, 350, 92, 'transform:rotate(-19deg) scaleX(-1)') + h.a(8, 357, h.t('달 갈꺼니까~', 21, wd), w(132) + 'transform:rotate(-3deg)') + h.i('mini', 146, 562, 126)
     + nyFig('fire', 132, 640, 58, 'a') + nyFig('shield', 138, 694, 54, 'a') + nyFig('reaper', 296, 640, 58, 'e') + nyFig('coin', 300, 692, 56, 'e') + nyFig('train', 246, 682, 44, 'e') + h.a(262, 515, h.t('지후 윷놀이', 20, wd), w(136) + 'transform:rotate(2deg)')
-    + h.f('j:spy', 58, 776, 82, 66, 'clip-path:inset(0 0 4px 0)') + h.i('u:tklr', 30, 802, 34) + h.i('u:gpile', 134, 804, 34) + h.a(6, 846, h.t('세뱃돈 상점', 21, wd), w(188)) + h.i('u:bxh', 316, 764, 58) + h.a(310, 824, h.t('퀘스트', 22, wd), w(72))
+    + h.f('q:spy', 58, 776, 82, 66, 'clip-path:inset(0 0 4px 0)') + h.i('u:tklr', 30, 802, 34) + h.i('u:gpile', 134, 804, 34) + h.a(6, 846, h.t('세뱃돈 상점', 21, wd), w(188)) + h.i('u:bxh', 316, 764, 58) + h.a(310, 824, h.t('퀘스트', 22, wd), w(72))
     + h.hit('go:moon', '달 갈꺼니까', 0, 90, 412, 352) + h.hit('go:yut', '지후 윷놀이', 86, 500, 326, 208) + h.hit('go:shop', '세뱃돈 상점', 0, 724, 204, 166) + h.hit('go:quest', '퀘스트', 212, 720, 200, 170) + (dm ? h.dot(130, 344) : '') + (dy ? h.dot(390, 500) : '') + (dq ? h.dot(386, 750) : '');
   return nyMoon(780, -14, 330) + cd + h.back() + h.a(150, 24, h.o(NY.n, 38)) + h.a(352, 36, nySoon() ? '' : `<span class="ny-left">${nyLeft()}</span>`, 'font-size:20px;color:#cfe0ff') + h.money()
     + h.i('j:biker', 420, 262, 150, 'transform:rotate(-19deg) scaleX(-1)') + h.a(66, 311, h.t('달 갈꺼니까~', 31, wd), w(196) + 'transform:rotate(-3deg)') + h.i('mini', 610, 484, 190)
     + nyFig('fire', 580, 580, 82, 'a') + nyFig('shield', 604, 668, 80, 'a') + nyFig('reaper', 838, 574, 84, 'e') + nyFig('coin', 844, 664, 82, 'e') + nyFig('train', 756, 650, 66, 'e') + h.a(742, 433, h.t('지후 윷놀이', 27, wd), w(170) + 'transform:rotate(2deg)')
-    + h.f('j:spy', 172, 558, 114, 92, 'clip-path:inset(0 0 4px 0)') + h.i('u:tklr', 132, 594, 48) + h.i('u:gpile', 278, 596, 48) + h.a(97, 655, h.t('세뱃돈 상점', 30, wd), w(267)) + h.i('u:bxh', 1106, 544, 80) + h.a(1096, 628, h.t('퀘스트', 30, wd), w(100))
+    + h.f('q:spy', 172, 558, 114, 92, 'clip-path:inset(0 0 4px 0)') + h.i('u:tklr', 132, 594, 48) + h.i('u:gpile', 278, 596, 48) + h.a(97, 655, h.t('세뱃돈 상점', 30, wd), w(267)) + h.i('u:bxh', 1106, 544, 80) + h.a(1096, 628, h.t('퀘스트', 30, wd), w(100))
     + h.hit('go:moon', '달 갈꺼니까', 40, 90, 1100, 300) + h.hit('go:yut', '지후 윷놀이', 490, 416, 440, 270) + h.hit('go:shop', '세뱃돈 상점', 76, 486, 308, 224) + h.hit('go:quest', '퀘스트', 960, 480, 276, 226) + (dm ? h.dot(250, 292) : '') + (dy ? h.dot(902, 418) : '') + (dq ? h.dot(1206, 516) : '');
 } };
 /* ── 퀘스트와 상자 ── */
@@ -104,9 +104,9 @@ NY_V.shop = { bg: 'shop', html(pt) {
     return `<span class="ny-sd" style="left:${cx - w * .42}px;top:${y - 6}px;width:${w * .84}px"></span>` + h.f(pic, cx - w / 2, y - w + 3, w, w, out ? 'filter:brightness(.5) saturate(.4)' : '')
       + h.s(cx - tw / 2, y + 7, tw, pt ? 47 : 70, `<span class="ny-c" style="font-size:${fs}px;line-height:${pt ? 23 : 32}px;padding-top:${pt ? 3 : 5}px">${n}</span><span class="ny-c ny-r" style="height:${pt ? 18 : 28}px">${out ? h.t('품절', pt ? 18 : 24, '#8a7550') : wait ? h.t('준비 중', pt ? 17 : 23, '#8a7550') : h.ic('env', pt ? 19 : 28) + h.t(h.n(c), pt ? 19 : 25, h.RD)}</span>`, { r: (cx * 7 % 5 - 2) * .7 }) + h.hit('buy:' + id, `${n} 세뱃돈 ${c}`, cx - tw / 2, y - w, tw, w + (pt ? 56 : 80)); };
   if (pt) return h.back() + h.a(100, 122, h.o('세뱃돈 상점', 30, '#fff3d6'), 'width:212px;text-align:center') + h.money() + goods('skin', 112, 342, 140) + goods('frame', 300, 342, 140) + goods('lr', 76, 496, 78) + goods('pz', 206, 496, 78) + goods('dia', 336, 496, 78) + goods('gold', 76, 642, 76) + goods('pick', 206, 642, 76) + goods('horse', 336, 642, 84)
-    + h.f('j:coin', 30, 716, 148, 138, 'clip-path:inset(0 0 6px 0)') + h.s(196, 744, 186, 72, `<span style="display:block;padding:13px 0 0 16px;font-size:18px;line-height:24px">1월 18일 폐점<br>외상 안 받음</span>`, { r: 2, tape: true });
+    + h.f('q:coin', 30, 716, 148, 138, 'clip-path:inset(0 0 6px 0)') + h.s(196, 744, 186, 72, `<span style="display:block;padding:13px 0 0 16px;font-size:18px;line-height:24px">1월 18일 폐점<br>외상 안 받음</span>`, { r: 2, tape: true });
   return h.back() + h.a(0, 118, h.o('세뱃돈 상점', 40, '#fff3d6'), 'width:1280px;text-align:center') + h.money() + goods('skin', 150, 358, 176) + goods('frame', 376, 358, 176) + goods('lr', 602, 358, 128) + goods('horse', 828, 358, 136) + goods('pz', 150, 572, 116) + goods('dia', 376, 572, 116) + goods('gold', 602, 572, 116) + goods('pick', 828, 572, 116)
-    + h.f('j:coin', 1010, 386, 236, 226, 'clip-path:inset(0 0 8px 0)') + h.s(1000, 632, 230, 78, `<span style="display:block;padding:12px 0 0 22px;font-size:21px;line-height:27px">1월 18일 폐점<br>외상 안 받음</span>`, { r: 1.4 });
+    + h.f('q:coin', 1010, 386, 236, 226, 'clip-path:inset(0 0 8px 0)') + h.s(1000, 632, 230, 78, `<span style="display:block;padding:12px 0 0 22px;font-size:21px;line-height:27px">1월 18일 폐점<br>외상 안 받음</span>`, { r: 1.4 });
 } };
 NY_A.buy = id => { const e = ny(), o = NY_SHOP.find(q => q.id === id), h = NYH; if (id === 'horse') { if (!YT_ID.some(k => !e.own.includes(k))) return u2Toast('말을 모두 모았습니다'); NYV.pop = nyHorsePop; return nyRender(); } if (!o) return; if ((e.sh[id] | 0) >= o.lim) return u2Toast('모두 샀습니다'); if (nyWait(o)) return u2Toast('준비 중입니다');
   if (nySoon()) { NYV.pop = nyRwPop(o.t, o.rw, `세뱃돈 ${h.n(o.c)}`); return nyRender(); }
