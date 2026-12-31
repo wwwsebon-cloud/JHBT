@@ -1,6 +1,6 @@
 // ═════════ 경매 모드 (지후배틀1 이식 · 설계 docs/superpowers/specs/2026-12-30-auction-mode-design.md) ═════════
 // 이 구간은 tools/auction/src/ 의 파일을 tools/auction/build.py 가 넣은 것 → 여기서 고치지 말고 src 를 고친다
-var AUM_GO = 0; /* 공개 스위치 */
+var AUM_GO = 1; /* 공개 스위치 */
 const AUM_C = {
   MAP: [960, 960], GOLD: 100, UNIT: 'gun', ROUNDS: 4, AUCS: [2, 2, 2, 4], BID: 5, SEC: 15, OPEN: 10, SOLD: 5000,
   FARM_SEC: 15, FARM_X: 2, FARM_PER: 400, FARM_G: 5, FARM_CAP: 150, FARM_CR: 0.05, FARM_CX: 5, FARM_IMM: 10000, /* 때린 피해 FARM_PER 마다 5골드 · 한 방이 FARM_IMM 을 넘으면 무효 (즉사 · 체력 비례) */
