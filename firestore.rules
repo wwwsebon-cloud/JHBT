@@ -263,6 +263,23 @@ service cloud.firestore {
         && (!('rk' in request.resource.data) || rkOk(request.resource.data.rk))
         && request.resource.data.updatedAt == request.time;
     }
+    // R4.14 신년 「달 갈꺼니까~」 랭킹: r2moon/ny27_{uid} = { nickname, best (0.1m 정수 · 한 번에 가장 멀리), ev, fav, frame, deck, rk, sk, ti, updatedAt } · 더 먼 기록으로만 고친다 · 2027-01-01 ~ 01-15 (끝나고 10분까지)
+    function moonOk(docId) { return request.auth != null && !banned()
+        && docId == 'ny27_' + request.auth.uid && request.resource.data.ev == 'ny27'
+        && request.time.toMillis() >= 1798729200000 && request.time.toMillis() < 1800025800000
+        && request.resource.data.keys().hasOnly(['nickname', 'best', 'ev', 'fav', 'frame', 'deck', 'rk', 'sk', 'ti', 'updatedAt']) && tiOk() && skOk()
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 12 && cleanName(request.resource.data.nickname) && guestNickOk(request.resource.data.nickname)
+        && request.resource.data.best is int && request.resource.data.best >= 1 && request.resource.data.best <= 50000
+        && request.resource.data.fav is string && (request.resource.data.fav == '' || request.resource.data.fav.matches('^[a-z][a-z0-9_]{0,23}$'))
+        && request.resource.data.frame is string && request.resource.data.frame.matches('^[a-z0-9]{1,8}$')
+        && validDeck(request.resource.data.deck) && rkOk(request.resource.data.rk)
+        && request.resource.data.updatedAt == request.time; }
+    match /r2moon/{docId} {
+      allow get, list: if true;
+      allow delete: if isAdmin() || (request.auth != null && docId == 'ny27_' + request.auth.uid);
+      allow create: if moonOk(docId);
+      allow update: if moonOk(docId) && request.resource.data.best > resource.data.best;
+    }
     // R3.11 디펜스 · 협동 디펜스 리더보드: 최고 웨이브 · 그 판의 덱 (협동은 동료 덱 mate 도)
     // R3.16 디펜스 시즌 리더보드: r2dfs/{시즌}_{uid} = { nickname, best (그 시즌 최고 웨이브), season, fav, frame, deck, rk, sk, ti, updatedAt } · 시즌마다 따로 남는다 · 지난 시즌에는 쓸 수 없다
     match /r2dfs/{docId} {

@@ -204,7 +204,7 @@ def rocks():
 # ── 폰
 def sv(n,b): save(n,W,H,b,X,60,60,2 if W<500 else 1.5)
 for d in range(1,16): seed(100+d); save(f'm{d}',360,360,mph(180,180,110,d),s=1.5)
-sv('hub-ph',hub2(0)); sv('yut-ph',yb2()); sv('quest-ph',quest()); sv('shop-ph',shop()); sv('hall-ph',eq().replace('stroke="#1b1a3a"','stroke="#36200f"')); sv('hill-ph',hill(0).replace('stroke="#1b1a3a" stroke-width="17"','stroke="#1b1a3a" stroke-width="15"')); sv('rk-ph',rocks())
+sv('hub-ph',hub2(0)); sv('yut-ph',yb2()); sv('quest-ph',quest()); sv('shop-ph',shop()); sv('hall-ph',eq().replace('stroke="#1b1a3a"','stroke="#36200f"')); sv('hill-ph',hill(0).replace('stroke="#1b1a3a" stroke-width="17"','stroke="#1b1a3a" stroke-width="15"')); sv('rk-ph',rocks()+'<path d="M-170 806Q100 782 230 800T590 792V990H-170Z" fill="#dde9f7"/>')
 seed(41); save('mini',150,150,g(board2(206,318,150),-6.5,-49,.395))
 seed(6); save('bun0',144,144,bundle('#b8322c','#e0675a')); save('bun1',144,144,bundle('#2c4f9e','#6f93d8'))
 save('tok1',82,84,tok(1)); save('tok0',82,84,tok(0))
