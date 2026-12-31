@@ -34,8 +34,8 @@ function ytSettle(g, s, K, stops, ev, once, main) {
   if (ytOn(pos()) && ytWho(g, s, K, 'fire').length) { const f = ytPath(pos(), 1)[0]; if (ytOn(f) && !cells.includes(f)) cells.push(f); }
   const chain = ytWho(g, s, K, 'lament').length, H = []; for (const c of cells) { const h = ytHit(g, s, K, c, ev); H.push(...h); if (h.length && chain) for (const x of new Set(g.P[o].map(e => e.p).filter(p => p !== c && !cells.includes(p) && ytSame(p, c)))) H.push(...ytHit(g, s, K, x, ev)); }
   if (H.length) {
-    if (s === g.s && !once.q) { once.q = 1; g.q++; }
-    const w = ytWho(g, s, K, 'wolf'); if (w.length) ev.push({ t: 'yut', s, k: [w[0]], n: 2 });
+    if (s === g.s && !once.q) { once.q = 1; g.q++; const w = ytWho(g, s, K, 'wolf'); if (w.length) { g.q++; ev.push({ t: 'yut', s, k: [w[0]], n: 2 }); } } /* 잡으면 한 번 더 · 늑대는 두 번 더 */
+
     for (const k of ytWho(g, s, K, 'burglar')) { const c = me[k], id = g.P[o][H[H.length - 1].k].id; if (c.st) c.ab = c.ab.filter(a => a !== c.st); c.st = ''; if (!c.ab.includes(id)) { c.ab.push(id); c.st = id; } ev.push({ t: 'steal', s, k: [k], id, by: 'burglar' }); }
     const b = H.find(x => x.ab.includes('bomb')); if (b && ytOn(pos())) { const p = pos(); K.forEach(k => { me[k].p = 0; me[k].hs = 0; }); ev.push({ t: 'bomb', s, k: K.slice(), h: b.k, p }); }
   }

@@ -1,7 +1,7 @@
 /* ── 신년 6. 윷놀이 화면: 말 고르기 deck · 윷판 yut · 이긴 뒤 win ──
    규칙은 nyYut… 이 한 번에 끝까지 계산해 저장한다 · 화면은 앞의 판을 복사해 두고 (YV.G) 돌려받은 걸음을 하나씩 적용하며 보여 준다 */
 const YT_TX = {
-  fire: '한 칸 앞에 있는 말까지 잡습니다.', lament: '잡으면 같은 줄에 있는 적도 모두 잡습니다.', wolf: '잡으면 윷 두 개를 얻습니다.', burglar: '잡으면 그 말의 능력을 훔칩니다.', bomb: '잡히면 잡은 말도 출발점으로 갑니다.', chessm: '이동한 뒤 바로 앞에 적이 있으면 자리를 바꿉니다.', shield: '잡히지 않습니다.', heal: '같은 줄에 있는 아군은 잡히지 않습니다.', teemo: '같은 줄에 있는 적의 능력을 막습니다.', warp: '지름길 입구를 한 칸 지나쳐 멈추면 한 칸 뒤로 갑니다.',
+  fire: '한 칸 앞에 있는 말까지 잡습니다.', lament: '잡으면 같은 줄에 있는 적도 모두 잡습니다.', wolf: '잡으면 윷을 두 번 더 던집니다.', burglar: '잡으면 그 말의 능력을 훔칩니다.', bomb: '잡히면 잡은 말도 출발점으로 갑니다.', chessm: '이동한 뒤 바로 앞에 적이 있으면 자리를 바꿉니다.', shield: '잡히지 않습니다.', heal: '같은 줄에 있는 아군은 잡히지 않습니다.', teemo: '같은 줄에 있는 적의 능력을 막습니다.', warp: '지름길 입구를 한 칸 지나쳐 멈추면 한 칸 뒤로 갑니다.',
   revive: '잡히면 한 턴 뒤 가운데에서 부활합니다.', courier: '아군이 잡히면 그 말을 업습니다.', minifire: '업거나 업힌 채 이동하면 한 칸 더 갑니다.', kickr: '도로 이동하면 두 칸 더 갑니다.', reaper: '누구든 잡히면 두 칸 더 갑니다.', train: '윷이면 한 칸, 모면 두 칸 더 갑니다.', spy: '아군이 잡힐 때마다 그 능력을 얻습니다.', slot: '윷이나 모로 두 번 연속 이동하면 바로 완주합니다.', gravj: '바로 앞에 아군이 있으면 한 칸 더 가서 업습니다.', coin: '빽도로 이동하면 가운데로 갑니다.' };
 const YT_NM = id => CHARS[id].name.replace(/ 지후$/, ''), YT_VN = { '-1': '빽도', 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' };
 const ytFs = (s, a, b) => (s.length > 4 ? b : a); /* 긴 이름은 작게 */
@@ -72,7 +72,7 @@ async function ytvEv(x) { /* 규칙이 돌려준 사건 하나 */
   if (x.t === 'bomb') { const [X, Y] = ytvXY(x.p); ytvPuff(X, Y, w * 1.2); ytvCry(s, k[0], '폭탄', '#ffb02e', true); sfx('boom'); await ytvWait(240); k.forEach(j => { D[s][j] = 0; }); ytvPut(); return ytvWait(420); }
   if (x.t === 'swap') { ytvCry(s, k[0], '체스마스터', '#ffd84a'); sfx('uf_skill'); await ytvWait(420); const A = [...k.map(j => [s, j]), ...x.o.map(j => [1 - s, j])], a = A.map(q => ytvSpot(...q)); k.forEach(j => { D[s][j] = x.b; }); x.o.forEach(j => { D[1 - s][j] = x.a; }); A.forEach((q, i) => { const b = ytvSpot(...q), [X, Y, Z] = a[i]; ytvAn(ytvEl(...q), [{ transform: `translate(${X}px,${Y}px) scale(${Z})` }, { transform: `translate(${b[0]}px,${b[1]}px) scale(${b[2]})` }], { duration: 300, fill: 'none' }); }); ytvPut(); return ytvWait(340); }
   if (x.t === 'steal') { ytvCry(s, k[0], `${YT_NM(x.id)} 능력 획득`, '#ffd84a'); return ytvWait(640); }
-  if (x.t === 'yut') { ytvCry(s, k[0], s ? '늑대' : `윷 +${x.n}`, '#ffd84a', true); if (!s) sfx('buy'); return ytvWait(640); }
+  if (x.t === 'yut') { ytvCry(s, k[0], '두 번 더!', '#ffd84a', true); sfx('uf_skill'); return ytvWait(640); }
   if (x.t === 'up') { ytvPut(); ytvCry(s, k[0], '업기', '#fff'); return ytvWait(420); }
 }
 async function ytvPlay(st) { /* 걸음들을 차례로 */

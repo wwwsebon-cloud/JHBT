@@ -24,7 +24,7 @@ test('미리 보기는 판을 바꾸지 않는다', () => { const g = at({ a: 2 
 
 test('화염', () => { const g = at({ fire: 2 }, { b: 3, c: 4 }); go(g, 1, 'fire'); eq([P(g, 'fire').p, P(g, 'b').p, P(g, 'c').p, g.q], [3, 0, 0, 1]); });
 test('솔렘라멘트', () => { const g = at({ lament: 2 }, { b: 3, c: 1, d: 7 }); go(g, 1, 'lament'); eq([P(g, 'b').p, P(g, 'c').p, P(g, 'd').p, g.q], [0, 0, 7, 1]); });
-test('늑대', () => { const g = at({ wolf: 2 }, { b: 3 }); const ev = go(g, 1, 'wolf'); eq(ev.filter(e => e.t === 'yut').map(e => [e.s, e.n]), [[0, 2]]); });
+test('늑대', () => { const g = at({ wolf: 2 }, { b: 3 }); const ev = go(g, 1, 'wolf'); eq(ev.filter(e => e.t === 'yut').map(e => [e.s, e.n]), [[0, 2]]); eq(g.q, 2); const h = at({ wolf: 2 }, { b: 5 }); go(h, 1, 'wolf'); eq(h.q, 0); const f = at({ fire: 2 }, { b: 3 }); go(f, 1, 'fire'); eq(f.q, 1); });
 test('도둑', () => { const g = at({ burglar: 2 }, { teemo: 3, heal: 9 }); go(g, 1, 'burglar'); eq(P(g, 'burglar').ab, ['burglar', 'teemo']); P(g, 'heal').p = 4; go(g, 1, 'burglar'); eq(P(g, 'burglar').ab, ['burglar', 'heal']); });
 test('폭탄', () => { const g = at({ a: 2, c: 2 }, { bomb: 3 }); const ev = go(g, 1, 'a'); eq([P(g, 'a').p, P(g, 'c').p, P(g, 'bomb').p], [0, 0, 0]); A.ok(has(ev, 'bomb')); });
 test('체스마스터', () => { const g = at({ chessm: 2 }, { b: 4 }); const ev = go(g, 1, 'chessm'); eq([P(g, 'chessm').p, P(g, 'b').p, g.q], [4, 3, 0]); A.ok(has(ev, 'swap') && !has(ev, 'hit')); });

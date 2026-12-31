@@ -58,7 +58,7 @@ function nyDeck(L) { const e = ny(); if (nySoon() || !Array.isArray(L) || L.leng
 const nyRng = () => er('nyyut');
 function nyYutStart() { const e = ny(); if (e.yg && e.yg.w < 0) return []; if (!nyLive() || !NY.yut || e.pk) return null; const g = ytNew(e.deck, ytDeck(nyRng), nyRng() < .5 ? 0 : 1); g.nm = BOT_NAMES[Math.floor(nyRng() * BOT_NAMES.length)]; g.pd = 0; e.yg = g; const st = []; if (g.s === 1) nyYutTurn(e, st); save(); return st; }
 function nyYutEv(e, ev) { /* 내 편에 생긴 일: 완주 보상 · 늑대의 윷 · 도전 · 승패 */
-  const g = e.yg; for (const x of ev) { if (x.t === 'hit' && x.s === 1) nyCh(e, 'hit', x.k.length); if (x.s !== 0) { if (x.t === 'win') e.yl++; continue; } if (x.t === 'yut') e.yut += x.n; if (x.t === 'up') nyCh(e, 'up', 1);
+  const g = e.yg; for (const x of ev) { if (x.t === 'hit' && x.s === 1) nyCh(e, 'hit', x.k.length); if (x.s !== 0) { if (x.t === 'win') e.yl++; continue; } if (x.t === 'up') nyCh(e, 'up', 1);
     if (x.t === 'goal') { alWhy('윷놀이 완주'); e.n += NY.goal.sb * x.k.length; profile.gold = (profile.gold || 0) + NY.goal.gold * x.k.length; nyCh(e, 'goal', x.k.length); }
     if (x.t === 'win') { alWhy('윷놀이 승리'); e.yw++; e.n += NY.win.sb; profile.dia += NY.win.dia; nyCh(e, 'win', 1); if (e.yw >= 10) titleGive('yutking'); const L = g.P[1].map(c => c.id).filter(id => !e.own.includes(id)); e.n += Math.max(0, 2 - L.length) * NY.miss; if (L.length) e.pk = L; } } nyCheck(e);
 }
