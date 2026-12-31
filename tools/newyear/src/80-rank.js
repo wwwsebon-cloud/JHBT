@@ -1,5 +1,5 @@
 /* ── 신년 8. 달 랭킹: r2moon/ny27_<uid> (한 번에 가장 멀리 · 최고 기록을 넘었을 때만 쓴다 · 규칙은 firestore.rules) ── */
-const MOR = { rows: null, at: 0, busy: null, mb: 0, err: false }, MO_MAX = 50000;
+const MOR = { rows: null, at: 0, busy: null, mb: 0, err: false }, MO_MAX = 18000; /* 계산으로 나오는 끝이 17,631 (1,763m) · 규칙과 같게 */
 async function moRankPush() {
   const best = Math.min(MO_MAX, ny().mb); if (!FB.on || !FB.uid || ACC.banned || best < 1 || !nyLive() || await lbBlocked()) return false;
   const deck = (profile.deck || []).filter(id => CHARS[id]).slice(0, 5), doc = { nickname: (profile.nick || '이름없음').slice(0, 12), best, ev: 'ny27', fav: favPic(), frame: profile.frame, deck, rk: deck.map(id => (owned(id) ? clamp(enhLv(id) | 0, 1, ENH_MAX) : 1)), updatedAt: FB.sdk.serverTimestamp() };

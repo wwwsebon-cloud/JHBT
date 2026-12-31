@@ -30,7 +30,7 @@ const NYH = (() => {
 })();
 const nyMoon = (x, y, w, ex = '') => NYH.i('m' + (clamp(nyD(), 0, NY.days - 1) + 1), x, y, w, ex); /* 오늘의 달 (그림 360 안에 반지름 110) */
 function nyFit() {
-  const el = NYV.el; if (!el || el.hidden) return; const pt = ptOn(), W = pt ? 412 : 1280, H = pt ? 915 : 720, c = getComputedStyle(el.querySelector('.ny-pr')), sa = pt ? parseFloat(c.paddingTop) || 0 : 0, sb = pt ? parseFloat(c.paddingBottom) || 0 : 0, h = innerHeight - sa - sb, k = Math.min(innerWidth / W, h / H);
+  const el = NYV.el; if (!el || el.hidden) return; const pt = NYV.v === 'fly' ? NYV.pt : ptOn() /* 날다가 폰을 눕혀도 그대로 */, W = pt ? 412 : 1280, H = pt ? 915 : 720, c = getComputedStyle(el.querySelector('.ny-pr')), sa = pt ? parseFloat(c.paddingTop) || 0 : 0, sb = pt ? parseFloat(c.paddingBottom) || 0 : 0, h = innerHeight - sa - sb, k = Math.min(innerWidth / W, h / H);
   if (NYV.pt !== pt) { NYV.pt = pt; NYV.k = k; return nyRender(); } NYV.k = k; const x = (innerWidth - W * k) / 2, y = sa + (h - H * k) / 2, r = el.querySelector('.ny-st'); r.style.cssText = `width:${W}px;height:${H}px;transform:translate(${x}px,${y}px) scale(${k})`; Object.assign(NYV, { x, y, L: -x / k, T: -y / k, R: (innerWidth - x) / k, B: (innerHeight - y) / k }); /* L T R B = 화면 가장자리의 무대 좌표 */
   const V = NY_V[NYV.v]; if (V && V.fit) V.fit(r);
 }
@@ -51,12 +51,13 @@ function nyShow(v, now) { /* 어두워졌다가 다음 장면 */
 }
 function nyPre() { const p = ptOn() ? '-ph' : '-pc'; (nyPre[p] = nyPre[p] || ['hub' + p, 'hill' + p, 'yut' + p, 'quest' + p, 'shop' + p, 'hall' + p, 'dash' + p, 'env', 's0', 's1', 'sb', 'tok0', 'tok1', 'cu1', 'mini', 'ramp', 'pine', 'j:biker'].concat(YT_ID.map(k => 'j:' + k)).map(n => { const i = new Image(); i.src = NYH.P(n); return i; })); }
 function nyEnter(v) {
+  if ((v === 'moon' && !NY.moon) || ((v === 'deck' || v === 'yut') && !NY.yut)) v = 'home'; /* 닫아 둔 놀이 */
   if (NYV.on || TUT.on || (S && S.phase && S.phase !== 'idle')) return; if (!runeOpen()) return u2Toast(`계정 랭크 ${rkOpen()} 부터 열립니다`); if (!nyOpen()) return u2Toast('진행 중인 이벤트가 없습니다'); ny(); nyTick(); nyPre(); const el = NYV.el = nyMake(); Object.assign(NYV, { on: true, pop: null, busy: 0, v: v || 'home', pt: ptOn(), f0: document.activeElement }); el.hidden = false; nyRender(); el.focus({ preventScroll: true }); el.querySelector('.ny-fl').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320 });
 }
 function nyClose() { const V = NY_V[NYV.v]; if (V && V.off) V.off(); NYV.on = false; NYV.pop = null; NYV.tq = []; if (NYV.el) { NYV.el.hidden = true; NYV.el.querySelector('.ny-st').innerHTML = ''; } ptBarGo(500); u2Render(); if (NYV.f0 && NYV.f0.isConnected && NYV.f0.focus) NYV.f0.focus({ preventScroll: true }); }
 const nyTil = () => { const s = Math.max(0, Math.floor(((stDay() + 1) * ST_DAY - ST_KST - tNow()) / 1000)), p = v => String(v).padStart(2, '0'); return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
 function nyLeftT() { if (!NYV.el) return; const put = (q, t) => NYV.el.querySelectorAll(q).forEach(e => { if (e.textContent !== t) e.textContent = t; }); put('.ny-til', nyTil()); put('.ny-left', nyLeft()); }
-setInterval(() => { if (!NYV.on || document.hidden) return; const d = nyD(); if (NYV.d !== d) { const f = NYV.d != null; NYV.d = d; if (f && !nyOpen()) return nyClose(); if (f && NYV.v !== 'moon' && NYV.v !== 'yut') { ny(); return nyRender(); } } nyLeftT(); if (NYV.tq && NYV.tq.length && NYV.v !== 'fly' && !(NYV.v === 'yut' && YV.play)) nySay(NYV.tq.shift()); }, 500);
+setInterval(() => { if (!NYV.on || document.hidden) return; const d = nyD(); if (NYV.d !== d) { const f = NYV.d != null; NYV.d = d; if (f && !nyOpen()) return nyClose(); if (f && NYV.v !== 'fly' && NYV.v !== 'yut') { ny(); return nyRender(); } } nyLeftT(); if (NYV.tq && NYV.tq.length && NYV.v !== 'fly' && !(NYV.v === 'yut' && YV.play)) nySay(NYV.tq.shift()); }, 500);
 Object.assign(NY_A, { back: () => { if (NYV.v === 'home') nyClose(); else nyShow('home'); }, close: nyClose, go: v => { if ((v === 'moon' || v === 'deck' || v === 'yut') && !(nyLive() && NY[v === 'moon' ? 'moon' : 'yut'])) return u2Toast(nyLive() ? '점검하는 중입니다' : '놀이는 끝났습니다. 상점만 열려 있습니다'); nyShow(v === 'yut' ? nyYutV() : v); }, popx: (x, b) => { if (b.classList.contains('ny-pp')) { NYV.pop = null; nyRender(); } }, pno: () => { NYV.pop = null; nyRender(); }, nop: () => {} });
 const nyYutV = () => { const e = ny(); return e.pk ? 'win' : e.yg && e.yg.w < 0 ? 'yut' : 'deck'; };
 /* ── 첫 화면 ── */
