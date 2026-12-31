@@ -11,5 +11,5 @@ function moRaw(f, k, ms) {
 function moNeedle(f, ms) { if (ms >= f.T) return 1; if (ms <= 0) return 0; const k = moKind(f), a = f.T - k.end; if (ms <= a) return moRaw(f, k, ms); const v = moRaw(f, k, a), q = (ms - a) / k.end; return Math.min(.9995, v + (1 - v) * q * (.55 + .45 * q)); }
 function moBase(f, ms) { return Math.round(f.b0 * Math.max(0, Math.min(1, ms / f.T))); }
 function moBoost(f, ms) { const v = moNeedle(f, ms), a = v < .7 ? 40 + v * 100 : v < .85 ? 110 + (v - .7) * 1000 : v < .94 ? 260 + (v - .85) * 3700 : 593 + (v - .94) * 5200; return Math.max(f.b0 + 10, moBase(f, ms) + Math.round(a * 10 * moKind(f).j)); }
-const moPay = (d, full) => Math.min(110, 10 + Math.floor(d / 100)) * (full ? 2 : 1), moPhase = d => Math.max(0, Math.min(1, .07 + .93 * d / 14));
+const moPay = (d, full) => Math.min(110, 10 + Math.floor(d / 100)) * (full ? 2 : 1), moPhase = d => Math.max(0, Math.min(1, .17 + .83 * d / 14));
 if (typeof module !== 'undefined') module.exports = { moRed, moRnd, moNew, moNeedle, moBase, moBoost, moPay, moPhase, moKind };

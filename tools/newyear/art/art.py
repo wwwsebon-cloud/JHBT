@@ -14,7 +14,7 @@ def sky(y0,y1,cs=SKY,x=None,w=None):
     n=len(cs); q=(y1-y0)/n; return ''.join(f'<rect x="{x}" y="{y0+q*i:.0f}" width="{w}" height="{q+2:.0f}" fill="{c}"/>' for i,c in enumerate(cs))
 def stars(n,y0,y1,w=W+2*X,x=-X): return ''.join(f'<circle cx="{R.uniform(x,x+w):.0f}" cy="{R.uniform(y0,y1):.0f}" r="{R.choice([.8,1.1,1.5,2.1])}" fill="#fff" opacity="{R.uniform(.45,1):.2f}"/>' for _ in range(n))
 def mph(x,y,r,d): # d 1..15 달 모양
-    k=.07+.93*(d-1)/14; c=math.cos(math.pi*k); rx=abs(c)*r; sw=0 if c>0 else 1
+    k=.17+.83*(d-1)/14; c=math.cos(math.pi*k); rx=abs(c)*r; sw=0 if c>0 else 1
     lit=f'M0 {-r}A{r} {r} 0 0 1 0 {r}A{rx:.1f} {r} 0 0 {sw} 0 {-r}Z'
     i=f'm{R.randrange(10**8)}'
     cr=''.join(f'<ellipse cx="{a*r:.1f}" cy="{b*r:.1f}" rx="{q*r:.1f}" ry="{q*r*.86:.1f}" fill="#e9cf87"/>' for a,b,q in [(.35,-.35,.2),(.55,.2,.14),(.12,.3,.25),(-.4,-.1,.22),(-.3,.55,.13),(-.15,-.6,.1),(.42,.62,.1)])
