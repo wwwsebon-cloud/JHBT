@@ -13,13 +13,13 @@ NY_V.deck = { bg: 'hall', html(pt) {
   const card = (x, y, w, H) => h.s(x, y, w, H, `<span style="display:block;padding:${pt ? 11 : 16}px 18px 0">${h.t(YT_NM(look), pt ? 22 : 30, h.RD)}${has ? '' : `<span style="font-size:${pt ? 16 : 20}px;color:#8a7550;margin-left:10px">없는 말</span>`}</span><span style="display:block;padding:5px 18px;font-size:${pt ? 17 : 23}px">${YT_TX[look]}</span>`, { r: -.7 });
   const grid = ids.map((id, i) => { const o = e.own.includes(id), z = pt ? 1 : 1.42, x = pt ? 13 + (i % 5) * 78 : 640 + (i % 5) * 113, y = pt ? 398 + Math.floor(i / 5) * 98 : 104 + Math.floor(i / 5) * 132, s = YT_NM(id); return h.i(o ? 'tok1' : 'tok0', x, y, 74 * z, `transform:rotate(${(i * 37 % 13) - 6}deg)`) + (o ? h.f('j:' + id, x + 7 * z, y + 2 * z, 60 * z, 60 * z) : h.f('j:' + id, x + 15 * z, y + 13 * z, 42 * z, 42 * z, 'filter:brightness(0);opacity:.3')) + (D.includes(id) ? h.chk(28 * z, '#d0281e', `position:absolute;left:${x + 48 * z}px;top:${y - 2}px`) : '')
     + h.a(x - 4, y + (pt ? 72 : 102), `<span style="font-size:${pt ? ytFs(s, 16, 14) : ytFs(s, 21, 18)}px;letter-spacing:-.5px;color:${o ? '#fff3d6' : '#d3a986'}">${s}</span>`, `width:${pt ? 82 : 113}px;text-align:center;white-space:nowrap`) + h.hit('horse:' + id, s, x - 2, y - 4, 78 * z, pt ? 96 : 130); }).join('');
-  const st = `<span class="ny-st2">${h.ic('s1', pt ? 34 : 42, 'transform:rotate(24deg)')}${h.o(h.n(e.yut), pt ? 22 : 28)}</span>`;
-  return h.back() + h.head('내 말', pt ? 17 : 24) + slot + grid + (pt ? card(22, 294, 368, 94) + h.a(22, 826, h.t(`${own.length} / 20`, 26, '#fff3d6')) + h.b('윷판으로', 150, 812, 240, 68, 'start', { sz: 28, sub: st }) : card(40, 420, 540, 118) + h.a(48, 602, h.t(`${own.length} / 20`, 36, '#fff3d6')) + h.b('윷판으로', 236, 580, 344, 82, 'start', { sz: 34, sub: st }));
+  const go = sz => [nySoon() ? nyCdB(sz) : '윷판으로'], st = `<span class="ny-st2">${h.ic('s1', pt ? 34 : 42, 'transform:rotate(24deg)')}${h.o(h.n(e.yut), pt ? 22 : 28)}</span>`;
+  return h.back() + h.head('내 말', pt ? 17 : 24) + slot + grid + (pt ? card(22, 294, 368, 94) + h.a(22, 826, h.t(`${own.length} / 20`, 26, '#fff3d6')) + h.b(...go(28), 150, 812, 240, 68, 'start', { sz: 28, sub: nySoon() ? '' : st, off: nySoon() }) : card(40, 420, 540, 118) + h.a(48, 602, h.t(`${own.length} / 20`, 36, '#fff3d6')) + h.b(...go(34), 236, 580, 344, 82, 'start', { sz: 34, sub: nySoon() ? '' : st, off: nySoon() }));
 } };
 Object.assign(NY_A, {
   slot: i => { YD.slot = +i; YD.look = ''; nyRender(); },
   horse: id => { const e = ny(), i = e.deck.indexOf(id); YD.look = id; if (i >= 0) YD.slot = i; else if (e.own.includes(id)) { const D = e.deck.slice(); D[YD.slot] = id; if (nyDeck(D)) sfx('place'); } nyRender(); },
-  start: () => { const e = ny(); if (e.pk) return nyShow('win'); const g0 = e.yg && e.yg.w < 0, st = nyYutStart(); if (!st) return; YV.first = g0 ? null : st; nyShow('yut'); },
+  start: () => { if (nyLock()) return; const e = ny(); if (e.pk) return nyShow('win'); const g0 = e.yg && e.yg.w < 0, st = nyYutStart(); if (!st) return; YV.first = g0 ? null : st; nyShow('yut'); },
 });
 /* ── 윷판 ── */
 const YV = { G: null, D: null, i: 0, k: null, run: 0, play: false, sp: 1, first: null, look: null };

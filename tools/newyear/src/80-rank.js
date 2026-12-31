@@ -14,7 +14,7 @@ async function moRankRows() { /* 먼 순서 · 같으면 먼저 세운 사람 ·
   R.sort((a, b) => nat(b.data.best) - nat(a.data.best) || moT(a.data) - moT(b.data)); MOR.rows = lbDedupe(R, myUid()); MOR.at = Date.now(); MOR.mb = ny().mb; return MOR.rows;
 }
 function moRankLoad() { /* 달 화면과 랭킹 화면이 부른다 · 받으면 다시 그린다 */
-  if (MOR.busy) return MOR.busy; const old = MOR.rows, er0 = MOR.err; MOR.busy = (async () => { try { if (!(FB.on || await fbInit())) throw new Error('off'); await moRankRows(); MOR.err = false; } catch (e) { MOR.err = true; } MOR.busy = null; if (NYV.on && (NYV.v === 'rank' || NYV.v === 'moon') && (MOR.rows !== old || MOR.err !== er0) && !NYV.pop) nyRender(); })(); return MOR.busy;
+  if (nySoon()) return; if (MOR.busy) return MOR.busy; const old = MOR.rows, er0 = MOR.err; MOR.busy = (async () => { try { if (!(FB.on || await fbInit())) throw new Error('off'); await moRankRows(); MOR.err = false; } catch (e) { MOR.err = true; } MOR.busy = null; if (NYV.on && (NYV.v === 'rank' || NYV.v === 'moon') && (MOR.rows !== old || MOR.err !== er0) && !NYV.pop) nyRender(); })(); return MOR.busy;
 }
 const moMe = () => (MOR.rows || []).findIndex(r => r.uid === myUid()), moNm = d => esc(String(safeNick(d.nickname) || '?').slice(0, 12));
 function moRankTop() { const e = ny(), L = [], i = moMe(), d = MOR.rows && MOR.rows[0]; if (d && i !== 0) L.push(['1', moNm(d.data), NYH.m(nat(d.data.best))]); L.push([i >= 0 ? String(i + 1) : '', '나', NYH.m(e.mb)]); return L; }
@@ -26,7 +26,7 @@ NY_V.rank = { bg: 'rk', html(pt) {
   const h = NYH, R = MOR.rows || [], e = ny(), i0 = moMe(), C = ['#ffd84a', '#d5e2ff', '#f0a05c'], nv = '#1b1a3a';
   const rows = MO_RK[pt ? 'ph' : 'pc'].map(([x, y, w, fs], i) => { const r = R[i]; if (!r) return ''; const d = r.data, n = moNm(d), s = n.length > 8 ? fs * (pt ? .86 : i < 3 ? .8 : .74) : fs, b = pt ? 1 : 1.1;
     return h.a(x - (pt ? 34 : 52) - (i > 8 ? 12 : 0), y + w * .36, h.o(i + 1, (i < 3 ? 34 : 24) * b, C[i] || '#fff', nv, 7), `width:${pt ? 30 : 46}px;text-align:right`) + moPic(d, r.uid, x, y, w) + h.a(x + w + 14, y + w * .2, h.o(n, s, r.uid === myUid() ? '#ffd84a' : '#fff', nv, 6), 'white-space:nowrap') + h.a(x + w + 14, y + w * .2 + fs * 1.32, h.o(h.m(nat(d.best)), fs * 1.06, i ? '#d5e2ff' : '#ffd84a', nv, 6), 'white-space:nowrap'); }).join('');
-  const no = R.length ? '' : h.a(0, pt ? 420 : 330, h.o(MOR.err ? '연결하지 못했습니다' : MOR.rows ? '아직 기록이 없습니다' : '불러오는 중', pt ? 24 : 32, '#d5e2ff', nv, 7), `width:${pt ? 412 : 1280}px;text-align:center`);
+  const no = R.length ? '' : h.a(0, pt ? 420 : 330, h.o(MOR.err ? '연결하지 못했습니다' : MOR.rows || nySoon() ? '아직 기록이 없습니다' : '불러오는 중', pt ? 24 : 32, '#d5e2ff', nv, 7), `width:${pt ? 412 : 1280}px;text-align:center`);
   const y = pt ? 812 : 640, z = pt ? 1 : 1.05, X = pt ? 0 : 340, W = pt ? 412 : 600, mine = `<div class="mo-me" style="left:${X}px;top:${y}px;width:${W}px;height:76px"><span style="width:${pt ? 62 : 80}px;text-align:right">${h.t(i0 >= 0 ? i0 + 1 : e.mb ? '-' : '', 25 * z)}</span>${h.t('나', 24 * z)}<em>${h.t(e.mb ? h.m(e.mb) : '기록 없음', 27 * z)}</em></div>${moPic({ fav: myPhoto() }, '', X + (pt ? 74 : 96), y + 2, 72)}`;
   return (pt ? nyMoon(131, 14, 150) : nyMoon(26, 72, 250)) + h.back('go:moon') + (pt ? h.a(290, 20, h.o('달 랭킹', 25, '#fff', nv, 8)) : h.head('달 랭킹', 24)) + rows + no + mine;
 }, on() { moRankLoad(); moPics(); } };

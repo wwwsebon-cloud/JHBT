@@ -495,10 +495,11 @@
 
 ## 최근 변경 (R4.14 · 2026-12-31 · build 1) · 신년 이벤트
 - **신년 대잔치** (2027-01-01 0시 ~ 01-15 · 상점은 01-18 까지 · 서버 시각으로 저절로 여닫힌다 · 설계 `docs/superpowers/specs/2026-12-31-newyear-event-design.md`): **`index.html` 의 `ny-begin` ~ `ny-end` 와 `ny-css-…` 는 직접 고치지 않는다** → 원본 `tools/newyear/src/` (윷 규칙 10 · AI 20 · 달 규칙 30 · 상태와 보상 40 · 창 50 · 윷놀이 60 · 달 70 · 랭킹 80 · `ny.css`) 을 고치고 `python tools/newyear/build.py` · 급히 닫을 때는 `NY.yut` · `NY.moon` 을 0 (그 놀이만 닫힌다).
+- **열기 전에는 미리 보기** (사용자 · `nySoon()`): 들어가는 길과 화면은 보이고 놀이 · 상점 · 상자는 타이머로 잠긴다 · 그동안 `ny()` 는 빈 기록 하나를 돌려줄 뿐 프로필에 아무것도 남기지 않는다 → 새 버튼은 `nyLock()` · 켜져 있는지는 `nyShown()` (보임) · `nyOpen()` (받기) · `nyLive()` (놀이).
 - **한정 보상 그림이 오면** `NY_SLOT` (skinMoon 달 도착 · skinShop · frShop · avBox) 에 id 를 넣는다 → 먼저 얻은 사람에게 `nyOwe` 가 저절로 주고 상점의 「준비 중」 도 풀린다.
 - 윷의 능력 20종은 사용자가 정했다 (바꾸지 않는다 · 승률은 AI 실수 확률로 60 ~ 65% 에 맞춘다) · 한 번에 끝까지 계산해 저장하고 화면은 걸음을 차례로 보여 준다 → 연출 뒤 화면의 판과 저장된 판이 같은지 시험이 본다.
 - 달 랭킹 `r2moon/ny27_<uid>` 는 **더 먼 기록일 때만** 쓴다 (규칙도 같다 · 올리지 못한 기록은 랭킹을 볼 때 다시) · 리더보드 「달」 탭은 이벤트 동안만 (`lbMainL`).
-- 그림은 `python tools/newyear/art/art.py` → `node tools/newyear/art/render.js [이름 …]` (다 그리면 2분 · 바뀐 이름만) · 시험 `ny-test.js state|<pc|ph|sm|tab>-<menu|moon|yut|hit|rank>` · `ny-open.js <gate|new|end|fps>` · `node --test tools/newyear/*-test.js`.
+- 그림은 `python tools/newyear/art/art.py` → `node tools/newyear/art/render.js [이름 …]` (다 그리면 2분 · 바뀐 이름만) · 직접 해 보기 `index.html?ai=1&play=1&ny=<며칠째 (0부터 · -1 이면 미리 보기)>&nyt=1` (윷 · 출발권 넉넉히) · 시험 `ny-test.js state|<pc|ph|sm|tab>-<menu|moon|yut|hit|rank>` · `ny-open.js <gate|new|end|fps>` · `node --test tools/newyear/*-test.js`.
 - **폰에서 누르는 요소를 `transform` 으로 자리 잡지 않는다**: 누르는 손맛 (`ptPressUp` 옆의 pointerdown) 이 `scale` 을 걸어 자리까지 밀리고 클릭이 빗나간다 (윷판의 말이 안 눌렸다 · 꼭 써야 하면 거기서 뺀다) · 화면을 덮는 큰 버튼을 작은 버튼 뒤에 깔지 않는다 (폰 브라우저가 큰 것을 누른다).
 
 ## 최근 변경 (R4.13 · 2026-12-30 · build 1~8) · 암시장 · 토큰 가격 개편 · 해금 랭크 11 · 출석부 개편
