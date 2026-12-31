@@ -44,7 +44,7 @@ function freePort() { return new Promise(r => { const s = net.createServer(); s.
 function serve() { // 저장소 정적 서버 (127.0.0.1 · 빈 포트)
   const srv = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-    const f = path.join(REPO, p); if (!f.startsWith(REPO)) { res.writeHead(403); return res.end(); }
+    const f = p === '/index.html' && process.env.JHBT_PAGE ? path.join(REPO, path.relative(REPO, process.env.JHBT_PAGE)) : path.join(REPO, p); /* JHBT_PAGE = 견줘 볼 다른 판의 index.html */ if (!f.startsWith(REPO) && !process.env.JHBT_PAGE) { res.writeHead(403); return res.end(); }
     fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
   });
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
