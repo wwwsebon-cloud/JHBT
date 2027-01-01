@@ -22,3 +22,7 @@
 - 화면 자리는 `ufPj`, `ufPos` 만 씁니다 (디펜스는 평면 전장).
 - 온라인, 관전, 디펜스에서는 시계를 멈추지 않습니다 (`kxStop` 이 거릅니다).
 - 고친 뒤: `node tools/engine/measure.js --only hash` 의 지문이 그대로인지, `shot-test.js`, `pcw-test.js battle`, `pt-test.js battle`, `tut-test.js`.
+
+## 예전 연출로 보기
+
+전투 설정과 환경설정의 「예전 연출」 (`BSET.ofx` · 기기마다 · 처음에는 꺼짐) 을 켜면 R4.14 까지의 연출과 HUD 가 그대로 나옵니다 (`kxFit` 이 거짓 = KX 를 통째로 안 켬). 그래서 예전 연출 코드 (`UFX`, `bfx…`, `HF` 의 그리기) 는 지우지 않습니다. 전투 코드를 고칠 때는 켠 모습도 한 번 봅니다.
