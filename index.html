@@ -34911,7 +34911,7 @@ function kxInset() { const now = performance.now(); if (now - (KX.inT || -9e9) >
 // 구도 KXS (감독이 잡은 자리를 스프링으로 따라간다) + 장면 KXV (필살기 · 마지막 한 방 = kxAim) + 반동 KXI (한 방마다 살짝 밀렸다 돌아온다)
 // PC 는 3D 축 P3.o 도 쓴다: 싸움을 축으로 천천히 돌고 (아크) 수가 줄면 낮게 내려간다 (로우 앵글) · AUTO 를 끄면 필살기와 마지막 한 방에만 움직인다
 const KXV = { s: 1, r: 0, x: 0, y: 0, ts: 1, tr: 0, tx: 0, ty: 0, tc: 120, until: 0, df: 0, bk: 440, rel: 1, os: 0, or: 0, ox: 0, oy: 0 };
-const KXS = { s: 1, x: 0, y: 0, vs: 0, vx: 0, vy: 0, ts: 1, tx: 0, ty: 0, T: 0.6, Ts: 1, at: 0, zt: 0, cx: null, cy: 0, few: 0 };
+const KXS = { s: 1, x: 0, y: 0, vs: 0, vx: 0, vy: 0, ts: 1, tx: 0, ty: 0, T: 0.6, Ts: 1, at: 0, zt: 0, cx: null, cy: 0, few: 0, hu: -9e9, hq: 0 };
 const KXI = { s: 0, x: 0, y: 0, r: 0, vs: 0, vx: 0, vy: 0, vr: 0, h: 0, t: 0 };
 const KXO = { a: 0, d: 0, x: 0, y: 0, va: 0, vd: 0, vx: 0, vy: 0, ta: 0, td: 0, tx: 0, ty: 0, fin: 0 };
 const kxAuto = () => CAM.auto && !CAM.user && FS.on() && !S.cw && !S.ffa && !TUT.on; /* 디펜스 · 경매 · 튜토리얼과 실험용 회전 카메라에서는 쉰다 */
@@ -34923,23 +34923,25 @@ function kxAim(p, s, r, tc, ms, o = {}) { /* 장면: 그 자리로 · kick 은 �
 function kxPunch(a, m, tilt) { if (!KX.on || !kxAuto()) return; const I = KXI, now = performance.now(); if (now < KXV.until) return; I.h = Math.max(0, I.h - (now - I.t) / 800); I.t = now; const k = m / (1 + 1.5 * I.h); I.h += m; if (k < 0.14) return; const L = a == null ? 0 : Math.min(KX.W, KX.H) * 0.012 * k; I.x = clamp(I.x * 0.4 + Math.cos(a || 0) * L, -11, 11); I.y = clamp(I.y * 0.4 + Math.sin(a || 0) * L, -9, 9); I.s = clamp(I.s * 0.4 + 0.030 * k, 0, 0.05); if (tilt && a != null) I.r = (Math.cos(a) < 0 ? -1 : 1) * 0.006 * k; }
 /* 감독: 초당 열 번 목표를 정한다
    · 싸우는 곳에 무게를 두되 모두 화면 안에 (단체 구도) · 무게는 한 번 걸러서 (때릴 때마다 좌우로 흔들리지 않게)
-   · 다가갈 때는 천천히, 물러날 때는 빠르게 · 조금 움직인 것은 따라가지 않는다 (죽은 구역) · 막판에는 가까이 */
-function kxShot(now) { const D = KXS, O = KXO; if (now - D.at < 100) return; const dt = Math.min(0.4, (now - D.at) / 1000); D.at = now;
+   · 다가갈 때는 천천히, 물러날 때는 빠르게 · 조금 움직인 것은 따라가지 않는다 (죽은 구역) · 막판에는 가까이
+   · 크게 날아가는 지후는 맞은 순간 어디에 떨어질지 보고 (kxEnd) 확 물러나 담는다 (격투 게임처럼) */
+function kxEnd(u) { const k = u.kb; if (!k) return u; const d = k.v * k.left * k.left / (2 * k.T), r = unitRadius(u); return { x: clamp(u.x + k.dx * d, r, FW() - r), y: clamp(u.y + k.dy * d, r, FH() - r) }; }
+function kxShot(now) { const D = KXS, O = KXO; let hit = now - D.at >= 100; for (const u of S.units) if (u.kb && u.kb !== u._kxKb) { u._kxKb = u.kb; hit = true; } if (!hit) return; const dt = Math.min(0.4, (now - D.at) / 1000); D.at = now;
   const wide = () => { D.ts = 1; D.tx = D.ty = 0; D.T = D.Ts = 0.42; D.cx = null; D.few = 0; O.ta = O.td = 0; }; if (!KX.on || S.phase !== 'combat' || !kxAuto()) return wide();
   const A = S.units.filter(u => u.alive && !u.ghost && !u.aud && !(u.yeetT > 0)), B = A.filter(u => !u.small), L = new Set(B.map(u => u.side)).size > 1 ? B : A, n = L.length; if (!n) return;
   const pt = ptOn(), W = KX.W, H = KX.H, r = Math.max(10, ufPos(L[0]).r), X = [], Y = [], N = {}; let cx = 0, cy = 0, fx = 0, fy = 0, Q = 0;
-  for (const u of L) { const p = ufPj(u.x, u.y), hot = u._kxH != null && KX.t >= u._kxH ? Math.max(0, 1 - (KX.t - u._kxH) / 2400) : 0, w = (u._engaged ? 1.4 : 1) + 0.9 * hot; cx += p.x * w; cy += (p.y - r * 0.5) * w; fx += u.x * w; fy += u.y * w; Q += w; X.push(p.x); Y.push(p.y); N[u.side] = (N[u.side] || 0) + 1; }
+  for (const u of L) { const e = kxEnd(u), p = ufPj(e.x, e.y), hot = u._kxH != null && KX.t >= u._kxH ? Math.max(0, 1 - (KX.t - u._kxH) / 2400) : 0, w = (u._engaged ? 1.4 : 1) + 0.9 * hot; cx += p.x * w; cy += (p.y - r * 0.5) * w; fx += u.x * w; fy += u.y * w; Q += w; X.push(p.x); Y.push(p.y); N[u.side] = (N[u.side] || 0) + 1; }
   cx /= Q; cy /= Q; X.sort((a, b) => a - b); Y.sort((a, b) => a - b); const c = n >= 9 ? 1 : 0, few = D.few = n <= 4 || n <= 6 && Object.values(N).some(v => v === 1) ? 1 : 0;
   const x0 = Math.min(X[c] - r * 2.1, X[0] - r), x1 = Math.max(X[n - 1 - c] + r * 2.1, X[n - 1] + r), y0 = Math.min(Y[c] - r * 3, Y[0] - r * 1.7), y1 = Math.max(Y[n - 1 - c] + r * 2, Y[n - 1] + r * 1.5);
   const a0 = W * 0.012, a1 = W - a0, b0 = KX.bt + 4, b1 = H - KX.bb - 4, zm = pt ? (few ? 1.22 : 1.14) : few ? 1.50 : n <= 8 ? 1.40 : n <= 14 ? 1.32 : 1.22; let z = clamp(Math.min((a1 - a0) / (x1 - x0), (b1 - b0) / (y1 - y0)), 1, zm);
-  if (z > D.ts) { if (z - D.ts < 0.035 || now - D.zt < 650) z = D.ts; else D.zt = now; } else if (D.ts - z < 0.012) z = D.ts; else D.zt = now; D.ts = z; D.Ts = z > D.s ? 1.3 : 0.5;
-  const ov = Math.max(0, a0 - ((x0 - W / 2 - D.x) * D.s + W / 2), (x1 - W / 2 - D.x) * D.s + W / 2 - a1, b0 - ((y0 - H / 2 - D.y) * D.s + H / 2), (y1 - H / 2 - D.y) * D.s + H / 2 - b1); D.T = 0.9 - 0.45 * clamp(ov / (H * 0.10), 0, 1); /* 화면 밖으로 나가려는 지후가 있으면 빨리 따라간다 */
+  if (z > D.ts) { if (z - D.ts < 0.035 || now - D.zt < 650) z = D.ts; else D.zt = now; } else if (D.ts - z < 0.012) z = D.ts; else D.zt = now; D.ts = z;
+  const ov = Math.max(0, a0 - ((x0 - W / 2 - D.x) * D.s + W / 2), (x1 - W / 2 - D.x) * D.s + W / 2 - a1, b0 - ((y0 - H / 2 - D.y) * D.s + H / 2), (y1 - H / 2 - D.y) * D.s + H / 2 - b1); if (now - D.hu > 700) D.hq = 0; if (ov > H * 0.03) { D.hu = now; D.hq = Math.max(D.hq, clamp(ov / (H * 0.12), 0.3, 1)); } D.T = 0.9 - 0.68 * D.hq; D.Ts = z > D.s ? 1.3 : 0.5 - 0.29 * D.hq; /* 화면 밖으로 나가려는 지후가 있으면 다 담을 때까지 빨리 */
   if (D.cx == null) { D.cx = cx; D.cy = cy; } else { const e = 1 - Math.exp(-dt / 0.9); cx = D.cx += (cx - D.cx) * e; cy = D.cy += (cy - D.cy) * e; }
   const gx = (x0 + x1) * 0.25 + cx * 0.5, gy = (y0 + y1) * 0.25 + cy * 0.5;
   const fit = (g, lo, hi, s0, s1, C, e) => { const a = hi - C - (s1 - C) / z, b = lo - C - (s0 - C) / z, v = a > b ? (a + b) / 2 : clamp(g - C - ((s0 + s1) / 2 - C) / z, a, b), m = C * (1 - 1 / z) + e; return clamp(v, -m, m); }, vx = fit(gx, x0, x1, a0, a1, W / 2, 0), vy = fit(gy, y0, y1, b0, b1, H / 2, H * 0.03);
-  for (const [k, v, d] of [['tx', vx, W * 0.022], ['ty', vy, H * 0.024]]) if (Math.abs(v - D[k]) > d) D[k] = v - Math.sign(v - D[k]) * d;
+  for (const [k, v, d] of [['tx', vx, W * 0.022 * (1 - D.hq)], ['ty', vy, H * 0.024 * (1 - D.hq)]]) if (Math.abs(v - D[k]) > d) D[k] = v - Math.sign(v - D[k]) * d;
   O.ta = clamp(-clamp((cx - W / 2) / (W / 2), -1, 1) * 2.6 + Math.sin(now / 2900) * (few ? 1.9 : 1.1), -3.6, 3.6); O.td = few ? 3.2 : n <= 8 ? 1.4 : 0; O.tx = fx / Q; O.ty = fy / Q; }
-function kxCamSet(s, r, x, y) { Object.assign(KXV, { s, r, x, y, ts: s, tr: r, tx: x, ty: y, until: 0, rel: 1, os: 0, or: 0, ox: 0, oy: 0 }); Object.assign(KXS, { s, x, y, vs: 0, vx: 0, vy: 0, ts: s, tx: x, ty: y, at: 0, zt: 0, cx: null, few: 0 }); Object.assign(KXI, { s: 0, x: 0, y: 0, r: 0, vs: 0, vx: 0, vy: 0, vr: 0, h: 0 }); }
+function kxCamSet(s, r, x, y) { Object.assign(KXV, { s, r, x, y, ts: s, tr: r, tx: x, ty: y, until: 0, rel: 1, os: 0, or: 0, ox: 0, oy: 0 }); Object.assign(KXS, { s, x, y, vs: 0, vx: 0, vy: 0, ts: s, tx: x, ty: y, at: 0, zt: 0, cx: null, few: 0, hu: -9e9, hq: 0 }); Object.assign(KXI, { s: 0, x: 0, y: 0, r: 0, vs: 0, vx: 0, vy: 0, vr: 0, h: 0 }); }
 /* 3D 축: 축이 되는 자리는 화면에서 그대로 두고 둘레만 돈다 (PC · 기울인 전장) */
 const kxOrbOk = () => !!P3.m && !ptOn() && FS.on() && S.phase !== 'deploy';
 function kxOrbOpen() { /* 전투 시작: 옆으로 살짝 비켜 높은 곳에서 → 제자리로 */ if (!kxOrbOk() || !kxAuto()) return; Object.assign(KXO, { a: -3.6, d: -3, va: 0, vd: 0, vx: 0, vy: 0, x: FW() / 2, y: FH() / 2, tx: FW() / 2, ty: FH() / 2, ta: 0, td: 0, fin: 0 }); P3.o = KXO; kxOrbPut(); }
