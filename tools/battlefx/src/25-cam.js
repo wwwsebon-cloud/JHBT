@@ -23,7 +23,8 @@ function kxShot(now) { const D = KXS, O = KXO; if (now - D.at < 100) return; con
   cx /= Q; cy /= Q; X.sort((a, b) => a - b); Y.sort((a, b) => a - b); const c = n >= 9 ? 1 : 0, few = D.few = n <= 4 || n <= 6 && Object.values(N).some(v => v === 1) ? 1 : 0;
   const x0 = Math.min(X[c] - r * 2.1, X[0] - r), x1 = Math.max(X[n - 1 - c] + r * 2.1, X[n - 1] + r), y0 = Math.min(Y[c] - r * 3, Y[0] - r * 1.7), y1 = Math.max(Y[n - 1 - c] + r * 2, Y[n - 1] + r * 1.5);
   const a0 = W * 0.012, a1 = W - a0, b0 = KX.bt + 4, b1 = H - KX.bb - 4, zm = pt ? (few ? 1.22 : 1.14) : few ? 1.50 : n <= 8 ? 1.40 : n <= 14 ? 1.32 : 1.22; let z = clamp(Math.min((a1 - a0) / (x1 - x0), (b1 - b0) / (y1 - y0)), 1, zm);
-  if (z > D.ts) { if (z - D.ts < 0.035 || now - D.zt < 650) z = D.ts; else D.zt = now; } else if (D.ts - z < 0.012) z = D.ts; else D.zt = now; D.ts = z; D.Ts = z > D.s ? 1.3 : 0.5; D.T = 0.9;
+  if (z > D.ts) { if (z - D.ts < 0.035 || now - D.zt < 650) z = D.ts; else D.zt = now; } else if (D.ts - z < 0.012) z = D.ts; else D.zt = now; D.ts = z; D.Ts = z > D.s ? 1.3 : 0.5;
+  const ov = Math.max(0, a0 - ((x0 - W / 2 - D.x) * D.s + W / 2), (x1 - W / 2 - D.x) * D.s + W / 2 - a1, b0 - ((y0 - H / 2 - D.y) * D.s + H / 2), (y1 - H / 2 - D.y) * D.s + H / 2 - b1); D.T = 0.9 - 0.45 * clamp(ov / (H * 0.10), 0, 1); /* 화면 밖으로 나가려는 지후가 있으면 빨리 따라간다 */
   if (D.cx == null) { D.cx = cx; D.cy = cy; } else { const e = 1 - Math.exp(-dt / 0.9); cx = D.cx += (cx - D.cx) * e; cy = D.cy += (cy - D.cy) * e; }
   const gx = (x0 + x1) * 0.25 + cx * 0.5, gy = (y0 + y1) * 0.25 + cy * 0.5;
   const fit = (g, lo, hi, s0, s1, C, e) => { const a = hi - C - (s1 - C) / z, b = lo - C - (s0 - C) / z, v = a > b ? (a + b) / 2 : clamp(g - C - ((s0 + s1) / 2 - C) / z, a, b), m = C * (1 - 1 / z) + e; return clamp(v, -m, m); }, vx = fit(gx, x0, x1, a0, a1, W / 2, 0), vy = fit(gy, y0, y1, b0, b1, H / 2, H * 0.03);
