@@ -23367,7 +23367,7 @@ const CFG = {
   UNIT_R: 28,                              // 유닛 반지름 (45px 격자 기준 · R2.12: 28 → 22 · R2.12.2: 다시 28 · 화면 지름 93px)
   MAX_UNITS: 15, /* R3.2 build 12: 12 → 15칸 */ SAME_LIMIT: Infinity, POOL: 3, PICK_TIME: 15, // R2.7.2: 배치 수 제한 없음 (빈 칸 15칸까지) · R2.34: 같은 지후 제한 없음 (예전 3기 · 출격제한 1 지후는 넘으면 패시브 · 스킬 없음 overSet) · 카드 3장 · 15초
   LIVES: 3, LIVES4_LV: 5,                  // R2.7.2: 4 → 3 (전작과 같은 3) · R2.37 build 3: 내 레벨 5 부터 일반전 라이프 4
-  MAX_LV: 5, LV_HP: 1.5, LV_ATK: 0.5, /* R4.12 build 12: 체력은 레벨마다 ×1.5 복리 (Lv5 ×5.06 · build 6 까지와 같게) · 공격력은 +50% 합연산 (Lv5 ×3) · 탱커도 같은 곡선 (build 8 의 따로 쓰던 것 없앰) */ LV_ASPD: 0, /* R4.12 build 7: 복리 (체력 ×1.5 · 공격력 ×1.25) → 레벨마다 기본의 체력 +60% · 공격력 +100% 합연산 (Lv5 ×3.4 · ×5) */ /* R4.5 build 2: 레벨마다 체력 · 공격력 +25% 합연산 → 체력 ×1.5 · 공격력 ×1.25 복리 (Lv5 ×5.06 · ×2.44) · 공격속도 +25% → 0 */ /* R2.37 build 3: 레벨마다 체력 · 공격력 +60 → +25% · 공격속도 +25% (Lv5 모두 +100%) */ EFFECT_MULT: 1.1, // 같은 종류 · 같은 레벨을 합치면 레벨 +1 (R2.2 · 최대 Lv5) · 체력/공격력 레벨마다 기본의 +80% 선형 (R2.18 build 10 · R2.10.4 +50% · 예전 ×1.2 복리) · 효과 ×1.1 (복리)
+  MAX_LV: 5, LV_HP: 1.5, LV_ATK: 0.5, LV_ROLE: { 탱커: [1.5, 0.3], 딜러: [0.6, 0.45, 1], 어쌔신: [0.4, 0.65, 1] }, /* R4.15 build 3 역할군별 레벨업 (연구 · docs/levelcurve/README.md): [체력, 공격력, 1 이면 체력도 더하기] · 체력은 레벨마다 곱 (셋째 칸이 1 이면 기본의 몇 배씩 더하기 · 공통 곡선 LV_HP 를 넘지 않는다) · 공격력은 더하기 · 없는 역할군은 LV_HP · LV_ATK 그대로 · Lv5 체력 탱커 ×5.1 딜러 ×3.4 어쌔신 ×2.6 나머지 ×5.1 · 공격력 ×2.2 ×2.8 ×3.6 ×3 */ /* R4.12 build 12: 체력은 레벨마다 ×1.5 복리 (Lv5 ×5.06 · build 6 까지와 같게) · 공격력은 +50% 합연산 (Lv5 ×3) · 탱커도 같은 곡선 (build 8 의 따로 쓰던 것 없앰) */ LV_ASPD: 0, /* R4.12 build 7: 복리 (체력 ×1.5 · 공격력 ×1.25) → 레벨마다 기본의 체력 +60% · 공격력 +100% 합연산 (Lv5 ×3.4 · ×5) */ /* R4.5 build 2: 레벨마다 체력 · 공격력 +25% 합연산 → 체력 ×1.5 · 공격력 ×1.25 복리 (Lv5 ×5.06 · ×2.44) · 공격속도 +25% → 0 */ /* R2.37 build 3: 레벨마다 체력 · 공격력 +60 → +25% · 공격속도 +25% (Lv5 모두 +100%) */ EFFECT_MULT: 1.1, // 같은 종류 · 같은 레벨을 합치면 레벨 +1 (R2.2 · 최대 Lv5) · 체력/공격력 레벨마다 기본의 +80% 선형 (R2.18 build 10 · R2.10.4 +50% · 예전 ×1.2 복리) · 효과 ×1.1 (복리)
   ROUND_TIME: 60, STALL: 15, FAST_AFTER: 25, FAST_SPEED: 1.5, LATE_LEFT: 30, /* R4.1 build 2: 30초 남으면 막판 배속 */ DEPLOYS: 3, DM_DEPLOYS: 4, // R2.9: 60초 (전작 45초) · 15초 무피해 판정 · 25초 뒤 1.5배속 · R2.23: 배치 기회 라운드마다 3번 · 데스매치 4번
   STEP: 1 / 60,                            // 전작 PHYS.STEP
   MELEE: 1.6,
@@ -25622,7 +25622,7 @@ function bulletLast(u, x2) { // R3.1 build 2 [최후의 탄환]: 체력 모두 �
 function bulletFire(u) { // 가장 가까운 적에게 공격력 500% (바로 맞는다) · 처치하면 최대 체력 20% 를 잃고 (무적과 상관없이) 1초 뒤 다시 · 못 하면 1초 뒤 즉사
   if (!u.alive || !u.bl || !(u.bl.last > 0)) return; const t = nearestFoe(u); if (!t) { A.later(0.5, () => bulletFire(u)); return; }
   const k = (u.bl.x2 || 1) * (1 + (enh6(u) ? BLC.UP * (u.bl.chain | 0) : 0)); u.bl.chain = (u.bl.chain | 0) + 1; /* R3.11 build 11 */
-  bulletFx(u, t); dealDamage(u, t, effAtk(u) / lvMult(u.lv || 1) * 4 * k, /* R3.15 build 3: 360 → 400% · R3.4 build 8: 500 → 360% */ { skill: true, noCrit: true }); /* R3.1 build 4: 레벨과 상관없이 1레벨 공격력의 500% */ afterHit(u, 1);
+  bulletFx(u, t); dealDamage(u, t, effAtk(u) / lvMult(u.lv || 1, u.def) * 4 * k, /* R3.15 build 3: 360 → 400% · R3.4 build 8: 500 → 360% */ { skill: true, noCrit: true }); /* R3.1 build 4: 레벨과 상관없이 1레벨 공격력의 500% */ afterHit(u, 1);
   if (!t.alive) { const c = Math.round(u.maxHp * 0.2); u.hp -= c; if (!S.fast) dmgNum(u, c, { critHit: true }); if (u.hp <= 0) { u.hp = 0; killUnit(u); return; } drawUnit(u); A.later(1, () => bulletFire(u)); }
   else A.later(1, () => { if (u.alive) instaKill(u, u, '최후의 탄환'); });
 }
@@ -26122,7 +26122,7 @@ function mushEat(u) {
   if (!S.fast) dmgNum(u, '🍄 냠! 최대 체력 +10%', { crit: true }); heal(u, u, u.maxHp); drawUnit(u);
 }
 // 늑대 지후: 0.5초 동안 공격할 적이 없으면 무작위 적의 등 뒤로 순간이동 · 처음 순간이동부터 사거리 2.2칸 · 치명타 100% · 순간이동마다 치명타 피해 +50% (배치 칸 wf 에 남겨 경기 내내)
-function wolfHunt(u, n) { u.range = 2.2 * CFG.CELL; u.critP = 1; u.critD = 1 * n; /* R2.37 build 3: 50 → 100% */ u.critDCap = 1000 * lvMult(u.lv || 1); /* R3.2 build 10: 늘어난 치명타 피해는 한 번에 최대 1000 (Lv1 · 레벨 배율) */ }
+function wolfHunt(u, n) { u.range = 2.2 * CFG.CELL; u.critP = 1; u.critD = 1 * n; /* R2.37 build 3: 50 → 100% */ u.critDCap = 1000 * lvMult(u.lv || 1, u.def); /* R3.2 build 10: 늘어난 치명타 피해는 한 번에 최대 1000 (Lv1 · 레벨 배율) */ }
 function wolfInit(u) { const p = u.tile != null && S.place && S.place[u.side][u.tile], n = p && p.id === 'wolf' ? p.wf || 0 : 0; u.wf = { idle: 0, n }; if (n > 0) wolfHunt(u, n); }
 function wolfTick(u, dt) {
   const w = u.wf; if (blocked(u) || u.locked || u.st.lock > 0 || u.st.seal > 0) return;
@@ -26167,11 +26167,11 @@ function heatAlly(u) { const reach = attackDist(u), L = friends(u).filter(a => a
 // ── R2.25 신규 지후 도우미 ──
 // 케이크 지후: 체력 25% 아래 (라운드마다 한 번) → 우리 진영 맨 뒤 줄에 조각 케이크 8기 (체력 80 · 공격력 10 · 레벨만큼 · R2.25.4: 300 → 80)
 const CK = { HP: 250, ATK: 60, R6: 2 }; /* R3.14 build 13: 조각 케이크 체력 200 → 250 · 공격력 10 → 60 · 랭크 S 공격마다 2기 */
-function cakeMini(u) { const m = lvMult(u.lv), bd = backDir(u.side); for (let i = 0; i < CK.R6; i++) { const o = (i ? 0.5 : -0.5) * CFG.CELL, c = A.spawnChild(u, 'cakeslice', { hp: CK.HP * lvHp(u.lv || 1), atk: CK.ATK * m, dx: bd.x * 0.8 * CFG.CELL - bd.y * o, dy: bd.y * 0.8 * CFG.CELL + bd.x * o, depth: 1 }); if (c) c.summoner = u; } if (!S.fast && fxRoom()) dmgNum(u, '🍰 +' + CK.R6, { heal: true }); } /* 랭크 S [홀케이크]: 공격할 때마다 바로 뒤에 조각 */
+function cakeMini(u) { const m = lvMult(u.lv, u.def), bd = backDir(u.side); for (let i = 0; i < CK.R6; i++) { const o = (i ? 0.5 : -0.5) * CFG.CELL, c = A.spawnChild(u, 'cakeslice', { hp: CK.HP * lvHp(u.lv || 1, u.def), atk: CK.ATK * m, dx: bd.x * 0.8 * CFG.CELL - bd.y * o, dy: bd.y * 0.8 * CFG.CELL + bd.x * o, depth: 1 }); if (c) c.summoner = u; } if (!S.fast && fxRoom()) dmgNum(u, '🍰 +' + CK.R6, { heal: true }); } /* 랭크 S [홀케이크]: 공격할 때마다 바로 뒤에 조각 */
 function cakeCall(u) {
-  u.ckUsed = true; const ckN = 8 + rnV(u, 'cake0'); const m = lvMult(u.lv), back = Array.from({ length: CFG.COLS }, (_, c) => tileXY(u.side, (CFG.ROWS - 1) * CFG.COLS + c)), bd = backDir(u.side); /* R3.2 build 12: 맨 뒤 줄 (예전 R2 칸 번호 10~14 가 남아 있었다) */
+  u.ckUsed = true; const ckN = 8 + rnV(u, 'cake0'); const m = lvMult(u.lv, u.def), back = Array.from({ length: CFG.COLS }, (_, c) => tileXY(u.side, (CFG.ROWS - 1) * CFG.COLS + c)), bd = backDir(u.side); /* R3.2 build 12: 맨 뒤 줄 (예전 R2 칸 번호 10~14 가 남아 있었다) */
   for (let i = 0; i < ckN; i++) { const q = back[Math.floor(i * back.length / ckN)], x = clamp(q.x + ((i % 2) ? 0.45 : -0.45) * CFG.CELL, CFG.CELL * 0.5, FW() - CFG.CELL * 0.5), y = q.y + bd.y * 0.7 * CFG.CELL;
-    const c = A.spawnChild(u, 'cakeslice', { hp: CK.HP * lvHp(u.lv || 1), atk: CK.ATK * m, dx: x - u.x, dy: y - u.y, depth: 1 }); c.summoner = u; }
+    const c = A.spawnChild(u, 'cakeslice', { hp: CK.HP * lvHp(u.lv || 1, u.def), atk: CK.ATK * m, dx: x - u.x, dy: y - u.y, depth: 1 }); c.summoner = u; }
   if (!S.fast) { dmgNum(u, '🍰 조각 케이크!', { crit: true, stamp: true }); fxRing(u.x, u.y, 1.4 * CFG.CELL, 'rgba(242,155,184,.95)', 450, 6); }
 }
 function sliceSteer(u) { // 조각 케이크: 다친 가장 가까운 아군 (조각 제외) 에게 뛰어들어 자기 현재 체력만큼 회복 → 사라진다 · 다친 아군이 없으면 보통 공격
@@ -26264,7 +26264,7 @@ function forgeStart(u) { const p = u.tile != null && S.place && S.place[u.side][
 function lmHead(u) { const m = u.lm; if (!m || !u.el) return; const tx = `🔴${m.r} 🔵${m.b}`; if (u.lmTx === tx) return; u.lmTx = tx; let b = u.el.querySelector('.xlv.lm'); if (!b) { b = document.createElement('span'); b.className = 'xlv lm'; u.el.appendChild(b); } b.textContent = tx; }
 function lmHit(u, t) { const m = u.lm; if (!m || !t || !t.def) return; const red = t.def.rarity === 'legend'; if (red) m.r++; else m.b++; lmHead(u); drawUnit(u);
   if (!S.fast) fxBeam({ x0: t.x, y0: t.y, x1: u.x, y1: u.y, t0: performance.now(), ms: 280, c1: red ? 'rgba(230,40,70,.5)' : 'rgba(60,110,255,.5)', w1: 12, c2: red ? 'rgba(255,205,215,1)' : 'rgba(210,225,255,1)', w2: 4 }); }
-function lmSkill(u) { const m = u.lm; if (!m) return; const pure = enh6(u) && (m.r + m.b) > 0 && (!m.r || !m.b) ? 1.5 * (1 + rnV(u, 'litmus0') / 100) : (1 + rnV(u, 'litmus0') / 100), L = friends(u).filter(a => a.alive), now = performance.now(), sh = 400 * pure * lvHp(u.lv || 1); /* R3.7: 600 → 400 */ /* R3.5 랭크 6 [순도 100%] */
+function lmSkill(u) { const m = u.lm; if (!m) return; const pure = enh6(u) && (m.r + m.b) > 0 && (!m.r || !m.b) ? 1.5 * (1 + rnV(u, 'litmus0') / 100) : (1 + rnV(u, 'litmus0') / 100), L = friends(u).filter(a => a.alive), now = performance.now(), sh = 400 * pure * lvHp(u.lv || 1, u.def); /* R3.7: 600 → 400 */ /* R3.5 랭크 6 [순도 100%] */
   const beam = (a, red) => { if (!S.fast) fxBeam({ x0: u.x, y0: u.y, x1: a.x, y1: a.y, t0: now, ms: 460, c1: red ? 'rgba(230,40,70,.45)' : 'rgba(60,110,255,.45)', w1: 16, c2: red ? 'rgba(255,220,225,1)' : 'rgba(220,230,255,1)', w2: 4 }); };
   L.slice().sort((a, b) => effAtk(b) - effAtk(a)).slice(0, m.r).forEach(a => { A.buff(a, 'lmAtk', { atk: 0.2 * pure }, 7); /* R3.7: 25 → 20% */ beam(a, true); });
   L.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, m.b).forEach(a => { a.shield = (a.shield || 0) + sh; drawUnit(a); beam(a, false); const br = a.shBr | 0; for (let k = 1; k <= 7; k++) A.later(k, () => { if (a.alive && a.shield > 0 && (a.shBr | 0) === br) { a.shield = Math.max(0, a.shield - sh / 7); drawUnit(a); } }); });
@@ -26310,11 +26310,11 @@ function ocMelOff(u) { if (!u.oc || !u.oc.mel) return; u.oc.mel = false; if (S.u
 function ocPic(u) { const o = u.oc, m = o.m; A.portrait(u, PORTRAITS[o.st === 'wait' || o.st === 'dc' ? 'orchestra_ferm' : o.st !== 'play' ? 'orchestra_fin' : m >= 7 ? 'orchestra_dc' : m >= 3 ? 'orchestra_cresc' : 'orchestra']); } /* 그림 이름과 내용이 반대: ferm = 다카포 · dc = 페르마타 */
 function ocPage(u) { // 다음 악장으로
   const o = u.oc, k = u.mult || 1; if (!o || o.st !== 'play' || o.m >= 7 || !u.alive) return false; o.at = S.time; o.m++; o.pgT = performance.now();
-  if (o.m === 4) friends(u).slice().forEach(a => ocHl(u, a, OC.S4 * lvHp(u.lv || 1)));
+  if (o.m === 4) friends(u).slice().forEach(a => ocHl(u, a, OC.S4 * lvHp(u.lv || 1, u.def)));
   else if (o.m === 5) { u.dfFly = true; S.airN = true; if (u.el) u.el.classList.add('air'); }
   else if (o.m === 6) ocRevive(u);
   else if (o.m === 7) { o.t = 0; o.n = 0; S.units.filter(a => a.alive && a.aud && a.audU === u).forEach((a, i) => { const x = a.x, y = a.y; ocGone(a); const c = ocPut(u, OC_SET[i % 5], x, y); if (c) ocFx({ k: 'ring', x, y, R: 1.5 * CFG.CELL, ms: 800 }); }); }
-  if (enh6(u)) ocHl(u, u, OC.S6 * lvHp(u.lv || 1)); o.au = 0.5;
+  if (enh6(u)) ocHl(u, u, OC.S6 * lvHp(u.lv || 1, u.def)); o.au = 0.5;
   ocPic(u); if (!S.fast) { if (ufxOn()) ufOcPage(u, o.m); else { ocTitle(u, o.m); ocFx({ k: 'ring', x: u.x, y: u.y, R: 2.4 * CFG.CELL, ms: 900 }); ocFx({ k: 'notes', x: u.x, y: u.y, n: 10, ms: 1100 }); } } drawUnit(u); return true;
 }
 function ocNote(u, n) { const o = u.oc; if (!o || o.st !== 'play' || o.m >= 7 || n <= 0) return; o.n += n; o.ntT = performance.now(); if (o.n < OC.NEED) return; o.n = 0; ocPage(u); }
@@ -26335,7 +26335,7 @@ function ocWaves(u, d) { const I = ocIns(u); if (I.length) { const L = foes(u); 
 function ocFinale(u) { const o = u.oc, I = ocIns(u); if (!I.length && !isDf() && u.tile != null && !u.summoned && S.placedOnce && S.placedOnce[u.side]) S.placedOnce[u.side].orchestra = 2; /* R4.2 build 10: [피날레] · [앙코르] 를 시작하면 이 경기에서 영구 소멸 (다음 라운드 배치에서 빠지고 다시 놓을 수 없다 · ocGoneSweep) */ o.st = I.length ? 'fin' : 'enc'; o.t = 0; o.p = I.length ? 1 : 0.8; o.ul = 0; u.ocU = 1; u.st.stun = u.st.freeze = 0; ocMelOff(u); ocPic(u); drawUnit(u); if (S.fast) return; if (I.length) { ocFinFx(u); sfx('fanfare'); } else ocCine(); }
 function ocTick(u, dt) {
   const o = u.oc; if (!o) return; const k = u.mult || 1, rk = 1 + rnV(u, 'orchestra0') / 100;
-  if (o.st === 'play' || o.st === 'fin') { if ((o.au = (o.au || 0) + dt) >= 0.5) { o.au = 0; ocAura(u); } if (o.st === 'play' && (o.s1 = (o.s1 || 0) + dt) >= 1) { o.s1 -= 1; ocSh(u, OC.SH * lvHp(u.lv || 1)); } }
+  if (o.st === 'play' || o.st === 'fin') { if ((o.au = (o.au || 0) + dt) >= 0.5) { o.au = 0; ocAura(u); } if (o.st === 'play' && (o.s1 = (o.s1 || 0) + dt) >= 1) { o.s1 -= 1; ocSh(u, OC.SH * lvHp(u.lv || 1, u.def)); } }
   if (o.st === 'play') {
     if (o.mel && (o.sw += dt) >= 0.5) { o.sw = 0; S.units.forEach(e => { if (e.alive && !e.aud && e.side !== u.side && !(e.st.smel > 0) && e.def.inst == null) A.status(e, 'smel', 999); }); }
     if (o.ul > 0) { o.p += dt; if (o.p >= 1) { o.p -= 1; o.ul--; const n = ocWaves(u, 0); if (o.ulN) { o.ulN = false; ocNote(u, n); } } }
@@ -26435,17 +26435,17 @@ function lmnTick(u, dt) { const L = u.ln; if (!L) return; const R = u.range + 6;
   L.go = L.go.filter(x => { if (!x.alive) return false; const dx = u.x - x.x, dy = u.y - x.y, d = Math.hypot(dx, dy) || 1;
     if (d <= unitRadius(u) + unitRadius(x) + 10) { lmnSell(u, x); return false; } const st = Math.min(d, 3 * CFG.CELL * dt); physSnap(x, x.x + dx / d * st, x.y + dy / d * st); return true; }); }
 function lmnThrow(u) { // [리얼 탄산 레모네이드] SP 10 (초당 1): 자신 말고 무작위 아군 자리로 던져 반경 3칸 아군 (자신 제외) 초당 100 회복 · 적 초당 50 피해 (5초)
-  const L = friends(u).filter(a => a.alive && a !== u), t = L.length ? L[Math.floor(rng() * L.length)] : null; if (!t) return; const x = t.x, y = t.y, R = 3 * CFG.CELL, m = lvMult(u.lv || 1);
+  const L = friends(u).filter(a => a.alive && a !== u), t = L.length ? L[Math.floor(rng() * L.length)] : null; if (!t) return; const x = t.x, y = t.y, R = 3 * CFG.CELL, m = lvMult(u.lv || 1, u.def);
   if (!S.fast) { fxBeam({ x0: u.x, y0: u.y, x1: x, y1: y, t0: performance.now(), ms: 380, c1: 'rgba(255,230,60,.5)', w1: 14, c2: 'rgba(255,255,220,1)', w2: 4 }); fxRing(x, y, R, 'rgba(255,225,60,.9)', 600, 10); dmgNum(u, '🍋 리얼 탄산!', { crit: true, stamp: true }); }
   for (let k = 1; k <= 5; k++) A.later(k, () => { if (!S.fast) fxRing(x, y, R, 'rgba(255,225,60,.45)', 450, 5);
-    S.units.forEach(o => { if (!o.alive || (o.realm || 0) !== (u.realm || 0) || Math.hypot(o.x - x, o.y - y) > R + unitRadius(o)) return; if (o === u) return; if (o.side === u.side) heal(u, o, 100 * lvHp(u.lv || 1)); else dealDamage(u, o, 50 * m /* R3.1 잠수함: 80 → 50 */, { skill: true, lite: true, noCrit: true }); }); }); }
+    S.units.forEach(o => { if (!o.alive || (o.realm || 0) !== (u.realm || 0) || Math.hypot(o.x - x, o.y - y) > R + unitRadius(o)) return; if (o === u) return; if (o.side === u.side) heal(u, o, 100 * lvHp(u.lv || 1, u.def)); else dealDamage(u, o, 50 * m /* R3.1 잠수함: 80 → 50 */, { skill: true, lite: true, noCrit: true }); }); }); }
 // R3.2 build 17 전향: 상대 진영에서 사라지고 이 진영 지후가 된다 · 배치 기록도 옮긴다 (빈 칸이 없으면 이번 라운드만) · 체력 가득 · 디펜스 · 성뿌수기는 진영만
 function lmnDefect(t, side) { const from = t.side; if (from === side || !t.alive) return;
   if (!S.cw && t.tile != null && S.place && S.place[from] && S.place[side] && S.place[from][t.tile]) { const p = S.place[from][t.tile]; S.place[from][t.tile] = null; let k = -1; for (let i = 0; i < TILES; i++) if (!S.place[side][i]) { k = i; break; } if (k >= 0) { S.place[side][k] = p; t.tile = k; } else t.tile = null; }
   t.side = side; t.st.charm = 0; t.hp = t.maxHp; t.target = null; t.lmnBy = null; S._ix = null;
   if (t.el) { t.el.classList.toggle('enemy', side === OPP()); t.el.classList.toggle('ally', side !== OPP()); } drawUnit(t); }
 function lmnSell(u, x) { const L = u.ln;
-  if (x.side === u.side) { const amt = (400 + rnV(u, 'stand0')) * lvHp(u.lv || 1), /* R3.2 build 17: 600 → 400 */ over = Math.max(0, amt - (x.maxHp - x.hp)); heal(u, x, amt); if (over > 0 && x.alive && !(x.st.noheal > 0)) { x.shield = (x.shield || 0) + over; drawUnit(x); } if (!S.fast) dmgNum(x, '🍋 레모네이드', { heal: true }); } /* R3.1 build 5: 200 → 600 · 넘친 체력은 쉴드 */
+  if (x.side === u.side) { const amt = (400 + rnV(u, 'stand0')) * lvHp(u.lv || 1, u.def), /* R3.2 build 17: 600 → 400 */ over = Math.max(0, amt - (x.maxHp - x.hp)); heal(u, x, amt); if (over > 0 && x.alive && !(x.st.noheal > 0)) { x.shield = (x.shield || 0) + over; drawUnit(x); } if (!S.fast) dmgNum(x, '🍋 레모네이드', { heal: true }); } /* R3.1 build 5: 200 → 600 · 넘친 체력은 쉴드 */
   else if (x.st.nou > 0) { lmnDefect(u, x.side); if (!S.fast) dmgNum(u, '🍋 NO U!', { crit: true, stamp: true }); return; } /* R3.2 build 17: [NO U] 중인 NO U 가 마시면 가판대가 넘어간다 */
   else { lmnDefect(x, u.side); if (!S.fast) dmgNum(x, '🍋 전향!', { crit: true, stamp: true }); } /* R3.2 build 17: [매혹] 대신 우리 진영으로 영구 전향 */
 }
@@ -26787,7 +26787,7 @@ function vdSteer(u) { const v = u.vd || (u.vd = { t: null, cd: 0 }); u.desVx = u
 function vdTick(u, dt) { const v = u.vd; if (!v) return; if (v.cd > 0) v.cd -= dt; if (v.t && !v.t.alive) vdEnd(u, 6.6 /* R3.4 build 8: 4 → 6.6초 */);
   if ((v.t || (u.vdU && S.time < u.vdU.until)) && !S.fast && (v.bt = (v.bt || 0) - dt) <= 0) { v.bt = 0.12; const now = performance.now(); if (v.t) fxBeam({ x0: u.x, y0: u.y, x1: v.t.x, y1: v.t.y, t0: now, ms: 160, c1: 'rgba(90,20,130,.3)', w1: 6, c2: 'rgba(205,150,255,.85)', w2: 2 }); if (u.vdU && S.time < u.vdU.until) u.vdU.L.forEach(a => { if (a.alive) fxBeam({ x0: u.x, y0: u.y, x1: a.x, y1: a.y, t0: now, ms: 160, c1: 'rgba(60,160,90,.3)', w1: 6, c2: 'rgba(170,255,190,.85)', w2: 2 }); }); } } /* 필살기 연결은 초록 사슬 */
 // 팔라딘 지후: 처음 적에게 맞으면 (쉴드에 막혀도) 자기 앞에 팔라딘나이트 지후 5기를 한 줄로 · 나이트는 체력 100 · 쉴드 300 · 공격력 80 (레벨 배율) · 쉴드는 10초 동안 서서히 사라진다
-function paladinCall(u, src) { u.plDone = true; const dx = src.x - u.x, dy = src.y - u.y, d = Math.hypot(dx, dy) || 1, fx = dx / d, fy = dy / d, C = CFG.CELL, m = u.mult || 1, mh = lvHp(u.lv || 1), sh = Math.round(600 * mh); /* R3.14 build 13: 나이트 체력 100 → 200 · 쉴드 300 → 400 · 공격력 80 → 100 */
+function paladinCall(u, src) { u.plDone = true; const dx = src.x - u.x, dy = src.y - u.y, d = Math.hypot(dx, dy) || 1, fx = dx / d, fy = dy / d, C = CFG.CELL, m = u.mult || 1, mh = lvHp(u.lv || 1, u.def), sh = Math.round(600 * mh); /* R3.14 build 13: 나이트 체력 100 → 200 · 쉴드 300 → 400 · 공격력 80 → 100 */
   if (!S.fast) { dmgNum(u, '⚔ 기사단 소환!', { crit: true, stamp: true }); fxRing(u.x + fx * 1.3 * C, u.y + fy * 1.3 * C, 2.6 * C, 'rgba(255,225,120,.9)', 560, 8); }
   for (let k = -2; k <= 2 + rnV(u, 'paladin0'); k++) { const c = A.spawnChild(u, 'pknight', { hp: 200 * mh, atk: 100 * m, dx: fx * 1.3 * C - fy * k * 0.95 * C, dy: fy * 1.3 * C + fx * k * 0.95 * C }); if (!c || !c.alive) continue; c.summoner = u; c.maxShield = c.shield = sh; drawUnit(c);
     for (let j = 1; j <= 10; j++) A.later(j, () => { if (c.alive && c.shield > 0) { c.shield = Math.max(0, c.shield - sh / 10); drawUnit(c); } }); } }
@@ -27330,7 +27330,7 @@ const BEE = { R: 1.5, /* R3.9 build 5: 2.5 → 1.5칸 */ T: 6, SLOW: 0.6, SLOW6:
 const beeKey = u => u.tile != null ? 't' + u.tile : 'u' + u.uid;
 function beeSplit(u) { // 레벨 대신 같은 칸에 꿀벌이 (레벨 − 1) 기 더 (모두 Lv1)
   if (u.beeK) return; if (rnV(u, 'bee1')) u.atk = Math.round(u.atk * (1 + rnV(u, 'bee1') / 100)); u.beeW = S.cw ? S.cw.wave : null; u.beeN = Math.max(0, (u.lv | 0) - 1);
-  if (u.beeN) { const k = lvAtk(1) / lvAtk(u.lv), kh = lvHp(1) / lvHp(u.lv); /* R4.5 build 2 */ u.maxHp = u.baseMaxHp = Math.max(1, Math.round(u.maxHp * kh)); u.hp = u.maxHp; u.atk = Math.max(1, Math.round(u.atk * k)); u.lv = 1; u.mult = lvMult(1); u.mass = physMass(u); if (u.invMass) u.invMass = 1 / u.mass; if (u.el && !S.fast) drawUnit(u); }
+  if (u.beeN) { const k = lvAtk(1, u.def) / lvAtk(u.lv, u.def), kh = lvHp(1, u.def) / lvHp(u.lv, u.def); /* R4.5 build 2 */ u.maxHp = u.baseMaxHp = Math.max(1, Math.round(u.maxHp * kh)); u.hp = u.maxHp; u.atk = Math.max(1, Math.round(u.atk * k)); u.lv = 1; u.mult = lvMult(1, u.def); u.mass = physMass(u); if (u.invMass) u.invMass = 1 / u.mass; if (u.el && !S.fast) drawUnit(u); }
   beeFill(u);
 }
 function beeFill(u) { // 모자란 꿀벌만 (디펜스: 웨이브마다 쓰러진 꿀벌을 채운다)
@@ -28134,7 +28134,7 @@ const dvNear = u => { let b = null, bd = Infinity; for (const a of friends(u)) i
 const dvTo = (u, t) => !!(t && t.alive && !(t.yeetT > 0) && (t.realm || 0) === (u.realm || 0) && t.side !== u.side);
 function dvPick(u) { const L = foes(u).filter(e => !(e.yeetT > 0) && !(e.st.dive > 0) && !e.def.castle); return L.length ? L[Math.floor(rng() * L.length)] : null; }
 function dvPack(u, a) { /* [포장] */
-  A.status(a, 'pkg', 800); clearTelegraph(a); a.kb = null; a.vx = a.vy = 0; A.shield(a, (DLV.SH + rnV(u, 'courier0')) * lvHp(u.lv || 1)); if (enh6(u)) A.buff(a, 'pkD', { tk: DLV.DR }, 9999); a.ghost = true; xlTag(a, 'pk', '📦 포장');
+  A.status(a, 'pkg', 800); clearTelegraph(a); a.kb = null; a.vx = a.vy = 0; A.shield(a, (DLV.SH + rnV(u, 'courier0')) * lvHp(u.lv || 1, u.def)); if (enh6(u)) A.buff(a, 'pkD', { tk: DLV.DR }, 9999); a.ghost = true; xlTag(a, 'pk', '📦 포장');
   if (!S.fast) { dmgNum(a, '📦 인수', { crit: true }); fxRing(a.x, a.y, 1 * CFG.CELL, 'rgba(110,226,232,.95)', 380, 6); }
 }
 function dvLand(a, x, y) { if (a.st.pkg > 0) a.st.pkg = 0; a.ghost = false; xlTag(a, 'pk', ''); if (!a.alive) return; const r = Math.max(PHYS.WALL_PAD, unitRadius(a)); physSnap(a, clamp(x, r, FW() - r), clamp(y, r, FH() - r)); a._fxT = null; drawUnit(a); }
@@ -28370,7 +28370,7 @@ function cmPass(u) { /* [앙파상]: 적이 스스로 내 앞에서 뒤로 지�
 }
 function cmCastle(u) { /* [캐슬링] */
   const m = u.cm; let b = null, bd = Infinity; for (const a of friends(u)) { if (a === u || !a.alive || a.def.role !== '탱커' || a.def.immobile || a.ghost || a.locked || a.aud || blocked(a) || a.yeetT > 0 || a.st.dive > 0 || a.st.lock > 0 || a.st.seal > 0) continue; const d = dist(u, a); if (d < bd) { bd = d; b = a; } } if (!b) return;
-  m.cas = true; const x = u.x, y = u.y; if (!S.fast) { fxBeam({ x0: x, y0: y, x1: b.x, y1: b.y, t0: performance.now(), ms: 420, c1: 'rgba(30,30,34,.45)', w1: 12, c2: 'rgba(255,255,255,.95)', w2: 3 }); dmgNum(u, '캐슬링!', { crit: true, stamp: true }); } { const g = cmGrid(), q = cmXY(cmSq(b.x, b.y, g), g); physSnap(u, q.x, q.y); } physSnap(b, x, y); for (const a of [u, b]) { A.shield(a, CMJ.CSH * lvHp(u.lv || 1)); if (!S.fast) fxRing(a.x, a.y, 1.1 * CFG.CELL, 'rgba(30,30,34,.9)', 420, 7); }
+  m.cas = true; const x = u.x, y = u.y; if (!S.fast) { fxBeam({ x0: x, y0: y, x1: b.x, y1: b.y, t0: performance.now(), ms: 420, c1: 'rgba(30,30,34,.45)', w1: 12, c2: 'rgba(255,255,255,.95)', w2: 3 }); dmgNum(u, '캐슬링!', { crit: true, stamp: true }); } { const g = cmGrid(), q = cmXY(cmSq(b.x, b.y, g), g); physSnap(u, q.x, q.y); } physSnap(b, x, y); for (const a of [u, b]) { A.shield(a, CMJ.CSH * lvHp(u.lv || 1, u.def)); if (!S.fast) fxRing(a.x, a.y, 1.1 * CFG.CELL, 'rgba(30,30,34,.9)', 420, 7); }
 }
 function cmDuel(u) { const m = u.cm, X = sideIx(), n = s => { let k = 0; for (const o of X[s]) if (o.alive && !o.aud && !o.def.castle) k++; return k; }, ck = n('a') === 1 && n('e') === 1; if (ck && !m.ck && !S.fast) dmgNum(u, '체크!', { crit: true, stamp: true }); m.ck = ck; }
 function cmTick(u, dt) {
@@ -31044,9 +31044,10 @@ function tileSize() { // 전작 v42BuildGrid 칸 크기
 }
 const lvStat = (def, lv) => (def && (def.noLvStat || def.noLvAtk) ? 1 : lvAtk(lv, def)); /* 공격력에 곱하는 레벨 배율 (솔렘라멘트는 늘 1 · u.mult 는 그대로) */ const lvStatHp = (def, lv) => (def && (def.noLvStat || def.lvHp1) ? 1 : lvHp(lv, def)); /* R4.5 build 2: 체력에 곱하는 레벨 배율 */
 const lvTut = () => !!(S.arc && S.arc.kind === 'tutorial'); /* 튜토리얼은 예전 +60% 합연산 (대본 승패 · R2.37 build 3) */
-function lvHp(lv, def) { return lvTut() ? 1 + 0.6 * (lv - 1) : Math.pow(CFG.LV_HP, lv - 1); } /* R4.12 build 12: 체력 레벨마다 ×1.5 복리 */
-function lvAtk(lv, def) { return lvTut() ? 1 + 0.6 * (lv - 1) : 1 + CFG.LV_ATK * (lv - 1); } /* R4.12 build 12: 공격력 레벨마다 +50% 합연산 */
-function effHeal(u) { return effAtk(u) * (u.def && (u.def.noLvStat || u.def.noLvAtk) ? 1 : lvHp(u.lv || 1) / lvAtk(u.lv || 1, u.def)); } /* R4.12 build 7: 공격력 비례 회복은 레벨에 따라 체력 곡선으로 오른다 */
+const lvRl = def => (def && !def.noLvAtk && CFG.LV_ROLE[def.role]) || [CFG.LV_HP, CFG.LV_ATK]; /* R4.15 build 3: 역할군마다 레벨업 곡선이 다르다 → 레벨 배율을 쓰는 곳은 꼭 그 지후의 def 를 넘긴다 · 레벨이 올라도 공격력이 안 오르는 지후 (총 · 늑대) 는 체력만이라도 예전 곡선 */
+function lvHp(lv, def) { if (lvTut()) return 1 + 0.6 * (lv - 1); const r = lvRl(def); return r[2] ? Math.min(Math.pow(CFG.LV_HP, lv - 1), 1 + r[0] * (lv - 1)) : Math.pow(r[0], lv - 1); } /* 체력: 레벨마다 곱 (복리) · 셋째 칸이 1 이면 더하기 (합연산 · 공통 복리 곡선보다 높아지지는 않는다) */
+function lvAtk(lv, def) { return lvTut() ? 1 + 0.6 * (lv - 1) : 1 + lvRl(def)[1] * (lv - 1); } /* 공격력: 레벨마다 더하기 (합연산) */
+function effHeal(u) { return effAtk(u) * (u.def && (u.def.noLvStat || u.def.noLvAtk) ? 1 : lvHp(u.lv || 1, u.def) / lvAtk(u.lv || 1, u.def)); } /* R4.12 build 7: 공격력 비례 회복은 레벨에 따라 체력 곡선으로 오른다 */
 function lvPow(lv, def) { return Math.sqrt(lvHp(lv, def) * lvAtk(lv, def)); } /* R4.5 build 2: 체급 어림 (판 세기 비교 · 봇 뇌) */
 function lvMult(lv, def) { return lvAtk(lv, def); } /* 스킬 피해 · 소환체 공격력 (u.mult) 은 공격력 곡선 · R4.12 build 7: 쉴드 · 회복 · 소환체 체력은 lvHp */   // 체력 · 공격력: 레벨마다 기본의 +80% (선형 · Lv2 ×1.8 · Lv3 ×2.6 · Lv4 ×3.4 · Lv5 ×4.2 · 갓지후 Lv6 ×5 · R2.18 build 10)
 function effMult(lv) { return Math.pow(CFG.EFFECT_MULT, lv - 1); } // 쉴드 등 효과 (전작 EFFECT_MULT)
@@ -41562,7 +41563,7 @@ const TIPS_MORE = [ // R2.12.3 build 10: 팁 100종 추가 — 접속 로딩 (BO
   '<b>공중 유닛</b>은 사거리 5칸 이상인 지후나 다른 공중 유닛만 공격할 수 있습니다. 사거리 6칸 이상이면 피해를 25% 더 줍니다.', /* R3.9 build 4 */
   '한쪽에 <b>공중 유닛</b>만 남고 상대에게 공중을 못 치는 지후만 남으면 공중 쪽이 이깁니다.',
   '<b>축복 지후</b>가 내린 축복은 전투 화면 오른쪽 <b>축복</b> 버튼으로 볼 수 있습니다.', /* R3.9 build 5 */
-  '지후는 최대 <b>Lv.5</b>까지 올라갑니다. 레벨이 오를 때마다 체력이 50%, 공격력이 25%씩 늘어납니다.',
+  '지후는 최대 <b>Lv.5</b>까지 올라갑니다. 레벨이 오르면 탱커는 <b>체력</b>이, 어쌔신은 <b>공격력</b>이 많이 늘어납니다.',
   '전장의 지후끼리는 <b>같은 종류, 같은 레벨</b>일 때만 합칠 수 있습니다.',
   '새 카드는 전장의 같은 지후 위에 레벨 상관없이 겹쳐서 레벨을 올릴 수 있습니다.',
   '같은 지후는 몇 마리를 놓아도 토큰 가격이 같습니다.',
@@ -41627,7 +41628,7 @@ const TIPS_MORE = [ // R2.12.3 build 10: 팁 100종 추가 — 접속 로딩 (BO
   '버블 지후의 [버블]은 처음 받는 피해를 한 번 막아 줍니다.',
   '보호막 지후의 [배리어]는 바깥에서 날아오는 투사체를 막습니다.',
   '선인장 지후를 근접 공격하면 피해의 일부가 되돌아옵니다.',
-  '레벨업 지후는 전투 중에 레벨이 오르지만, 라운드가 끝나면 다시 처음부터입니다.',
+  '레벨업 지후의 <b>[레벨]</b>은 적을 직접 처치할 때마다 오르고, 판이 끝날 때까지 남습니다.',
   '달 지후는 주변에 아군이 2기 이하일 때 더 밝아져 버프가 2배가 됩니다.',
   '강령술사 지후는 주위를 도는 영혼이 많을수록 받는 피해가 줄어듭니다.',
   '빔 지후는 3초 동안 충전한 뒤 레이저를 쏩니다. 오래 쏠수록 강해집니다.',
@@ -43531,7 +43532,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnC
 // ═════════ 패치노트 (PATCH_NOTES · 맨 위가 최신) ═════════
 const PN_TAG = { new: '신규', buff: '상향', nerf: '하향', adjust: '조정', fix: '수정', system: '시스템', rework: '리워크' };
 const PATCH_NOTES = [
-  { v: 'R4.15', date: '2027.01.01', title: '전투 연출 새 디자인 · 리워크 3종 · 밸런스', build: [1, 3], hl: [{ t: '전투 연출 새 디자인', s: '스킬 · 필살기 · 처치' }, { t: '축복 지후 리워크', s: '축복 18종' }, { t: '성장 지후 리워크', s: '[양분]' }, { t: '슬롯머신 지후 리워크', s: '777이면 변신' }, { t: '갓지후 개편', s: '전장 합체로만 레벨업' }], sections: [
+  { v: 'R4.15', date: '2027.01.01', title: '새 전투 연출 · 역할군별 레벨업 · 리워크 3종', build: [1, 3], hl: [{ t: '전투 연출 새 디자인', s: '스킬 · 필살기 · 처치' }, { t: '역할군별 레벨업', s: '탱커 · 딜러 · 어쌔신' }, { t: '지후 리워크 3종', s: '축복 · 성장 · 슬롯머신' }, { t: '갓지후 개편', s: '전장 합체로만 레벨업' }], sections: [
     { k: 'rework', items: [
       { b: 2, id: 'blessj', t: '축복 18종으로 개편', s: '더 좋은 축복 삭제' },
       { b: 2, id: 'slot', t: '디펜스 777은 적 전멸', s: '변신은 디펜스 밖에서만' },
@@ -43554,6 +43555,9 @@ const PATCH_NOTES = [
       { b: 3, tag: 'new', t: '처치와 마지막 한 방 연출', s: '라운드 시작도 더 빠르게' },
       { b: 3, tag: 'new', t: '전투 중 생존 칸', s: '남은 시간 양옆' },
       { b: 3, tag: 'new', t: '예전 연출로 보기', s: '전투 설정' },
+      { b: 3, tag: 'dn', t: '딜러 레벨업 하향', s: 'Lv5 체력 ×5.1 → ×3.4 · 공격력 ×3 → ×2.8' },
+      { b: 3, tag: 'dn', t: '탱커 레벨업 공격력 하향', s: 'Lv5 ×3 → ×2.2' },
+      { b: 3, tag: 'chg', t: '어쌔신 레벨업 개편', s: 'Lv5 체력 ×5.1 → ×2.6 · 공격력 ×3 → ×3.6' },
       { b: 2, tag: 'dn', t: '랭크업 능력치 10 → 5%', s: '모든 지후' },
       { b: 2, tag: 'new', t: '각성 불사조 비행 불길' },
     ] },
@@ -48893,7 +48897,7 @@ function helpBodyHtml(tab) {
     <h4>지후왕국</h4><ul><li>여러 지후들이 살고 있는 <b>지후왕국</b>, 같은 종류의 지후도 1호, 2호, 3호… 많이 산다, 국왕 <b>화염 지후 1호</b>와 오른팔 신하 <b>물 지후</b></li><li><b>반란</b>: 「황사회주의」를 퍼뜨리려는 <b>황사 지후</b>의 지령으로 서쪽 마을의 <b>화염 지후 314호</b>가 반란군을 이끌고 일어났다 (황사 지후도 참전), 국왕이 소탕군을 모았지만 지원자는 <b>암살, 쉴드, 검, 얼음 지후</b> 넷뿐 — 처음 받는 기본 지후들</li><li>지후들의 서사는 덱 설정의 [서사]에서, 서로 얽혀 있습니다</li></ul>
     <h4>전투</h4><ul><li>지후는 가장 가까운 적에게 다가가 싸웁니다. 근접 지후는 공격 직전 <b>빨간 부채꼴</b>로 범위를 보여 줍니다</li><li>제한 시간 <b>${CFG.ROUND_TIME}초</b>, <b>${CFG.STALL}초</b> 동안 아무도 피해를 못 주면 바로 판정, 시간이 끝나면 <b>예상 우세</b>로 판정 (50:50이면 같은 라운드를 다시)</li><li>전투는 1.5배속, ${CFG.LATE_LEFT}초가 남으면 2.5배속 (VIP 는 1.5배속과 2배속을 고르고 막판 3배속), <b>자동 배치</b>를 누르면 고른 카드를 알맞은 칸에 바로 놓습니다</li><li>전장은 끌어서 옮기고, 휠, 두 손가락, ＋/− 버튼으로 확대합니다. 지후를 누르면 사거리 원</li><li>받는 피해 감소는 최대 90% / 공격력 감소는 최대 95% / 피해는 최소 1 (R2.8)</li></ul>`
     : tab === 'status' ? `<div class="stl">${Object.entries(STATUS).map(([k, v]) => `${(FX_OF[k] || STL_FX[k]) ? `<img class="stl-ic" src="${fxSrc(FX_OF[k] || STL_FX[k])}" alt="" loading="lazy">` : `<span>${v.icon}</span>`}<b>${v.name}</b><span>${({ stun: '움직이지도 공격하지도 못한다', freeze: '움직이지도 공격하지도 못한다 / 풀린 뒤 0.5초 동안 다시 안 걸린다', burn: '1초마다 피해 / 여러 번 걸리면 따로 쌓인다', poison: '1초마다 피해', blind: '일반 공격이 40% 빗나간다', silence: '스킬 게이지가 멈춘다', weak: '받는 피해 +20% / 공격력 -15%', stealth: '적이 노리지 못한다 (범위 공격에는 맞는다)', lacer: '체력바 끝이 잘려 최대 체력이 줄어든다', wound: '받는 공격이 치명타일 확률 50%', vuln: '받는 피해 증가', inv: '피해 / 상태이상을 받지 않는다', rage: '공격력 +50% / 공격 속도 +70%', frost: '공격력 -10% / 받는 피해 +10% / 이동속도 -40%', dive: '노릴 수 없고 아무 피해도 받지 않는다', alone: '인접 8칸이 비어 일반 공격에 추가 피해', ban: '이번 라운드 아무것도 못 한다 (랜덤 이벤트)', doom: '공격력 / 공격속도가 크게 오르지만 시간이 다 되면 즉사 (랜덤 이벤트)', addict: '케이크 지후가 아닌 지후를 공격하면 피해 −15%', taunt: '도발한 지후만 노린다', fear: '공격하지 못하고 시전자에게서 도망친다', realm: '아공간 / 바깥 지후와 서로 노리거나 맞힐 수 없다' })[k] || ''}</span>`).join('')}</div>`
-    : `<ul><li>뽑기: ${[...CFG.GACHA].reverse().map(([r, p]) => RARITY[r] + ' ' + p + '%').join(' / ')}, 이미 가진 지후는 그 지후의 조각 10개 (랭크업에 씁니다)</li><li><b>부스트</b>: 하루 ${CFG.BOOST_PER_DAY}번, 켜면 ${CFG.BOOST_MIN}분 동안 보상, 트로피 ${CFG.BOOST_X}배, 승리마다 ◆${CFG.BOOST_DIA0}~${CFG.BOOST_DIA1}</li><li><b>메인 퀘스트</b>: 로비 카드, 순서대로 하나씩 깨면 보상</li><li><b>아케이드</b>: 티켓으로 입장 (아케이드 상점에서 매일 ${CFG.ARC_FREE}장 무료, ● ${CFG.ARC_GOLD.toLocaleString()} 으로 하루 ${CFG.ARC_BUY}장), 승리 ${CFG.ARC_WIN_P}P, 패배 ${CFG.ARC_LOSE_P}P, 랜덤 이벤트 없음, <b>샌드박스</b> (무료, 보상, 전적 없음): 양쪽 팀을 원하는 지후, 레벨로 골라 한 라운드, <b>미러전</b> 🎟${CFG.MIRROR_FEE}: 양쪽이 같은 무작위 덱, <b>경쟁전</b> (무료): 밴 ${COMP.BAN} → 드래프트 5페이즈(같은 등급 3기, 선수 먼저, 마지막은 블라인드) → 3판 2선승, 클래식, 티어(TP), ${COMP.SEASON_DAYS}일 시즌, <b>지후의 탑</b> 🎟${CFG.TOWER_FEE}: 5페이즈로 고른 덱(바꿀 수 없음)으로 1층부터, 클래식, 3번 지면 처음부터, 층마다 보상 (15층 랜덤 전설, 16층부터 ● 1,000 → ◆100 → 2P 반복)</li><li>일반전: 승리 기본 <b>+100 XP</b>, ● 1,000~2,000 (하루 10승 뒤 50%, 30승 뒤 20%) / 패배 기본 <b>−30 XP</b> (지금 레벨 안에서만, 레벨은 내려가지 않습니다). 다이아는 주지 않습니다</li><li>상대 레벨이 나보다 1 높을 때마다 이기면 +10 XP, 지면 5 XP 덜 잃습니다 (낮으면 반대, 승리 80~200, 패배 10~30)</li><li>트로피가 쌓이면 랭크가 오르고 랭크업마다 ${RKU_ON() ? '한 번씩 선물' : `◆${RK.UP_NB[0][1]} ~ ${RK.UP_DIA} (랭크가 높을수록 많이)`}, 지면 트로피가 줄지만 랭크는 안 떨어집니다</li>${rkpOn(compSeason().number) ? `<li><b>시즌 점수</b>: 일반전으로만 오르내리고 랭킹을 정합니다. 센 상대를 이기면 많이 얻고 약한 상대에게 지면 많이 잃습니다 (최대 ${RKP.K}), 시즌에 ${RKP.NEED}판부터 순위에 오릅니다. 새 시즌에는 지난 점수의 절반부터</li>` : ''}<li>업적, 출석: 접속한 날, 승리, 처치, 새 지후마다 다이아, <b>출석부</b> 7일 보상 (모두에게, 10회 뽑기권, 모집권, 빛나는 전설조각, 지후 초기화권)</li><li>모집권, 아이템은 <b>인벤토리</b> 탭(또는 뽑기 화면 <b>내 모집권</b>)에서 씁니다. <b>임테기</b>: 전설 1%, 영웅 14%, 희귀, 일반 각 42.5%</li><li><b>업데이트 보상</b>: 새 버전으로 처음 켜면 ◆${CFG.UPD_DIA} + 임테기 1개 (지금 버전 것만, 쌓이지 않습니다)</li><li>명예의 전당 보상: 지후배틀(R1) 마지막 레벨 × ◆50 (우편함, 한 번)</li><li>우편함: 운영 우편, 쿠폰은 메뉴 → 코드 입력</li><li>일일 퀘스트 포인트 구간마다 골드, 다이아</li><li>상점: 매일 지후 매물 5개, 이모티콘 3개, 다이아 환전</li><li>지후 레벨 (경기 안): 겹칠 때마다 체력 <b>×${CFG.LV_HP}</b>, 공격력 <b>+${CFG.LV_ATK * 100}%</b> (Lv${CFG.MAX_LV} 체력 ×${lvHp(CFG.MAX_LV).toFixed(1)}, 공격력 ×${lvAtk(CFG.MAX_LV).toFixed(1)}), 쉴드와 회복은 겹칠 때마다 ×${CFG.LV_HP}, 공격속도는 그대로, 효과 ×${CFG.EFFECT_MULT} (최대 Lv${CFG.MAX_LV})</li></ul>`;
+    : `<ul><li>뽑기: ${[...CFG.GACHA].reverse().map(([r, p]) => RARITY[r] + ' ' + p + '%').join(' / ')}, 이미 가진 지후는 그 지후의 조각 10개 (랭크업에 씁니다)</li><li><b>부스트</b>: 하루 ${CFG.BOOST_PER_DAY}번, 켜면 ${CFG.BOOST_MIN}분 동안 보상, 트로피 ${CFG.BOOST_X}배, 승리마다 ◆${CFG.BOOST_DIA0}~${CFG.BOOST_DIA1}</li><li><b>메인 퀘스트</b>: 로비 카드, 순서대로 하나씩 깨면 보상</li><li><b>아케이드</b>: 티켓으로 입장 (아케이드 상점에서 매일 ${CFG.ARC_FREE}장 무료, ● ${CFG.ARC_GOLD.toLocaleString()} 으로 하루 ${CFG.ARC_BUY}장), 승리 ${CFG.ARC_WIN_P}P, 패배 ${CFG.ARC_LOSE_P}P, 랜덤 이벤트 없음, <b>샌드박스</b> (무료, 보상, 전적 없음): 양쪽 팀을 원하는 지후, 레벨로 골라 한 라운드, <b>미러전</b> 🎟${CFG.MIRROR_FEE}: 양쪽이 같은 무작위 덱, <b>경쟁전</b> (무료): 밴 ${COMP.BAN} → 드래프트 5페이즈(같은 등급 3기, 선수 먼저, 마지막은 블라인드) → 3판 2선승, 클래식, 티어(TP), ${COMP.SEASON_DAYS}일 시즌, <b>지후의 탑</b> 🎟${CFG.TOWER_FEE}: 5페이즈로 고른 덱(바꿀 수 없음)으로 1층부터, 클래식, 3번 지면 처음부터, 층마다 보상 (15층 랜덤 전설, 16층부터 ● 1,000 → ◆100 → 2P 반복)</li><li>일반전: 승리 기본 <b>+100 XP</b>, ● 1,000~2,000 (하루 10승 뒤 50%, 30승 뒤 20%) / 패배 기본 <b>−30 XP</b> (지금 레벨 안에서만, 레벨은 내려가지 않습니다). 다이아는 주지 않습니다</li><li>상대 레벨이 나보다 1 높을 때마다 이기면 +10 XP, 지면 5 XP 덜 잃습니다 (낮으면 반대, 승리 80~200, 패배 10~30)</li><li>트로피가 쌓이면 랭크가 오르고 랭크업마다 ${RKU_ON() ? '한 번씩 선물' : `◆${RK.UP_NB[0][1]} ~ ${RK.UP_DIA} (랭크가 높을수록 많이)`}, 지면 트로피가 줄지만 랭크는 안 떨어집니다</li>${rkpOn(compSeason().number) ? `<li><b>시즌 점수</b>: 일반전으로만 오르내리고 랭킹을 정합니다. 센 상대를 이기면 많이 얻고 약한 상대에게 지면 많이 잃습니다 (최대 ${RKP.K}), 시즌에 ${RKP.NEED}판부터 순위에 오릅니다. 새 시즌에는 지난 점수의 절반부터</li>` : ''}<li>업적, 출석: 접속한 날, 승리, 처치, 새 지후마다 다이아, <b>출석부</b> 7일 보상 (모두에게, 10회 뽑기권, 모집권, 빛나는 전설조각, 지후 초기화권)</li><li>모집권, 아이템은 <b>인벤토리</b> 탭(또는 뽑기 화면 <b>내 모집권</b>)에서 씁니다. <b>임테기</b>: 전설 1%, 영웅 14%, 희귀, 일반 각 42.5%</li><li><b>업데이트 보상</b>: 새 버전으로 처음 켜면 ◆${CFG.UPD_DIA} + 임테기 1개 (지금 버전 것만, 쌓이지 않습니다)</li><li>명예의 전당 보상: 지후배틀(R1) 마지막 레벨 × ◆50 (우편함, 한 번)</li><li>우편함: 운영 우편, 쿠폰은 메뉴 → 코드 입력</li><li>일일 퀘스트 포인트 구간마다 골드, 다이아</li><li>상점: 매일 지후 매물 5개, 이모티콘 3개, 다이아 환전</li><li>지후 레벨 (경기 안): 겹칠 때마다 체력과 공격력이 오르고, 오르는 폭은 역할군마다 다릅니다 (최대 Lv${CFG.MAX_LV}). 쉴드와 회복은 체력만큼 오르고, 공격속도는 그대로, 효과 ×${CFG.EFFECT_MULT}</li><li>Lv${CFG.MAX_LV} 기준: ${[...Object.keys(CFG.LV_ROLE), '그 밖'].map(r => `<b>${r}</b> 체력 ×${+lvHp(CFG.MAX_LV, { role: r }).toFixed(1)}, 공격력 ×${+lvAtk(CFG.MAX_LV, { role: r }).toFixed(1)}`).join(' / ')}</li></ul>`;
 }
 // 환경설정: 효과음 음량 · 배속 기억 · 닉네임
 // ═════════ 인게임 설정 (R2.12.1) — 이 기기에만 저장 ═════════

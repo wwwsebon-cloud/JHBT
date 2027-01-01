@@ -1,6 +1,6 @@
 // 엔진 고르기 시험 (R4.8 build 3): 기본은 새 엔진 · 예전 다시보기와 업데이트 안 한 상대는 옛 엔진 · node tools/engine/switch-test.js
 const { aiOpen } = require('../aitest/ai.js'); let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
-const PLACE = `(() => { S.pool = ['fire', 'ice', 'sword']; S.tok[ME()] = 40; placeAt(ME(), 1, 'fire'); S.pool = ['fire', 'ice', 'sword']; placeAt(ME(), 5, 'ice'); })()`;
+const PLACE = `(() => { S.pool = ['fire', 'ice', 'sword']; S.tok[ME()] = 40; placeAt(ME(), 1, 'fire'); S.pool = ['fire', 'ice', 'sword']; placeAt(ME(), 5, 'ice'); if (S.put) S.put[putKey(ME())] = 1; /* R4.12: 한 기 이상 놓아야 배치가 끝난다 (placeAt 은 세지 않는다) */ })()`;
 (async () => { const g = await aiOpen({}); ok(await g.js(`ENG.v === 2 && ENG.b === 2`), '기본은 새 엔진'); await g.start(); ok(await g.js(`S.eng === 2 && ENG.v === 2 && $('screen-battle').classList.contains('e2')`), '일반전은 새 엔진'); await g.js(PLACE); await g.js(`tokSkip()`); ok(await g.until(`S.phase === 'combat'`, 9000) && await g.js(`RP.rounds[0].s.eng === 2`), '기록에 엔진 번호가 남는다');
   const rec = `(() => { const r = structuredClone(RP.rounds[0]); window.__R = { b: rpBuild(), at: 1, me: 'a', win: true, rounds: [r] }; })()`; await g.js(rec);
   await g.js(`replayStart(structuredClone(__R))`); ok(await g.until(`S.replay && S.phase === 'combat'`, 6000) && await g.js(`ENG.v === 2`), '새 기록은 새 엔진으로');
