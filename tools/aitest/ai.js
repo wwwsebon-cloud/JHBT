@@ -44,7 +44,7 @@ function freePort() { return new Promise(r => { const s = net.createServer(); s.
 function serve() { // 저장소 정적 서버 (127.0.0.1 · 빈 포트)
   const srv = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-    const f = path.join(REPO, p); if (!f.startsWith(REPO)) { res.writeHead(403); return res.end(); }
+    const f = p === '/index.html' && process.env.JHBT_PAGE ? path.join(REPO, path.relative(REPO, process.env.JHBT_PAGE)) : path.join(REPO, p); /* JHBT_PAGE = 견줘 볼 다른 판의 index.html */ if (!f.startsWith(REPO) && !process.env.JHBT_PAGE) { res.writeHead(403); return res.end(); }
     fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
   });
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
@@ -67,7 +67,7 @@ async function aiOpen(o = {}) { if (process.env.JHBT_ENG) o = Object.assign({}, 
     if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map(a => a.value != null ? a.value : a.description).join(' ').slice(0, 400)); };
   const send = (method, params) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
   const raw = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); const x = r.result || {}; if (x.exceptionDetails) throw new Error((x.exceptionDetails.exception && x.exceptionDetails.exception.description) || x.exceptionDetails.text); return x.result ? x.result.value : undefined; };
-  await send('Page.enable'); await send('Runtime.enable');
+  await send('Page.enable'); await send('Runtime.enable'); if (o.pre) await send('Page.addScriptToEvaluateOnNewDocument', { source: o.pre }); /* pre: 페이지보다 먼저 넣는 코드 (rec.js 의 가짜 시계) */
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: o.mob ? 2 : 1, mobile: !!o.mob || W < 768 }); if (o.mob) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); /* mob: 손가락 기기 (pointer:coarse · 폰 배치 u3Mob) */
   const url = `http://127.0.0.1:${port}/index.html?ai=1${o.q ? '&' + String(o.q).replace(/^[?&]/, '') : ''}`;
   await send('Page.navigate', { url });
