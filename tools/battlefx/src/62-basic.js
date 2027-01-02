@@ -1,7 +1,7 @@
 // ── 일반공격: 때릴 때마다 또렷한 자국 하나 · 무게는 몸짓으로 (피 · 번쩍임 없이) ──
 // 무기마다 모양이 다르다: 베기 blade · 휘두르기 swing · 주먹 fist · 물기 bite · 총 pierce · 화살 dart · 나머지는 재질대로
 const KXBK = {}; for (const [k, l] of Object.entries({ blade: 'sword assassin scythe jason forge bknight wknight paladin arcane berserker phase reaper', swing: 'bat pan golf engineer farmer archaeo skul stopj', bite: 'jaws chihua wolf', fist: '' })) for (const i of l.split(' ')) if (i) KXBK[i] = k;
-const kxKind = u => KXBK[u.id] && (u.melee || KXBK[u.id] === 'bite') ? KXBK[u.id] : u.melee ? 'fist' : { bullet: 'pierce', slash: 'dart' }[ufMat(u.id)] || ufMat(u.id);
+const kxKind = u => u.id === 'bullet' ? 'hole' : KXBK[u.id] && (u.melee || KXBK[u.id] === 'bite') ? KXBK[u.id] : u.melee ? 'fist' : { bullet: 'pierce', slash: 'dart' }[ufMat(u.id)] || ufMat(u.id);
 const KXPC_ST = { c: [0.80, 0.85, 0.95], hot: [0.94, 0.96, 1], w: [1, 1, 1], deep: [0.27, 0.30, 0.40], ink: [0.07, 0.08, 0.12], css: '#ccd9f2' }; /* 잿빛 지후의 자국은 흰 쇠붙이 색 (밝은 바닥에서 묻히지 않게) */
 const kxPalA = c => { const P = kxPal(c), m = P.c; return Math.max(...m) - Math.min(...m) < 0.07 ? KXPC_ST : P; };
 const KXBL = []; /* 방금 나온 자국들의 시각: 많이 겹칠수록 작고 단순하게 */

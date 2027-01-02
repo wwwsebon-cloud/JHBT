@@ -2,7 +2,7 @@
 // 원본은 tools/battlefx/src (여기를 직접 고치지 않는다 → python tools/battlefx/build.py) · 설명 docs/battle-fx/README.md
 // 그림판 둘: 아래 (바닥 조명 · 얼룩 · 충격파 = 지후 밑) · 위 (화면 고정 · 참격 · 불꽃 · 띠 · 컷인). 조각 하나 = 네모 하나 (인스턴싱) · 종류마다 셰이더 갈래
 const KX = { on: false, bad: 0, U: null, O: null, img: null, nz: null, L: [], G: [], raf: 0, cam: { s: 1, x: 0, y: 0, r: 0, px: 0, py: 0 }, W: 1, H: 1, t: 0, lab: 0 };
-const KXK = { GLOW: 0, TEX: 1, NEEDLE: 2, RING: 3, FLAME: 4, SPEED: 5, BAND: 6, FILL: 7, PIC: 8, DOTS: 9, BOLT: 10, RAY: 11, DARK: 12, MOTE: 13, TXT: 14, HOLE: 15, PANEL: 16, SWIPE: 17, POW: 18, FANG: 19, YS: 20, SPLIT: 21, MOON: 22 };
+const KXK = { GLOW: 0, TEX: 1, NEEDLE: 2, RING: 3, FLAME: 4, SPEED: 5, BAND: 6, FILL: 7, PIC: 8, DOTS: 9, BOLT: 10, RAY: 11, DARK: 12, MOTE: 13, TXT: 14, HOLE: 15, PANEL: 16, SWIPE: 17, POW: 18, FANG: 19, YS: 20, SPLIT: 21, MOON: 22, BHOLE: 23, SLUG: 24 };
 const KX_TW = 2048, KX_TH = 1024; /* 글씨 판 */ const KX_N = 22, KX_MAX = 1400; /* 조각 하나의 칸 수 (float) · 한 번에 그리는 조각 수 */
 const KX_VS = `#version 300 es
 precision highp float;
@@ -71,6 +71,15 @@ void main(){ int k = int(P.x + .5); float q = P.y, sd = P.z, add = P.w;
     float y = (1. + (n - .5) * .03 * E.w) - d, sp = S.x / 1.34; /* 바깥 테에서 안으로 */ float vis = ring > .5 ? 1. : (1. - ss(E.z, E.z + .03, s)) * ss(q * 1.25 - .28, q * 1.25, s + .002); if (ring > .5) vis = 1. - ss(.55, 1., q + (m - .5) * .5);
     float aa = 1.2 / sp, body = ss(-aa, aa, y) * (1. - ss(w - max(aa, w * .30), w + aa, y)), in2 = ss(-aa, aa, y) * (1. - ss(w * .9, w * (ring > .5 ? 1.5 : 2.6) + .02, y)) * (.35 + .65 * st); float gl = exp(-abs(y - w * .45) / (.030 + w * .55)) * (ring > .5 ? .7 : ss(.0, .5, s));
     vec3 col = mix(F.rgb, B.rgb, ss(.0, .75, gl)); col = mix(col, mix(B.rgb, A.rgb, .45), in2 * .8); col = mix(col, A.rgb, body); float a = clamp(max(max(body, in2 * .62), gl * .72), 0., 1.) * vis; put(col, a * B.a, mix(add, 0., body)); }
+  else if (k == 23) { /* 탄환 구멍: 겹겹이 찢긴 고리 + 새까만 속 · q 열린 정도 · E.x 흐림 · E.y 고리 밝기 · E.z 바깥 결 · E.w 둘레 그늘 · A 고리 F 속 */
+    float d = length(l); if (d > 1.) discard; float th = atan(l.y, l.x), u = th / 6.2831853, sg = sd > .5 ? 1. : -1., sf = .014 + E.x, ring = 0., gh = 0., uu = abs(fract(u + sd * 1.7 + Z * .05 * sg) - .5);
+    for (int i = 0; i < 3; i++) { float f = float(i), a = sd * 43. + f * 2.2 + Z * .8 * sg, dd = length(l - .040 * vec2(cos(a), sin(a))), r0 = (.380 + .034 * f) * (.35 + .65 * q) + .020 * sin(th * 2. + a * 1.7) + .012 * sin(th * 3. - a * 2.3), n = nz(vec2(uu * .20 + sd * 3.1 + f * .37, .13 + f * .29 + sd * 2. + Z * .01)).r, m = ss(.36, .64, n), w = .026 + .086 * m; ring = max(ring, ss(w + sf, w * .46 - sf * .3, abs(dd - r0)) * (.42 + .58 * ss(.32, .48, nz(vec2(uu * .30 + f * .17, .41 + f * .23 + sd - Z * .02)).r))); float r1 = r0 + .15 + .085 * f, n2 = nz(vec2(uu * .5 + f * .29 + sd * 5., .71 + sd + f * .11 - Z * .03)).r; gh = max(gh, ss(.034 + .03 * m + sf, .004, abs(dd - r1)) * ss(.46, .64, n2) * (.62 - .14 * f)); }
+    float core = ss(.345 * q + sf, .345 * q - sf, d), sh = ss(.98, .40, d) * E.w; gh *= E.z; float li = clamp(ring * E.y + gh * .8, 0., 1.); vec3 c = mix(F.rgb, A.rgb, li * (1. - core * (1. - ring * .9))); put(c, max(max(core, ring), max(gh * .85, sh)) * B.a, 0.); }
+  else if (k == 24) { /* 탄환 한 발 (오른쪽이 앞) · E.x 1 이면 먹빛 탄 + 흰 테 · E.y 1 이면 빈 탄피 · E.z 먹선 px · E.w 강선이 도는 자리 · q 하얗게 · A 빛 B 몸 F 그늘 */
+    float x = l.x, y = l.y, tp = .10, w = x < tp || E.y > .5 ? .90 : .90 * sqrt(max(0., 1. - pow((x - tp) / (1. - tp), 2.))); w *= 1. - .17 * ss(.06, .02, abs(x + .78)); float d = min((w - abs(y)) * S.y * (x > tp ? .86 : 1.), (min(1. + x, E.y > .5 ? 1. - x : 9.)) * S.x); if (d <= 0.) discard;
+    float v = y / max(w, .05), hi = exp(-pow((v + .36) / .20, 2.)) + .30 * exp(-pow((v - .55) / .10, 2.)), sh = ss(.05, 1., v) * .85 + ss(-.70, -1., v) * .5; vec3 b = B.rgb; if (E.x < .5 && E.y < .5) b = mix(b, b * vec3(1.02, .60, .50), ss(tp - .02, tp + .02, x)); vec3 c = mix(b, F.rgb, sh); c = mix(c, A.rgb, clamp(hi, 0., 1.) * (E.x > .5 ? .72 : .86));
+    c *= 1. - .55 * ss(.035, .012, abs(x - tp)) * step(E.y, .5); if (E.w > 0.) c = mix(c, A.rgb, .5 * ss(.10, .0, abs(fract(x * 1.6 + v * .30 + E.w) - .5)) * step(tp, x)); if (E.y > .5) c = mix(c, vec3(.02), ss(.78, .84, x) * ss(.94, .70, abs(v)));
+    c = mix(E.x > .5 ? vec3(1.) : F.rgb * .30, c, ss(E.z - .7, E.z + .7, d)); c = mix(c, vec3(1.), q); put(c, ss(0., 1.1, d) * B.a, 0.); }
   else { /* 떠다니는 먼지 · 불티 */ float d = length(l); if (d > 1.) discard; put(mix(B.rgb, A.rgb, ss(.5, 0., d)), pow(1. - d, 1.5) * B.a, add); }
 }`;
 const kxHex = (() => { const M = new Map(); return c => { let v = M.get(c); if (v) return v; let m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c || ''); m = m ? m[1] : '9aa0b0'; if (m.length === 3) m = m.replace(/./g, '$&$&'); v = [0, 2, 4].map(i => parseInt(m.slice(i, i + 2), 16) / 255); M.set(c, v); return v; }; })();
