@@ -859,10 +859,11 @@ service cloud.firestore {
         && mStr(request.resource.data, 'rule', 300) && mStr(request.resource.data, 'guestX', 3000)
         && request.resource.data.at == request.time
         && (
-          // 방장: 규칙 · 친구 초대 · 내보내기 · 시작 · 닫기
+          // 방장: 규칙 · 초대 (R4.16 build 9 부터 친구가 아니어도 · 채팅과 유저 정보에서 신청) · 내보내기 · 시작 · 닫기
           (request.auth.uid == resource.data.host
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'guest', 'guestName', 'guestDeck', 'guestX', 'rule', 'at'])
-            && (request.resource.data.guest == resource.data.guest || request.resource.data.guest == '' || friendsWith(request.resource.data.guest)))
+            && (request.resource.data.guest == resource.data.guest || request.resource.data.guest == ''
+              || (!banned() && request.resource.data.status == 'invite' && request.resource.data.guest.matches('^[A-Za-z0-9]{10,64}$'))))
           // 참가자: 수락 · 거절 · 나가기
           || (request.auth.uid == resource.data.guest
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'guest', 'guestName', 'guestDeck', 'guestX', 'at'])
