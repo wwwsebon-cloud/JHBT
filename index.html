@@ -1699,7 +1699,7 @@ html body #screen-battle:not(.reels) .r3pf .av::before { display:none !important
 #tstOv .tt-cur { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:6px 0; } #tstOv .tt-ic { width:18px; text-align:center; color:#e9c46a; } #tstOv .tt-cur:nth-of-type(2) .tt-ic { color:#6fc3ff; }
 #tstOv .tt-nm { display:flex; flex-direction:column; min-width:96px; font-size:12px; color:#9b958a; } #tstOv .tt-nm b { font:700 15px 'Chakra Petch', sans-serif; color:#fff; }
 #tstOv .tt-st, #tstOv .tt-in { display:flex; gap:6px; } #tstOv .tt-in input { width:110px; padding:6px 8px; background:#151418; border:1px solid #3a3630; color:#fff; font-size:13px; }
-#tstOv button[data-ttadd], #tstOv .tt-go, #tstOv .tt-bar button { padding:6px 10px; background:#1d1b20; border:1px solid #3a3630; color:#e8e3d8; font:700 12px 'Noto Sans KR', sans-serif; cursor:pointer; } #tstOv .tt-go { background:#7b4dff; border-color:#7b4dff; color:#fff; }
+#tstOv button:is([data-ttadd], [data-ttsh]), #tstOv .tt-go, #tstOv .tt-bar button { padding:6px 10px; background:#1d1b20; border:1px solid #3a3630; color:#e8e3d8; font:700 12px 'Noto Sans KR', sans-serif; cursor:pointer; } #tstOv .tt-go { background:#7b4dff; border-color:#7b4dff; color:#fff; }
 #tstOv .tt-rk { flex:1; min-height:0; display:flex; flex-direction:column; border-bottom:0; } #tstOv .tt-bar { display:flex; gap:6px; margin-bottom:8px; } #tstOv .tt-bar input { flex:1; min-width:0; padding:7px 10px; background:#151418; border:1px solid #3a3630; color:#fff; font-size:13px; }
 #tstOv .tt-ls { flex:1; min-height:0; overflow-y:auto; } #tstOv .tt-r { display:flex; align-items:center; gap:10px; padding:5px 2px; border-bottom:1px solid rgba(128,128,128,.12); } #tstOv .tt-r[hidden] { display:none; }
 #tstOv .tt-r img { width:34px; height:34px; object-fit:cover; border-radius:3px; background:#1d1b20; } #tstOv .tt-cn { flex:1; min-width:0; font:400 15px 'Do Hyeon', sans-serif; color:var(--rc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -38369,7 +38369,7 @@ $('updModal').addEventListener('click', e => { const t = e.target.closest('[data
 $('gachaTickets').addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) useItem(b.dataset.item); });
 let PICK_K = 'legendPick'; // R3.2 build 14: 선택 창 하나를 선택 전설 모집권 · 6랭크권이 같이 쓴다
 $('pickGrid').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return;
-  if (PICK_K === 'r6Epic' || PICK_K === 'r6Legend') { const k = PICK_K, id = b.dataset.pick; if (!(profile.items[k] > 0) || !owned(id) || enhLv(id) >= 3) return; profile.items[k]--; profile.enh[id] = 3; newsRank(id, 3); e7Add('rankUp'); closeModal('pickModal'); save(); renderInv(); renderLobby(); u2Render(); sfx('gacha_legend'); banner(`Ⓢ ${shortName(id)} 지후 S 랭크!`); return; }
+  if (PICK_K === 'r6Epic' || PICK_K === 'r6Legend') { const k = PICK_K, id = b.dataset.pick; if (!(profile.items[k] > 0) || !owned(id) || isDevCh(id) || enhLv(id) >= 3) return; profile.items[k]--; profile.enh[id] = 3; newsRank(id, 3); e7Add('rankUp'); closeModal('pickModal'); save(); renderInv(); renderLobby(); u2Render(); sfx('gacha_legend'); banner(`Ⓢ ${shortName(id)} 지후 S 랭크!`); return; }
   if (!(profile.items.legendPick > 0)) return;
   const id = b.dataset.pick; profile.items.legendPick--; const isNew = grantChar(id); if (isNew) mqEvent('newChar'); closeModal('pickModal'); save(); renderGacha(); renderInv(); gachaLast = [{ id, isNew, seenBefore: !isNew }]; showReveal(gachaLast); });
 // ═════════ 지후 강화 (R2.15) — profile.enh[id] = +1 ~ +12 (없으면 +1) · 조각 + 골드 · 한 단계마다 체력 · 공격력 +2.5% (+6 · +12 은 능력치 대신 특수 능력) ═════════
@@ -38546,7 +38546,7 @@ function sweepTick(u, dt) { const w = u.sweep; if (!w) return; w.t += dt; const 
   if (w.t >= SWEEP_DUR) { u.sweep = null; afterHit(u, w.dmg); } }
 function sweepFx(u, a0, reach) { const el = document.createElement('div'), deg = a0 * 180 / Math.PI + 90, half = SWEEP_HALF * 180 / Math.PI; el.className = 'fx-sweep'; el.style.width = el.style.height = reach * 2 + 'px'; el.style.left = u.x + 'px'; el.style.top = u.y + 'px'; $('field').appendChild(el);
   el.animate([{ transform: `translate(-50%,-50%) rotate(${deg - half}deg)`, opacity: 1 }, { transform: `translate(-50%,-50%) rotate(${deg + half - 40}deg)`, opacity: 1, offset: 0.75 }, { transform: `translate(-50%,-50%) rotate(${deg + half - 40}deg)`, opacity: 0 }], { duration: SWEEP_DUR * 1000 / Math.max(1, S.speed || 1) + 120, easing: 'ease-out' }).onfinish = () => el.remove(); }
-const enhLv = id => clamp(Math.floor(Number(profile.enh && profile.enh[id]) || (isDevCh(id) ? ENH_MAX : 1)), 1, ENH_MAX); /* 개발자 전용 지후는 조각이 없어 처음부터 SSS (낮추기는 테스트 도구) */
+const enhLv = id => clamp(Math.floor(Number(profile.enh && profile.enh[id]) || 1), 1, ENH_MAX);
 const enhGold = (lv, old) => (old || !ecoOn() ? ENH_GOLD : ECO.ENH)[lv - 1]; /* 2027-01-01 부터 5,000 · 15,000 · 25,000 · 40,000 (RK5.G 는 옛 기록 변환이 써서 그대로) */
 const enhForget = id => { if (profile.enhOld) delete profile.enhOld[id]; };
 const enhCost = (id, lv, old) => lv >= ENH_MAX || !CHARS[id] ? null : { sh: ENH_SHARD[CHARS[id].rarity][lv - 1], gold: enhGold(lv, old) };
@@ -38578,14 +38578,14 @@ const enhOpen = () => !ecoOn() || !RKU_ON() || AI_FREE || DEV.ts || DEV.tsHint |
 const RCL_MSG = '시즌 패스 오류로 초과 지급된 조각을 회수할 때까지 잠겨 있습니다';
 function rclHold() { const u = profile.ownerUid || myUid(); return !!u && !profile.rcl && ['1ihqy3e', 'qmxcne', 'tl2sqx', '1ealqqq'].includes(acHash('rcl13:' + u)); }
 function enhPlan(id) { /* 다음 랭크에 드는 것: sh 조각 · gold 골드 · own 그 지후 조각에서 · glow 빛나는 조각에서 (모자란 만큼 저절로 · 2027-01-01 부터) · n 화면에 보일 조각 수 · full 조각이 되는가 · ok 지금 누르면 되는가 · up 「랭크업 가능」 을 보일까 (늘 이것만 본다) */
-  if (!CHARS[id] || !owned(id)) return null; const c = enhCost(id, enhLv(id)); if (!c) return null; const eco = ecoOn(), gk = eco ? GLOW_OF[CHARS[id].rarity] : '', sh = profile.shards[id] | 0, own = Math.min(sh, c.sh), glow = gk && !(gk === 'glowLegend' && rclHold()) ? Math.min(profile.items[gk] | 0, c.sh - own) : 0, full = own + glow >= c.sh, ok = full && (profile.gold || 0) >= c.gold && enhOpen();
+  if (!CHARS[id] || !owned(id)) return null; const c = enhCost(id, enhLv(id)); if (!c) return null; const eco = ecoOn(), gk = eco ? glowOf(id) : '', sh = profile.shards[id] | 0, own = Math.min(sh, c.sh), glow = gk && !(gk === 'glowLegend' && rclHold()) ? Math.min(profile.items[gk] | 0, c.sh - own) : 0, full = own + glow >= c.sh, ok = full && (profile.gold || 0) >= c.gold && enhOpen();
   return { sh: c.sh, gold: c.gold, own, glow, gk, n: glow ? own + glow : sh, full, ok, up: eco ? ok : full }; }
 function enhMsg(id) { const p = enhPlan(id); return !p ? '최대 랭크' : p.up ? rkN(enhLv(id) + 1) + '로 랭크업 가능' : !p.full ? `${(p.sh - p.own - p.glow).toLocaleString('en-US')}개 더 필요` : !enhOpen() ? '랭크 3에 열림' : `골드 ${(p.gold - (profile.gold || 0)).toLocaleString('en-US')} 더 필요`; }
 function enhUp(id) {
   if (ecoFlip()) { u2Render(); return u2Toast('랭크업 비용이 바뀌었습니다'); }
   if (!owned(id)) return u2Toast('지후를 얻으면 랭크를 올릴 수 있습니다');
   const lv = enhLv(id), c = enhCost(id, lv); if (!c) return u2Toast('이미 최대 랭크입니다');
-  if (!enhOpen()) return u2Toast('계정 랭크 3 부터 열립니다'); const pl = enhPlan(id); if (!pl.full && CHARS[id].rarity === 'legend' && rclHold()) return u2Toast(RCL_MSG); if (!pl.full) return u2Toast(`조각이 ${pl.sh - pl.own - pl.glow}개 모자랍니다`);
+  if (!enhOpen()) return u2Toast('계정 랭크 3 부터 열립니다'); const pl = enhPlan(id); if (!pl.full && glowOf(id) === 'glowLegend' && rclHold()) return u2Toast(RCL_MSG); if (!pl.full) return u2Toast(`조각이 ${pl.sh - pl.own - pl.glow}개 모자랍니다`);
   if ((profile.gold || 0) < c.gold) return u2Toast(`골드가 ● ${(c.gold - (profile.gold || 0)).toLocaleString()} 모자랍니다`);
   alWhy('랭크업 / ' + shortName(id) + ' ' + (lv + 1)); profile.shards[id] = (profile.shards[id] | 0) - pl.own; if (pl.glow) profile.items[pl.gk] -= pl.glow; profile.gold -= c.gold; profile.enh[id] = lv + 1; if (!TUT.xk) /* 튜토리얼 랭크업은 소식에 안 올린다 */ newsRank(id, lv + 1); /* R3.1 build 4 소식 · 잠수함: 모든 랭크업 */ e7Add('rankUp'); /* R2.35 build 6 */ save(); renderMoney();
   const nx = lv + 1, mile = enhMiles(id).find(m => m.lv === nx), s6 = ENH_SKILL[id] && ENH_SKILL[id][6], s12 = ENH_SKILL[id] && ENH_SKILL[id][12]; sfx(mile ? 'fanfare' : 'merge');
@@ -38599,21 +38599,22 @@ function rankUpFx(id, lv, nx) { // R2.17 랭크업 연출: 빛줄기 · 카드 �
   el.innerHTML = `<div class="rk-rays"></div><div class="rk-burst">${Array.from({ length: 16 }, (_, i) => `<i style="--a:${(i * 22.5).toFixed(1)}deg; --d:${(0.05 + (i % 4) * 0.04).toFixed(2)}s"></i>`).join('')}</div><div class="rk-card"><img src="${u2Img(id)}" alt=""></div><b class="rk-t">RANK UP!</b><div class="rk-lv"><span>${rkN(lv)}</span><em>➜</em><span class="n">${rkN(nx)}</span></div><div class="rk-nm">${shortName(id)} 지후</div>${gains ? `<div class="rk-g">${gains}</div>` : ''}${extra ? `<div class="rk-x">✨ ${extra}</div>` : ''}<small>눌러서 닫기</small>`;
   let done = false; const close = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 280); }; el.onclick = close; document.body.appendChild(el); setTimeout(close, mile ? 3800 : 2700);
 }
+const glowOf = id => (!CHARS[id] || isDevCh(id) ? '' : GLOW_OF[CHARS[id].rarity]); /* 개발자 전용 지후는 자기 조각으로만 올린다 (빛나는 조각을 못 쓴다 · 조각은 개발자 도구에서만) */
 const GLOW_OF = { legend: 'glowLegend', epic: 'glowEpic', rare: 'glowRare', common: 'glowCommon' }; // 등급마다 빛나는 조각 (R2.18 build 9: 전설 외 3종 추가)
 function enhGlow(id) { // 빛나는 조각 → 같은 등급 지후의 조각 (다음 랭크에 모자란 만큼)
-  const gk = CHARS[id] && GLOW_OF[CHARS[id].rarity]; if (!gk || !owned(id)) return; if (gk === 'glowLegend' && rclHold()) return u2Toast(RCL_MSG); const c = enhCost(id, enhLv(id)), have = profile.items[gk] || 0; if (!c || !have) return;
+  const gk = glowOf(id); if (!gk || !owned(id)) return; if (gk === 'glowLegend' && rclHold()) return u2Toast(RCL_MSG); const c = enhCost(id, enhLv(id)), have = profile.items[gk] || 0; if (!c || !have) return;
   const n = Math.min(have, Math.max(0, c.sh - (profile.shards[id] || 0))); if (!n) return u2Toast('조각이 이미 충분합니다');
   profile.items[gk] = have - n; profile.shards[id] = (profile.shards[id] || 0) + n; save(); sfx('buy'); u2Toast(`✦ ${ITEMS[gk].name} ${n}개 → ${shortName(id)} 조각 +${n}`); u2Render();
 }
 const RS_BACK = 0.9; /* R3.15 build 3 지후 초기화권: 돌려받는 비율 100 → 90% (무한 사용 방지) */
 function rsBack(id) { let sh = 0, gold = 0; const o = (profile.enhOld && profile.enhOld[id]) | 0; /* 옛 값으로 올린 랭크까지는 옛 값으로 */ for (let l = 1; l < enhLv(id); l++) { const c = enhCost(id, l, l < o); sh += c.sh; gold += c.gold; } return { sh: Math.floor(sh * RS_BACK), gold: Math.floor(gold * RS_BACK) }; }
 function renderRs() { const ids = Object.keys(CHARS).filter(id => owned(id) && enhLv(id) > 1); // 가방에서 지후 초기화권 사용: 랭크가 오른 지후 목록
-  $('rsList').innerHTML = ids.length ? ids.map(id => { const { sh, gold } = rsBack(id), gk = GLOW_OF[CHARS[id].rarity];
+  $('rsList').innerHTML = ids.length ? ids.map(id => { const { sh, gold } = rsBack(id), gk = glowOf(id);
     return `<div class="dfrw"><span class="w">${rkN(enhLv(id))}<small>랭크</small></span><span class="ic" style="width:34px; height:34px; border-radius:10px; overflow:hidden; background:#fff;">${pic(id)}</span><span class="tx">${shortName(id)}<br><small style="opacity:.7; font-weight:700;">${gk ? '✦' : '조각'} ${sh} / ● ${gold.toLocaleString()}</small></span><button data-rs="${id}">초기화</button></div>`; }).join('') : '<div class="e7-lock">랭크가 오른 지후가 없습니다</div>'; }
 $('rsModal').addEventListener('click', e => { const b = e.target.closest('[data-rs]'); if (b) enhReset(b.dataset.rs); });
 async function enhReset(id) { // 지후 초기화권: +1 로 되돌리고 강화에 쓴 조각 · 골드를 모두 돌려받는다
   ecoFlip(); const lv = enhLv(id); if (lv <= 1 || !(profile.items.resetTicket > 0)) return; if (rclHold()) return u2Toast(RCL_MSG); const { sh, gold } = rsBack(id);
-  const gk = GLOW_OF[CHARS[id].rarity], gn = gk ? ITEMS[gk].name : `${shortName(id)} 조각`; /* R2.35 build 6: 같은 등급의 빛나는 조각으로 (한정은 그 지후 조각) */
+  const gk = glowOf(id), gn = gk ? ITEMS[gk].name : `${shortName(id)} 조각`; /* R2.35 build 6: 같은 등급의 빛나는 조각으로 (한정은 그 지후 조각) */
   if (!(await dlg({ icon: '↺', title: `${shortName(id)} 지후를 A 랭크로 되돌리시겠습니까?`, html: `지후 초기화권 1개를 써서 <b>${gn} ${sh}개, ● ${gold.toLocaleString()}</b> 를 돌려받습니다.`, ok: '되돌리기', cancel: '취소' }))) return;
   if (enhLv(id) !== lv || !(profile.items.resetTicket > 0)) return;
   profile.items.resetTicket--; delete profile.enh[id]; enhForget(id); if (gk) profile.items[gk] = (profile.items[gk] || 0) + sh; else profile.shards[id] = (profile.shards[id] || 0) + sh; profile.gold += gold; save(); renderMoney(); sfx('buy'); u2Toast(`↺ 초기화 / ${gn} +${sh} / ● +${gold.toLocaleString()}`); u2Render(); if ($('rsModal').classList.contains('show')) renderRs(); renderInv();
@@ -38633,7 +38634,7 @@ function enhHtml(id, part) { // 지후 상세 '랭크' 탭 (part 'foot' = 창 �
   else if (!cost) foot = `<div class="u2-rk-bar max"><i style="width:100%"></i><b>MAX / ${rkN(ENH_MAX)}</b></div>`;
   else { const okS = enhPlan(id).full, okG = gold >= cost.gold, mile = enhMiles(id).find(m => m.lv === nx);
     const gain = mile ? rowTxt(mile) : [`체력 <b>+${f(nxt.hp - cur.hp)}</b>`, atk && nxt.atk > cur.atk ? `공격력 <b>+${f(nxt.atk - cur.atk)}</b>` : ''].filter(Boolean).join(' / ');
-    const gk = GLOW_OF[c.rarity], glow = gk && !ecoOn() && !okS && profile.items[gk] > 0 ? `<div class="u2-rk-glow" data-enh="glow">✦ ${ITEMS[gk].name} 넣기 / 보유 ${f(profile.items[gk])}</div>` : '';
+    const gk = glowOf(id), glow = gk && !ecoOn() && !okS && profile.items[gk] > 0 ? `<div class="u2-rk-glow" data-enh="glow">✦ ${ITEMS[gk].name} 넣기 / 보유 ${f(profile.items[gk])}</div>` : '';
     foot = `<div class="u2-rk-next">다음 랭크 <b>${rkN(nx)}</b>, ${gain}</div>
       <div class="u2-rk-bar${okS ? ' ok' : ''}"><span class="sh">🧩</span><i style="width:${Math.min(100, sh / cost.sh * 100).toFixed(1)}%"></i><b>${f(sh)} / ${f(cost.sh)}${okS ? ' ▲' : ''}</b></div>${glow}
       <div class="u2-rk-up${okS && okG ? '' : ' off'}" data-enh="up"><b>${okS && okG ? '랭크 업' : !okS ? `조각 ${f(cost.sh - sh)}개 더 필요합니다` : '골드가 모자랍니다'}</b><span class="${okG ? '' : 'no'}">● ${f(cost.gold)}</span></div>`; }
@@ -38949,7 +38950,7 @@ function presenceOf(uid) {
    2.5초 안에 이어진 같은 갈래는 하나로 모아 「외 n개」 */
 const NB = {};
 function newsBatch(kind, a) { if (kind === 'ach') return; /* R3.12 build 7: 업적은 올리지 않는다 */ const q = NB[kind] || (NB[kind] = { L: [], t: 0 }); if (!q.L.includes(a)) q.L.push(a); clearTimeout(q.t); q.t = setTimeout(() => { const L = q.L.splice(0); if (L.length) postEvent('gacha', L[0], kind + (L.length > 1 ? Math.min(999, L.length - 1) : '')); }, 2500); }
-function newsRank(id, lv) { clearTimeout(NB['rk:' + id]); NB['rk:' + id] = setTimeout(() => postEvent('gacha', id, 'grade' + lv), 2500); } /* 잇달아 올리면 마지막 랭크 하나만 */
+function newsRank(id, lv) { if (isDevCh(id)) return; /* 유저 소식에 새지 않게 */ clearTimeout(NB['rk:' + id]); NB['rk:' + id] = setTimeout(() => postEvent('gacha', id, 'grade' + lv), 2500); } /* 잇달아 올리면 마지막 랭크 하나만 */
 function postEvent(type, a, b) {
   if (!FB.on || !FB.auth || !FB.auth.currentUser || !profile.nick || devOn() || ACC.banned) return; /* R3.1 build 3: 게스트도 */
   FB.sdk.addDoc(FB.sdk.collection(FB.db, tstTag() ? 'tevents' : 'events'), { uid: myUid(), nickname: (profile.nick || '?').slice(0, 12), type, a: String(a || '').slice(0, 40), b: String(b || '').slice(0, 40), at: FB.sdk.serverTimestamp() }).catch(() => {}); if (!tstTag()) dcNews(type, a, b); /* 잠수함: 테스터 소식은 tevents (개발자만 읽는다) */
@@ -40271,6 +40272,7 @@ function tstDraw() { const el = $('tstOv'); if (!el) return; const ro = DEV.op ?
   const cur = (k, ic, nm, steps) => `<div class="tt-cur"><span class="tt-ic">${ic}</span><span class="tt-nm">${nm}<b data-ttv="${k}">${(profile[k] || 0).toLocaleString()}</b></span><span class="tt-st">${steps.map(n => `<button type="button" data-ttadd="${k}:${n}">+${tstFmt(n)}</button>`).join('')}</span><span class="tt-in"><input type="number" min="1" inputmode="numeric" id="tstIn_${k}" placeholder="직접 입력"><button type="button" class="tt-go" data-ttin="${k}">넣기</button></span></div>`;
   el.innerHTML = `<div class="tt-box" role="dialog" aria-label="테스트 도구"><div class="tt-hd"><b>테스트 도구</b><i class="tt-ro ${ro[0]}">${ro[1]}</i><button type="button" class="tt-x" data-ttx="1" aria-label="닫기">✕</button></div>
     <div class="tt-sec"><h4>재화 추가</h4>${cur('gold', '●', '골드', [10000, 100000, 1000000])}${cur('dia', '◆', '다이아', [1000, 10000, 100000])}</div>
+    ${devChs().length ? `<div class="tt-sec"><h4>개발자 전용 조각<span>여기서만 얻습니다</span></h4>${devChs().map(id => `<div class="tt-cur"><span class="tt-ic"><img src="${u2Img(id)}" alt="" style="display:block; width:100%; border-radius:3px"></span><span class="tt-nm">${esc(shortName(id))} 조각<b data-ttshv="${id}">${(profile.shards[id] | 0).toLocaleString()}</b></span><span class="tt-st">${[10, 50, 100].map(n => `<button type="button" data-ttsh="${id}:${n}">+${n}</button>`).join('')}</span><span class="tt-in"><input type="number" min="1" inputmode="numeric" id="tstSh_${id}" placeholder="직접 입력"><button type="button" class="tt-go" data-ttshin="${id}">넣기</button></span></div>`).join('')}</div>` : ''}
     <div class="tt-sec tt-rk"><h4>지후 랭크<span>누르면 바로 바뀝니다</span></h4><div class="tt-bar"><input id="tstQ" placeholder="지후 찾기" autocomplete="off" value="${esc(TST.q)}"><button type="button" data-ttall="1">모두 A</button><button type="button" data-ttall="5">모두 SSS</button></div>
     <div class="tt-ls">${tstIds().map(tstRow).join('')}</div></div></div>`;
   tstFilter(); }
@@ -40278,6 +40280,8 @@ function tstFilter() { const q = TST.q; document.querySelectorAll('#tstOv .tt-r'
 function tstClick(e) { const el = $('tstOv'), t = e.target; if (t === el || t.closest('[data-ttx]')) return tstClose();
   const a = t.closest('[data-ttadd]'); if (a) { const [k, n] = a.dataset.ttadd.split(':'); return tstAdd(k, Number(n)); }
   const g = t.closest('[data-ttin]'); if (g) { const k = g.dataset.ttin, inp = $('tstIn_' + k), n = Math.floor(Number(inp && inp.value) || 0); if (n <= 0) return u2Toast('넣을 양을 적어 주세요'); if (inp) inp.value = ''; return tstAdd(k, n); }
+  const sh = t.closest('[data-ttsh]'); if (sh) { const [id, n] = sh.dataset.ttsh.split(':'); return tstShard(id, Number(n)); }
+  const si = t.closest('[data-ttshin]'); if (si) { const id = si.dataset.ttshin, inp = $('tstSh_' + id), n = Math.floor(Number(inp && inp.value) || 0); if (n <= 0) return u2Toast('넣을 양을 적어 주세요'); if (inp) inp.value = ''; return tstShard(id, n); }
   const r = t.closest('[data-ttrk]'); if (r) { const [id, lv] = r.dataset.ttrk.split(':'); return tstRank(id, Number(lv)); }
   const al = t.closest('[data-ttall]'); if (al) return tstRankAll(Number(al.dataset.ttall)); }
 function tstAfter() { try { renderMoney(); } catch (e) {} try { renderDeck(); } catch (e) {} try { u2Render(); } catch (e) {} }
@@ -40285,7 +40289,9 @@ function tstAdd(k, n) { if (!tstOk() || (k !== 'gold' && k !== 'dia')) return; c
   if (to <= was) return u2Toast(`더 넣을 수 없습니다 (최대 ${TST.MAX.toLocaleString()})`);
   alWhy('테스트 도구 / ' + (k === 'gold' ? '골드' : '다이아')); profile[k] = to; save(); tstAfter();
   const v = document.querySelector(`#tstOv [data-ttv="${k}"]`); if (v) v.textContent = to.toLocaleString(); u2Toast(`${k === 'gold' ? '●' : '◆'} +${(to - was).toLocaleString()}`); }
-function tstSetRk(id, lv) { if (lv > 1 || isDevCh(id)) profile.enh[id] = lv; else delete profile.enh[id]; }
+function tstShard(id, n) { /* 개발자 전용 지후의 조각: 주는 곳은 여기 하나 (테스터는 devChs 가 비어 못 쓴다) */ if (!tstOk() || !devChs().includes(id)) return; const was = profile.shards[id] | 0, to = Math.min(99999, was + Math.max(0, Math.floor(n))); if (to <= was) return u2Toast('더 넣을 수 없습니다 (최대 99,999)');
+  alWhy('테스트 도구 / ' + shortName(id) + ' 조각'); profile.shards[id] = to; save(); tstAfter(); const v = document.querySelector(`#tstOv [data-ttshv="${id}"]`); if (v) v.textContent = to.toLocaleString(); u2Toast(`${shortName(id)} 조각 +${(to - was).toLocaleString()}`); }
+function tstSetRk(id, lv) { if (lv > 1) profile.enh[id] = lv; else delete profile.enh[id]; }
 function tstRowOn(id) { const lv = enhLv(id); document.querySelectorAll(`#tstOv .tt-r[data-ttid="${id}"] [data-ttrk]`).forEach((b, i) => b.classList.toggle('on', i + 1 === lv)); }
 function tstRank(id, lv) { if (!tstOk() || !hasKey(CHARS, id)) return; lv = clamp(lv | 0, 1, ENH_MAX); if (enhLv(id) === lv) return;
   alWhy('테스트 도구 / 랭크 ' + shortName(id) + ' ' + rkN(lv)); tstSetRk(id, lv); save(); tstRowOn(id); tstAfter(); u2Toast(`${shortName(id)} 지후 랭크 ${rkN(lv)}`); }
@@ -50261,7 +50267,7 @@ function u4DetX(id, ov) { // ov = u3Det 값 · 새 지후 상세 칸 (능력 · 
   const sel = Math.min(s.dslot | 0, SL.length - 1), x = SL[sel], xl = !!x.need && el < x.need;
   const slots = SL.map((y, i) => { const lk = !!y.need && el < y.need, on = i === sel; return { label: y.label, locked: lk, on, cls: on ? 'on' : lk ? 'lk' : '', icCls: UD_IC[y.ic][0], d: UD_IC[y.ic][1], dl: (0.6 + i * 0.08).toFixed(2) + 's', pick: () => u2Set({ dslot: i }) }; });
   const info = [['토큰', String(tokCost(id))], ...(CHAR_INFO[id] || [])].map(([k, v]) => ({ k, v }));
-  const cost = have ? enhCost(id, el) : null, sh = profile.shards[id] || 0, gold = profile.gold || 0, nx = el + 1, okS = !!cost && enhPlan(id).full, okG = !!cost && gold >= cost.gold, gk = GLOW_OF[c.rarity];
+  const cost = have ? enhCost(id, el) : null, sh = profile.shards[id] || 0, gold = profile.gold || 0, nx = el + 1, okS = !!cost && enhPlan(id).full, okG = !!cost && gold >= cost.gold, gk = glowOf(id);
   const steps = RK_N.map((t, i) => { const dn = have && i < el, nxt = !!cost && i === el; return { t, nx: nxt, cls: 'ud-s' + (dn ? ' dn' : nxt ? ' nx' : ''), h: (40 + i * 20) + 'px', dl: (0.1 + i * 0.07).toFixed(2) + 's' }; });
   let gain;
   if (!have) gain = { cls: 'ud-gain', label: '랭크업', title: limTxt(id), text: '' };
@@ -51662,7 +51668,7 @@ function u5Inf(id, x, rk) { /* 지후 정보 창의 탭: 능력 · 상세 정보
   const o = { tcls: T === 'ab' ? '' : T === 'up' ? ' sub up' : ' sub', isAb: T === 'ab', isNum: T === 'num', isSt: T === 'st', isUp: T === 'up', tabs: [['ab', '능력'], ['num', '상세 정보'], ['st', '서사'], ['up', '랭크업']].map(([k, t]) => ({ t, sel: String(k === T), cls: k === T ? 'on' : '', dot: k === 'up' && T !== 'up' && rk.cls === ' full', go: () => u2Set({ u5it: k }) })) };
   if (o.isNum) { o.num = (CHAR_INFO[id] || []).map(([k, v]) => ({ k, v })); if (UQ_STAT[id]) o.num.unshift({ k: UQ_STAT[id][0], v: String(UQ_STAT[id][1]({ enh: lv, lv: 1 }, enhStat(c, lv).atk)) }); if (!o.num.length) o.num = [{ k: '안내', v: '능력 탭에 적힌 내용이 전부입니다.' }]; }
   if (o.isSt) o.sty = c.story || '서사는 준비 중입니다.';
-  if (o.isUp) { const a = enhStat(c, lv), b = cost ? enhStat(c, lv + 1) : a, sk = n => (ENH_SKILL[id] && ENH_SKILL[id][n]) || null, gk = GLOW_OF[c.rarity], gn = gk ? profile.items[gk] | 0 : 0, rn = profile.items.resetTicket | 0, bk = have && lv > 1 ? rsBack(id) : null;
+  if (o.isUp) { const a = enhStat(c, lv), b = cost ? enhStat(c, lv + 1) : a, sk = n => (ENH_SKILL[id] && ENH_SKILL[id][n]) || null, gk = glowOf(id), gn = gk ? profile.items[gk] | 0 : 0, rn = profile.items.resetTicket | 0, bk = have && lv > 1 ? rsBack(id) : null;
     const gain = !cost ? [] : [['체력', f(a.hp), f(b.hp)], c.noAttack || !c.atk ? null : ['공격력', f(a.atk), f(b.atk)], c.noAttack || !c.atkSpeed ? null : ['공격 간격', a.iv + 's', b.iv + 's']].filter(g => g && g[1] !== g[2]).map(g => ({ k: g[0], a: g[1], b: g[2] }));
     o.rk5 = { cur: rkN(lv), nx: cost ? rkN(lv + 1) : '', gain, msg: !have ? '지후를 얻으면 랭크를 올릴 수 있습니다' : !cost ? '최대 랭크입니다' : gain.length ? '' : '새 능력이 열립니다',
       rows: enhMiles(id).map(m => { const q = m.skill ? sk(m.skill) || (m.skill === 12 ? ULT[id] : null) : null, on = have && lv >= m.lv, d = q ? (typeof q.desc === 'function' ? q.desc() : q.desc) : ''; return { rk: rkN(m.lv), cls: 'rw' + (m.skill === 12 ? ' ult' + (q ? '' : ' off') : '') + (on ? ' on' : have && m.lv === lv + 1 ? ' nx' : ''), st: on ? '적용 중' : have && m.lv === lv + 1 ? '다음 랭크' : '잠김', t: m.skill ? (q ? lnV(q.name, (m.skill === 6 ? '고유능력' : '필살기') + ' [', ']') : (m.skill === 6 ? '고유능력' : '필살기') + ' (준비 중)') : String(m.txt).replace(/<[^>]+>/g, ''), d: String(d || '').replace(/<[^>]+>/g, '') }; }),
