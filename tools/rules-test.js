@@ -195,6 +195,10 @@ test('LIVE 유저 방에 이모티콘', 'ALLOW', { method: 'create', p: '/sroom/
 test('경기 중이 아닌 남의 방', 'DENY', { method: 'create', p: '/sroom/u_u1/v/u2', uid: 'u2', data: sv(), mocks: oaM(false) });
 test('닉네임 검열 (운영자)', 'ALLOW', { method: 'create', p: '/config/badnick', uid: 'op', data: { L: ['3|이상한이름'], by: 'op', at: 'x' }, mocks: opM('op') });
 test('닉네임 검열 (일반 유저)', 'DENY', { method: 'create', p: '/config/badnick', data: { L: [], by: 'u1', at: 'x' }, mocks: opM('u1') });
+test('시험유저 지정 (운영자)', 'ALLOW', { method: 'create', p: '/config/trial', uid: 'op', data: { L: ['u9|봇'], by: 'op', at: 'x' }, mocks: opM('op') });
+test('시험유저 고치기 (운영자)', 'ALLOW', { p: '/config/trial', uid: 'op', data: { L: [], by: 'op', at: 'x' }, old: { L: ['u9|봇'], by: 'op', at: 'x' }, mocks: opM('op') });
+test('시험유저 해제 (일반 유저)', 'DENY', { p: '/config/trial', data: { L: [], by: 'u1', at: 'x' }, old: { L: ['u1|봇'], by: 'op', at: 'x' }, mocks: opM('u1') });
+test('시험유저 명단 읽기', 'ALLOW', { method: 'get', p: '/config/trial', uid: 'u2', old: { L: [], by: 'op', at: 'x' }, mocks: opM('u2') });
 test('검열 목록 읽기', 'ALLOW', { method: 'get', p: '/config/badnick', uid: 'u2', old: { L: [], by: 'op', at: 'x' }, mocks: opM('u2') });
 test('남의 유저 방에 관전자로', 'DENY', { method: 'create', p: '/sroom/u_u1/v/u2', uid: 'u2', data: sv(), mocks: opM('u2') });
 test('내 방 채팅 (선수 · 채팅은 R3.14 에서 없앰)', 'DENY', { method: 'create', p: '/sroom/u_u1/m/a', data: sm(), mocks: opM('u1') });

@@ -382,7 +382,7 @@ service cloud.firestore {
     // ── 운영: 점검 · 로비 공지 · 운영 우편 ──
     // config/maintenance = { on, msg, until, st 예약 시작 (ms · 0 = 바로), ae 자동 종료 (ms · 0 = 직접), lk 시작 몇 분 전부터 게임 막기, by, at } · config/announce = { on, msg, by, at } — 누구나 읽고(로그인 전에도) 운영자만 쓴다
     match /config/{docId} {
-      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect' || docId == 'badnick';
+      allow get: if docId == 'maintenance' || docId == 'announce' || docId == 'tier' || docId == 'bcast' || docId == 'collect' || docId == 'badnick' || docId == 'trial';
       allow list: if false;
       // 잠수함: config/collect = 수집 스위치 { rep 전투기록, spec 관전, dev 기기 연결, fun 숫자 세기 (ui5), by, at } (지울 수는 없다 — 문서가 없으면 처음 값으로 돌아가므로)
       allow create, update: if docId == 'collect' && isAdmin()
@@ -391,6 +391,9 @@ service cloud.firestore {
       // 검열한 닉네임: config/badnick { L ['번호|닉네임'], by, at } · 모두 읽는다 (화면에서 바로 가린다)
       allow create, update: if docId == 'badnick' && isAdmin() && request.resource.data.keys().hasOnly(['L', 'by', 'at'])
         && request.resource.data.L is list && request.resource.data.L.size() <= 2000 && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      // 시험유저 (AI · 매크로 계정): config/trial { L ['uid|닉네임'], by, at } · 모두 읽는다 (순위표 맨 아래로 내리고 순위를 가린다)
+      allow create, update: if docId == 'trial' && isAdmin() && request.resource.data.keys().hasOnly(['L', 'by', 'at'])
+        && request.resource.data.L is list && request.resource.data.L.size() <= 500 && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
       allow write: if docId == 'announce' && isAdmin()
         && request.resource.data.keys().hasOnly(['on', 'msg', 'by', 'at'])
         && request.resource.data.on is bool
