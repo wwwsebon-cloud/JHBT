@@ -28773,7 +28773,7 @@ CHARS.reaper.awake = { ...CHARS.reaper, hp: 2044, /* R4.15 build 2: 2444 → 204
   passive: '<b>[사신강림]</b> 낫에 베인 적은 모두 <b>[즉사]</b>합니다.' };
 
 /* R4.16 이상 지후 (개발자 전용): 열거되지 않아 추첨 · 봇 덱 · 도감 · 시뮬에 나오지 않는다 (위 DEV_CH) */
-Object.defineProperty(CHARS, 'yisang', { enumerable: false, value: { name: '이상 지후', rarity: 'legend', role: '딜러', dev: 1, hp: 1934, atk: 150, atkSpeed: 2, range: 2, melee: true, speed: 1.6, tok: 4.5, portrait: PORTRAITS.yisang, portraitScar: PORTRAITS.yisang_s, sfx: 'swing', color: '#5f82ff',
+Object.defineProperty(CHARS, 'yisang', { enumerable: false, value: { name: '이상 지후', rarity: 'legend', role: '딜러', dev: 1, deployLimit: 1, hp: 1740, /* 잠수함: 1934 → 1740 · 출격제한 1 */ atk: 150, atkSpeed: 2, range: 2, melee: true, speed: 1.6, tok: 4.5, portrait: PORTRAITS.yisang, portraitScar: PORTRAITS.yisang_s, sfx: 'swing', color: '#5f82ff',
     story: '거미집이라는 곳에서 날아온 편지 한 장만 믿고 사는 지후입니다. 편지에는 오늘 무엇을 하라고 적혀 있는데, 어제는 세 번째 가로등을 향해 인사하라였고 오늘은 국왕의 샌드위치를 오른쪽부터 먹으라였어요. 국왕 화염 지후 1호는 아직도 자기 점심이 어디로 갔는지 모릅니다. 들고 다니는 흰 막대는 무엇으로든 변한다는데, 정작 우산이 필요한 날에는 늘 낫으로 변해요. 솔렘라멘트 지후와는 이름이 같은 먼 친척이라고 우기다가 서로 누가 진짜인지 몰라 둘 다 병원에 다녀왔습니다. 가면을 왜 쓰느냐고 물으면 시를 한 편 읊는데, 다 듣고 나면 물어본 사람이 먼저 가면을 쓰고 싶어져요.',
     passive: '<b>[카두세우스]</b> 스킬 셋을 번갈아 쓰며 <b>2~4번</b> 연달아 공격하고, 한 대마다 무기 아홉 가지 중 하나로 바꿔 공격력의 <b>50%</b> 피해를 줍니다. <b>[지령]</b> <b>5초</b>마다 적 하나를 지목하고, 지목한 적을 공격하면 가호를 얻어 해금이 <b>III</b>까지 오르며 경기 동안 유지됩니다. <b>[상처를 가린 가면]</b> 라운드마다 한 번 쓰러질 피해를 받으면 체력 <b>35%</b>로 버티고 <b>[이글거리는 상처]</b>를 드러냅니다.',
     onStart(u) { ysStart(u); }, tick(u, dt) { ysTick(u, dt); }, customAttack(u, t) { return ysAtk(u, t); }, steer(u) { if (!u.ys || !u.ys.c) return false; u.desVx = u.desVy = 0; return true; },
@@ -29012,7 +29012,7 @@ const CHAR_INFO = {
   sniper: [['피해 감소', '대상과 가까울수록 피해가 줄어들며 바로 앞에서는 30% 줄고 사거리 끝에서는 줄지 않습니다. 계산식은 (1 − 몸 바깥끼리의 거리 ÷ 사거리) × 30%입니다.'], ['첫 공격', '라운드 시작 6.5초 뒤에 첫 공격을 합니다.']],
 };
 // 전설 컷신 대사 (R2.4 · 뽑기 연출) — 전설이 추가되면 대사도 함께
-['monolith', 'dj', 'orchestra', 'weather', 'sans', 'dealer'].forEach(id => { (CHAR_INFO[id] || (CHAR_INFO[id] = [])).unshift(['출격제한', '1기까지입니다. 한 번 놓으면 더 놓을 수 없습니다.']); }); /* R3.4 build 8 (OVL_LIM) */
+['monolith', 'dj', 'orchestra', 'weather', 'sans', 'dealer', 'yisang'].forEach(id => { (CHAR_INFO[id] || (CHAR_INFO[id] = [])).unshift(['출격제한', '1기까지입니다. 한 번 놓으면 더 놓을 수 없습니다.']); }); /* R3.4 build 8 (OVL_LIM) */
 Object.keys(CHAR_INFO).forEach(id => { if (CHARS[id]) Object.defineProperty(CHARS[id], 'info', { get: () => CHAR_INFO[id], enumerable: true, configurable: true }); }); // 읽을 때마다 (코인 지금 시세 · 시작할 때 계산하면 coinCache 가 아직 없어 로딩이 멈춘다)
 
 // ═════════ STATUS (전작 상태이상 이름 · 의미 그대로) ═════════
@@ -35907,7 +35907,7 @@ const botPool = () => { let p = rollPool('e').filter(id => canPay('e', id)); for
 $('tokBar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'btnTokUp') tokUp(); else if (b.id === 'btnTokRr') tokReroll(); else if (b.id === 'btnTokSkip') tokSkip(); });
 function canPlaceNew(side, id) { return countSide(side) < CFG.MAX_UNITS && S.place[side].some(p => !p); } // R2.34: 같은 지후 수 제한 없음
 // R2.34 출격제한 페널티: 출격제한 2 이하 지후 (deployLimit) 를 넘게 놓으면 넘은 지후는 패시브 · 스킬 없이 싸운다 — 레벨 높은 순 → 칸 번호 순으로 제한 안 · 조커가 변한 지후는 조커로 센다 · 이벤트로 온 지후 (f 'b') 는 세지 않는다
-const OVL_LIM = { monolith: 1, dj: 1, orchestra: 1, weather: 1, sans: 1, dealer: 1 }; // R3.4 build 8 출격제한 다시 (이 6종만 · 토큰 4) — 넘으면 넘은 지후는 패시브 · 스킬 없이
+const OVL_LIM = { monolith: 1, dj: 1, orchestra: 1, weather: 1, sans: 1, dealer: 1, yisang: 1 }; // R3.4 build 8 출격제한 다시 (이 6종만 · 토큰 4) — 넘으면 넘은 지후는 패시브 · 스킬 없이
 function overSet(L) { const g = {}, out = new Set(); (L || []).forEach((p, t) => { if (!p || (p.f && p.f.includes('b'))) return; const k = p.id; if (!OVL_LIM[k]) return; (g[k] || (g[k] = [])).push({ t, lv: p.lv }); }); for (const k in g) g[k].sort((a, b) => b.lv - a.lv || a.t - b.t).slice(OVL_LIM[k]).forEach(o => out.add(o.t)); return out; } // 레벨 높은 순 → 칸 번호 순으로 제한 안
 const wouldOver = (side, id) => !!OVL_LIM[id] && sameCount(side, id) >= OVL_LIM[id]; /* R3.4 build 8 다시 */ // 지금 새로 놓으면 출격제한을 넘는다
 const botPlace = (side, id) => canPlaceNew(side, id) && !wouldOver(side, id) && canPay(side, id, true); // 봇은 출격제한을 넘겨 놓지 않는다 (예전처럼)
@@ -39627,7 +39627,7 @@ const matchRef = id => FB.sdk.doc(FB.db, 'matches', id);
 function fmRule(m) { let r = null; try { r = m && typeof m.rule === 'string' && m.rule ? netClean(JSON.parse(m.rule)) : null; } catch (e) {} if (!r || typeof r !== 'object') return { ...FM_OLD };
   return { rk: FM_RK.some(x => x[0] === r.rk) ? r.rk : 'own', art: r.art ? 1 : 0, ult: r.ult ? 1 : 0, hp: FM_HP.includes(+r.hp) ? +r.hp : FM_DEF.hp, rn: r.rn === 0 ? 0 : 1 }; }
 /* 온라인 일반전 (omatch) 의 규칙: 준비물이 둘 다 있으면 랭크 · 유물 · 룬 · 둘 다 필살기를 아는 버전 (u) 이면 필살기도 · 두 화면이 같은 방 문서를 읽으니 판단이 같다 */
-const netB = () => rpBuild() + '+ys'; /* 온라인 전용 표시 (화면에는 안 나온다): 전투 코드를 잠수함으로 바꾸면 build 가 그대로라 이 꼬리를 바꿔 옛 화면과 짝이 되지 않게 한다 */
+const netB = () => rpBuild() + '+ys2'; /* 온라인 전용 표시 (화면에는 안 나온다): 전투 코드를 잠수함으로 바꾸면 build 가 그대로라 이 꼬리를 바꿔 옛 화면과 짝이 되지 않게 한다 */
 const omSame = x => { try { return JSON.parse(x).b === netB(); } catch (e) { return false; } }; /* R4.11: 두 화면이 따로 계산하니 같은 버전끼리만 짝을 짓는다 (다르면 판이 어긋난다) */
 const omU = x => { try { const o = JSON.parse(x); return !!o && o.u === 1; } catch (e) { return false; } };
 const omRule = (hostX, guestX) => (hostX && guestX ? { ...FM_OLD, hp: 4 /* R4.13 build 11: 봇 일반전 (Lv5부터) 과 같은 라이프 4 · 두 화면이 같아야 해서 레벨과 상관없이 고정 (예전엔 친선전 옛 규칙의 3) */, rk: 'own', art: 1, rn: 1, ult: omU(hostX) && omU(guestX) ? 1 : 0 } : { ...FM_OLD });
