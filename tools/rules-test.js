@@ -253,8 +253,12 @@ test('찬 방에 참가', 'DENY', { p: MP, uid: 'u3', data: room({ guest: 'u3', 
 test('남을 참가시키기', 'DENY', { p: MP, uid: 'u3', data: room({ guest: 'u4', guestName: 'c', status: 'accepted' }), old: room(), mocks: opM('u3') });
 test('참가자가 규칙 바꾸기', 'DENY', { p: MP, uid: 'u3', data: room({ guest: 'u3', status: 'accepted', rule: '{"hp":5}' }), old: room({ guest: 'u3', status: 'accepted' }), mocks: opM('u3') });
 test('방장이 규칙 바꾸기', 'ALLOW', { p: MP, data: room({ rule: '{"hp":5}' }), old: room(), mocks: opM('u1') });
-test('방장이 친구 초대', 'ALLOW', { p: MP, data: room({ guest: 'u2', guestName: 'b', status: 'invite' }), old: room(), mocks: fr('u1') });
-test('방장이 친구 아닌 사람 초대', 'DENY', { p: MP, data: room({ guest: 'u9', guestName: 'b', status: 'invite' }), old: room(), mocks: opM('u1') });
+/* R4.16 build 9: 친구가 아니어도 초대할 수 있다 (실제 uid 는 10자 이상) */
+const U9 = 'strangerUid0123456789abcdef';
+test('방장이 모르는 사람 초대', 'ALLOW', { p: MP, data: room({ guest: U9, guestName: 'b', status: 'invite' }), old: room(), mocks: opM('u1') });
+test('방장이 초대 없이 남을 참가시키기', 'DENY', { p: MP, data: room({ guest: U9, guestName: 'b', status: 'accepted' }), old: room(), mocks: opM('u1') });
+test('방장이 이상한 uid 초대', 'DENY', { p: MP, data: room({ guest: 'a/b', guestName: 'b', status: 'invite' }), old: room(), mocks: opM('u1') });
+test('정지된 방장이 초대', 'DENY', { p: MP, data: room({ guest: U9, guestName: 'b', status: 'invite' }), old: room(), mocks: [mock('exists', '/bans/u1', true), mock('get', '/bans/u1', { data: { until: 0 } }), mock('exists', '/admins/u1', false), mock('exists', '/config/collect', false)] });
 test('참가자 나가기', 'ALLOW', { p: MP, uid: 'u3', data: room(), old: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], guestX: '{}', status: 'accepted' }), mocks: opM('u3') });
 test('방장이 내보내기', 'ALLOW', { p: MP, data: room(), old: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], status: 'accepted' }), mocks: opM('u1') });
 test('방장이 시작', 'ALLOW', { p: MP, data: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], status: 'playing' }), old: room({ guest: 'u3', guestName: 'c', guestDeck: ['fire'], status: 'accepted' }), mocks: opM('u1') });
