@@ -1,6 +1,6 @@
 // 탄환 지후 컷신 그림판 (필살기 [탄환 구멍]) → icons/kx/bullet.webp + 자리표 src/84-bullet-uv.js
 //   CHROME=<크롬> node tools/battlefx/art/bullet.js [미리보기.png]      부품 하나만 보기: ONLY=head,bere
-// 사람은 사용자 원본 「탄환 지후」 그대로 (art/bullet/cut.py · 분장 · 포즈 · 좌우 바꾸지 않는다 = 사용자) · 띠 장면만 「탄환 지후 (각성)」 · 우산과 도시는 같은 낙서 결로 새로 그렸다
+// 사람은 사용자 원본 「탄환 지후」 그대로 (art/bullet/cut.py · 분장 · 포즈 · 좌우 바꾸지 않는다 = 사용자) · 우산과 도시, 달의 낙서는 같은 낙서 결로 새로 그렸다
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const R = path.resolve(__dirname, '../../..'), P = path.join(__dirname, 'bullet'), CH = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', W = 2048, PAD = 24;
@@ -19,7 +19,7 @@ const img = (k, x, y, w, h, o = '') => `<image x="${x}" y="${y}" width="${w}" he
 /* 별 가시 */ const star = (x, y, L, r, a0 = 0) => { const n = L.length, p = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, b = a + .5 / n * TAU; p.push([n1(x + Math.cos(a) * L[i]), n1(y + Math.sin(a) * L[i]), i ? -.10 : 0], [n1(x + Math.cos(b) * r), n1(y + Math.sin(b) * r), -.10]); } return T(...p); };
 module.exports = { rnd, rr, n1, TAU, K0, K1, K2, K3, G1, G2, G3, G4, W0, cr, T, st, ph, ln, hatch, star };
 const pic = (f, w, h, gx, gy, ty = 'png') => [w, h, gx, gy, () => `<image width="${w}" height="${h}" href="data:image/${ty};base64,${fs.readFileSync(path.join(P, f)).toString('base64')}"/>`];
-const PART = Object.assign({ fig: pic('fig.png', 851, 957, 305, 912), gun: pic('gun.png', 1161, 540, 432, 117), ill: pic('ill.jpg', 560, 638, 280, 319, 'jpeg') }, require('./bullet/umbrella.js'), require('./bullet/city.js')); /* 온몸의 잡는 점 = 두 발 사이 바닥 */
+const PART = Object.assign({ fig: pic('fig.png', 851, 957, 305, 912), gun: pic('gun.png', 1161, 540, 432, 117) }, require('./bullet/moon.js'), require('./bullet/umbrella.js'), require('./bullet/city.js')); /* 온몸의 잡는 점 = 두 발 사이 바닥 */
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null, items = Object.entries(PART).filter(([k]) => !only || only.includes(k)).map(([k, w]) => ({ k, w: w[0], h: w[1], gx: w[2], gy: w[3], s: w[4]() })).sort((a, b) => b.h - a.h);
 /* 선반 채우기: 높은 것부터 빈 네모에 */ let free = [{ x: 0, y: 0, w: W, h: 9999 }], H = 0;
 for (const it of items) { const w = it.w + PAD * 2, h = it.h + PAD * 2; let b = null; for (const f of free) if (f.w >= w && f.h >= h && (!b || f.y < b.y || f.y === b.y && f.x < b.x)) b = f; it.x = b.x + PAD; it.y = b.y + PAD; H = Math.max(H, b.y + h); const c = { x: b.x, y: b.y }, nf = []; for (const f of free) { if (c.x >= f.x + f.w || c.x + w <= f.x || c.y >= f.y + f.h || c.y + h <= f.y) { nf.push(f); continue; } if (c.x > f.x) nf.push({ ...f, w: c.x - f.x }); if (c.x + w < f.x + f.w) nf.push({ ...f, x: c.x + w, w: f.x + f.w - c.x - w }); if (c.y > f.y) nf.push({ ...f, h: c.y - f.y }); if (c.y + h < f.y + f.h) nf.push({ ...f, y: c.y + h, h: f.y + f.h - c.y - h }); } free = nf.filter((a, i) => !nf.some((q, j) => i !== j && q.x <= a.x && q.y <= a.y && q.x + q.w >= a.x + a.w && q.y + q.h >= a.y + a.h && (j < i || q.w * q.h > a.w * a.h))); }

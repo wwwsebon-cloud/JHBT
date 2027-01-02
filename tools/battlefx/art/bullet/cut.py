@@ -1,5 +1,5 @@
 """탄환 지후 원본 두 장을 컷신 그림판에 쓸 크기로 옮긴다 (선은 하나도 안 바꾼다 · 사용자: 서 있는 인물은 변형 없는 탄환 지후 자체)
-  fig.png 온몸 (머리 안은 흰색 · 둘레에 흰 테) · gun.png 총 든 팔 (가까이서 본 장면) · ill.jpg 각성 그림 (띠 장면)
+  fig.png 온몸 (머리 안은 흰색 · 둘레에 흰 테) · gun.png 총 든 팔 (가까이서 본 장면)
 사용법: python3 tools/battlefx/art/bullet/cut.py   (원본: 지후초상화/newjihu22/탄환 지후.PNG 400 x 400 · 탄환 지후 (각성).PNG 1000 x 1000)"""
 import os, unicodedata
 import numpy as np
@@ -18,4 +18,3 @@ def cut(im, box, k, rim, name, tone=46):
     o = np.zeros((h, w, 4), np.uint8); o[..., :3] = (255 - (255 - tone) * m)[..., None].astype(np.uint8); o[..., 3] = (a * 255).astype(np.uint8); Image.fromarray(o).save(os.path.join(H, name)); print(name, w, h)
 b = op('탄환 지후.PNG'); print(b.size)
 cut(b, (94, 84, 352, 374), 3.3, 9, 'fig.png'); cut(b, (94, 232, 352, 352), 4.5, 10, 'gun.png')
-a = op('탄환 지후 (각성).PNG').crop((78, 20, 938, 1000)).resize((560, 638), Image.LANCZOS); a.save(os.path.join(H, 'ill.jpg'), quality=90)
