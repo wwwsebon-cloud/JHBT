@@ -38599,7 +38599,7 @@ function rankUpFx(id, lv, nx) { // R2.17 랭크업 연출: 빛줄기 · 카드 �
   el.innerHTML = `<div class="rk-rays"></div><div class="rk-burst">${Array.from({ length: 16 }, (_, i) => `<i style="--a:${(i * 22.5).toFixed(1)}deg; --d:${(0.05 + (i % 4) * 0.04).toFixed(2)}s"></i>`).join('')}</div><div class="rk-card"><img src="${u2Img(id)}" alt=""></div><b class="rk-t">RANK UP!</b><div class="rk-lv"><span>${rkN(lv)}</span><em>➜</em><span class="n">${rkN(nx)}</span></div><div class="rk-nm">${shortName(id)} 지후</div>${gains ? `<div class="rk-g">${gains}</div>` : ''}${extra ? `<div class="rk-x">✨ ${extra}</div>` : ''}<small>눌러서 닫기</small>`;
   let done = false; const close = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 280); }; el.onclick = close; document.body.appendChild(el); setTimeout(close, mile ? 3800 : 2700);
 }
-const glowOf = id => (!CHARS[id] || isDevCh(id) ? '' : GLOW_OF[CHARS[id].rarity]); /* 개발자 전용 지후는 자기 조각으로만 올린다 (빛나는 조각을 못 쓴다 · 조각은 개발자 도구에서만) */
+const glowOf = id => (CHARS[id] ? GLOW_OF[CHARS[id].rarity] : ''); /* 그 지후가 쓰는 빛나는 조각 (개발자 전용 지후도 쓴다 · 사용자) */
 const GLOW_OF = { legend: 'glowLegend', epic: 'glowEpic', rare: 'glowRare', common: 'glowCommon' }; // 등급마다 빛나는 조각 (R2.18 build 9: 전설 외 3종 추가)
 function enhGlow(id) { // 빛나는 조각 → 같은 등급 지후의 조각 (다음 랭크에 모자란 만큼)
   const gk = glowOf(id); if (!gk || !owned(id)) return; if (gk === 'glowLegend' && rclHold()) return u2Toast(RCL_MSG); const c = enhCost(id, enhLv(id)), have = profile.items[gk] || 0; if (!c || !have) return;
@@ -40189,12 +40189,13 @@ function opEtcDraw() { const el = $('opEtc');
   el.innerHTML = `<div class="op-head"><b>설정</b><span></span></div>
     <div class="op-set"><span>개발자 모드<small>모든 지후 해금 / 서버 기록은 그대로</small></span><button class="sw${DEV.pref ? ' on' : ''}" id="opDev" aria-label="개발자 모드"></button></div>
     <div class="op-set"><span>티어리스트 생성기<small>시뮬로 티어표 만들기 / 도움말 등재</small></span><button class="btn" id="opTlg">열기</button></div>
+    ${devChs().map(id => `<div class="op-set"><span>${esc(shortName(id))} 조각<small>보유 <b data-ttshv="${id}">${(profile.shards[id] | 0).toLocaleString()}</b>개</small></span>${[10, 50, 100].map(n => `<button class="btn" data-opsh="${id}:${n}">+${n}</button>`).join('')}</div>`).join('')}
     <div class="op-set"><span>테스트 도구<small>재화 추가 / 지후 랭크 조작 (A ~ SSS)</small></span><button class="btn" id="opTt">열기</button></div>
     <div class="op-set"><span>퍼즐 조각<small>스킨 시험용 / 지금 🧩 ${(profile.pz | 0).toLocaleString()}</small></span><button class="btn" id="opPz">+1,000</button></div>
     <div class="op-set"><span>서버 시간<small>기기 시계와의 차이 / 매일 보상의 날짜는 이 시각의 한국 시간</small></span><span>${ST.ok ? (ST.off >= 0 ? '+' : '') + (ST.off / 1000).toFixed(1) + '초' : '확인 전'}</span></div>
     <div class="op-set"><span>내 UID</span><span class="mono" style="font-size:12px">${esc(myUid() || '')}</span></div>`;
   $('opDev').onclick = () => { DEV.pref = !DEV.pref; try { localStorage.setItem('rejhbt-dev', DEV.pref ? '1' : '0'); } catch (e) {} devSanitize(); save(); renderLobby(); try { renderDeck(); } catch (e) {} banner(devOn() ? '개발자 모드 ON / 모든 지후 해금' : '개발자 모드 OFF'); opEtcDraw(); };
-  $('opTlg').onclick = () => { closeModal('opModal'); tlgOpen(); }; $('opTt').onclick = () => { closeModal('opModal'); tstOpen(); };
+  $('opTlg').onclick = () => { closeModal('opModal'); tlgOpen(); }; $('opTt').onclick = () => { closeModal('opModal'); tstOpen(); }; document.querySelectorAll('#opModal [data-opsh]').forEach(b => { b.onclick = () => { const [id, n] = b.dataset.opsh.split(':'); tstShard(id, Number(n)); }; });
   $('opPz').onclick = () => { alWhy('개발자 퍼즐 조각'); profile.pz = (profile.pz | 0) + 1000; save(); banner('🧩 퍼즐 조각 +1,000'); opEtcDraw(); }; /* R3.10 build 9 */
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#opNav [data-opt]'); if (b) opTab(b.dataset.opt); });
@@ -40290,7 +40291,7 @@ function tstAdd(k, n) { if (!tstOk() || (k !== 'gold' && k !== 'dia')) return; c
   alWhy('테스트 도구 / ' + (k === 'gold' ? '골드' : '다이아')); profile[k] = to; save(); tstAfter();
   const v = document.querySelector(`#tstOv [data-ttv="${k}"]`); if (v) v.textContent = to.toLocaleString(); u2Toast(`${k === 'gold' ? '●' : '◆'} +${(to - was).toLocaleString()}`); }
 function tstShard(id, n) { /* 개발자 전용 지후의 조각: 주는 곳은 여기 하나 (테스터는 devChs 가 비어 못 쓴다) */ if (!tstOk() || !devChs().includes(id)) return; const was = profile.shards[id] | 0, to = Math.min(99999, was + Math.max(0, Math.floor(n))); if (to <= was) return u2Toast('더 넣을 수 없습니다 (최대 99,999)');
-  alWhy('테스트 도구 / ' + shortName(id) + ' 조각'); profile.shards[id] = to; save(); tstAfter(); const v = document.querySelector(`#tstOv [data-ttshv="${id}"]`); if (v) v.textContent = to.toLocaleString(); u2Toast(`${shortName(id)} 조각 +${(to - was).toLocaleString()}`); }
+  alWhy('테스트 도구 / ' + shortName(id) + ' 조각'); profile.shards[id] = to; save(); tstAfter(); document.querySelectorAll(`[data-ttshv="${id}"]`).forEach(v => { v.textContent = to.toLocaleString(); }); u2Toast(`${shortName(id)} 조각 +${(to - was).toLocaleString()}`); }
 function tstSetRk(id, lv) { if (lv > 1) profile.enh[id] = lv; else delete profile.enh[id]; }
 function tstRowOn(id) { const lv = enhLv(id); document.querySelectorAll(`#tstOv .tt-r[data-ttid="${id}"] [data-ttrk]`).forEach((b, i) => b.classList.toggle('on', i + 1 === lv)); }
 function tstRank(id, lv) { if (!tstOk() || !hasKey(CHARS, id)) return; lv = clamp(lv | 0, 1, ENH_MAX); if (enhLv(id) === lv) return;
