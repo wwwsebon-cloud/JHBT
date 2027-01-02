@@ -18,7 +18,7 @@ function kxPunch(a, m, tilt) { if (!KX.on || !kxAuto()) return; const I = KXI, n
    · 크게 날아가는 지후는 맞은 순간 어디에 떨어질지 보고 (kxEnd) 확 물러나 담는다 (격투 게임처럼) */
 function kxEnd(u) { const k = u.kb; if (!k) return u; const d = k.v * k.left * k.left / (2 * k.T), r = unitRadius(u); return { x: clamp(u.x + k.dx * d, r, FW() - r), y: clamp(u.y + k.dy * d, r, FH() - r) }; }
 function kxShot(now) { const D = KXS, O = KXO; let hit = now - D.at >= 100; for (const u of S.units) if (u.kb && u.kb !== u._kxKb) { u._kxKb = u.kb; hit = true; } if (!hit) return; const dt = Math.min(0.4, (now - D.at) / 1000); D.at = now;
-  const wide = () => { D.ts = 1; D.tx = D.ty = 0; D.T = D.Ts = 0.42; D.cx = null; D.few = 0; O.ta = O.td = 0; }; if (!KX.on || S.phase !== 'combat' || !kxAuto()) return wide();
+  const wide = () => { D.ts = 1; D.tx = D.ty = 0; D.T = D.Ts = 0.42; D.cx = null; D.few = 0; O.ta = O.td = 0; }; if (KX.on && mcOn()) { D.ts = MC.s; D.tx = MC.x; D.ty = MC.y; D.T = D.Ts = 0.05; D.cx = null; D.few = 0; O.ta = O.td = 0; return; } /* 폰 수동 */ if (!KX.on || S.phase !== 'combat' || !kxAuto()) return wide();
   const A = S.units.filter(u => u.alive && !u.ghost && !u.aud && !(u.yeetT > 0)), B = A.filter(u => !u.small), L = new Set(B.map(u => u.side)).size > 1 ? B : A, n = L.length; if (!n) return;
   const pt = ptOn(), W = KX.W, H = KX.H, r = Math.max(10, ufPos(L[0]).r), X = [], Y = [], N = {}; let cx = 0, cy = 0, fx = 0, fy = 0, Q = 0;
   for (const u of L) { const e = kxEnd(u), p = ufPj(e.x, e.y), hot = u._kxH != null && KX.t >= u._kxH ? Math.max(0, 1 - (KX.t - u._kxH) / 2400) : 0, w = (u._engaged ? 1.4 : 1) + 0.9 * hot; cx += p.x * w; cy += (p.y - r * 0.5) * w; fx += u.x * w; fy += u.y * w; Q += w; X.push(p.x); Y.push(p.y); N[u.side] = (N[u.side] || 0) + 1; }
