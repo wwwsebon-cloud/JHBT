@@ -14,7 +14,7 @@
 # 어긋나면 아래 SIG_FIX 에 손으로 적는다 (새 지후도 마찬가지 · 확인표를 보고)
 import re, base64, io, colorsys, json, sys
 
-SIG_FIX = {'termj': '#2fbf4c',  'berserk_sn': '#3a3a40,#8a3fc8', 'typhoon': '#5fb8ff', 'volcano': '#e0471b,#3a2a26', 'raincloud': '#5b6178', 'dryice': '#8fdcff', 'dealer': '#7a1010,#e0262b', 'pknight': '#e8d36a', 'voodoo': '#5b1f8f', 'curse': '#a8703c,#e8202a', 'witch': '#ff4fe0', 'forge': '#e0b020', 'litmus': '#ff7a8c,#7f8cff', 'jason': '#3ecf6e',   # id: '#rrggbb' — 자동으로 뽑은 색이 그 지후의 색과 다를 때만
+SIG_FIX = {'yisang': '#16181f,#e8b83a', 'termj': '#2fbf4c',  'berserk_sn': '#3a3a40,#8a3fc8', 'typhoon': '#5fb8ff', 'volcano': '#e0471b,#3a2a26', 'raincloud': '#5b6178', 'dryice': '#8fdcff', 'dealer': '#7a1010,#e0262b', 'pknight': '#e8d36a', 'voodoo': '#5b1f8f', 'curse': '#a8703c,#e8202a', 'witch': '#ff4fe0', 'forge': '#e0b020', 'litmus': '#ff7a8c,#7f8cff', 'jason': '#3ecf6e',   # id: '#rrggbb' — 자동으로 뽑은 색이 그 지후의 색과 다를 때만
     'teemo': '#86dc65,#fe0a0a', 'weather': '#ffaa00,#6694ff',  # 초록 모자 + 빨간 눈 · 해 + 비 (webp 로 바꾼 뒤 자동이 한 색으로 잃어버렸다)
     'gravj': '#7a5a8c',  # 보라 잉크가 흐려 자동은 회색
     'loan': '#e0a81c',  # 검은 모자 · 정장 + 금 목걸이 · 귀걸이 → 자동은 회색
@@ -38,7 +38,7 @@ def load():
     a = src.index('const PORTRAITS = {'); b = src.index('\n};', a)
     P = {k: base64.b64decode(v.split(',')[1]) if v.startswith('data:') else open(v, 'rb').read() for k, v in re.findall(r"^\s+(\w+): '((?:data:image/|icons/pt/)[^']+)'", src[a:b], re.M)}  # R3.11 build 13: 그림은 icons/pt 파일
     chars = []
-    for m in re.finditer(r"^  (\w+): \{ name: '([^']+)', rarity: '(\w+)'([^\n]*)", src, re.M):
+    for m in re.finditer(r"^(?:  (?=\w+: \{)|Object\.defineProperty\(CHARS, '(?=yisang'))(\w+)(?:', \{ enumerable: false, value)?: \{ name: '([^']+)', rarity: '(\w+)'([^\n]*)", src, re.M):
         cid, name, rar, rest = m.groups()
         pk = re.search(r"portrait: PORTRAITS\.(\w+)", rest); col = re.search(r"color: '(#[0-9a-fA-F]{3,6})'", rest)
         chars.append((cid, name, pk.group(1) if pk else cid, col.group(1) if col else None))
