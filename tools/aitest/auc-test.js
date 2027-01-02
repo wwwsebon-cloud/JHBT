@@ -62,7 +62,7 @@ const T = {
     ok(r.wait === 1 && r.fullN === 0 && r.dust && r.room === 1 && r.left === 0, '가득 차면 기다렸다가 자리가 나면 받는다'); ok(r.over === 120, '환불은 한도를 넘어도 전액'); ok(r.join, '그사이 가입해 uid 가 바뀌어도 낙찰'); ok(r.nextBid && r.nextDay, '어제 것을 정산하고 오늘 입찰');
   },
 };
-(async () => { const g = await aiOpen({ q: 'bmk=1' }); for (let i = 0; i < 60 && !g.ready; i++) { await g.sleep(500); g.ready = await g.page('window.__aiReady === true').catch(() => false); } ok(g.ready, `로비까지 켜짐 (${g.loadMs}ms)`);
+(async () => { const g = await aiOpen({ q: 'bmk=1&auc=1' }); for (let i = 0; i < 60 && !g.ready; i++) { await g.sleep(500); g.ready = await g.page('window.__aiReady === true').catch(() => false); } ok(g.ready, `로비까지 켜짐 (${g.loadMs}ms)`);
   for (const m of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(T)) { console.log('== ' + m); try { await g.js(PREP); await T[m](g); } catch (e) { ok(false, String(e && e.message || e).slice(0, 500)); } }
   ok(!g.errors.length, `오류 0 (${JSON.stringify(g.errors.slice(0, 2)).slice(0, 300)})`); g.close(); console.log(fail ? '실패 ' + fail : '모두 통과'); setTimeout(() => process.exit(fail ? 1 : 0), 100);
 })().catch(e => { console.log('FAIL ' + String(e.message).slice(0, 400)); process.exit(1); });

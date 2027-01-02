@@ -292,12 +292,16 @@
 - 특종 픽업 열쇠 `rt` 는 **마일리지 샵 `MILE` 에 넣지 않는다** (빌려서 띄우고 반값에 바꾸는 길이 된다).
 - 시험 `node tools/aitest/rent-test.js <ult|rule|match|pickup>` · 화면 `rent-test.js ui <412x915|360x640|820x1180|1280x720> [사진 폴더]`.
 
-## 암시장 (`// ═════════ 암시장` · 설계 `docs/superpowers/specs/2026-12-30-black-market-design.md` · 시안 https://claude.ai/artifact/GM9Xu2N8yDwpFWCbNcRWXe)
-- **암시장 화면을 고치면 `node tools/aitest/bmk-ui-test.js <pc|ph|sm>`** (진짜 마우스 · 손가락으로 끝까지 누른다): 내용 판 `.bx` 가 화면을 덮어 뒤의 건물이 안 눌린 채 공개된 적이 있다 → `.bx` 는 누름을 통과시키고 버튼과 목록 (`.bls`) 만 받는다 · 화면 사진과 `bmGo()` 만으로는 못 찾는다.
-- **R4.13 build 7 부터 공개** (스위치 `BMK_GO` = 1 · 규칙 `aucBid` 게시함 · 급히 끄려면 0) · 판정은 `bmkOn()` 하나 (룬이 열리는 랭크부터) · 직접 해 보기 `index.html?ai=1&play=1&bmk=1` + `&bv=up` 떡상 · `out` 상장폐지 · `win` 낙찰 · `lose` 놓침 (`bmDev` · 서버 없이).
-- 규칙 함수 (`bmk…` · `smith…` · `auc…`) 는 결과 객체만 돌려주고 화면 (`bm…` · 창 하나 `#bmkO` · 상태 `BMU`) 이 그린다 · 보기마다 함수 하나 `[배경, 내용]` · 폰 자리는 `bmQ()` (0 = 915 높이 · 1 = 360 × 640) 로 줄인다 · PC 는 1280 × 720.
-- 시세와 오늘의 룬은 시드로 모든 화면이 같아야 한다 → `bmkFill` · `aucRune` · `aucNpc` 의 난수 순서를 바꾸지 않는다 · 시세를 보이는 곳은 `bmkTime()` 이 참일 때만.
-- 그림 `icons/bmk` 는 `python tools/bmk-art/art.py` → `node tools/bmk-art/render.js [이름 …]` · 취향 문서 (심플 · 두 색) 가 아니라 대여소처럼 공들인 가게 (사용자).
+## 암시장 (`// ═════════ 암시장` · 규칙 `docs/superpowers/specs/2026-12-30-black-market-design.md` · 시안 https://claude.ai/artifact/GE9vXypj6PERChxV3uMxZr)
+- 골목 → 환전소 (세탁소로 위장) · 연금공방 (예전 대장장이 · 사용자). **룬 경매장은 숨김** (`AUC_GO` 0 · 사용자 2027-01-02 · 코드, 지후코인, 입찰 기록은 남긴다 · 낸 입찰은 마감 뒤 `aucSettle` 이 저절로 정산).
+- **`index.html` 의 `// bm2-begin` ~ `// bm2-end` 와 `/* bm2-css-begin */` ~ `end` 는 직접 고치지 않는다**: 원본 `tools/bmk-art/ui/` (모양 `lib.py` · `rooms.py` · `alley.py`, 값과 누르기 `bm2.js`) 을 고치고 `python tools/bmk-art/ui/build.py` · 상점 배너도 여기서 (`bmBan`). 클래스는 `b2-`, 키프레임은 `b2` 가 저절로 붙는다.
+- 화면을 고치면 `node tools/aitest/bmk-ui-test.js <pc|ph|sm>` (진짜 마우스, 손가락) · 규칙은 `bmk-test.js` · 짧은 폰은 묶음 (`gA` 위 · `gM` 기계 · `gL` 아래 · `gS` 솥) 이 줄어든다.
+- 스위치 `BMK_GO` · 판정 `bmkOn()` · 직접 해 보기 `index.html?ai=1&play=1&bmk=1` + `&bv=up` 떡상 · `out` 상장폐지.
+- 규칙 함수 (`bmk…` · `smith…` · `auc…`) 는 결과 객체만 돌려주고 화면 (`bm…` · 창 `#bmkO` · 상태 `BMU`) 이 그린다 · 시세는 시드로 모든 화면이 같아야 한다 → `bmkFill` · `aucRune` · `aucNpc` 의 난수 순서를 바꾸지 않는다 · 시세를 보이는 곳은 `bmkTime()` 이 참일 때만.
+- 그림 `icons/bmk`: 새 건물과 가게 안은 `tools/bmk-art/shop/` (`in.py`), 소품은 `tools/bmk-art/art.py` → `node tools/bmk-art/render.js [이름 …]` · 취향은 대여소처럼 공들인 가게 (사용자).
+
+## 폰 친구 창 (2027-01-02 · 사용자가 B안 「랭킹 창 방식」 확정)
+- 회색 창 하나에 탭 셋 (친구 · 전체 채팅 · 1:1) · 접속 중은 파란 카드, 경기 중은 노란 카드, 오프라인은 한 줄 · `fwH` · `fwGo` · `fwSync` · CSS `.fw-` · PC 는 예전 화면 그대로 · 시험 `node tools/aitest/friend-test.js <412x915|360x640|820x1180>`.
 
 ## 경매 모드 (R4.14 build 2 부터 베타로 공개 · 설계 `docs/superpowers/specs/2026-12-30-auction-mode-design.md` · 남은 일은 계획서 맨 아래)
 - **`index.html` 의 `// aum-begin` ~ `// aum-end` 와 `/* aum-css-begin */` ~ `end` 는 직접 고치지 않는다**: 원본 `tools/auction/src/` (전투 10 · 규칙 20 · 봇 30 · 화면 40 · 미니게임 판정 50 · 미니게임 화면 60 · 온라인 70 · `aum.css`) 을 고치고 `python tools/auction/build.py`.
