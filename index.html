@@ -25294,7 +25294,7 @@ const ULT = {
   satj: { name: '스타링크', cd: 30, desc: '자신을 뺀 모든 아군에게 인공위성 쉴드 250을 주고 자신을 포함한 모든 아군의 받는 피해를 5초 동안 20% 줄입니다.', run: ultOrbit, c: '#9a9488' }, /* R3.9 build 5 */
   /* ── R3.11 build 11 필살기 9종 ── */
   thief: { name: '연쇄절도범', cd: 44, /* R4.11: 48 → 44 */ desc: '무작위 적 3기에게 10초 뒤에 발동하는 [예고장]을 보냅니다.', ok: u => thiefTargets(u).length > 0, run: ultHeist, c: '#8a63d2' },
-  bullet: { name: '탄환 구멍', cd: 40, desc: '6번째 탄환으로 적을 처치해 재장전한 뒤 탄환을 모두 쓰면 이 경기 내내 쓸 수 있으며, 처치한 기록은 다음 라운드로 이어집니다. 하늘에 구멍을 뚫어 모든 적에게 공격력의 36% 피해를 6번 주고, 탄환을 모두 재장전하며 [최후의 탄환] 중이면 쓰러지지 않고 평소 상태로 돌아옵니다.', ok: u => !!u.bl && !!u.blH && foes(u).some(e => e.alive), run: ultHole, c: '#d5d8e0' }, /* R4.16 build 8 리워크 (예전 「라스트댄스」 이름은 고유능력으로) */
+  bullet: { name: '탄환 구멍', cd: 40, desc: '6번째 탄환으로 적을 처치해 재장전한 뒤 탄환을 모두 쓰면 이 경기 내내 쓸 수 있으며, 처치한 기록은 다음 라운드로 이어집니다. 하늘에 구멍을 뚫어 모든 적에게 공격력의 120% 피해를 6번 주고, 탄환을 모두 재장전하며 [최후의 탄환] 중이면 쓰러지지 않고 평소 상태로 돌아옵니다.', ok: u => !!u.bl && !!u.blH && foes(u).some(e => e.alive), run: ultHole, c: '#d5d8e0' }, /* R4.16 build 8 리워크 (예전 「라스트댄스」 이름은 고유능력으로) */
   ice: { name: '한파경보', cd: 26, /* R4.11: 38 → 26 */ desc: '무작위 적 4기를 5초 동안 [둔화]시키고 그동안 받는 피해를 25% 늘립니다.', run: ultCold, c: '#4fc3f7' },
   sword: { name: '칼춤', cd: 24, /* R4.11: 35 → 24 */ desc: '6초 동안 공격속도가 40% 오릅니다.', run: ultBlade, c: '#8d8d8d' },
   cowboy: { name: '최후의 퀵드로우', cd: 28, /* R4.11: 40 → 28 */ desc: '10초 동안 일반 공격을 하며 공격력 100%, 0.8초 간격, 사거리 6칸이고 6발마다 2초 재장전합니다. 재장전하는 동안에는 [반격]이 발동하지 않으며 이때 쏜 탄환은 15% 확률로 50 ~ 150 골드를 줍니다.', ok: u => !u.cowHi, run: ultNoon, c: '#c8742e' },
@@ -25823,7 +25823,7 @@ function thiefSteal(side, op, tile, id, t, mine, u) {
 function bulletDraw(u) { const b = u.bl, el = u.blEl; if (!b || !el) return; const am = blArm(u), k = b.last > 0 ? 'L' : b.n + (am ? 'a' : ''); if (b.k === k) return; b.k = k; el.classList.toggle('last', b.last > 0); el.classList.toggle('am', am && !(b.last > 0)); el.innerHTML = b.last > 0 ? '<b>∞</b>' : Array.from({ length: 6 }, (_, i) => `<i${i < b.n ? '' : ' class="off"'}></i>`).join(''); }
 const BLC = { UP: 0.3 }; /* 랭크 S [연쇄 탄도]: [최후의 탄환]을 이어 쏠 때마다 피해 +30% */
 /* ═ 필살기 [탄환 구멍] (R4.16 build 8 · 조건은 사용자) ═ 6번째 탄환으로 처치해 재장전하고 (b.arm) 탄환을 모두 쓰면 (blOpen) 그 지후는 경기 내내 쓸 수 있다 · 처치한 기록은 다음 라운드 (디펜스는 웨이브) 로 이어진다 (사용자) · 배치 기록 · 디펜스 로스터의 bh: 1 처치한 기록 · 2 열림 */
-const BLH = { N: 6, K: 0.36 }; /* 60 → 36% (사용자: 40% 줄임) */
+const BLH = { N: 6, K: 1.2 }; /* 합 720% = 거의 즉사 (사용자: 여는 것이 어려운 만큼) */
 const blArm = u => !!(u.bl && u.bl.arm), ultLk = u => u.id === 'bullet' && !!u.ult && !u.blH; /* 잠긴 필살기 */
 const blRec = u => { const p = kpRow(u); u.blH = p && p.bh > 1 ? 1 : u.blH | 0; if (u.bl && p && p.bh === 1 && !u.blH) u.bl.arm = 1; }, blArmed = u => { u.bl.arm = 1; const p = kpRow(u); if (p && !p.bh) p.bh = 1; };
 function blOpen(u) { u.bl.arm = ''; if (!ultLk(u)) return; u.blH = 1; const p = kpRow(u); if (p) p.bh = 2; u.ult.t = Math.max(0, (S.ulk && S.ulk[ultLkK(u)] || 0) - S.time); const q = ultPlace(u); if (q) q.ut = u.ult.t; /* 바로 쓸 수 있다 (같은 지후 12초 간격은 지킨다) */ if (!S.fast) { dmgNum(u, '탄환 구멍 해금', { crit: true }); blFx('open', u); } }
@@ -36048,7 +36048,7 @@ function bhSkip() { const R = BHR.on; if (!R || R.t >= BHT.burst) return; const 
 function bhEnd() { const R = BHR.on; if (!R) return; BHR.on = null; cancelAnimationFrame(R.raf); clearTimeout(R.wd); removeEventListener('keydown', R.key, true); KX.cov = false; if (R.ga) R.ga.cancel(); R.el.remove(); document.body.classList.remove('oc-duck'); bgmTick(); bhFree(); const now = performance.now(), K = R.K; if (S.fxHold > now + 40) S.fxHold = now + 40;
   if (inBattle() && S.phase === 'combat' && !S.cw && !S.net) { S.slowK = 0.4; clearTimeout(UFX.slowT); UFX.slowT = setTimeout(() => { S.slowK = 0.65; UFX.slowT = setTimeout(() => { S.slowK = 0; }, 170 * K); }, 380 * K); } }
 /* 피해가 정해지면 컷신의 숫자로 (그리는 것은 여섯까지) */
-function bhGot(R, H) { R.hit = H; R.V.H6 = R.F.map(e => { const o = H.find(x => x.e === e), h = o ? o.h : []; return { h, dv: o && !e.alive ? BHV[5] : 1e9 /* 쓰러진 적도 마지막 한 칼까지 썰린다 */ }; }); }
+function bhGot(R, H) { R.hit = H; R.V.H6 = R.F.map(e => { const o = H.find(x => x.e === e), h0 = o ? o.h : [], h = h0.length && h0.length < BLH.N ? h0.concat(Array(BLH.N - h0.length).fill(Math.max(...h0))) : h0; /* 먼저 쓰러진 적도 숫자는 끝까지 쏟아진다 (그리기만) */ return { h, dv: o && !e.alive ? BHV[5] : 1e9 /* 쓰러진 적도 마지막 한 칼까지 썰린다 */ }; }); }
 // ── 탄환 지후 · 전장 연출 (리마스터) ── 한 발마다 실탄 · 공기 고리 · 탄피 · 맞은 자리의 탄환 구멍 / 6번째 탄환은 더 크게 / 장전됨 (필살기 해금 직전) = 검은 탄 / [최후의 탄환] 은 흑백 / 짧은 [탄환 구멍]
 // 부르는 곳: 게임 쪽 blFx(이름, …) · A.line (round) · kxBasic (KXBA.hole) · 예전 연출일 때는 BL0
 const BLP = [{ w: [1, 0.96, 0.78], c: [0.84, 0.56, 0.21], ink: [0.27, 0.13, 0.03] }, { w: [0.92, 0.94, 1], c: [0.15, 0.15, 0.18], ink: [0.01, 0.01, 0.02] }]; /* 황동 · 먹빛 */
