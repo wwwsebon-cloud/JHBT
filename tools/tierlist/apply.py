@@ -15,10 +15,11 @@ BAND = {'SS': (90, 100), 'S': (80, 89), 'A': (65, 79), 'B': (40, 64), 'C': (20, 
 ORDER = ['SS', 'S', 'A', 'B', 'C', 'D']
 UNSURE = 60  # 안정도(%)가 이보다 낮으면 경계 지후
 
+DEV = re.findall(r"'([a-z0-9_]+)'", (re.search(r"const DEV_CH = \[([^\]]*)\]", open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()) or [0, ''])[1])  # 개발자 전용 지후: 그림에만 나오고 게임 점수 (TIER_SC) 에는 넣지 않는다
 # 1) TIER_SC
 sc = {}
 for t in ORDER:
-    L = [x for x in rows if x['tier'] == t]  # 이미 점수 내림차순
+    L = [x for x in rows if x['tier'] == t and x['id'] not in DEV]  # 이미 점수 내림차순
     lo, hi = BAND[t]
     for k, x in enumerate(L):
         sc[x['id']] = round(hi - (hi - lo) * (k / (len(L) - 1) if len(L) > 1 else 0))
@@ -45,6 +46,8 @@ m = re.search(r'const TOK_COST = \{([^}]*)\}', src)
 if m:
     for k, v in re.findall(r'([a-z0-9_]+):\s*(\d+(?:\.\d+)?)', re.sub(r'/\*.*?\*/', '', m.group(1))): TOKC[k] = float(v) if '.' in v else int(v)
 for k, v in re.findall(r"\n  ([a-z0-9_]+): \{ name: '[^']*'[^\n]*?\btok: (\d+(?:\.\d+)?)", src): TOKC[k] = float(v) if '.' in v else int(v)
+for k in DEV:
+    if k in info: TOKC[k] = info[k].get('tok', 3)
 def split_s(L):  # S 를 두 무리로 (1차원 k-평균 · 위 = S · 아래 = A+)
     if len(L) < 6: return L, []
     w = [x['wr'] for x in L]; c1, c2 = max(w), min(w)
