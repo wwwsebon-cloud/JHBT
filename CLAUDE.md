@@ -301,7 +301,11 @@
 - 그림 `icons/bmk`: 새 건물과 가게 안은 `tools/bmk-art/shop/` (`in.py`), 소품은 `tools/bmk-art/art.py` → `node tools/bmk-art/render.js [이름 …]` · 취향은 대여소처럼 공들인 가게 (사용자).
 
 ## 폰 친구 창 (2027-01-02 · 사용자가 B안 「랭킹 창 방식」 확정)
-- 회색 창 하나에 탭 셋 (친구 · 전체 채팅 · 1:1) · 접속 중은 파란 카드, 경기 중은 노란 카드, 오프라인은 한 줄 · `fwH` · `fwGo` · `fwSync` · CSS `.fw-` · PC 는 예전 화면 그대로 · 시험 `node tools/aitest/friend-test.js <412x915|360x640|820x1180>`.
+- 회색 창 하나에 탭 둘 (친구 · 1:1 · 전체 채팅은 글로벌채팅 창으로) · 접속 중은 파란 카드, 경기 중은 노란 카드, 오프라인은 한 줄 · `fwH` · `fwGo` · `fwSync` · CSS `.fw-` · PC 는 예전 화면 그대로 · 시험 `node tools/aitest/friend-test.js <412x915|360x640|820x1180>`.
+
+## 글로벌채팅 (2027-01-02 · `// ═════════ 글로벌채팅` · 창 `#gcO` · 홈의 띠 `.gcs` · 사용자가 말풍선 띠 A안 확정)
+- **글로벌채팅에는 채팅 · 리플레이 공유 · 접속만** · 나머지 소식과 처음 온 사람은 소식 탭 (`gcIn` 이 가른다 · `NEWS.ins` 접속 · `NEWS.list` 소식) · 폰과 PC 새 화면 공용 (`gcUse()` · 그 밖의 옛 화면은 예전 그대로).
+- 홈은 채팅 8개만 구독하고 창을 열 때 60개 (`watchChat(n)` · 읽기 한도) · 띠는 로비 그리기와 따로 `gcPaint` 가 그린다 (`data-u2frz`) · **클래스는 모두 `gc-` 로 시작** (`.gt` · `.gst` · `.ph` 같은 짧은 이름은 전역 규칙과 겹쳐 깨졌다) · 시험 `node tools/aitest/gc-test.js <ph|sm|tab|pc>`.
 
 ## 경매 모드 (R4.14 build 2 부터 베타로 공개 · 설계 `docs/superpowers/specs/2026-12-30-auction-mode-design.md` · 남은 일은 계획서 맨 아래)
 - **`index.html` 의 `// aum-begin` ~ `// aum-end` 와 `/* aum-css-begin */` ~ `end` 는 직접 고치지 않는다**: 원본 `tools/auction/src/` (전투 10 · 규칙 20 · 봇 30 · 화면 40 · 미니게임 판정 50 · 미니게임 화면 60 · 온라인 70 · `aum.css`) 을 고치고 `python tools/auction/build.py`.
